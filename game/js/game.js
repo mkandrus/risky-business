@@ -326,7 +326,7 @@ export class Game {
       if (!k.human && k.stuck > 1.2 && !k.goal) k.goal = 'fetch';
     }
     const rd = this.cf.ride[k.lastS];
-    if (rd && Math.abs(s[rd[2]]) > rd[3]) return this.gone(k, k.lastS);
+    if (rd && Math.abs(s[rd[2]]) > rd[3] && (!rd[4] || rd[4](s))) return this.gone(k, k.lastS);
   }
   inPlay(s, m = 0) {
     const p = this.cf.play;

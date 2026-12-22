@@ -110,7 +110,7 @@ try {
                 to === 'bangkok'
                   ? 'Kevin says it smells incredible here. Mind the canal.'
                   : to === 'perugia'
-                    ? 'Corso Vannucci. Mind the Via Scura steps — balls love going downhill.'
+                    ? 'Via Scura. Mind the stair behind you. And the cat.'
                     : 'Back on the hill. Mind the steps.',
                 5,
               ),

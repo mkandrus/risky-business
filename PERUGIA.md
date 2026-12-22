@@ -1,6 +1,6 @@
 # Perugia: the plan for a second try
 
-The first in-game version was rejected by the owner on 22 December 2026 ("kinda garbage"). This plan comes from a research pass. **The owner hasn't agreed to it yet.** Sizes, sun angle and toys are judgement, not tested.
+The first in-game version was rejected by the owner on 22 December 2026 ("kinda garbage"). This plan comes from a research pass. The owner has approved building it. **Steps 1 and 2 are built in grey (branch `perugia-grey`) and wait for the owner to play them.** What changed from the sizes below is in `HANDOFF.md`.
 
 ## What went wrong, and what others do
 1. **Settle the toy before the art.** Skater XL [tried hundreds of spot layouts with players](https://gamingbolt.com/skater-xl-interview-early-access-post-launch-support-map-design-and-more), then built maps from what worked. We started from the map
