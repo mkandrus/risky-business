@@ -1,13 +1,13 @@
 import sys, os; sys.path.insert(0, os.path.dirname(__file__))
 from place import *
 A=sys.argv[sys.argv.index('--')+1:]; OUT,PREV,HDR,SUNU,ELEV=A[0],A[1],A[2],float(A[3]),float(A[4]); MODE=A[5] if len(A)>5 else 'full'
-reset(); P=Place('valparaiso',11); R=P.r
+reset(); P=Place('valparaiso',11); P.reach=(30,46,14.5); R=P.r
 S=P.surface
 S('ground','the ground','stone',risk=0); S('road','the street','asphalt',risk=1); S('yellow','the yellow house','tin',risk=1); S('mural','the mural','plaster',risk=1); S('blue','the blue house','tin',risk=1)
 S('ochre','the ochre house','plaster',risk=1); S('stairs','the painted stairs','stone',risk=2); S('steps','the long steps down','stone',risk=3); S('ledge','the ledge','stone',risk=1); S('railing','the railing','metal',risk=3)
 S('awning','the shop awning','cloth',risk=2); S('across','the wall across the street','plaster',risk=2); S('shutter','the shutter across the street','tin',risk=2); S('lamp','the lamp post','metal',risk=3); S('pole','the power pole','wood',risk=3)
-S('bench','the bench','wood',risk=1); S('trash','the trash can','metal',risk=2); S('car','the covered car','cloth',risk=2); S('chair','the plastic chair','plastic',risk=2); S('barrier','the road barrier','stone',risk=1)
-S('roofs','the rooftops below','tin',call=False,risk=4); S('fence','the fence','metal',risk=2); S('misc','something','stone',call=False); S('box','the power box','metal',risk=3); S('ac','the A/C unit','metal',risk=3); S('quay','the quay','stone',call=False); S('crate','the crates','plastic',risk=1); S('door','the red door','wood',risk=2)
+S('plant','the potted plant','cloth',risk=2); S('boombox','the boombox','plastic',risk=2); S('cat','the concrete cat','stone',risk=4); S('bench','the bench','wood',risk=1); S('trash','the trash can','metal',risk=2); S('car','the covered car','cloth',risk=2); S('chair','the plastic chair','plastic',risk=2); S('barrier','the road barrier','stone',risk=1)
+S('alley','the alley between the roofs','stone',call=False,risk=4); S('roofs','the rooftops below','tin',call=False,risk=4); S('fence','the fence','metal',risk=2); S('misc','something','stone',call=False); S('box','the power box','metal',risk=3); S('ac','the A/C unit','metal',risk=3); S('quay','the quay','stone',call=False); S('crate','the crates','plastic',risk=1); S('door','the red door','wood',risk=2)
 
 # ---------- the spot ----------
 P.poly('floor','#b8b2a5',[(-9.3,0,7),(6.2,0,7),(6.2,0,-5.6),(-9.3,0,-5.6)]); P.poly('floor','#b8b2a5',[(6.2,0,7),(9,0,7),(9,0,-7),(6.2,0,-7)]); P.poly('cobble','#e9e2d6',[(-9.3,0,-5.6),(6.2,0,-5.6),(6.2,0,-7),(-9.3,0,-7)])
@@ -25,7 +25,7 @@ P.poly('pave','#ffffff',[(-11.0+1.7,0,-7),(-9.3,0,-7),(-9.3,0,-45),(-9.3,0,-45)]
 # yellow house: corrugated iron, shop shutter, awning
 W=P.facade('corr','#e8b13a',(-9.3,0,-7),6.1,7.2,0,[(.55,.0,2.3,2.45,'shutter',dict(col='#3f7f83')),(3.75,.12,.98,2.2,'door',dict(col='#8c2f28',surf='door')),(.7,3.9,1.0,1.55,'win',dict(curtain='#d9d2bf')),(2.5,3.9,1.0,1.55,'win'),(4.3,3.9,1.0,1.55,'win',dict(curtain='#b9c7c9'))],9,'yellow',side=True)
 P.box('plaster','#f1ead8',W(3.05,3.05,.06),(6.2,.20,.18),surf='yellow'); P.box('plaster','#f1ead8',W(3.05,7.15,.10),(6.35,.28,.34),surf='yellow'); P.awning(W,.35,3.0,2.75,1.15,['#d43d34','#f3ead8'],'awning')
-for z in (-14,-24,-34): P.facade('corr' if z!=-24 else 'plaster',{-14:'#e8b13a',-24:'#c96f5a',-34:'#7fae9f'}[z],(-9.3,0,z-2 if z!=-14 else -16),9 if z!=-14 else 8.7,{-14:7.2,-24:6.0,-34:8}[z],-math.pi/2,[(1.2,3.6,1,1.5,'win'),(4,3.6,1,1.5,'win',dict(curtain='#d9d2bf')),(6.6,3.6,1,1.5,'win'),(1.2,.9,1,1.5,'win'),(5,.1,1,2.2,'door',dict(col='#2f5f52'))],5,'misc',detail=False) 
+for z in (-14,-24,-34): P.facade('corr' if z!=-24 else 'plaster',{-14:'#e8b13a',-24:'#c96f5a',-34:'#7fae9f'}[z],(-9.3,0,z-2 if z!=-14 else -16),9 if z!=-14 else 8.7,{-14:7.2,-24:6.0,-34:8}[z],-math.pi/2,[(1.2,3.6,1,1.5,'win'),(4,3.6,1,1.5,'win',dict(curtain='#d9d2bf')),(6.6,3.6,1,1.5,'win'),(1.2,.9,1,1.5,'win'),(5,.1,1,2.2,'door',dict(col='#2f5f52'))],5,'misc') 
 # mural house
 W=P.facade('plaster','#efe3cf',(-3.2,0,-7),5.8,8.6,0,[(.6,5.5,1.05,1.6,'win',dict(trim='#355c7d')),(2.4,5.5,1.05,1.6,'win',dict(trim='#355c7d',curtain='#e2c9a6')),(4.2,5.5,1.05,1.6,'win',dict(trim='#355c7d'))],9,'mural',sidetex='plaster',sidetint='#d98c5f')
 P.box('plaster','#355c7d',W(2.9,8.5,.12),(6.0,.30,.36),surf='mural'); P.box('plaster','#355c7d',W(2.9,5.02,.04),(5.8,.14,.10),surf='mural')
@@ -42,7 +42,7 @@ for x in (2.72,4.88): P.solid('railing',(x,2.65,-10.25),(.026,.026,math.hypot(6.
 # blue house
 W=P.facade('corr','#3f7fb0',(5.0,0,-7),5.4,6.3,0,[(.45,.12,.98,2.2,'door',dict(col='#e4b13c')),(1.95,.95,1.15,1.5,'win',dict(curtain='#efe7d6')),(.5,3.5,1.0,1.5,'win'),(2.2,3.5,1.0,1.5,'win',dict(curtain='#d3a99b'))],9,'blue',sidetint='#3f7fb0')
 P.box('plaster','#f1ead8',W(2.7,2.95,.05),(5.4,.18,.16),surf='blue'); P.box('plaster','#f1ead8',W(2.7,6.25,.10),(5.6,.26,.34),surf='blue')
-P.put('exterior_aircon_unit',(8.0,2.95,-6.78),0,.85,obj='exterior_aircon_unit_rusted',ratio=.25,surf='ac',exact=True,center=(0,0,0)); P.put('power_box_01',(4.99-.0,1.35,-6.93),0,1,ratio=.5,surf='box')
+P.put('exterior_aircon_unit',(8.0,2.95,-6.78),0,.85,obj='exterior_aircon_unit_rusted',ratio=.25,surf='ac',exact=True,center=(0,0,0),solid='box'); P.put('power_box_01',(4.99-.0,1.35,-6.93),0,1,ratio=.5,surf='box',solid='box')
 # ochre house on the east side, facing the street
 W=P.facade('damaged','#ffffff',(9,0,-7.0),6.0,7.4,-math.pi/2,[(.8,3.9,1.0,1.6,'win',dict(trim='#7c4a35')),(2.6,3.9,1.0,1.6,'win',dict(trim='#7c4a35',curtain='#d9d2bf')),(4.4,3.9,1.0,1.6,'win',dict(trim='#7c4a35')),(3.9,.12,1.0,2.2,'door',dict(col='#355c7d',trim='#7c4a35')),(.7,1.0,1.2,1.4,'win',dict(trim='#7c4a35'))],5,'ochre')
 P.box('conc','#cbb69a',tuple(W(3,7.3,.08)),(6.2,.26,.32),-math.pi/2,surf='ochre')
@@ -65,18 +65,18 @@ for x in (6.18,9.02):
         for sx,nx in ((x-.12,-1),(x+.12,1)):
             q=[(sx,y1-3,z1),(sx,y0-3,z0),(sx,y0+.42,z0),(sx,y1+.42,z1)]; q=q if nx>0 else q[::-1]; P.poly('damaged','#ffffff',q,n=(nx,0,0))
         P.box('conc','#d8d2c6',(x,(y0+y1)/2+.45,(z0+z1)/2),(.32,.10,math.hypot(dz,5.1)),pitch=.4884,surf='misc')
-for x in (6.18,9.02): P.box('damaged','#ffffff',(x,-6.3,17.6),(.24,3.9,2.1)); P.solid('misc',(x,-2.05,11.8),(.12,3.2,4.9)); P.solid('misc',(x,-5.4,17.6),(.12,1.5,1.1)); P.solid('misc',(x,-7.4,23.4),(.12,3.2,4.9))
+for x in (6.18,9.02): P.box('damaged','#ffffff',(x,-6.3,17.6),(.24,3.9,2.1))
 P.rod('paint','#c5473c',(7.6,.92,7.0),(7.6,-4.18,16.6),.027,8); P.rod('paint','#c5473c',(7.6,-4.18,18.6),(7.6,-9.28,28.2),.027,8)
 for k in range(8): z=7.3+k*1.32; P.rod('paint','#c5473c',(7.6,.92-(z-7)*.531,z),(7.6,-.17*int((z-7)/.32)-.0,z),.022,6)
 P.solid('railing',(7.6,-1.63,11.8),(.028,.028,5.43),0,.4884); P.solid('railing',(7.6,-6.73,23.4),(.028,.028,5.43),0,.4884)
 # rooftops below the railing
 def roof(x0,x1,z0,z1,y0,y1,t,c,wall):
     P.poly(t,c,[(x0,y1,z1),(x1,y1,z1),(x1,y0,z0),(x0,y0,z0)]); P.poly('plaster',wall,[(x0,y1-5,z1),(x1,y1-5,z1),(x1,y1,z1),(x0,y1,z1)]); P.poly('plaster',wall,[(x1,y1-5,z1),(x1,y1-5,z0),(x1,y0,z0),(x1,y1,z1)]); P.poly('plaster',wall,[(x0,y0-5,z0),(x0,y1-5,z1),(x0,y1,z1),(x0,y0,z0)])
-    a=math.atan2(y0-y1,z1-z0); P.solid('roofs',((x0+x1)/2,(y0+y1)/2-.1,(z0+z1)/2),((x1-x0)/2,.1,math.hypot(z1-z0,y0-y1)/2),0,a)
+    a=math.atan2(y0-y1,z1-z0); P.solid('roofs',((x0+x1)/2,(y0+y1)/2-.03,(z0+z1)/2),((x1-x0)/2,.03,math.hypot(z1-z0,y0-y1)/2),0,a)
 roof(-9.1,-3.8,7.2,13.2,-2.2,-3.6,'wcorr','#c9beb0','#5a9a9b'); roof(-3.8,1.4,7.2,12.6,-1.7,-3.3,'roof','#ffffff','#e3a24a'); roof(1.4,6.05,7.2,13.6,-2.5,-3.7,'wcorr','#a8553f','#d9cdb8')
 roof(-9.1,-2.6,14.6,20.6,-5.2,-6.6,'roof','#ffffff','#c96f5a'); roof(-2.6,6.05,14.8,21.4,-5.0,-6.9,'wcorr','#b9b3a6','#7aa07f'); roof(-9.1,0,22.6,28.2,-7.6,-8.8,'wcorr','#8fa3a8','#e8b13a'); roof(0,6.05,22.8,28.2,-7.4,-8.9,'roof','#ffffff','#5b7fa8')
 for (x,y,z) in ((-6,-2.6,9),(2.6,-2.7,9.6),(-1.5,-5.6,17)): P.cyl('plastic','#2d3f55',(x,y+.45,z),.55,1.1,seg=18)
-P.box('conc','#bdb4a6',(-2,-4.4,13.9),(14.4,1.4,1.2)); P.solid('roofs',(-1.6,-6.2,14.0),(7.7,1.6,.9)); P.solid('roofs',(-1.6,-8.6,22.0),(7.7,1.2,.9))
+P.box('conc','#bdb4a6',(-2,-4.4,13.9),(14.4,1.4,1.2)); P.solid('alley',(-1.6,-8.6,22.0),(7.7,1.2,.9)) # the bottom of the dark gap between the roofs, too deep to see
 # quay
 P.box('cobble','#d6d0c4',(-1,-10.45,32.2),(52,.5,7.6),surf='quay'); P.box('conc','#bfb8aa',(-1,-10.9,36.1),(52,1.6,.6)); 
 for x in range(-20,24,6): P.cyl('paint','#2b2e33',(x,-9.95,35.6),.16,.5)
@@ -84,34 +84,34 @@ for x in range(-20,24,6): P.cyl('paint','#2b2e33',(x,-9.95,35.6),.16,.5)
 P.poly('conc','#b9b2a4',[(11.6,-10.2,30),(15.2,-10.2,30),(15.2,8.3,-25.5),(11.6,8.3,-25.5)]); 
 for x in (12.5,14.3): P.rod('metal','#7d6a58',(x,-10.0,30),(x,8.5,-25.5),.05,6)
 for i in range(46): t=i/45; P.box('wood','#8a7a68',(13.4,-10.12+18.5*t,30-55.5*t),(2.5,.10,.22),pitch=.3217)
-P.poly('leaf','#66744a',[(9.2,-.2,7),(11.6,-2.4,7),(11.6,2.4,-7),(9.2,-.2,-7)]); P.poly('leaf','#5c6b43',[(9.2,-10,30),(11.6,-10.2,30),(11.6,-2.4,7),(9.2,-.2,7)]); P.solid('misc',(10.4,-.6,0),(1.2,.4,7),0,0)
+P.poly('leaf','#66744a',[(9.2,-.2,7),(11.6,-2.4,7),(11.6,2.4,-7),(9.2,-.2,-7)]); P.poly('leaf','#5c6b43',[(9.2,-10,30),(11.6,-10.2,30),(11.6,-2.4,7),(9.2,-.2,7)])
 
 # ---------- across the street (faces east) ----------
-def across(z,w,h,tex,tint,op,surf='across',trim='#efe7d6',detail=False):
-    W=P.facade(tex,tint,(-17.6,0,z),w,h,math.pi/2,op,8,surf,trim=trim,detail=detail); P.box('plaster',trim,tuple(W(w/2,h-.08,.1)),(w+.1,.26,.32),math.pi/2,surf=surf if detail else None); return W
-W=across(5.2,7.4,6.6,'plaster','#d7683f',[(.5,0,2.9,2.7,'shutter',dict(col='#8d979b',surf='shutter')),(4.2,.0,2.6,2.7,'shutter',dict(col='#5d7d63',surf='shutter')),(.8,3.9,1.1,1.6,'win'),(3.0,3.9,1.1,1.6,'win',dict(curtain='#efe7d6')),(5.2,3.9,1.1,1.6,'win')],detail=True)
+def across(z,w,h,tex,tint,op,surf='across',trim='#efe7d6'):
+    W=P.facade(tex,tint,(-17.6,0,z),w,h,math.pi/2,op,8,surf,trim=trim); P.box('plaster',trim,tuple(W(w/2,h-.08,.1)),(w+.1,.26,.32),math.pi/2,surf=surf); return W
+W=across(5.2,7.4,6.6,'plaster','#d7683f',[(.5,0,2.9,2.7,'shutter',dict(col='#8d979b',surf='shutter')),(4.2,.0,2.6,2.7,'shutter',dict(col='#5d7d63',surf='shutter')),(.8,3.9,1.1,1.6,'win'),(3.0,3.9,1.1,1.6,'win',dict(curtain='#efe7d6')),(5.2,3.9,1.1,1.6,'win')])
 P.dyn+= [dict(kind='decal',name='tagA',o=[-17.595+.0,.55,5.0-.55],w=2.7,h=1.7,yaw=math.pi/2,d=-.08),dict(kind='decal',name='throwup',o=[-17.59,.5,-1.75-.6],w=4.2,h=2.0,yaw=math.pi/2,d=.02)]
-across(-2.2,7.6,8.4,'corr','#5fa392',[(.8,4.6,1.1,1.6,'win'),(3.2,4.6,1.1,1.6,'win'),(5.6,4.6,1.1,1.6,'win',dict(curtain='#efe7d6')),(5.9,.1,1,2.2,'door',dict(col='#c5473c'))],detail=True)
+across(-2.2,7.6,8.4,'corr','#5fa392',[(.8,4.6,1.1,1.6,'win'),(3.2,4.6,1.1,1.6,'win'),(5.6,4.6,1.1,1.6,'win',dict(curtain='#efe7d6')),(5.9,.1,1,2.2,'door',dict(col='#c5473c'))])
 across(-9.8,8,6.8,'brick','#ffffff',[(.8,3.9,1.1,1.6,'win'),(3.2,3.9,1.1,1.6,'win'),(5.6,3.9,1.1,1.6,'win'),(1,.9,1.2,1.5,'win'),(4,.1,1,2.2,'door')]); across(-17.8,9,8,'plaster','#c7a0ae',[(1,4,1.1,1.6,'win'),(4,4,1.1,1.6,'win'),(7,4,1.1,1.6,'win'),(1,.9,1.2,1.5,'win'),(4,.9,1.2,1.5,'win')]); across(-26.8,16,7,'corr','#c9853a',[(1+3*i,3.8,1.1,1.6,'win') for i in range(5)])
-across(12.6,7.4,7.8,'damaged','#ffffff',[(.8,4.4,1.1,1.6,'win'),(3.2,4.4,1.1,1.6,'win'),(5.4,4.4,1.1,1.6,'win'),(.8,0,2.4,2.6,'shutter',dict(col='#b6463a')),(5,.1,1,2.2,'door')],detail=True); across(21,8.4,6.2,'corr','#8a5a83',[(1+2.6*i,3.6,1.1,1.6,'win') for i in range(3)]); across(30,9,7.6,'plaster','#e0c06a',[(1+2.6*i,3.9,1.1,1.6,'win') for i in range(3)]); across(44,14,6.6,'plaster','#6e9db0',[(1+3*i,3.9,1.1,1.6,'win') for i in range(4)])
+across(12.6,7.4,7.8,'damaged','#ffffff',[(.8,4.4,1.1,1.6,'win'),(3.2,4.4,1.1,1.6,'win'),(5.4,4.4,1.1,1.6,'win'),(.8,0,2.4,2.6,'shutter',dict(col='#b6463a')),(5,.1,1,2.2,'door')]); across(21,8.4,6.2,'corr','#8a5a83',[(1+2.6*i,3.6,1.1,1.6,'win') for i in range(3)]); across(30,9,7.6,'plaster','#e0c06a',[(1+2.6*i,3.9,1.1,1.6,'win') for i in range(3)]); across(44,14,6.6,'plaster','#6e9db0',[(1+3*i,3.9,1.1,1.6,'win') for i in range(4)])
 
 for z,f in ((45.2,-1),(-45.2,1)):
     P.box('conc','#b9b2a4',(-12.6,5.6,z),(9.4,2.6,1.2)); P.box('conc','#b9b2a4',(-16.6,2,z),(1.6,5,1.2)); P.box('conc','#b9b2a4',(-8.7,2,z),(1.4,5,1.2)); P.box('damaged','#ffffff',(-12.6,8.4,z-f*2.2),(12.5,8,3.4)); q=[(-15.9,-.2,z-f*.3),(-9.3,-.2,z-f*.3),(-9.3,4.5,z-f*.3),(-15.9,4.5,z-f*.3)]; P.poly('matte','#050506',q if f>0 else q[::-1],n=(0,0,f))
 P.poly('conc','#b0a898',[(-9.3,-12.4,47),(-9.3,-12.4,36.3),(-9.3,0,36.3),(-9.3,0,47)][::-1],n=(1,0,0)); P.poly('conc','#b0a898',[(-27,-12.4,47),(-9.3,-12.4,47),(-9.3,4,47),(-27,4,47)],n=(0,0,1))
 
 # ---------- dressing ----------
-P.put('painted_wooden_bench',(-5.6,0,5.6),math.pi,1,ratio=.5,surf='bench',shrink=.96); P.put('metal_trash_can',(1.75,0,-6.2),.4,.9,obj=['metal_trash_can_rust'],ratio=.35,center=(0,0,0)); P.col.append(dict(t='cup',s='trash',c=[1.33,.40,-6.02],r=.235,h=.40))
-P.put('plastic_monobloc_chair_01',(-3.9,0,-6.15),-.45,1,ratio=.35,surf='chair',shrink=.8); P.put('plastic_monobloc_chair_01',(-5.0,0,-5.9),.5,1,ratio=.35,surf='chair',shrink=.8)
-P.put('concrete_road_barrier_02',(-8.6,0,-3.6),math.pi/2+.08,1,ratio=.12,surf='barrier'); P.put('covered_car',(-16.7+1.55,-.15,-6.4),0,1,ratio=.5,surf='car',shrink=.94)
-for i,(x,z,y) in enumerate(((-9.0+.45,-6.4,0),(-8.95+.45,-6.4,.30),(-8.1,-6.45,0))): P.put('plastic_crate_02',(x,y,z),.12*i,1,ratio=.4,surf='crate')
-P.put('potted_plant_04',(8.45,0,-6.3),1,1.3,ratio=.5); P.put('potted_plant_01',(4.95-.0+.45-.35,0,-6.6),0,.9,ratio=.5) if False else None; P.put('potted_plant_04',(8.5,0,-2.0),2.2,1.0,ratio=.5)
-P.put('water_manhole_cover',(-12.0,-.148,1.6),.3,1,ratio=.3); P.put('spray_paint_bottles',(-2.6,0,-6.45),.4,1,ratio=.3); P.put('boombox',(.9,.44,2.55),.25,.8,ratio=.35,surf=None); P.put('concrete_cat_statue',(9.05,.70,-.72),-1.4,1,ratio=.2)
+P.put('painted_wooden_bench',(-5.6,0,5.6),math.pi,1,ratio=.5,surf='bench'); P.col.append(dict(t='cup',s='trash',c=[1.33,.40,-6.02],r=.235,h=.40)); P.put('metal_trash_can',(1.75,0,-6.2),.4,.9,obj=['metal_trash_can_rust'],ratio=.35,center=(0,0,0),surf='trash',solid='rest')
+P.put('plastic_monobloc_chair_01',(-3.9,0,-6.15),-.45,1,ratio=.35,surf='chair'); P.put('plastic_monobloc_chair_01',(-5.0,0,-5.9),.5,1,ratio=.35,surf='chair')
+P.put('concrete_road_barrier_02',(-8.6,0,-3.6),math.pi/2+.08,1,ratio=.12,surf='barrier'); P.put('covered_car',(-16.7+1.55,-.15,-6.4),0,1,ratio=.5,surf='car',tol=.03,most=2000)
+for i,(x,z,y) in enumerate(((-9.0+.45,-6.4,0),(-8.95+.45,-6.4,.30),(-8.1,-6.45,0))): P.put('plastic_crate_02',(x,y,z),.12*i,1,ratio=.4,surf='crate',solid='tub')
+P.put('potted_plant_04',(8.45,0,-6.3),1,1.3,ratio=.5,surf='plant'); P.put('potted_plant_01',(4.95-.0+.45-.35,0,-6.6),0,.9,ratio=.5) if False else None; P.put('potted_plant_04',(8.5,0,-2.0),2.2,1.0,ratio=.5,surf='plant')
+P.put('water_manhole_cover',(-12.0,-.148,1.6),.3,1,ratio=.3); P.put('spray_paint_bottles',(-2.6,0,-6.45),.4,1,ratio=.3); P.put('boombox',(.9,.44,2.55),.25,.8,ratio=.35,surf='boombox'); P.put('concrete_cat_statue',(9.05,.70,-.72),-1.4,1,ratio=.2,surf='cat')
 P.put('lifebuoy',(5.0,-9.0,35.6),0,1,ratio=.2)
 
-for x,z in ((-9.0,.6),(5.2,6.5),(-3.4,34.5),(-9.0,18)): P.prop('lamp',(x,0 if z<20 else -10.2,z),math.pi/2,1.25); P.solidcyl('lamp',(x,1.95 if z<20 else -8.3,z),.075,1.95)
+for x,z in ((-9.0,.6),(5.2,6.5),(-3.4,34.5),(-9.0,18)): P.prop('lamp',(x,0 if z<20 else -10.2,z),math.pi/2,1.25,surf='lamp')
 P.prop('boat',(-6,-11.7,41),1.2,1.5); P.prop('boat',(3.4,-11.7,40),1.9,1.3); P.prop('boat',(14,-11.7,45),.4,1.6); P.prop('crate',(4.2,-10.2,33.4),.3,1.15,surf='crate',tex='wood')
 for x,z in ((-9.0,-5.0),(-9.0,6.4),(8.7,6.4),(-16.0,9),(-16.0,-13),(-9.0,-20)):
-    P.cyl('wood','#8f8578',(x,3.9,z),.12,7.8,surf='pole' if abs(z)<7 else None,seg=10,r2=.095); 
+    P.cyl('wood','#8f8578',(x,3.9,z),.12,7.8,surf='pole',seg=10,r2=.095); 
     for y in (7.1,6.5): P.box('wood','#7d7468',(x,y,z),(1.5 if x>-15 else 1.3,.10,.09),0)
     for y in (7.1,6.5):
         for d in (-.62,-.25,.25,.62): P.cyl('paint','#d8d2c4',(x+d,y+.10,z),.03,.12,seg=6)

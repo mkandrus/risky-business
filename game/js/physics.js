@@ -28,29 +28,42 @@ function matrixYXZ([y, x, z]) { // columns of Ry*Rx*Rz
   const a = Math.cos(x), b = Math.sin(x), c = Math.cos(y), d = Math.sin(y), e = Math.cos(z), f = Math.sin(z);
   return [c * e + d * f * b, a * f, d * -e + c * f * b, d * e * b - c * f, a * e, f * d + c * b * e, a * d, -b, a * c];
 }
+const NEAR = .5; /* how far around itself a flying ball looks, in metres. Longer than it can travel in one step */
 export class Physics {
   constructor(place, cf = {}) {
     this.skins = cf.skins || {}; this.patches = cf.patches || {}; this.sl = [0, 0];
-    this.surf = place.surf; this.cols = []; this.movers = []; this.grid = new Map(); this.cell = 3; this.seaY = place.seaY ?? -11.9;
+    this.surf = place.surf; this.cols = []; this.at = new Float64Array(4096); /* x, y, z and reach of every shape, side by side, to skip far ones fast */ this.movers = []; this.grid = new Map(); this.fine = new Map(); this.cell = 3; this.seaY = place.seaY ?? -11.9;
     for (const c of place.col) this.add(c);
+    for (const c of place.more || []) this.add(c); /* small solid details: a ball hits them, but nobody aims at them */
     this.hit = { d: 0, nx: 0, ny: 0, nz: 0, s: null, m: null };
   }
+  /** one collider from the town file -> the simple shapes it is made of. A mesh is a skin of triangles */
+  static split(c) { if (c.t !== 'mesh') return [Physics.make(c)]; const out = [], v = c.v, p = i => [v[i * 3], v[i * 3 + 1], v[i * 3 + 2]]; for (let i = 0; i < c.i.length; i += 3) out.push(Physics.tri(c.s, p(c.i[i]), p(c.i[i + 1]), p(c.i[i + 2]))); return out.filter(k => k); }
+  static tri(s, a, b, c) {
+    const lo = [0, 1, 2].map(i => Math.min(a[i], b[i], c[i])), hi = [0, 1, 2].map(i => Math.max(a[i], b[i], c[i])), m = [0, 1, 2].map(i => (lo[i] + hi[i]) / 2), e = b.map((v, i) => v - a[i]), f = c.map((v, i) => v - a[i]);
+    const ee = e[0] ** 2 + e[1] ** 2 + e[2] ** 2, ff = f[0] ** 2 + f[1] ** 2 + f[2] ** 2, ef = e[0] * f[0] + e[1] * f[1] + e[2] * f[2]; if (ee * ff - ef * ef < 1e-14) return null; /* no area */
+    return { t: 'tri', s, x: m[0], y: m[1], z: m[2], ax: a[0] - m[0], ay: a[1] - m[1], az: a[2] - m[2], e, f, ee, ff, ef, nn: 1 / (ee * ff - ef * ef), hx: hi[0] - m[0], hy: hi[1] - m[1], hz: hi[2] - m[2], R: Math.max(...[a, b, c].map(p => Math.hypot(p[0] - m[0], p[1] - m[1], p[2] - m[2]))) };
+  }
   static make(c) {
+    if (c.t === 'rod') { /* a round bar between any two points, flat ends */ const d = [0, 1, 2].map(i => (c.b[i] - c.a[i]) / 2), l = Math.hypot(...d) || 1e-6, u = d.map(v => v / l), ex = u.map((v, i) => Math.abs(d[i]) + c.r * Math.sqrt(Math.max(0, 1 - v * v))); return { t: 'rod', s: c.s, x: c.a[0] + d[0], y: c.a[1] + d[1], z: c.a[2] + d[2], ux: u[0], uy: u[1], uz: u[2], l, rad: c.r, hx: ex[0], hy: ex[1], hz: ex[2], R: Math.hypot(l, c.r) }; }
+    if (c.t === 'ball') return { t: 'ball', s: c.s, x: c.c[0], y: c.c[1], z: c.c[2], rad: c.r, hx: c.r, hy: c.r, hz: c.r, R: c.r };
     const k = { t: c.t, s: c.s, x: c.c[0], y: c.c[1], z: c.c[2] };
     if (c.t === 'box') { k.hx = c.h[0]; k.hy = c.h[1]; k.hz = c.h[2]; k.r = (c.r && (c.r[0] || c.r[1] || c.r[2])) ? matrixYXZ(c.r) : null; k.R = Math.hypot(...c.h); }
     else { k.rad = c.r; k.hy = c.h; k.R = Math.hypot(c.r, c.h); if (c.t === 'cup') k.wall = c.wall || .012; }
     return k;
   }
-  add(c) {
-    const k = Physics.make(c), q = this.cell, i = this.cols.push(k) - 1; let ex, ey, ez;
-    if (k.t === 'box') { const r = k.r; if (r) { ex = Math.abs(r[0]) * k.hx + Math.abs(r[3]) * k.hy + Math.abs(r[6]) * k.hz; ey = Math.abs(r[1]) * k.hx + Math.abs(r[4]) * k.hy + Math.abs(r[7]) * k.hz; ez = Math.abs(r[2]) * k.hx + Math.abs(r[5]) * k.hy + Math.abs(r[8]) * k.hz; } else { ex = k.hx; ey = k.hy; ez = k.hz; } }
+  add(c) { const l = Physics.split(c); for (const k of l) this.put(k); return l[0]; }
+  put(k) {
+    const i = this.cols.push(k) - 1; if (i * 4 + 4 > this.at.length) { const o = this.at; this.at = new Float64Array(o.length * 2); this.at.set(o); } this.at.set([k.x, k.y, k.z, k.R], i * 4); let ex, ey, ez;
+    if (k.t === 'rod' || k.t === 'tri' || k.t === 'ball') { ex = k.hx; ey = k.hy; ez = k.hz; }
+    else if (k.t === 'box') { const r = k.r; if (r) { ex = Math.abs(r[0]) * k.hx + Math.abs(r[3]) * k.hy + Math.abs(r[6]) * k.hz; ey = Math.abs(r[1]) * k.hx + Math.abs(r[4]) * k.hy + Math.abs(r[7]) * k.hz; ez = Math.abs(r[2]) * k.hx + Math.abs(r[5]) * k.hy + Math.abs(r[8]) * k.hz; } else { ex = k.hx; ey = k.hy; ez = k.hz; } }
     else { ex = ez = k.rad; ey = k.hy; }
-    const pad = 1.3; /* so a lookup in one 3D cell covers ray() max step and fast balls */
-    for (let a = Math.floor((k.x - ex - pad) / q); a <= Math.floor((k.x + ex + pad) / q); a++) for (let c_ = Math.floor((k.y - ey - pad) / q); c_ <= Math.floor((k.y + ey + pad) / q); c_++) for (let b = Math.floor((k.z - ez - pad) / q); b <= Math.floor((k.z + ez + pad) / q); b++) { const key = (a * 4096 + b + 2048) * 1024 + c_ + 512; let l = this.grid.get(key); if (!l) this.grid.set(key, l = []); l.push(i); }
+    /* two lookups: a coarse one for near(), and a fine one for balls and rays, which only ever ask what is right beside them */
+    for (const [grid, q, pad] of [[this.grid, this.cell, 1.3], [this.fine, 1, NEAR]]) for (let a = Math.floor((k.x - ex - pad) / q); a <= Math.floor((k.x + ex + pad) / q); a++) for (let c_ = Math.floor((k.y - ey - pad) / q); c_ <= Math.floor((k.y + ey + pad) / q); c_++) for (let b = Math.floor((k.z - ez - pad) / q); b <= Math.floor((k.z + ez + pad) / q); b++) { const key = (a * 4096 + b + 2048) * 1024 + c_ + 512; let l = grid.get(key); if (!l) grid.set(key, l = []); l.push(i); }
     return k;
   }
   /** A mover carries colliders and has pose(t) -> {x,y,z,yaw,vx,vy,vz}; it must depend only on t so shots can be simulated ahead. */
-  addMover(m) { m.parts = m.col.map(c => Physics.make(c)); m.R = Math.max(...m.parts.map(k => Math.hypot(k.x, k.y, k.z) + k.R)) + .6; this.movers.push(m); return m; }
+  addMover(m) { m.parts = m.col.flatMap(c => Physics.split(c)); m.R = Math.max(...m.parts.map(k => Math.hypot(k.x, k.y, k.z) + k.R)) + .6; this.movers.push(m); return m; }
 
   /** distance to one shape; leaves the outward normal in this.n */
   _d(k, px, py, pz) {
@@ -61,6 +74,19 @@ export class Physics {
       if (ax <= 0 && ay <= 0 && az <= 0) { nx = ny = nz = 0; if (ax > ay && ax > az) { d = ax; nx = Math.sign(x) || 1; } else if (ay > az) { d = ay; ny = Math.sign(y) || 1; } else { d = az; nz = Math.sign(z) || 1; } }
       else { const qx = ax > 0 ? ax : 0, qy = ay > 0 ? ay : 0, qz = az > 0 ? az : 0; d = Math.sqrt(qx * qx + qy * qy + qz * qz); nx = Math.sign(x) * qx / d; ny = Math.sign(y) * qy / d; nz = Math.sign(z) * qz / d; }
       if (r) { const a = r[0] * nx + r[3] * ny + r[6] * nz, b = r[1] * nx + r[4] * ny + r[7] * nz, c = r[2] * nx + r[5] * ny + r[8] * nz; nx = a; ny = b; nz = c; }
+    } else if (k.t === 'ball') { const l = Math.hypot(x, y, z) || 1e-6; nx = x / l; ny = y / l; nz = z / l; d = l - k.rad;
+    } else if (k.t === 'rod') {
+      const q = x * k.ux + y * k.uy + z * k.uz; let rx = x - q * k.ux, ry = y - q * k.uy, rz = z - q * k.uz, l = Math.sqrt(rx * rx + ry * ry + rz * rz); if (l > 1e-7) { rx /= l; ry /= l; rz /= l; } else { l = 0; rx = 0; ry = 1; rz = 0; }
+      const ar = l - k.rad, al = Math.abs(q) - k.l, s = q < 0 ? -1 : 1; let a, b;
+      if (ar <= 0 && al <= 0) { if (ar > al) { d = ar; a = 1; b = 0; } else { d = al; a = 0; b = s; } } else { const u = ar > 0 ? ar : 0, v = al > 0 ? al : 0; d = Math.sqrt(u * u + v * v); a = u / d; b = s * v / d; }
+      nx = rx * a + k.ux * b; ny = ry * a + k.uy * b; nz = rz * a + k.uz * b;
+    } else if (k.t === 'tri') { // nearest point on a triangle
+      const e = k.e, f = k.f; x -= k.ax; y -= k.ay; z -= k.az; const pe = x * e[0] + y * e[1] + z * e[2], pf = x * f[0] + y * f[1] + z * f[2]; let u = (k.ff * pe - k.ef * pf) * k.nn, v = (k.ee * pf - k.ef * pe) * k.nn;
+      if (u < 0 || v < 0 || u + v > 1) { // outside: the nearest of the three edges
+        const pp = x * x + y * y + z * z, a = Math.max(0, Math.min(1, pe / k.ee)), b = Math.max(0, Math.min(1, pf / k.ff)), gg = k.ee + k.ff - 2 * k.ef, c = Math.max(0, Math.min(1, (pf - pe + k.ee - k.ef) / gg)), D = (u, v) => pp - 2 * (u * pe + v * pf) + u * u * k.ee + 2 * u * v * k.ef + v * v * k.ff, da = D(a, 0), db = D(0, b), dc = D(1 - c, c);
+        if (da <= db && da <= dc) { u = a; v = 0; } else if (db <= dc) { u = 0; v = b; } else { u = 1 - c; v = c; }
+      }
+      x -= u * e[0] + v * f[0]; y -= u * e[1] + v * f[1]; z -= u * e[2] + v * f[2]; d = Math.sqrt(x * x + y * y + z * z); if (d > 1e-7) { nx = x / d; ny = y / d; nz = z / d; } else { nx = 0; ny = 1; nz = 0; }
     } else {
       const l = Math.hypot(x, z) || 1e-6, ux = x / l, uz = z / l;
       if (k.t === 'cup') { // open-topped bin: a wall and a floor
@@ -77,20 +103,20 @@ export class Physics {
     this.nx = nx; this.ny = ny; this.nz = nz; return d;
   }
   /** nearest surface to a point at time t, ignoring surfaces in `skip` */
-  near(px, py, pz, t = 0, skip = null) {
-    const h = this.hit; h.d = 1e9; h.s = null; h.m = null;
-    const l = this.grid.get((Math.floor(px / this.cell) * 4096 + Math.floor(pz / this.cell) + 2048) * 1024 + Math.floor(py / this.cell) + 512);
-    if (l) for (let i = 0; i < l.length; i++) { const k = this.cols[l[i]]; const q = (px - k.x) ** 2 + (py - k.y) ** 2 + (pz - k.z) ** 2, m = k.R + h.d; if (q > m * m && h.d < 1e8) continue; const d = this._d(k, px, py, pz); if (d < h.d) { h.d = d; h.nx = this.nx; h.ny = this.ny; h.nz = this.nz; h.s = k.s; } }
+  near(px, py, pz, t = 0, skip = null, close = false) { /* close: only what is within NEAR counts, which is much faster */
+    const h = this.hit, g = close ? 1 : this.cell; h.d = close ? NEAR : 1e9; h.s = null; h.m = null;
+    const l = (close ? this.fine : this.grid).get((Math.floor(px / g) * 4096 + Math.floor(pz / g) + 2048) * 1024 + Math.floor(py / g) + 512);
+    if (l) { const A = this.at; for (let i = 0; i < l.length; i++) { const n = l[i], o = n * 4, dx = px - A[o], dy = py - A[o + 1], dz = pz - A[o + 2], m = A[o + 3] + h.d; if (dx * dx + dy * dy + dz * dz > m * m) continue; const k = this.cols[n], d = this._d(k, px, py, pz); if (d < h.d) { h.d = d; h.nx = this.nx; h.ny = this.ny; h.nz = this.nz; h.s = k.s; } } }
     for (const m of this.movers) {
       if (skip && (skip === m.id || (skip === 'crew' && m.crew))) continue; const p = m.pose(t); if (!p) continue; const dx = px - p.x, dy = py - p.y, dz = pz - p.z; if (dx * dx + dy * dy + dz * dz > (m.R + Math.min(h.d, 1.5)) ** 2) continue;
       const c = Math.cos(p.yaw), s = Math.sin(p.yaw), lx = dx * c - dz * s, lz = dx * s + dz * c;
-      for (const k of m.parts) { const d = this._d(k, lx, dy, lz); if (d < h.d) { h.d = d; h.nx = this.nx * c + this.nz * s; h.ny = this.ny; h.nz = -this.nx * s + this.nz * c; h.s = k.s; h.m = p; } }
+      for (const k of m.parts) { const w = k.R + h.d; if ((lx - k.x) ** 2 + (dy - k.y) ** 2 + (lz - k.z) ** 2 > w * w) continue; const d = this._d(k, lx, dy, lz); if (d < h.d) { h.d = d; h.nx = this.nx * c + this.nz * s; h.ny = this.ny; h.nz = -this.nx * s + this.nz * c; h.s = k.s; h.m = p; } }
     }
     return h;
   }
   /** March a ray; returns distance or max. */
   ray(ox, oy, oz, dx, dy, dz, max, t = 0, r = 0, skip = null) {
-    let a = 0; for (let i = 0; i < 90 && a < max; i++) { const h = this.near(ox + dx * a, oy + dy * a, oz + dz * a, t, skip); const d = Math.min(h.d - r, 1.2); if (d < .004) return a; a += Math.max(d, .006); } return max;
+    let a = 0; for (let i = 0; i < 260 && a < max; i++) { const h = this.near(ox + dx * a, oy + dy * a, oz + dz * a, t, skip, true); const d = h.d - r; if (d < .004) return a; a += Math.max(d, .006); } return max;
   }
   ground(x, y, z, t = 0, skip = null) { return y - this.ray(x, y, z, 0, -1, 0, 30, t, 0, skip); }
   /**
@@ -104,7 +130,7 @@ export class Physics {
     for (let n = 0; n < 6 && left > 1e-6; n++) {
       const sp = Math.hypot(b.vx, b.vy, b.vz); if (sp < 1e-5) break; const L = sp * left, ux = b.vx / sp, uy = b.vy / sp, uz = b.vz / sp; let a = 0, hit = false, h;
       for (let i = 0; i < 24; i++) {
-        h = this.near(b.x + ux * a, b.y + uy * a, b.z + uz * a, b.t, b.skip); const gap = h.d - b.r;
+        h = this.near(b.x + ux * a, b.y + uy * a, b.z + uz * a, b.t, b.skip, true); const gap = h.d - b.r;
         if (gap < 5e-4) { const vn = (b.vx - (h.m ? h.m.vx : 0)) * h.nx + (b.vy - (h.m ? h.m.vy : 0)) * h.ny + (b.vz - (h.m ? h.m.vz : 0)) * h.nz; if (vn < 0 || gap < -.002) { hit = true; break; } a += Math.max(.004, gap); if (a >= L) { a = L; break; } continue; }
         if (a + gap >= L) { a = L; break; } a += gap;
       }
