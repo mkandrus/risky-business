@@ -207,8 +207,13 @@ try {
     if (e.button !== 2) g.unpress({ code: 'Act' });
   });
   cv.addEventListener('contextmenu', (e) => e.preventDefault());
+  // Keys that are really down. When frames drop, a late "still held" repeat can arrive after the key was let go;
+  // believing it left the player running with nothing pressed.
+  const down = new Set();
   addEventListener('keydown', (e) => {
     if (e.target.tagName === 'INPUT') return;
+    if (e.repeat && !down.has(e.code)) return e.preventDefault();
+    down.add(e.code);
     if (ui.open) {
       if (
         (e.code === 'KeyJ' || e.code === 'Tab' || e.code === 'Escape') &&
@@ -238,7 +243,11 @@ try {
   });
   /* any click or key in play captures the cursor; menus let it go */ addEventListener('click', () => setTimeout(lock));
   addEventListener('keyup', (e) => {
-    if (e.key === 'Meta' || e.key === 'Control' || e.key === 'Alt') g.keys = {};
+    down.delete(e.code);
+    if (e.key === 'Meta' || e.key === 'Control' || e.key === 'Alt') {
+      g.keys = {};
+      down.clear();
+    }
     g.keys[e.code] = 0;
     if (e.code === 'Space') {
       g.keys.mouse = 0;
@@ -247,10 +256,14 @@ try {
   });
   const drop = () => {
     g.keys = {};
+    down.clear();
     g.cancel();
   };
   addEventListener('blur', drop);
   document.addEventListener('visibilitychange', drop);
+  // leaving the page: write the save now if one is waiting
+  for (const e of ['pagehide', 'blur']) addEventListener(e, () => g.flush());
+  document.addEventListener('visibilitychange', () => g.flush());
   document.addEventListener('pointerlockchange', () => {
     for (const c of ['KeyW', 'KeyA', 'KeyS', 'KeyD']) g.keys[c] = 0;
   });

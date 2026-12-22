@@ -153,6 +153,8 @@ The owner plays it next, to decide if it's fun. Don't start on looks before that
 - One square to play in, or a whole block to roam?
 
 ## Rules learned the hard way
+- **Stuck direction after a catch (fixed).** When frames drop, the keyboard's "still held" repeat can arrive after the key was let go. `main.js` now ignores repeats for keys that aren't down. Saving also waits about a second, so it no longer lands on the catch
+- **Gameplay before world building** (owner, 22 December). Maps are mostly for trying shots; Perugia stays in grey blocks for now
 - **Use a research subagent** for reading papers and long pages, and ask for findings only. This conversation filled up on picture sheets, code dumps and papers read in full
 - View few pictures at a time. Each big sheet costs a lot of room
 - **Every rejection from a reviewer means research first.** Look up how others solved that kind of problem, write down what it changes, then edit. Judge progress by a before-and-after a player would notice, not by the score. (Owner's rule, 22 December)

@@ -165,6 +165,14 @@ export class Game {
   }
   persist() {
     this.save.cur = this.you.data?.id ?? null;
+    // writing every ball and its picture takes a moment, so wait until the catch is over (see flush in main.js)
+    clearTimeout(this.saveT);
+    this.saveT = setTimeout(() => this.flush(), 900);
+  }
+  flush() {
+    if (!this.saveT) return;
+    clearTimeout(this.saveT);
+    this.saveT = 0;
     try {
       localStorage.setItem('risky-business', JSON.stringify(this.save));
     } catch {}
