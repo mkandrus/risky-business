@@ -1,0 +1,4 @@
+game/data
+# being edited elsewhere: remove these two lines once they are formatted
+game/js/physics.js
+game/js/world.js

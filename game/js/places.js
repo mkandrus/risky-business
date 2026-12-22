@@ -2,25 +2,330 @@
 import { damp, clamp } from './util.js';
 export const PLACES = {
   valparaiso: {
-    title: 'Valparaíso', skins: { yellow: 'ribbed', blue: 'ribbed', shutter: 'slats', ochre: 'brick', quay: 'cobble', roofs: 'tiles', road: 'asphalt', barrier: 'rough' }, patches: { ground: [[-9.3, -7.05, 6.2, -5.6, 'cobble'], [-17.7, -45, -15.5, 45, 'pave']] }, scout: 'juno', from: 'Valparaíso, Chile', trip: 'Flying to Valparaíso', blurb: 'A painted hill above the port. Cable cars, a trolleybus, sixty steps to the sea.', expo: 1.75, seaY: -11.9,
-    play: [-9.2, 9.2, -16, 6.7, -.6], deepY: -9.4, bounds: [30, 46], safe: [-16, 9, -16, 34], walk: p => { p.z = clamp(p.z, -16.6, 35.6); p.x = clamp(p.x, -17.2, 24); }, respawn: [7.6, 0, 5.5],
-    start: [[1.55, .7, .10], [2.65, -.1, -.25], [3.75, .55, -.55]], homes: [[3.4, -1.2], [-4.4, .8]], bench: [[5.4, 1.4], [-6.6, 2.2]], spots: [[0, 1.2], [-2.2, .4], [3.2, .2], [-4.6, -2.2], [.6, -2.4], [4.4, 3.2]], disp: [8.45, 0, -4.4, -Math.PI / 2], tunes: [.9, .6, 2.55], look: Math.PI - .95, title_: [[1.9, .62, 3.6], [1.15, 1.42, -4.5]], sunBox: [-8, 8, -9, 30], where: 'The machine is on your right, by the brick house.',
-    help: ['Neighbour', '¡Cuidado, cabros! Here.'], ride: { bus: ['left on the 802', 'It rode off on the roof, down past the port. Somebody will find it.', 'z', 40] }, moving: ['bus', 'ascensor'], sea: 'the sea', dash: 'Run down the steps!', reach: s => s.z < 37.5, lost: ['is at sea', 'The current took it out between the ships. It floats. It always floated.'], grab: [3.4, -8],
-    drift: (s, dt, t, L) => { s.x += s.vx * dt * .3; if (L >= 2 && t > 2.5) s.z = damp(s.z, 38.2, .35 + L * .1, dt); else s.z += (1.05 - L * .12) * dt; }, danger: s => s.z > 7 && s.x > 6 && s.y < -.4 && s.vz > .5,
-    dares: [['d1', 'Off the mural', { hits: ['mural'] }, 1], ['d2', 'Off the ledge, off the mural', { hits: ['ledge', 'mural'] }, 1], ['d3', 'Into the trash can', { hits: [], into: 'trash' }, 1], ['d4', 'Behind your back, off the mural', { hits: ['mural'], back: true }, 2], ['d5', 'Off the lamp post', { hits: ['lamp'] }, 2], ['d6', 'Off the mural, into the trash can', { hits: ['mural'], into: 'trash' }, 3], ['d7', 'Off the 802 while it drives by', { hits: ['bus'] }, 3], ['d8', 'Ring the church bell', { hits: ['bell'] }, 4]] },
+    title: 'Valparaíso',
+    skins: {
+      yellow: 'ribbed',
+      blue: 'ribbed',
+      shutter: 'slats',
+      ochre: 'brick',
+      quay: 'cobble',
+      roofs: 'tiles',
+      road: 'asphalt',
+      barrier: 'rough',
+    },
+    patches: {
+      ground: [
+        [-9.3, -7.05, 6.2, -5.6, 'cobble'],
+        [-17.7, -45, -15.5, 45, 'pave'],
+      ],
+    },
+    scout: 'juno',
+    from: 'Valparaíso, Chile',
+    trip: 'Flying to Valparaíso',
+    blurb: 'A painted hill above the port. Cable cars, a trolleybus, sixty steps to the sea.',
+    expo: 1.75,
+    seaY: -11.9,
+    play: [-9.2, 9.2, -16, 6.7, -0.6],
+    deepY: -9.4,
+    bounds: [30, 46],
+    safe: [-16, 9, -16, 34],
+    walk: (p) => {
+      p.z = clamp(p.z, -16.6, 35.6);
+      p.x = clamp(p.x, -17.2, 24);
+    },
+    respawn: [7.6, 0, 5.5],
+    start: [
+      [1.55, 0.7, 0.1],
+      [2.65, -0.1, -0.25],
+      [3.75, 0.55, -0.55],
+    ],
+    homes: [
+      [3.4, -1.2],
+      [-4.4, 0.8],
+    ],
+    bench: [
+      [5.4, 1.4],
+      [-6.6, 2.2],
+    ],
+    spots: [
+      [0, 1.2],
+      [-2.2, 0.4],
+      [3.2, 0.2],
+      [-4.6, -2.2],
+      [0.6, -2.4],
+      [4.4, 3.2],
+    ],
+    disp: [8.45, 0, -4.4, -Math.PI / 2],
+    tunes: [0.9, 0.6, 2.55],
+    look: Math.PI - 0.95,
+    title_: [
+      [1.9, 0.62, 3.6],
+      [1.15, 1.42, -4.5],
+    ],
+    sunBox: [-8, 8, -9, 30],
+    where: 'The machine is on your right, by the brick house.',
+    help: ['Neighbour', '¡Cuidado, cabros! Here.'],
+    ride: { bus: ['left on the 802', 'It rode off on the roof, down past the port. Somebody will find it.', 'z', 40] },
+    moving: ['bus', 'ascensor'],
+    sea: 'the sea',
+    dash: 'Run down the steps!',
+    reach: (s) => s.z < 37.5,
+    lost: ['is at sea', 'The current took it out between the ships. It floats. It always floated.'],
+    grab: [3.4, -8],
+    drift: (s, dt, t, L) => {
+      s.x += s.vx * dt * 0.3;
+      if (L >= 2 && t > 2.5) s.z = damp(s.z, 38.2, 0.35 + L * 0.1, dt);
+      else s.z += (1.05 - L * 0.12) * dt;
+    },
+    danger: (s) => s.z > 7 && s.x > 6 && s.y < -0.4 && s.vz > 0.5,
+    dares: [
+      ['d1', 'Off the mural', { hits: ['mural'] }, 1],
+      ['d2', 'Off the ledge, off the mural', { hits: ['ledge', 'mural'] }, 1],
+      ['d3', 'Into the trash can', { hits: [], into: 'trash' }, 1],
+      ['d4', 'Behind your back, off the mural', { hits: ['mural'], back: true }, 2],
+      ['d5', 'Off the lamp post', { hits: ['lamp'] }, 2],
+      ['d6', 'Off the mural, into the trash can', { hits: ['mural'], into: 'trash' }, 3],
+      ['d7', 'Off the 802 while it drives by', { hits: ['bus'] }, 3],
+      ['d8', 'Ring the church bell', { hits: ['bell'] }, 4],
+    ],
+  },
   bangkok: {
-    title: 'Bangkok', skins: { shutter: 'slats', ground: 'wet', road: 'wet', bridge: 'planks', far: 'planks', ledge: 'stone' }, patches: { ground: [[-15.1, -5.5, 13.5, -3.6, 'pave']] }, scout: 'teo', from: 'Bangkok, Thailand', trip: 'Night flight to Bangkok', blurb: 'A wet lane beside a canal, just after dark. Neon, noodles, and black water one bad bounce away.', expo: 2.1, seaY: -1.55, night: 1,
-    play: [-14.6, 13.2, -5.3, 4.5, -.3], deepY: -1.4, bounds: [36, 32], safe: [-14, 12, -3, 4], walk: p => { p.x = clamp(p.x, -22.5, 12.9); p.z = clamp(p.z, -30, 30); if (p.z > 4.75 || p.z < -5.15) { if (p.x < -14.7) p.x = Math.min(p.x, -15); else if (p.z > 4.75 && p.x > -3.7 && p.x < 1.9) { p.x = clamp(p.x, -3.4, 1.6); p.z = Math.min(p.z, 7); } else p.z = clamp(p.z, -5.15, 4.75); } }, respawn: [0, 0, 0],
-    start: [[1.3, .8, .10], [2.4, 0, -.25], [3.5, .65, -.55]], homes: [[3.6, 1.2], [-4.8, 1.0]], bench: [[6.2, 1.6], [-7.0, 2.0]], spots: [[0, 1], [-3, .2], [3.4, .6], [-5.6, 1.4], [6.4, 0], [-8.4, .6]], disp: [.75, .10, -4.82, 0], tunes: [2.9, .5, -4.5], look: Math.PI + .1, title_: [[1.7, .62, 3.9], [1.05, 1.55, -4.0]], sunBox: [-10, 10, -4, 4], where: 'The machine is under the pink sign.',
-    help: ['Noodle auntie', 'ระวังหน่อยลูก! Here, take it.'], ride: { tuk: ['left in a tuk-tuk', 'It is somewhere on Sukhumvit by now, seeing everything.', 'z', 27], boat: ['took the longtail', 'It sat down in the boat like it had a ticket. Off down the canal, all the way to the river.', 'x', 27] }, moving: ['tuk', 'boat'], sea: 'the canal', dash: 'Get to the water steps!', reach: s => Math.abs(s.x) < 15, lost: ['went down the canal', 'Past the temples, under the bridges, out to the big river. It floats. It always floated.'], grab: [2.9, 9],
-    drift: (s, dt, t, L) => { s.z = damp(s.z, 6.7 - L * .22, .8, dt); s.x += (2.5 - L * .42) * dt; }, danger: () => false,
-    dares: [['b1', 'Off the big shutter', { hits: ['shutter'] }, 1], ['b2', 'Off the pink hotel', { hits: ['hotel'] }, 1], ['b3', 'Off the tarp', { hits: ['awning'] }, 2], ['b4', 'Into the bin', { hits: [], into: 'trash' }, 1], ['b5', 'Off the noodle sign', { hits: ['sign'] }, 3], ['b6', 'Off the hotel, off the canal ledge', { hits: ['hotel', 'ledge'] }, 2], ['b7', 'Off the longtail boat as it goes by', { hits: ['boat'] }, 4], ['b8', 'Bang the temple gong', { hits: ['bell'] }, 4]] },
-  perugia: { wip: 1, /* unfinished: only listed when the address ends in ?wip */
-    title: 'Perugia', skins: { ground: 'pave', steps: 'brick', arch: 'rough', palazzo: 'stone', ochre: 'plaster', stonewall: 'rough', shutter: 'wood', door: 'wood', awning: 'cloth', parasol: 'cloth', table: 'metal', sign: 'wood', lamp: 'metal', bench: 'stone', bollard: 'stone', trash: 'metal', bell: 'bell' }, patches: {}, scout: 'juno', from: 'Perugia, Italy', trip: 'Train to Perugia', blurb: 'Corso Vannucci in late sun: warm stone, cafe umbrellas, and Via Scura dropping steep through a medieval arch.', expo: 1.80, seaY: -14.0,
-    play: [-5.6, 5.8, -14, 14, -6.5], deepY: -6.5, bounds: [36, 36], safe: [-4.2, 5.0, -12, 12], walk: p => { if (p.x < -6.8) { p.x = clamp(p.x, -30, -6.8); p.z = clamp(p.z, -6.5, 1.8); } else { p.x = clamp(p.x, -7.2, 8.6); p.z = clamp(p.z, -21, 21); } }, respawn: [.5, .2, 2.0],
-    start: [[.5, 2.5, -Math.PI / 2], [2.1, 1.1, -Math.PI / 2 - .25], [2.5, 3.8, -Math.PI / 2 + .25]], homes: [[2.5, -2.5], [3.2, 4.2]], bench: [[4.2, 1.2], [4.2, 2.0]], spots: [[0, 0], [-1.5, 3], [1.5, -3], [2.4, 5], [-2.2, -5], [.5, 8]], disp: [4.2, .05, -2.0, -Math.PI / 2], tunes: [4.45, .53, -1.85], look: -Math.PI / 2, title_: [[3.2, 1.4, 4.5], [-6.0, 1.6, -.5]], sunBox: [-16, 12, -18, 18], where: 'The machine is by the pale palazzo.',
-    help: ['Baker', 'Attento! Here you go.'], ride: { steps: ['rolled down Via Scura', 'Down forty brick steps, under two arches, past a sleeping cat, all the way into the Umbrian valley.', 'x', 28] }, moving: [], sea: 'the valley', dash: 'Run down Via Scura!', reach: s => s.x > -28, lost: ['rolled down the hill', 'Past the arches and out over the old wall. It always wanted to see Umbria.'], grab: [3.0, -10],
-    drift: () => { }, danger: s => s.x < -12 && s.vx < -.5,
-    dares: [['p1', 'Off the ochre house', { hits: ['ochre'] }, 1], ['p2', 'Off the pale palazzo', { hits: ['palazzo'] }, 1], ['p3', 'Into the bin', { hits: [], into: 'trash' }, 1], ['p4', 'Off the cafe umbrella', { hits: ['parasol'] }, 2], ['p5', 'Off the stone arch, off the ochre house', { hits: ['arch', 'ochre'] }, 2], ['p6', 'Off the Via Scura steps', { hits: ['steps'] }, 3], ['p7', 'Off the street lantern', { hits: ['lamp'] }, 3], ['p8', 'Ring the alley bell', { hits: ['bell'] }, 4]] },
-  chapel: { title: 'Rome', skins: { ground: 'marble', screen: 'marble', altar: 'marble' }, from: 'Rome, Italy', blurb: 'The Sistine Chapel. Guards, gold rings, and a strict rule about throwing. A ball you leave here stays for good.', trip: 'Night train to Rome', expo: 2.6, seaY: -40, play: [-6, 6, -19, 17, -.5], deepY: -9, bounds: [30, 30], safe: [-5, 5, -10, 15], walk: p => { p.x = clamp(p.x, -6.3, 6.3); p.z = clamp(p.z, -19.4, 17.4); }, respawn: [0, 0, 14], start: [[1.2, 15.6, Math.PI], [2.6, 14.9, Math.PI], [0, 11.8, Math.PI]], homes: [[2.6, 14.9], [0, 11.8]], bench: [[0, 0], [0, 0]], spots: [[0, 0]], tunes: [0, 0, 99], look: Math.PI, sunBox: [-4, 4, -9, 12], help: ['Juno', 'Psst. Here. Quietly.'], ride: {}, moving: [], sea: 'the floor', lost: ['is gone', ''], grab: [0, -99], drift: () => { }, danger: () => false, dares: [] },
+    title: 'Bangkok',
+    skins: { shutter: 'slats', ground: 'wet', road: 'wet', bridge: 'planks', far: 'planks', ledge: 'stone' },
+    patches: { ground: [[-15.1, -5.5, 13.5, -3.6, 'pave']] },
+    scout: 'teo',
+    from: 'Bangkok, Thailand',
+    trip: 'Night flight to Bangkok',
+    blurb: 'A wet lane beside a canal, just after dark. Neon, noodles, and black water one bad bounce away.',
+    expo: 2.1,
+    seaY: -1.55,
+    night: 1,
+    play: [-14.6, 13.2, -5.3, 4.5, -0.3],
+    deepY: -1.4,
+    bounds: [36, 32],
+    safe: [-14, 12, -3, 4],
+    walk: (p) => {
+      p.x = clamp(p.x, -22.5, 12.9);
+      p.z = clamp(p.z, -30, 30);
+      if (p.z > 4.75 || p.z < -5.15) {
+        if (p.x < -14.7) p.x = Math.min(p.x, -15);
+        else if (p.z > 4.75 && p.x > -3.7 && p.x < 1.9) {
+          p.x = clamp(p.x, -3.4, 1.6);
+          p.z = Math.min(p.z, 7);
+        } else p.z = clamp(p.z, -5.15, 4.75);
+      }
+    },
+    respawn: [0, 0, 0],
+    start: [
+      [1.3, 0.8, 0.1],
+      [2.4, 0, -0.25],
+      [3.5, 0.65, -0.55],
+    ],
+    homes: [
+      [3.6, 1.2],
+      [-4.8, 1.0],
+    ],
+    bench: [
+      [6.2, 1.6],
+      [-7.0, 2.0],
+    ],
+    spots: [
+      [0, 1],
+      [-3, 0.2],
+      [3.4, 0.6],
+      [-5.6, 1.4],
+      [6.4, 0],
+      [-8.4, 0.6],
+    ],
+    disp: [0.75, 0.1, -4.82, 0],
+    tunes: [2.9, 0.5, -4.5],
+    look: Math.PI + 0.1,
+    title_: [
+      [1.7, 0.62, 3.9],
+      [1.05, 1.55, -4.0],
+    ],
+    sunBox: [-10, 10, -4, 4],
+    where: 'The machine is under the pink sign.',
+    help: ['Noodle auntie', 'ระวังหน่อยลูก! Here, take it.'],
+    ride: {
+      tuk: ['left in a tuk-tuk', 'It is somewhere on Sukhumvit by now, seeing everything.', 'z', 27],
+      boat: [
+        'took the longtail',
+        'It sat down in the boat like it had a ticket. Off down the canal, all the way to the river.',
+        'x',
+        27,
+      ],
+    },
+    moving: ['tuk', 'boat'],
+    sea: 'the canal',
+    dash: 'Get to the water steps!',
+    reach: (s) => Math.abs(s.x) < 15,
+    lost: [
+      'went down the canal',
+      'Past the temples, under the bridges, out to the big river. It floats. It always floated.',
+    ],
+    grab: [2.9, 9],
+    drift: (s, dt, t, L) => {
+      s.z = damp(s.z, 6.7 - L * 0.22, 0.8, dt);
+      s.x += (2.5 - L * 0.42) * dt;
+    },
+    danger: () => false,
+    dares: [
+      ['b1', 'Off the big shutter', { hits: ['shutter'] }, 1],
+      ['b2', 'Off the pink hotel', { hits: ['hotel'] }, 1],
+      ['b3', 'Off the tarp', { hits: ['awning'] }, 2],
+      ['b4', 'Into the bin', { hits: [], into: 'trash' }, 1],
+      ['b5', 'Off the noodle sign', { hits: ['sign'] }, 3],
+      ['b6', 'Off the hotel, off the canal ledge', { hits: ['hotel', 'ledge'] }, 2],
+      ['b7', 'Off the longtail boat as it goes by', { hits: ['boat'] }, 4],
+      ['b8', 'Bang the temple gong', { hits: ['bell'] }, 4],
+    ],
+  },
+  perugia: {
+    wip: 1 /* unfinished: only listed when the address ends in ?wip */,
+    title: 'Perugia',
+    skins: {
+      ground: 'pave',
+      steps: 'brick',
+      arch: 'rough',
+      palazzo: 'stone',
+      ochre: 'plaster',
+      stonewall: 'rough',
+      shutter: 'wood',
+      door: 'wood',
+      awning: 'cloth',
+      parasol: 'cloth',
+      table: 'metal',
+      sign: 'wood',
+      lamp: 'metal',
+      bench: 'stone',
+      bollard: 'stone',
+      trash: 'metal',
+      bell: 'bell',
+    },
+    patches: {},
+    scout: 'juno',
+    from: 'Perugia, Italy',
+    trip: 'Train to Perugia',
+    blurb:
+      'Corso Vannucci in late sun: warm stone, cafe umbrellas, and Via Scura dropping steep through a medieval arch.',
+    expo: 1.8,
+    seaY: -14.0,
+    play: [-5.6, 5.8, -14, 14, -6.5],
+    deepY: -6.5,
+    bounds: [36, 36],
+    safe: [-4.2, 5.0, -12, 12],
+    walk: (p) => {
+      if (p.x < -6.8) {
+        p.x = clamp(p.x, -30, -6.8);
+        p.z = clamp(p.z, -6.5, 1.8);
+      } else {
+        p.x = clamp(p.x, -7.2, 8.6);
+        p.z = clamp(p.z, -21, 21);
+      }
+    },
+    respawn: [0.5, 0.2, 2.0],
+    start: [
+      [0.5, 2.5, -Math.PI / 2],
+      [2.1, 1.1, -Math.PI / 2 - 0.25],
+      [2.5, 3.8, -Math.PI / 2 + 0.25],
+    ],
+    homes: [
+      [2.5, -2.5],
+      [3.2, 4.2],
+    ],
+    bench: [
+      [4.2, 1.2],
+      [4.2, 2.0],
+    ],
+    spots: [
+      [0, 0],
+      [-1.5, 3],
+      [1.5, -3],
+      [2.4, 5],
+      [-2.2, -5],
+      [0.5, 8],
+    ],
+    disp: [4.2, 0.05, -2.0, -Math.PI / 2],
+    tunes: [4.45, 0.53, -1.85],
+    look: -Math.PI / 2,
+    title_: [
+      [3.2, 1.4, 4.5],
+      [-6.0, 1.6, -0.5],
+    ],
+    sunBox: [-16, 12, -18, 18],
+    where: 'The machine is by the pale palazzo.',
+    help: ['Baker', 'Attento! Here you go.'],
+    ride: {
+      steps: [
+        'rolled down Via Scura',
+        'Down forty brick steps, under two arches, past a sleeping cat, all the way into the Umbrian valley.',
+        'x',
+        28,
+      ],
+    },
+    moving: [],
+    sea: 'the valley',
+    dash: 'Run down Via Scura!',
+    reach: (s) => s.x > -28,
+    lost: ['rolled down the hill', 'Past the arches and out over the old wall. It always wanted to see Umbria.'],
+    grab: [3.0, -10],
+    drift: () => {},
+    danger: (s) => s.x < -12 && s.vx < -0.5,
+    dares: [
+      ['p1', 'Off the ochre house', { hits: ['ochre'] }, 1],
+      ['p2', 'Off the pale palazzo', { hits: ['palazzo'] }, 1],
+      ['p3', 'Into the bin', { hits: [], into: 'trash' }, 1],
+      ['p4', 'Off the cafe umbrella', { hits: ['parasol'] }, 2],
+      ['p5', 'Off the stone arch, off the ochre house', { hits: ['arch', 'ochre'] }, 2],
+      ['p6', 'Off the Via Scura steps', { hits: ['steps'] }, 3],
+      ['p7', 'Off the street lantern', { hits: ['lamp'] }, 3],
+      ['p8', 'Ring the alley bell', { hits: ['bell'] }, 4],
+    ],
+  },
+  chapel: {
+    title: 'Rome',
+    skins: { ground: 'marble', screen: 'marble', altar: 'marble' },
+    from: 'Rome, Italy',
+    blurb:
+      'The Sistine Chapel. Guards, gold rings, and a strict rule about throwing. A ball you leave here stays for good.',
+    trip: 'Night train to Rome',
+    expo: 2.6,
+    seaY: -40,
+    play: [-6, 6, -19, 17, -0.5],
+    deepY: -9,
+    bounds: [30, 30],
+    safe: [-5, 5, -10, 15],
+    walk: (p) => {
+      p.x = clamp(p.x, -6.3, 6.3);
+      p.z = clamp(p.z, -19.4, 17.4);
+    },
+    respawn: [0, 0, 14],
+    start: [
+      [1.2, 15.6, Math.PI],
+      [2.6, 14.9, Math.PI],
+      [0, 11.8, Math.PI],
+    ],
+    homes: [
+      [2.6, 14.9],
+      [0, 11.8],
+    ],
+    bench: [
+      [0, 0],
+      [0, 0],
+    ],
+    spots: [[0, 0]],
+    tunes: [0, 0, 99],
+    look: Math.PI,
+    sunBox: [-4, 4, -9, 12],
+    help: ['Juno', 'Psst. Here. Quietly.'],
+    ride: {},
+    moving: [],
+    sea: 'the floor',
+    lost: ['is gone', ''],
+    grab: [0, -99],
+    drift: () => {},
+    danger: () => false,
+    dares: [],
+  },
 };

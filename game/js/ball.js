@@ -3,17 +3,66 @@
 import { THREE, G } from './render.js';
 import { TAU, rng, hex01 } from './util.js';
 export const KINDS = [
-  { id: 'swirl', n: 0, name: 'ribbon swirl' }, { id: 'cloud', n: 1, name: 'marbled' }, { id: 'glitter', n: 2, name: 'glitter' }, { id: 'confetti', n: 3, name: 'confetti' }, { id: 'cateye', n: 4, name: "cat's eye" },
-  { id: 'planet', n: 5, name: 'banded planet' }, { id: 'half', n: 6, name: 'two-tone' }, { id: 'eyeball', n: 7, name: 'eyeball' }, { id: 'galaxy', n: 8, name: 'galaxy' }];
-const PAL = [['#ff3d6e', '#ffd23f', '#e8fbff'], ['#1fa2ff', '#f7f7ff', '#c9f0ff'], ['#ff7a1a', '#2b1a5e', '#ffe9c9'], ['#29c98a', '#f4ff61', '#e4fff2'], ['#8a4dff', '#ff8ad8', '#efe0ff'], ['#e02f2f', '#ffffff', '#ffe0dc'], ['#00b8a9', '#f8485e', '#e5fff9'], ['#ffb400', '#0f4c81', '#fff3cf'], ['#ff5da2', '#3ddbd9', '#ffe6f3'], ['#22306e', '#ffcf5c', '#cfd9ff']];
+  { id: 'swirl', n: 0, name: 'ribbon swirl' },
+  { id: 'cloud', n: 1, name: 'marbled' },
+  { id: 'glitter', n: 2, name: 'glitter' },
+  { id: 'confetti', n: 3, name: 'confetti' },
+  { id: 'cateye', n: 4, name: "cat's eye" },
+  { id: 'planet', n: 5, name: 'banded planet' },
+  { id: 'half', n: 6, name: 'two-tone' },
+  { id: 'eyeball', n: 7, name: 'eyeball' },
+  { id: 'galaxy', n: 8, name: 'galaxy' },
+];
+const PAL = [
+  ['#ff3d6e', '#ffd23f', '#e8fbff'],
+  ['#1fa2ff', '#f7f7ff', '#c9f0ff'],
+  ['#ff7a1a', '#2b1a5e', '#ffe9c9'],
+  ['#29c98a', '#f4ff61', '#e4fff2'],
+  ['#8a4dff', '#ff8ad8', '#efe0ff'],
+  ['#e02f2f', '#ffffff', '#ffe0dc'],
+  ['#00b8a9', '#f8485e', '#e5fff9'],
+  ['#ffb400', '#0f4c81', '#fff3cf'],
+  ['#ff5da2', '#3ddbd9', '#ffe6f3'],
+  ['#22306e', '#ffcf5c', '#cfd9ff'],
+];
 const TRAITS = [
-  { id: 'true', label: 'bounces true', e: .885, ex: .60, r: .032 }, { id: 'lively', label: 'way too bouncy', e: .925, ex: .66, r: .030 }, { id: 'big', label: 'big and heavy', e: .865, ex: .55, r: .041 },
-  { id: 'tiny', label: 'tiny and quick', e: .905, ex: .62, r: .0255 }, { id: 'lop', label: 'slightly lopsided', e: .88, ex: .60, r: .033, lop: .035 }, { id: 'grippy', label: 'grips like crazy', e: .87, ex: .78, r: .033, curve: 1.8 }, { id: 'tired', label: 'a bit dead, honestly', e: .82, ex: .5, r: .034 }];
-export function rollBall(seed, place) { const r = rng(seed), k = KINDS[Math.floor(r() * KINDS.length)], p = PAL[Math.floor(r() * PAL.length)], t = TRAITS[Math.floor(r() * TRAITS.length)]; return { seed, kind: k.id, col: p, trait: t.id, from: place, name: '', bond: 0, scuffs: [], log: [], best: 0, landed: 0, dropped: 0, dream: null, state: 'pocket', got: Date.now() }; }
-export const kindOf = b => KINDS.find(k => k.id === b.kind); export const traitOf = b => TRAITS.find(k => k.id === b.trait);
+  { id: 'true', label: 'bounces true', e: 0.885, ex: 0.6, r: 0.032 },
+  { id: 'lively', label: 'way too bouncy', e: 0.925, ex: 0.66, r: 0.03 },
+  { id: 'big', label: 'big and heavy', e: 0.865, ex: 0.55, r: 0.041 },
+  { id: 'tiny', label: 'tiny and quick', e: 0.905, ex: 0.62, r: 0.0255 },
+  { id: 'lop', label: 'slightly lopsided', e: 0.88, ex: 0.6, r: 0.033, lop: 0.035 },
+  { id: 'grippy', label: 'grips like crazy', e: 0.87, ex: 0.78, r: 0.033, curve: 1.8 },
+  { id: 'tired', label: 'a bit dead, honestly', e: 0.82, ex: 0.5, r: 0.034 },
+];
+export function rollBall(seed, place) {
+  const r = rng(seed),
+    k = KINDS[Math.floor(r() * KINDS.length)],
+    p = PAL[Math.floor(r() * PAL.length)],
+    t = TRAITS[Math.floor(r() * TRAITS.length)];
+  return {
+    seed,
+    kind: k.id,
+    col: p,
+    trait: t.id,
+    from: place,
+    name: '',
+    bond: 0,
+    scuffs: [],
+    log: [],
+    best: 0,
+    landed: 0,
+    dropped: 0,
+    dream: null,
+    state: 'pocket',
+    got: Date.now(),
+  };
+}
+export const kindOf = (b) => KINDS.find((k) => k.id === b.kind);
+export const traitOf = (b) => TRAITS.find((k) => k.id === b.trait);
 
-const vert = 'uniform vec4 uSq; uniform float uGrow; out vec3 vL,vW,vN; void main(){ vL=position; mat3 R=mat3(modelMatrix); vec3 n=normalize(R*position); vec3 p=(R*position)*uGrow; float k=uSq.w; float d=dot(p,uSq.xyz); p-=uSq.xyz*d*k; p+=(p-uSq.xyz*dot(p,uSq.xyz))*k*.45; vec4 w=vec4(modelMatrix[3].xyz+p,1.); vW=w.xyz; vN=n; gl_Position=projectionMatrix*viewMatrix*w; }';
-const frag = /* glsl */`precision highp float; precision highp int; in vec3 vL,vW,vN; out vec4 o;
+const vert =
+  'uniform vec4 uSq; uniform float uGrow; out vec3 vL,vW,vN; void main(){ vL=position; mat3 R=mat3(modelMatrix); vec3 n=normalize(R*position); vec3 p=(R*position)*uGrow; float k=uSq.w; float d=dot(p,uSq.xyz); p-=uSq.xyz*d*k; p+=(p-uSq.xyz*dot(p,uSq.xyz))*k*.45; vec4 w=vec4(modelMatrix[3].xyz+p,1.); vW=w.xyz; vN=n; gl_Position=projectionMatrix*viewMatrix*w; }';
+const frag = /* glsl */ `precision highp float; precision highp int; in vec3 vL,vW,vN; out vec4 o;
 uniform samplerCube uEnv; uniform vec3 uA,uB,uC,uSun,uSunC; uniform mat3 uInv; uniform int uType; uniform float uSeed,uVis,uDamp; uniform vec4 uSc[24];
 vec3 env(vec3 d,float l){ return textureLod(uEnv,d,l).rgb; }
 float h13(vec3 p){ p=fract(p*.1031); p+=dot(p,p.zyx+31.32); return fract((p.x+p.y)*p.z); }
@@ -38,19 +87,82 @@ void main(){ vec3 V=normalize(vW-cameraPosition),N=normalize(vN),P=normalize(vL)
  else { vec3 c=paint(P); body=c*(S*max(dot(N,uSun)*.92+.08,0.)+env(N,5.)*1.05); }
  body*=1.-seam*.25; vec3 chalk=vec3(.62,.58,.52)*(S*max(dot(N,uSun),0.)*.8+env(N,5.)); body=mix(body,chalk,sc*.78); body=mix(body,body*vec3(.72,.68,.62),uDamp);
  vec3 c=mix(body,env(R,.4+4.5*sc),F*(1.-.8*sc)); float s2=pow(max(dot(Nn,normalize(uSun-V)),0.),mix(1400.,40.,sc)); c+=S*s2*mix(14.,.10,sc); o=vec4(c,1.); }`;
-const C = h => new THREE.Color().setRGB(...hex01(h), THREE.SRGBColorSpace);
+const C = (h) => new THREE.Color().setRGB(...hex01(h), THREE.SRGBColorSpace);
 let GEO;
 export class BallMesh extends THREE.Mesh {
   constructor(R, d) {
-    super(GEO ||= new THREE.IcosahedronGeometry(1, 12), new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: vert, fragmentShader: frag, uniforms: { uEnv: { value: R.cube.texture }, uA: { value: new THREE.Color() }, uB: { value: new THREE.Color() }, uC: { value: new THREE.Color() }, uSun: G.sun, uSunC: G.sunCol, uInv: { value: new THREE.Matrix3() }, uType: { value: 0 }, uSeed: { value: 0 }, uVis: { value: 1 }, uDamp: { value: 0 }, uSq: { value: new THREE.Vector4(0, 1, 0, 0) }, uGrow: { value: 1 }, uSc: { value: Array.from({ length: 24 }, () => new THREE.Vector4()) } } }));
-    this.castShadow = true; this.frustumCulled = false; this.sq = 0; this.sqv = 0; if (d) this.dress(d);
+    super(
+      (GEO ||= new THREE.IcosahedronGeometry(1, 12)),
+      new THREE.ShaderMaterial({
+        glslVersion: THREE.GLSL3,
+        vertexShader: vert,
+        fragmentShader: frag,
+        uniforms: {
+          uEnv: { value: R.cube.texture },
+          uA: { value: new THREE.Color() },
+          uB: { value: new THREE.Color() },
+          uC: { value: new THREE.Color() },
+          uSun: G.sun,
+          uSunC: G.sunCol,
+          uInv: { value: new THREE.Matrix3() },
+          uType: { value: 0 },
+          uSeed: { value: 0 },
+          uVis: { value: 1 },
+          uDamp: { value: 0 },
+          uSq: { value: new THREE.Vector4(0, 1, 0, 0) },
+          uGrow: { value: 1 },
+          uSc: { value: Array.from({ length: 24 }, () => new THREE.Vector4()) },
+        },
+      }),
+    );
+    this.castShadow = true;
+    this.frustumCulled = false;
+    this.sq = 0;
+    this.sqv = 0;
+    if (d) this.dress(d);
   }
-  dress(d) { this.data = d; const u = this.material.uniforms; u.uA.value.copy(C(d.col[0])); u.uB.value.copy(C(d.col[1])); u.uC.value.copy(C(d.col[2])); u.uType.value = kindOf(d).n; u.uSeed.value = (d.seed % 997) / 997; this.scale.setScalar(traitOf(d).r); this.scars(); }
-  scars() { const a = this.data.scuffs, u = this.material.uniforms.uSc.value; for (let i = 0; i < 24; i++) { const s = a[a.length - 1 - i]; if (s) u[i].set(s.p[0], s.p[1], s.p[2], s.r); else u[i].set(0, 0, 0, 0); } }
-  squash(n, k) { this.material.uniforms.uSq.value.set(...n, k); this.sq = k; }
+  dress(d) {
+    this.data = d;
+    const u = this.material.uniforms;
+    u.uA.value.copy(C(d.col[0]));
+    u.uB.value.copy(C(d.col[1]));
+    u.uC.value.copy(C(d.col[2]));
+    u.uType.value = kindOf(d).n;
+    u.uSeed.value = (d.seed % 997) / 997;
+    this.scale.setScalar(traitOf(d).r);
+    this.scars();
+  }
+  scars() {
+    const a = this.data.scuffs,
+      u = this.material.uniforms.uSc.value;
+    for (let i = 0; i < 24; i++) {
+      const s = a[a.length - 1 - i];
+      if (s) u[i].set(s.p[0], s.p[1], s.p[2], s.r);
+      else u[i].set(0, 0, 0, 0);
+    }
+  }
+  squash(n, k) {
+    this.material.uniforms.uSq.value.set(...n, k);
+    this.sq = k;
+  }
   frame(dt, cam, H) {
-    const u = this.material.uniforms; this.sq *= Math.exp(-26 * dt); u.uSq.value.w = this.sq * Math.cos(this.sq * 9); this.updateMatrixWorld(); const m = new THREE.Matrix3().setFromMatrix4(new THREE.Matrix4().makeRotationFromQuaternion(this.quaternion)).transpose(); u.uInv.value.copy(m);
-    const d = this.position.distanceTo(cam.position), px = this.scale.x / (d * Math.tan(cam.fov * Math.PI / 360)) * H * .5; u.uGrow.value = this.noGrow ? 1 : Math.max(1, Math.min(2.6, 5.2 / Math.max(px * (1440 / H), .5)));
+    const u = this.material.uniforms;
+    this.sq *= Math.exp(-26 * dt);
+    u.uSq.value.w = this.sq * Math.cos(this.sq * 9);
+    this.updateMatrixWorld();
+    const m = new THREE.Matrix3()
+      .setFromMatrix4(new THREE.Matrix4().makeRotationFromQuaternion(this.quaternion))
+      .transpose();
+    u.uInv.value.copy(m);
+    const d = this.position.distanceTo(cam.position),
+      px = (this.scale.x / (d * Math.tan((cam.fov * Math.PI) / 360))) * H * 0.5;
+    u.uGrow.value = this.noGrow ? 1 : Math.max(1, Math.min(2.6, 5.2 / Math.max(px * (1440 / H), 0.5)));
   }
-  spin(b, dt) { const w = Math.hypot(b.wx, b.wy, b.wz); if (w > .01) this.quaternion.premultiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(b.wx / w, b.wy / w, b.wz / w), w * dt)); }
+  spin(b, dt) {
+    const w = Math.hypot(b.wx, b.wy, b.wz);
+    if (w > 0.01)
+      this.quaternion.premultiply(
+        new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(b.wx / w, b.wy / w, b.wz / w), w * dt),
+      );
+  }
 }
