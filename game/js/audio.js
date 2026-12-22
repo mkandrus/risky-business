@@ -1,36 +1,502 @@
 // All sound is made live, so every bounce answers what was hit, how hard, and how big the ball is.
 import { clamp } from './util.js';
-let A, out, wet, noiseBuf, muted = false, musicBus; const now = () => A.currentTime;
-export function start() { if (A) { A.resume(); return; } A = new (window.AudioContext || window.webkitAudioContext)(); out = A.createGain(); out.gain.value = .9; const c = A.createDynamicsCompressor(); c.threshold.value = -14; c.ratio.value = 5; out.connect(c).connect(A.destination); noiseBuf = A.createBuffer(1, A.sampleRate * 2, A.sampleRate); const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
-  const ir = A.createBuffer(2, A.sampleRate * 1.1, A.sampleRate); for (let k = 0; k < 2; k++) { const q = ir.getChannelData(k); for (let i = 0; i < q.length; i++) { const t = i / A.sampleRate; q[i] = (Math.random() * 2 - 1) * Math.exp(-t * 6.5) * (t < .012 ? 0 : 1) + (Math.abs(t - .031 - k * .006) < .0004 ? .7 : 0) + (Math.abs(t - .067 + k * .004) < .0004 ? .45 : 0); } } wet = A.createConvolver(); wet.buffer = ir; const wg = A.createGain(); wg.gain.value = .30; wet.connect(wg).connect(out); setMute(muted); ambience(); beat(); scene(night); }
-export const setMute = m => { muted = m; if (out) out.gain.setTargetAtTime(m ? 0 : .9, now(), .05); }; export const isMuted = () => muted;
-const place = (vol, pan) => { const g = A.createGain(), p = A.createStereoPanner(); g.gain.value = vol; p.pan.value = clamp(pan, -1, 1); g.connect(p); p.connect(out); p.connect(wet); return g; };
-const ping = (d, f, a, t, type = 'sine', bend = 1, at = 0) => { const o = A.createOscillator(), g = A.createGain(), s = now() + at; o.type = type; o.frequency.setValueAtTime(f, s); if (bend !== 1) o.frequency.exponentialRampToValueAtTime(f * bend, s + t); g.gain.setValueAtTime(0, s); g.gain.linearRampToValueAtTime(a, s + .0015); g.gain.exponentialRampToValueAtTime(.0001, s + t); o.connect(g).connect(d); o.start(s); o.stop(s + t + .02); };
-const hiss = (d, f, q, a, t, type = 'bandpass', at = 0) => { const n = A.createBufferSource(), b = A.createBiquadFilter(), g = A.createGain(), s = now() + at; n.buffer = noiseBuf; b.type = type; b.frequency.value = f; b.Q.value = q; g.gain.setValueAtTime(a, s); g.gain.exponentialRampToValueAtTime(.0001, s + t); n.connect(b).connect(g).connect(d); n.start(s, Math.random()); n.stop(s + t + .02); };
+let A,
+  out,
+  wet,
+  noiseBuf,
+  muted = false,
+  musicBus;
+const now = () => A.currentTime;
+export function start() {
+  if (A) {
+    A.resume();
+    return;
+  }
+  A = new (window.AudioContext || window.webkitAudioContext)();
+  out = A.createGain();
+  out.gain.value = 0.9;
+  const c = A.createDynamicsCompressor();
+  c.threshold.value = -14;
+  c.ratio.value = 5;
+  out.connect(c).connect(A.destination);
+  noiseBuf = A.createBuffer(1, A.sampleRate * 2, A.sampleRate);
+  const d = noiseBuf.getChannelData(0);
+  for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  const ir = A.createBuffer(2, A.sampleRate * 1.1, A.sampleRate);
+  for (let k = 0; k < 2; k++) {
+    const q = ir.getChannelData(k);
+    for (let i = 0; i < q.length; i++) {
+      const t = i / A.sampleRate;
+      q[i] =
+        (Math.random() * 2 - 1) * Math.exp(-t * 6.5) * (t < 0.012 ? 0 : 1) +
+        (Math.abs(t - 0.031 - k * 0.006) < 0.0004 ? 0.7 : 0) +
+        (Math.abs(t - 0.067 + k * 0.004) < 0.0004 ? 0.45 : 0);
+    }
+  }
+  wet = A.createConvolver();
+  wet.buffer = ir;
+  const wg = A.createGain();
+  wg.gain.value = 0.3;
+  wet.connect(wg).connect(out);
+  setMute(muted);
+  ambience();
+  beat();
+  scene(night);
+}
+export const setMute = (m) => {
+  muted = m;
+  if (out) out.gain.setTargetAtTime(m ? 0 : 0.9, now(), 0.05);
+};
+export const isMuted = () => muted;
+const place = (vol, pan) => {
+  const g = A.createGain(),
+    p = A.createStereoPanner();
+  g.gain.value = vol;
+  p.pan.value = clamp(pan, -1, 1);
+  g.connect(p);
+  p.connect(out);
+  p.connect(wet);
+  return g;
+};
+const ping = (d, f, a, t, type = 'sine', bend = 1, at = 0) => {
+  const o = A.createOscillator(),
+    g = A.createGain(),
+    s = now() + at;
+  o.type = type;
+  o.frequency.setValueAtTime(f, s);
+  if (bend !== 1) o.frequency.exponentialRampToValueAtTime(f * bend, s + t);
+  g.gain.setValueAtTime(0, s);
+  g.gain.linearRampToValueAtTime(a, s + 0.0015);
+  g.gain.exponentialRampToValueAtTime(0.0001, s + t);
+  o.connect(g).connect(d);
+  o.start(s);
+  o.stop(s + t + 0.02);
+};
+const hiss = (d, f, q, a, t, type = 'bandpass', at = 0) => {
+  const n = A.createBufferSource(),
+    b = A.createBiquadFilter(),
+    g = A.createGain(),
+    s = now() + at;
+  n.buffer = noiseBuf;
+  b.type = type;
+  b.frequency.value = f;
+  b.Q.value = q;
+  g.gain.setValueAtTime(a, s);
+  g.gain.exponentialRampToValueAtTime(0.0001, s + t);
+  n.connect(b).connect(g).connect(d);
+  n.start(s, Math.random());
+  n.stop(s + t + 0.02);
+};
 export function bounce(tone, v, r, dist, pan) {
-  if (!A) return; const k = clamp(v / 14, .02, 1), vol = Math.pow(k, .8) * 1.5 / (1 + dist * .14); if (vol < .004) return; const d = place(vol, pan), p = .033 / r, j = .97 + Math.random() * .06;
-  ping(d, 340 * p * j * (1 + k * .25), .85, .075, 'sine', .55); ping(d, 860 * p * j, .28, .035, 'sine', .7); hiss(d, 2600, .8, .32 * k + .08, .018); // rubber
-  if (tone === 'stone') hiss(d, 900, 1, .3, .03); if (tone === 'plaster') { ping(d, 150 * j, .5, .10, 'sine', .7); hiss(d, 520, 1, .4, .05); }
-  if (tone === 'tin') { for (const f of [231, 387, 612, 943, 1420]) ping(d, f * j, .20, .28 + Math.random() * .25, 'triangle'); hiss(d, 3400, 1.5, .5, .12); } if (tone === 'metal') for (const f of [713, 1490, 2380, 3720]) ping(d, f * j, .20, .55 + Math.random() * .5);
-  if (tone === 'bell') { for (const [f, a, t] of [[262, .5, 5], [524, .45, 4], [629, .4, 3.4], [786, .32, 2.8], [1048, .3, 2.2], [1572, .16, 1.4]]) { ping(d, f, a * 1.6, t); ping(d, f * 1.003, a, t); } } if (tone === 'gong') { for (const [f, a, t] of [[98, .9, 6], [147, .6, 5], [196.5, .5, 4.4], [263, .4, 3.6], [349, .3, 3], [521, .16, 2]]) { ping(d, f, a * 1.5, t, 'sine', .985); ping(d, f * 1.006, a, t); } hiss(d, 700, .6, .4, .3); } if (tone === 'wood') { ping(d, 245 * j, .7, .09, 'triangle', .85); ping(d, 520 * j, .3, .05); } if (tone === 'plastic') ping(d, 190 * j, .6, .12, 'triangle', .8); if (tone === 'cloth') hiss(d, 420, .7, .7, .09, 'lowpass'); if (tone === 'glass') for (const f of [1900, 3100, 4700]) ping(d, f * j, .2, .25);
+  if (!A) return;
+  const k = clamp(v / 14, 0.02, 1),
+    vol = (Math.pow(k, 0.8) * 1.5) / (1 + dist * 0.14);
+  if (vol < 0.004) return;
+  const d = place(vol, pan),
+    p = 0.033 / r,
+    j = 0.97 + Math.random() * 0.06;
+  ping(d, 340 * p * j * (1 + k * 0.25), 0.85, 0.075, 'sine', 0.55);
+  ping(d, 860 * p * j, 0.28, 0.035, 'sine', 0.7);
+  hiss(d, 2600, 0.8, 0.32 * k + 0.08, 0.018); // rubber
+  if (tone === 'stone') hiss(d, 900, 1, 0.3, 0.03);
+  if (tone === 'plaster') {
+    ping(d, 150 * j, 0.5, 0.1, 'sine', 0.7);
+    hiss(d, 520, 1, 0.4, 0.05);
+  }
+  if (tone === 'tin') {
+    for (const f of [231, 387, 612, 943, 1420]) ping(d, f * j, 0.2, 0.28 + Math.random() * 0.25, 'triangle');
+    hiss(d, 3400, 1.5, 0.5, 0.12);
+  }
+  if (tone === 'metal') for (const f of [713, 1490, 2380, 3720]) ping(d, f * j, 0.2, 0.55 + Math.random() * 0.5);
+  if (tone === 'bell') {
+    for (const [f, a, t] of [
+      [262, 0.5, 5],
+      [524, 0.45, 4],
+      [629, 0.4, 3.4],
+      [786, 0.32, 2.8],
+      [1048, 0.3, 2.2],
+      [1572, 0.16, 1.4],
+    ]) {
+      ping(d, f, a * 1.6, t);
+      ping(d, f * 1.003, a, t);
+    }
+  }
+  if (tone === 'gong') {
+    for (const [f, a, t] of [
+      [98, 0.9, 6],
+      [147, 0.6, 5],
+      [196.5, 0.5, 4.4],
+      [263, 0.4, 3.6],
+      [349, 0.3, 3],
+      [521, 0.16, 2],
+    ]) {
+      ping(d, f, a * 1.5, t, 'sine', 0.985);
+      ping(d, f * 1.006, a, t);
+    }
+    hiss(d, 700, 0.6, 0.4, 0.3);
+  }
+  if (tone === 'wood') {
+    ping(d, 245 * j, 0.7, 0.09, 'triangle', 0.85);
+    ping(d, 520 * j, 0.3, 0.05);
+  }
+  if (tone === 'plastic') ping(d, 190 * j, 0.6, 0.12, 'triangle', 0.8);
+  if (tone === 'cloth') hiss(d, 420, 0.7, 0.7, 0.09, 'lowpass');
+  if (tone === 'glass') for (const f of [1900, 3100, 4700]) ping(d, f * j, 0.2, 0.25);
 }
 export const sfx = {
-  throw: k => { if (!A) return; const d = place(.25 + k * .4, 0); hiss(d, 700 + k * 900, .7, .5, .16 + k * .06); }, catch: (g = 1) => { if (!A) return; const d = place(1.15, 0); hiss(d, 850, .7, 1.1, .05, 'lowpass'); ping(d, 185, 1, .09, 'sine', .5); hiss(d, 2400, .6, .6, .028); hiss(d, 1300, 1.4, .5, .06, 'bandpass', .004); if (g === 2) { ping(d, 1318, .22, .3, 'triangle', 1, .03); ping(d, 1976, .16, .35, 'triangle', 1, .06); } },
-  plip: (v = .6) => { if (!A) return; const d = place(.5 * v, (Math.random() - .5)); ping(d, 620, .7, .10, 'sine', 2.3); ping(d, 980, .4, .08, 'sine', 1.9, .09); }, gull: () => { if (!A) return; const d = place(.22, .2); for (let i = 0; i < 4; i++) { ping(d, 980 + Math.random() * 160, .5, .2, 'sawtooth', .7, i * .2); } },
-  note: i => { if (!A) return; const d = place(.42, 0), n = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24][Math.min(10, Math.max(0, i))], f = 523.25 * 2 ** (n / 12); ping(d, f, .55, .5, 'triangle'); ping(d, f * 2, .25, .35); ping(d, f * 3, .10, .2); hiss(d, 6000, .8, .15, .05); }, line: () => { if (!A) return; ping(place(.10, 0), 1320, .5, .05); }, green: () => { if (!A) return; const d = place(.20, 0); ping(d, 1760, .5, .05, 'triangle'); ping(d, 2640, .3, .04); },
-  pure: () => { if (!A) return; const d = place(.34, 0); ping(d, 1046, .5, .28, 'triangle'); ping(d, 1568, .4, .34, 'triangle', 1, .03); ping(d, 2093, .3, .4, 'sine', 1, .06); }, dare: () => { if (!A) return; const d = place(.30, 0); ping(d, 392, .5, .10, 'square'); ping(d, 587, .5, .16, 'square', 1, .09); },
-  splash: (dist, pan) => { if (!A) return; const d = place(1 / (1 + dist * .05), pan); hiss(d, 900, .5, .9, .5); hiss(d, 2600, .5, .5, .8, 'bandpass', .05); ping(d, 420, .5, .18, 'sine', 2.4, .04); }, crank: () => { if (!A) return; const d = place(.5, 0); ping(d, 900 + Math.random() * 200, .4, .03, 'square'); hiss(d, 2400, 2, .6, .02); }, coin: () => { if (!A) return; const d = place(.5, 0); ping(d, 2093, .4, .5); ping(d, 3136, .35, .6, 'sine', 1, .06); },
-  land: r => { if (!A) return; const d = place(.38, 0); [0, 4, 7, 11, 14].slice(0, 2 + Math.min(3, r / 3 | 0)).forEach((n, i) => ping(d, 392 * 2 ** (n / 12), .4, .5, 'triangle', 1, i * .055)); hiss(d, 5000, .7, .22, .3); }, bail: () => { if (!A) return; const d = place(.34, 0); ping(d, 220, .6, .35, 'sawtooth', .55); ping(d, 165, .5, .45, 'triangle', .6, .10); }, tick: () => { if (!A) return; ping(place(.18, 0), 1500, .5, .03, 'square'); }, tape: () => { if (!A) return; const d = place(.35, 0); hiss(d, 1800, .5, .7, .25); ping(d, 300, .3, .22, 'sawtooth', 3); }, letter: () => { if (!A) return; const d = place(.5, 0); hiss(d, 1200, .4, .9, .22); hiss(d, 4200, .8, .5, .28); }, step: k => { if (!A) return; const d = place(.10 + .07 * k, (Math.random() - .5) * .2); hiss(d, 500 + Math.random() * 300, .9, .8, .045); },
+  throw: (k) => {
+    if (!A) return;
+    const d = place(0.25 + k * 0.4, 0);
+    hiss(d, 700 + k * 900, 0.7, 0.5, 0.16 + k * 0.06);
+  },
+  catch: (g = 1) => {
+    if (!A) return;
+    const d = place(1.15, 0);
+    hiss(d, 850, 0.7, 1.1, 0.05, 'lowpass');
+    ping(d, 185, 1, 0.09, 'sine', 0.5);
+    hiss(d, 2400, 0.6, 0.6, 0.028);
+    hiss(d, 1300, 1.4, 0.5, 0.06, 'bandpass', 0.004);
+    if (g === 2) {
+      ping(d, 1318, 0.22, 0.3, 'triangle', 1, 0.03);
+      ping(d, 1976, 0.16, 0.35, 'triangle', 1, 0.06);
+    }
+  },
+  plip: (v = 0.6) => {
+    if (!A) return;
+    const d = place(0.5 * v, Math.random() - 0.5);
+    ping(d, 620, 0.7, 0.1, 'sine', 2.3);
+    ping(d, 980, 0.4, 0.08, 'sine', 1.9, 0.09);
+  },
+  gull: () => {
+    if (!A) return;
+    const d = place(0.22, 0.2);
+    for (let i = 0; i < 4; i++) {
+      ping(d, 980 + Math.random() * 160, 0.5, 0.2, 'sawtooth', 0.7, i * 0.2);
+    }
+  },
+  note: (i) => {
+    if (!A) return;
+    const d = place(0.42, 0),
+      n = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24][Math.min(10, Math.max(0, i))],
+      f = 523.25 * 2 ** (n / 12);
+    ping(d, f, 0.55, 0.5, 'triangle');
+    ping(d, f * 2, 0.25, 0.35);
+    ping(d, f * 3, 0.1, 0.2);
+    hiss(d, 6000, 0.8, 0.15, 0.05);
+  },
+  line: () => {
+    if (!A) return;
+    ping(place(0.1, 0), 1320, 0.5, 0.05);
+  },
+  green: () => {
+    if (!A) return;
+    const d = place(0.2, 0);
+    ping(d, 1760, 0.5, 0.05, 'triangle');
+    ping(d, 2640, 0.3, 0.04);
+  },
+  pure: () => {
+    if (!A) return;
+    const d = place(0.34, 0);
+    ping(d, 1046, 0.5, 0.28, 'triangle');
+    ping(d, 1568, 0.4, 0.34, 'triangle', 1, 0.03);
+    ping(d, 2093, 0.3, 0.4, 'sine', 1, 0.06);
+  },
+  dare: () => {
+    if (!A) return;
+    const d = place(0.3, 0);
+    ping(d, 392, 0.5, 0.1, 'square');
+    ping(d, 587, 0.5, 0.16, 'square', 1, 0.09);
+  },
+  splash: (dist, pan) => {
+    if (!A) return;
+    const d = place(1 / (1 + dist * 0.05), pan);
+    hiss(d, 900, 0.5, 0.9, 0.5);
+    hiss(d, 2600, 0.5, 0.5, 0.8, 'bandpass', 0.05);
+    ping(d, 420, 0.5, 0.18, 'sine', 2.4, 0.04);
+  },
+  crank: () => {
+    if (!A) return;
+    const d = place(0.5, 0);
+    ping(d, 900 + Math.random() * 200, 0.4, 0.03, 'square');
+    hiss(d, 2400, 2, 0.6, 0.02);
+  },
+  coin: () => {
+    if (!A) return;
+    const d = place(0.5, 0);
+    ping(d, 2093, 0.4, 0.5);
+    ping(d, 3136, 0.35, 0.6, 'sine', 1, 0.06);
+  },
+  land: (r) => {
+    if (!A) return;
+    const d = place(0.38, 0);
+    [0, 4, 7, 11, 14]
+      .slice(0, 2 + Math.min(3, (r / 3) | 0))
+      .forEach((n, i) => ping(d, 392 * 2 ** (n / 12), 0.4, 0.5, 'triangle', 1, i * 0.055));
+    hiss(d, 5000, 0.7, 0.22, 0.3);
+  },
+  bail: () => {
+    if (!A) return;
+    const d = place(0.34, 0);
+    ping(d, 220, 0.6, 0.35, 'sawtooth', 0.55);
+    ping(d, 165, 0.5, 0.45, 'triangle', 0.6, 0.1);
+  },
+  tick: () => {
+    if (!A) return;
+    ping(place(0.18, 0), 1500, 0.5, 0.03, 'square');
+  },
+  tape: () => {
+    if (!A) return;
+    const d = place(0.35, 0);
+    hiss(d, 1800, 0.5, 0.7, 0.25);
+    ping(d, 300, 0.3, 0.22, 'sawtooth', 3);
+  },
+  letter: () => {
+    if (!A) return;
+    const d = place(0.5, 0);
+    hiss(d, 1200, 0.4, 0.9, 0.22);
+    hiss(d, 4200, 0.8, 0.5, 0.28);
+  },
+  step: (k) => {
+    if (!A) return;
+    const d = place(0.1 + 0.07 * k, (Math.random() - 0.5) * 0.2);
+    hiss(d, 500 + Math.random() * 300, 0.9, 0.8, 0.045);
+  },
 };
-function ambience() { const mk = (f, q, a, lf, dp) => { const n = A.createBufferSource(), b = A.createBiquadFilter(), g = A.createGain(), l = A.createOscillator(), lg = A.createGain(); n.buffer = noiseBuf; n.loop = true; b.type = 'bandpass'; b.frequency.value = f; b.Q.value = q; g.gain.value = a; l.frequency.value = lf; lg.gain.value = a * dp; l.connect(lg).connect(g.gain); n.connect(b).connect(g).connect(out); n.start(); l.start(); }; mk(240, .5, .035, .09, .6); mk(620, .4, .018, .05, .7);
-  const gull = () => { if (!night && !muted && document.visibilityState === 'visible') { const d = place(.05 + Math.random() * .05, Math.random() * 1.6 - .8), n = 2 + (Math.random() * 4 | 0); for (let i = 0; i < n; i++) { ping(d, 1150 + Math.random() * 120, .5, .26, 'sawtooth', .72, i * .30); ping(d, 1720, .3, .22, 'triangle', .75, i * .30); } } setTimeout(gull, 7000 + Math.random() * 16000); }; setTimeout(gull, 4000); }
-let night = 0, cr; /** gulls by day; crickets, a hum and a lower key at night */
-export function scene(n) { night = n ? 1 : 0; if (!A) return; if (night && !cr) { cr = A.createGain(); cr.gain.value = 0; cr.connect(out); for (const [f, r, p] of [[4300, 17, -.6], [4750, 21, .5], [3900, 13, .1]]) { const o = A.createOscillator(), g = A.createGain(), l = A.createOscillator(), lg = A.createGain(), pn = A.createStereoPanner(); o.frequency.value = f; g.gain.value = .5; l.type = 'square'; l.frequency.value = r; lg.gain.value = .5; pn.pan.value = p; l.connect(lg).connect(g.gain); o.connect(g).connect(pn).connect(cr); o.start(); l.start(); } const h = A.createOscillator(), hg = A.createGain(); h.type = 'sawtooth'; h.frequency.value = 100; hg.gain.value = .6; const lp = A.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 260; h.connect(lp).connect(hg).connect(cr); h.start(); } if (cr) cr.gain.setTargetAtTime(night ? .012 : 0, now(), .5); }
-let busN, busG; export function engine(dist, pan) { if (!A) return; if (!busN) { busN = A.createOscillator(); busN.type = 'sawtooth'; busN.frequency.value = 74; const h = A.createOscillator(); h.type = 'triangle'; h.frequency.value = 311; const f = A.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 420; busG = A.createGain(); busG.gain.value = 0; busG.p = A.createStereoPanner(); busN.connect(f); const hg = A.createGain(); hg.gain.value = .3; h.connect(hg).connect(f); f.connect(busG).connect(busG.p).connect(out); busN.start(); h.start(); } busG.gain.setTargetAtTime(dist > 60 ? 0 : .22 / (1 + dist * .22), now(), .1); busG.p.pan.setTargetAtTime(clamp(pan, -1, 1), now(), .1); }
-let tn; export function tension(p, g) { if (!A) return; if (!tn) { const o = A.createOscillator(), n = A.createBufferSource(), f = A.createBiquadFilter(), v = A.createGain(); o.type = 'triangle'; n.buffer = noiseBuf; n.loop = true; f.type = 'bandpass'; f.Q.value = 3.5; v.gain.value = 0; const og = A.createGain(); og.gain.value = .30; o.connect(og).connect(v); n.connect(f).connect(v); v.connect(out); o.start(); n.start(); tn = { o, f, v }; } const t = now(); if (p < 0) { tn.v.gain.setTargetAtTime(0, t, .02); return; } tn.v.gain.setTargetAtTime(.035 + p * .05, t, .03); tn.o.frequency.setTargetAtTime((g ? 330 : 220) * 2 ** (p * .9), t, .02); tn.f.frequency.setTargetAtTime(400 + p * 2600, t, .02); }
-let heatF, heatG; export function heat(h) { if (heatF) { heatF.frequency.setTargetAtTime(2600 + h * 9000, now(), .3); heatG.gain.setTargetAtTime(1 + h * .7, now(), .3); } }
+function ambience() {
+  const mk = (f, q, a, lf, dp) => {
+    const n = A.createBufferSource(),
+      b = A.createBiquadFilter(),
+      g = A.createGain(),
+      l = A.createOscillator(),
+      lg = A.createGain();
+    n.buffer = noiseBuf;
+    n.loop = true;
+    b.type = 'bandpass';
+    b.frequency.value = f;
+    b.Q.value = q;
+    g.gain.value = a;
+    l.frequency.value = lf;
+    lg.gain.value = a * dp;
+    l.connect(lg).connect(g.gain);
+    n.connect(b).connect(g).connect(out);
+    n.start();
+    l.start();
+  };
+  mk(240, 0.5, 0.035, 0.09, 0.6);
+  mk(620, 0.4, 0.018, 0.05, 0.7);
+  const gull = () => {
+    if (!night && !muted && document.visibilityState === 'visible') {
+      const d = place(0.05 + Math.random() * 0.05, Math.random() * 1.6 - 0.8),
+        n = 2 + ((Math.random() * 4) | 0);
+      for (let i = 0; i < n; i++) {
+        ping(d, 1150 + Math.random() * 120, 0.5, 0.26, 'sawtooth', 0.72, i * 0.3);
+        ping(d, 1720, 0.3, 0.22, 'triangle', 0.75, i * 0.3);
+      }
+    }
+    setTimeout(gull, 7000 + Math.random() * 16000);
+  };
+  setTimeout(gull, 4000);
+}
+let night = 0,
+  cr; /** gulls by day; crickets, a hum and a lower key at night */
+export function scene(n) {
+  night = n ? 1 : 0;
+  if (!A) return;
+  if (night && !cr) {
+    cr = A.createGain();
+    cr.gain.value = 0;
+    cr.connect(out);
+    for (const [f, r, p] of [
+      [4300, 17, -0.6],
+      [4750, 21, 0.5],
+      [3900, 13, 0.1],
+    ]) {
+      const o = A.createOscillator(),
+        g = A.createGain(),
+        l = A.createOscillator(),
+        lg = A.createGain(),
+        pn = A.createStereoPanner();
+      o.frequency.value = f;
+      g.gain.value = 0.5;
+      l.type = 'square';
+      l.frequency.value = r;
+      lg.gain.value = 0.5;
+      pn.pan.value = p;
+      l.connect(lg).connect(g.gain);
+      o.connect(g).connect(pn).connect(cr);
+      o.start();
+      l.start();
+    }
+    const h = A.createOscillator(),
+      hg = A.createGain();
+    h.type = 'sawtooth';
+    h.frequency.value = 100;
+    hg.gain.value = 0.6;
+    const lp = A.createBiquadFilter();
+    lp.type = 'lowpass';
+    lp.frequency.value = 260;
+    h.connect(lp).connect(hg).connect(cr);
+    h.start();
+  }
+  if (cr) cr.gain.setTargetAtTime(night ? 0.012 : 0, now(), 0.5);
+}
+let busN, busG;
+export function engine(dist, pan) {
+  if (!A) return;
+  if (!busN) {
+    busN = A.createOscillator();
+    busN.type = 'sawtooth';
+    busN.frequency.value = 74;
+    const h = A.createOscillator();
+    h.type = 'triangle';
+    h.frequency.value = 311;
+    const f = A.createBiquadFilter();
+    f.type = 'lowpass';
+    f.frequency.value = 420;
+    busG = A.createGain();
+    busG.gain.value = 0;
+    busG.p = A.createStereoPanner();
+    busN.connect(f);
+    const hg = A.createGain();
+    hg.gain.value = 0.3;
+    h.connect(hg).connect(f);
+    f.connect(busG).connect(busG.p).connect(out);
+    busN.start();
+    h.start();
+  }
+  busG.gain.setTargetAtTime(dist > 60 ? 0 : 0.22 / (1 + dist * 0.22), now(), 0.1);
+  busG.p.pan.setTargetAtTime(clamp(pan, -1, 1), now(), 0.1);
+}
+let tn;
+export function tension(p, g) {
+  if (!A) return;
+  if (!tn) {
+    const o = A.createOscillator(),
+      n = A.createBufferSource(),
+      f = A.createBiquadFilter(),
+      v = A.createGain();
+    o.type = 'triangle';
+    n.buffer = noiseBuf;
+    n.loop = true;
+    f.type = 'bandpass';
+    f.Q.value = 3.5;
+    v.gain.value = 0;
+    const og = A.createGain();
+    og.gain.value = 0.3;
+    o.connect(og).connect(v);
+    n.connect(f).connect(v);
+    v.connect(out);
+    o.start();
+    n.start();
+    tn = { o, f, v };
+  }
+  const t = now();
+  if (p < 0) {
+    tn.v.gain.setTargetAtTime(0, t, 0.02);
+    return;
+  }
+  tn.v.gain.setTargetAtTime(0.035 + p * 0.05, t, 0.03);
+  tn.o.frequency.setTargetAtTime((g ? 330 : 220) * 2 ** (p * 0.9), t, 0.02);
+  tn.f.frequency.setTargetAtTime(400 + p * 2600, t, 0.02);
+}
+let heatF, heatG;
+export function heat(h) {
+  if (heatF) {
+    heatF.frequency.setTargetAtTime(2600 + h * 9000, now(), 0.3);
+    heatG.gain.setTargetAtTime(1 + h * 0.7, now(), 0.3);
+  }
+}
 // the boombox: a lazy tape loop
-export function boombox(vol, pan) { if (musicBus) { musicBus.gain.setTargetAtTime(vol, now(), .15); musicBus.p.pan.setTargetAtTime(clamp(pan, -1, 1), now(), .15); } }
-function beat() { musicBus = A.createGain(); musicBus.gain.value = .12; musicBus.p = A.createStereoPanner(); const lp = A.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 2600; heatF = lp; heatG = A.createGain(); const hp = A.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 95; lp.connect(hp).connect(heatG).connect(musicBus).connect(musicBus.p).connect(out); const bpm = 84, s16 = 60 / bpm / 4; let n = 0, t = now() + .2; const ch = [[57, 60, 64, 67, 71], [62, 65, 69, 72, 76], [55, 59, 62, 65, 69], [60, 64, 67, 71, 74]], bass = [45, 50, 43, 48], f = m => 440 * 2 ** ((m - 69 - (night ? 3 : 0)) / 12), mel = [76, 0, 79, 76, 74, 0, 72, 0, 74, 72, 0, 69, 0, 0, 67, 69];
-  const v = (type, fr, a, len, at, det = 0) => { const o = A.createOscillator(), g = A.createGain(); o.type = type; o.frequency.value = fr; o.detune.value = det + Math.sin(at * 2.1) * 9; g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(a, at + .008); g.gain.exponentialRampToValueAtTime(.0008, at + len); o.connect(g).connect(lp); o.start(at); o.stop(at + len + .02); }; const nz = (fr, a, len, at, ty = 'highpass') => { const s = A.createBufferSource(), b = A.createBiquadFilter(), g = A.createGain(); s.buffer = noiseBuf; b.type = ty; b.frequency.value = fr; g.gain.setValueAtTime(a, at); g.gain.exponentialRampToValueAtTime(.0008, at + len); s.connect(b).connect(g).connect(lp); s.start(at, Math.random()); s.stop(at + len + .02); };
-  setInterval(() => { if (!A || A.state !== 'running') return; if (t < now()) t = now() + .05; while (t < now() + .25) { const s = n % 16, bar = (n / 16 | 0) % 4, at = t + (s % 2 ? s16 * .22 : 0); if (s === 0 || s === 7 || s === 10) { const o = A.createOscillator(), g = A.createGain(); o.frequency.setValueAtTime(130, at); o.frequency.exponentialRampToValueAtTime(46, at + .10); g.gain.setValueAtTime(.95, at); g.gain.exponentialRampToValueAtTime(.001, at + .24); o.connect(g).connect(lp); o.start(at); o.stop(at + .26); } if (s === 4 || s === 12) { nz(1500, .5, .15, at, 'bandpass'); v('triangle', 190, .3, .09, at); } if (s % 2 === 0) nz(7000, s % 4 ? .13 : .07, .04, at); if (s === 0 || s === 6) ch[bar].forEach((m, i) => { v('sine', f(m), .11, s ? .5 : .95, at + i * .012); v('triangle', f(m), .045, s ? .3 : .6, at + i * .012, 6); }); if (s === 0 || s === 3 || s === 10) v('triangle', f(bass[bar]), .5, .3, at); if ((n / 64 | 0) % 2 && mel[s]) v('sine', f(mel[(s + bar * 3) % 16] || 72), .10, .32, at); n++; t += s16; } }, 90); }
+export function boombox(vol, pan) {
+  if (musicBus) {
+    musicBus.gain.setTargetAtTime(vol, now(), 0.15);
+    musicBus.p.pan.setTargetAtTime(clamp(pan, -1, 1), now(), 0.15);
+  }
+}
+function beat() {
+  musicBus = A.createGain();
+  musicBus.gain.value = 0.12;
+  musicBus.p = A.createStereoPanner();
+  const lp = A.createBiquadFilter();
+  lp.type = 'lowpass';
+  lp.frequency.value = 2600;
+  heatF = lp;
+  heatG = A.createGain();
+  const hp = A.createBiquadFilter();
+  hp.type = 'highpass';
+  hp.frequency.value = 95;
+  lp.connect(hp).connect(heatG).connect(musicBus).connect(musicBus.p).connect(out);
+  const bpm = 84,
+    s16 = 60 / bpm / 4;
+  let n = 0,
+    t = now() + 0.2;
+  const ch = [
+      [57, 60, 64, 67, 71],
+      [62, 65, 69, 72, 76],
+      [55, 59, 62, 65, 69],
+      [60, 64, 67, 71, 74],
+    ],
+    bass = [45, 50, 43, 48],
+    f = (m) => 440 * 2 ** ((m - 69 - (night ? 3 : 0)) / 12),
+    mel = [76, 0, 79, 76, 74, 0, 72, 0, 74, 72, 0, 69, 0, 0, 67, 69];
+  const v = (type, fr, a, len, at, det = 0) => {
+    const o = A.createOscillator(),
+      g = A.createGain();
+    o.type = type;
+    o.frequency.value = fr;
+    o.detune.value = det + Math.sin(at * 2.1) * 9;
+    g.gain.setValueAtTime(0, at);
+    g.gain.linearRampToValueAtTime(a, at + 0.008);
+    g.gain.exponentialRampToValueAtTime(0.0008, at + len);
+    o.connect(g).connect(lp);
+    o.start(at);
+    o.stop(at + len + 0.02);
+  };
+  const nz = (fr, a, len, at, ty = 'highpass') => {
+    const s = A.createBufferSource(),
+      b = A.createBiquadFilter(),
+      g = A.createGain();
+    s.buffer = noiseBuf;
+    b.type = ty;
+    b.frequency.value = fr;
+    g.gain.setValueAtTime(a, at);
+    g.gain.exponentialRampToValueAtTime(0.0008, at + len);
+    s.connect(b).connect(g).connect(lp);
+    s.start(at, Math.random());
+    s.stop(at + len + 0.02);
+  };
+  setInterval(() => {
+    if (!A || A.state !== 'running') return;
+    if (t < now()) t = now() + 0.05;
+    while (t < now() + 0.25) {
+      const s = n % 16,
+        bar = ((n / 16) | 0) % 4,
+        at = t + (s % 2 ? s16 * 0.22 : 0);
+      if (s === 0 || s === 7 || s === 10) {
+        const o = A.createOscillator(),
+          g = A.createGain();
+        o.frequency.setValueAtTime(130, at);
+        o.frequency.exponentialRampToValueAtTime(46, at + 0.1);
+        g.gain.setValueAtTime(0.95, at);
+        g.gain.exponentialRampToValueAtTime(0.001, at + 0.24);
+        o.connect(g).connect(lp);
+        o.start(at);
+        o.stop(at + 0.26);
+      }
+      if (s === 4 || s === 12) {
+        nz(1500, 0.5, 0.15, at, 'bandpass');
+        v('triangle', 190, 0.3, 0.09, at);
+      }
+      if (s % 2 === 0) nz(7000, s % 4 ? 0.13 : 0.07, 0.04, at);
+      if (s === 0 || s === 6)
+        ch[bar].forEach((m, i) => {
+          v('sine', f(m), 0.11, s ? 0.5 : 0.95, at + i * 0.012);
+          v('triangle', f(m), 0.045, s ? 0.3 : 0.6, at + i * 0.012, 6);
+        });
+      if (s === 0 || s === 3 || s === 10) v('triangle', f(bass[bar]), 0.5, 0.3, at);
+      if (((n / 64) | 0) % 2 && mel[s]) v('sine', f(mel[(s + bar * 3) % 16] || 72), 0.1, 0.32, at);
+      n++;
+      t += s16;
+    }
+  }, 90);
+}

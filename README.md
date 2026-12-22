@@ -24,9 +24,14 @@ Hold Space (or click) to wind up, let go in the green, tap Space to catch. C cal
 
 ## Where things are
 - `game/` is the whole game: plain JavaScript modules, with three.js from a CDN. No build step
-  - `loop.js` throw, catch and dare runs · `game.js` matches, camera, journal · `shots.js` calling, judging and finding shots · `physics.js` the bounce
-  - `scouts.js` kids who find hard shots · `cloth.js` and `refine.js` the clothes
-  - `people.js` and `face.js` characters · `fx.js` and `audio.js` feedback · `world.js` street life
+  - `main.js` start-up, keys, travel · `game.js` a place, its kids, throwing, input, the frame loop · `loop.js` aiming, winding up and dare runs
+  - `catching.js` catches, results and attachment · `machine.js` buying and naming a ball · `match.js` calling, matches and how the kids think · `luck.js` lost balls coming back
+  - `camera.js` camera and replay · `hud.js` hints, sheets and the bag · `ui.js` the stickers and tape on screen · `lines.js` things the kids say, dreams and dares
+  - `shots.js` judging and finding shots · `scouts.js` kids who find hard shots · `physics.js` the bounce
+  - `places.js` what makes each place itself · `world.js` street life · `chapel.js` and `art.js` the Sistine Chapel
+  - `people.js` and `face.js` characters · `cloth.js` and `refine.js` the clothes · `ball.js` the balls
+  - `render.js` drawing · `fx.js` and `audio.js` feedback · `util.js` small helpers
+  - `game.js`, `loop.js`, `catching.js`, `match.js` and the like are parts of one `Game`: each is an object mixed into it at the bottom of `game.js`
 - `assets-src/` holds the Blender and Python scripts that model and bake everything
   - `./build.sh <place> full <sky> <sunU> <sunElev>` rebuilds a place
   - `./crew.sh` rebuilds the characters and re-fits their clothes (`reskin.py`)

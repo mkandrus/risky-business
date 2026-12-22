@@ -1,0 +1,468 @@
+// What the screen tells you: hints, the reticle, sheets, and the bag.
+// Mixed into Game.prototype by game.js, so `this` is the game.
+import { THREE } from './render.js';
+import { traitOf, kindOf } from './ball.js';
+import { simulate, launch, aimAt, meet } from './shots.js';
+import * as Snd from './audio.js';
+import { esc, level, LEVELS } from './ui.js';
+import { PLACES } from './places.js';
+import { clamp } from './util.js';
+import { DREAMS } from './lines.js';
+const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
+export const Hud = {
+  // ---------- sheets ----------
+  openSheet(html, acts = {}, cls = '') {
+    document.exitPointerLock?.();
+    this.keys = {};
+    this.charge = -1;
+    Snd.tension(-1);
+    const e = this.ui.sheet(html);
+    e.className = cls;
+    for (const [k, f] of Object.entries({ close: null, ...acts }))
+      e.querySelectorAll(`[data-a="${k}"]`).forEach(
+        (b) =>
+          (b.onclick = () => {
+            this.closeSheet();
+            f?.();
+          }),
+      );
+    return e;
+  },
+  closeSheet() {
+    this.ui.sheet('');
+    this.onclose?.();
+  },
+  askMatch(k) {
+    const o = k === this.juno ? this.teo : this.juno;
+    this.openSheet(
+      `<div><h2>Play for letters?</h2><p>Call a shot and make it. Then everyone else has to make it too, from the same spot. Miss, and you take a letter. R-I-S-K-Y and you're out. Winning pays 3 coins.</p><div class="row"><button class="hot" data-a="one">Play ${k.name}</button><button data-a="both">Play Juno and Teo</button></div><h3>With real people</h3><p>Same keyboard, pass it around. Everyone throws ${esc(this.you.data.name)}.</p><div class="row"><button data-a="h2">2 people</button><button data-a="h3">3 people</button><button data-a="h4">4 people</button></div><button class="txt" data-a="close">Not now</button></div>`,
+      {
+        one: () => this.startMatch([k]),
+        both: () => this.startMatch([k, o]),
+        h2: () => this.startMatch([], 2),
+        h3: () => this.startMatch([], 3),
+        h4: () => this.startMatch([], 4),
+      },
+    );
+  },
+  swapBall() {
+    const k = this.you,
+      bag = this.save.balls.filter((b) => b.state === 'pocket');
+    if (bag.length < 2 || k.st !== 'hand' || k.pend || this.charge >= 0 || this.editing) return;
+    const i = bag.indexOf(k.data),
+      next = bag[(i + 1) % bag.length];
+    k.equip(next);
+    k.a.hold = 1;
+    this.zone = null;
+    this.persist();
+    Snd.sfx.tick();
+    this.ui.stamp(next.name, traitOf(next).label, 'good', 1.2);
+  },
+  journal() {
+    if (this.sneak?.done || (this.me.data && this.me.st !== 'hand') || this.me.pend) return;
+    const S = this.save,
+      li = (b) => {
+        const D = DREAMS.find((q) => q.id === b.dream),
+          cur = this.you.data === b;
+        return `<li class="${b.state === 'pocket' ? '' : 'gone'}">${b.thumb ? `<img src="${b.thumb}" alt="">` : ''}<div><b>${esc(b.name)}</b><p>${LEVELS[level(b.bond)][1]}. ${/^[aeiou]/.test(kindOf(b).name) ? 'An' : 'A'} ${kindOf(b).name}${['cloud', 'glitter', 'confetti', 'half'].includes(b.kind) ? ' ball' : ''} from ${esc(b.from)} that ${traitOf(b).label.replace(/^(big|tiny|slightly|way|a )/, 'is $1')}.</p>${D ? `<p>Dreams ${D.t}${b.dreamed ? '. It did.' : '.'}</p>` : ''}${b.found ? '<p>Once lost, and found in a puddle.</p>' : b.miracles ? '<p>The world has given it back before.</p>' : ''}${b.landed ? `<p>${b.landed} landed. Best: ${esc(b.bestT || '')}.</p>` : ''}${b.scuffs.length ? `<p>Scuffed by ${esc([...new Set(b.scuffs.map((s) => s.s))].slice(-4).join(', '))}.</p>` : ''}${b.state !== 'pocket' && b.state !== 'chapel' ? `<p>It ${b.state === 'sea' ? PLACES[b.lostAt || 'valparaiso'].lost[0] : (PLACES[b.lostAt || 'valparaiso'].ride[b.state] || ['is out there somewhere'])[0]}.</p>` : b.state === 'chapel' ? '<p>Behind a post in the Sistine Chapel. Do not tell anyone.</p>' : cur ? '<p>In your hand.</p>' : `<button data-b="${b.id}">Play with ${esc(b.name)}</button>`}${b.state === 'pocket' && b.dream === 'chapel' && !this.sneak && !this.match ? (level(b.bond) >= 2 ? `<button class="hot" data-r="${b.id}">Take ${esc(b.name)} to Rome</button>` : '<p>Rome can wait until you are travel buddies.</p>') : ''}</div></li>`;
+      };
+    const e = this.openSheet(
+      `<div><h2>The bag</h2><p>${S.coins} coin${S.coins === 1 ? '' : 's'}. ${S.stats.landed} shot${S.stats.landed === 1 ? '' : 's'} landed, ${S.stats.wins} match${S.stats.wins === 1 ? '' : 'es'} won.</p><div class="row"><button class="hot" data-a="close" autofocus>Back to the street</button>${this.match ? '<button data-a="quit">Leave the match</button>' : ''}${this.sneak ? '<button data-a="home">Leave the chapel</button>' : ''}</div><h3>Controls</h3><p><kbd>Space</kbd> or click: hold to wind up, let go in the green, tap to catch <kbd>Trackpad</kbd> or arrow keys: aim <kbd>W A S D</kbd>Run <kbd>G</kbd>Dare run <kbd>C</kbd>Call your own shot <kbd>B</kbd>Switch ball <kbd>F</kbd>Behind the back <kbd>X</kbd>High or flat arc <kbd>Q</kbd>Spin yourself <kbd>Shift</kbd>Jump <kbd>T</kbd>Watch the tape <kbd>M</kbd>Mute</p><h3>Settings</h3><ul class="sets">${[
+        ['run', 'Run to the ball for me', 'You drift under it when no keys are held.'],
+        ['cam', 'Turn the camera to the ball', 'The view follows it while it flies.'],
+      ]
+        .map(
+          ([k, t, d]) =>
+            `<li><div><b>${t}</b><p>${d}</p></div><button data-s="${k}" role="switch" aria-checked="${this.auto(k)}" aria-label="${t}">${this.auto(k) ? 'On' : 'Off'}</button></li>`,
+        )
+        .join(
+          '',
+        )}</ul><h3>Your people</h3>${S.balls.length ? `<ul class="balls">${[...S.balls].reverse().map(li).join('')}</ul>` : `<p>Empty. ${this.cf.where || ''}</p>`}${
+        this.sneak
+          ? ''
+          : `<h3>Places</h3><ul class="trips">${['valparaiso', 'bangkok', 'perugia', 'chapel']
+              .filter((id) => !PLACES[id].wip || id === this.place.name || location.search.includes('wip'))
+              .map(
+                (id) =>
+                  `<li><b>${PLACES[id].title}</b><p>${PLACES[id].blurb}</p>${id === this.place.name ? '<span>You are here</span>' : this.match || this.run ? '' : id === 'chapel' && !this.you.data ? '<span>Bring a ball</span>' : `<button data-t="${id}">Go to ${PLACES[id].title}${id === 'chapel' ? ` with ${esc(this.you.data.name)}` : ''}</button>`}</li>`,
+              )
+              .join('')}</ul>`
+      }<h3>Dares around here</h3><ul class="dares">${this.cf.dares
+        .map(([id, t, , pay]) => ({ id, t, pay }))
+        .map(
+          (d) =>
+            `<li><span class="${S.dares[d.id] ? 'y' : ''}">${d.t}</span><span>${S.dares[d.id] ? 'Done' : d.pay + (d.pay > 1 ? ' coins' : ' coin')}</span></li>`,
+        )
+        .join('')}</ul></div>`,
+      { home: () => this.travel(this.save.at || 'valparaiso'), quit: () => this.dropMatch() },
+    );
+    e.querySelectorAll('[data-s]').forEach(
+      (b) =>
+        (b.onclick = () => {
+          const k = b.dataset.s,
+            on = !this.auto(k);
+          (this.save.auto ||= {})[k] = on;
+          b.textContent = on ? 'On' : 'Off';
+          b.setAttribute('aria-checked', on);
+          this.persist();
+          Snd.sfx.tick();
+        }),
+    );
+    e.querySelectorAll('[data-t]').forEach(
+      (b) =>
+        (b.onclick = () => {
+          this.persist();
+          this.ui.sheet('');
+          this.travel(b.dataset.t);
+        }),
+    );
+    e.querySelectorAll('[data-r]').forEach(
+      (b) =>
+        (b.onclick = () => {
+          this.you.equip(S.balls.find((q) => q.id === b.dataset.r));
+          this.persist();
+          this.ui.sheet('');
+          this.travel('chapel');
+        }),
+    );
+    e.querySelectorAll('[data-b]').forEach(
+      (b) =>
+        (b.onclick = () => {
+          this.you.equip(S.balls.find((q) => q.id === b.dataset.b));
+          this.you.a.hold = 1;
+          this.zone = null;
+          this.persist();
+          this.closeSheet();
+        }),
+    );
+  },
+  /** where a named thing is, as a point worth looking at */
+  targetAt(s) {
+    const o = this.world.hl.get(s),
+      me = this.me,
+      p = V();
+    if (!o) return null;
+    if (o.follow) return p.copy(o.follow.position).add(V(0, 1.6, 0));
+    if (!o.children.length) return p.copy(me.a.pos).add(V(Math.sin(this.yaw) * 1.6, 0.03, Math.cos(this.yaw) * 1.6));
+    let bd = 1e9;
+    for (const g of o.children) {
+      const c = g.position.clone();
+      c.y = Math.min(c.y, me.a.pos.y + 2.2);
+      const d = c.distanceTo(me.a.pos);
+      if (d < bd) {
+        bd = d;
+        p.copy(c);
+      }
+    }
+    return p;
+  },
+  /** the next thing a new player should do. It stays on screen until they have done it. */
+  guide() {
+    const me = this.me,
+      c = this.call,
+      first = this.cf.dares[0]?.[2].hits[0];
+    if (this.mode !== 'play' || this.match || this.cine) return null;
+    if (!me.data) {
+      if (!this.world.disp) return null;
+      const D = this.world.disp.position;
+      return this.nearDisp()
+        ? { t: '<kbd>E</kbd> Put your coin in' }
+        : { t: '<kbd>W A S D</kbd> Run to the ball machine', at: V(D.x, D.y + 1.55, D.z), n: 'Ball machine' };
+    }
+    if (this.run || !this.tut || !first) return null;
+    const n = this.surf(first).label;
+    if (this.tut === 1) {
+      if (me.st === 'fly')
+        return me.judge?.events.length
+          ? {
+              t:
+                this.ringAt && Math.hypot(this.ringAt.x - me.a.pos.x, this.ringAt.z - me.a.pos.z) > 0.8
+                  ? '<kbd>W A S D</kbd> Run to the orange ring'
+                  : 'Tap <kbd>Space</kbd> as it reaches you',
+            }
+          : null;
+      if (me.st !== 'hand') return null;
+      return this.charge >= 0
+        ? { t: 'Let go of <kbd>Space</kbd> in the green' }
+        : { t: `Aim at ${n} and hold <kbd>Space</kbd>`, at: this.targetAt(first), n };
+    }
+    if (this.editing)
+      return c && (c.hits.length || c.into)
+        ? { t: "<kbd>C</kbd> That's the shot" }
+        : { t: `Point at ${n} and tap <kbd>Space</kbd>`, at: this.targetAt(first), n };
+    if (!c) return me.st === 'hand' ? { t: '<kbd>C</kbd> Call your shot' } : null;
+    return me.st === 'hand' ? { t: 'Said it. Now do it' } : null;
+  },
+  feedback(dt) {
+    if (this.sneak && (this.sneak.done || this.mode !== 'play')) {
+      this.ui.meter(null);
+      this.world.setDots([]);
+      this.ui.labels([]);
+      this.ui.arrow(null);
+      this.ui.task('');
+      return;
+    }
+    const me = this.me,
+      w = this.world,
+      ui = this.ui,
+      m = this.match,
+      P = this.R,
+      lab = [];
+    const play = this.mode === 'play';
+    // aim arc: how much you can see depends on how well you know the ball
+    if (this.charge > 0.03 && play) {
+      const h = this.handFrom(me, this.back),
+        q = this.aim || this.aimPoint(),
+        v = this.speed(),
+        d = aimAt(h, q.p, v, this.lob || this.back),
+        b = launch(h, d, v, me.spec(), this.phys.now, this.spin * 55),
+        L = level(me.data.bond),
+        max = [1, 1, 2, 3, 5][L],
+        tail = [9, 26, 26, 30, 70][L];
+      let n = 0,
+        left = -1,
+        last = null;
+      const path = [];
+      simulate(
+        this.phys,
+        b,
+        3.2,
+        (e) => {
+          if (e.v > 0.5 && !(last && last.s === e.s && e.t - last.t < 0.05)) {
+            last = e;
+            n++;
+            path.push([e.x + e.n[0] * 0.03, e.y + e.n[1] * 0.03, e.z + e.n[2] * 0.03, 1]);
+            if (n >= max) left = tail;
+          }
+        },
+        (s, i) => {
+          if (i % 6 === 0) {
+            path.push([s.x, s.y, s.z]);
+            if (left >= 0 && --left < 0) return false;
+          }
+          if (this.back && i > 40) return false;
+        },
+      );
+      w.setDots(path, '#ffffff');
+    } else w.setDots([]);
+    ui.meter(
+      play && me.st === 'hand' && !me.pend && me.data && (!m || m.cur === me) && !this.dare
+        ? {
+            on: this.charge >= 0,
+            p: this.pw,
+            z: this.zone,
+            line: this.hadLine,
+            spin: this.spin,
+            called: !!me.call,
+            tgt: this.onTarget,
+          }
+        : null,
+    );
+    if (this.flash && (this.flash.t -= dt) <= 0) this.flash = null;
+    ui.run(this.run, this.streak);
+    if (!m) {
+      const sp = (this.run && this.call && this.spot) || this.found?.spot;
+      w.x.visible = !!sp;
+      if (sp?.x !== undefined) w.x.position.set(sp.x, sp.y + 0.015, sp.z);
+    }
+    // where to be
+    let ring = null;
+    if (play && me.st === 'fly' && me.sim && !me.judge?.call.sac) {
+      const ok = (q) => q.vy < 2.5 && q.y - me.a.pos.y < 1.62;
+      ring =
+        meet(this.phys, me.sim, me.a.pos, { judge: me.judge, speed: 4.4, react: 0.04, T: 3.6, ok }) ||
+        meet(this.phys, me.sim, me.a.pos, { judge: me.judge, speed: 30, react: 0, T: 3.6, ok });
+    }
+    if (ring) {
+      const g = this.phys.ground(ring.x, ring.y, ring.z, this.phys.now, 'crew'),
+        k = 0.32 + Math.min(1.6, ring.t * 0.85);
+      w.ring.visible = w.pin.visible = true;
+      w.ring.position.set(ring.x, g + 0.02, ring.z);
+      w.ring.scale.setScalar(k);
+      w.pin.position.set(ring.x, g + 0.02, ring.z);
+    } else w.ring.visible = w.pin.visible = false;
+    this.ringAt = ring;
+    const cd = me.sim ? this.catchDist(me) : 9;
+    w.halo2(
+      play && me.st === 'fly' && me.judge?.ready && me.sim && !me.judge.call.into && !me.judge.call.sac ? me.sim : null,
+      cd,
+      this.catchChance(cd),
+    );
+    const on = play && (me.st === 'fly' || (me.st === 'loose' && Math.hypot(me.sim.vx, me.sim.vy, me.sim.vz) > 2));
+    w.pushTrail(me.ball.position, on, me.data?.col[0], me.ball.scale.x);
+    // targets
+    const hl = {},
+      q = play && this.editing ? this.aimPoint() : null;
+    this.hover = q && this.surf(q.s).call ? q.s : null;
+    const c = this.call;
+    if (c) {
+      c.hits.forEach((s, i) => {
+        const done =
+          me.judge && me.st === 'fly' && m?.cur !== this.juno && m?.cur !== this.teo
+            ? me.judge.i > i
+            : m && !m.pl?.human && m.cur.judge && m.cur.st === 'fly' && m.cur.judge.i > i;
+        hl[s] = done ? '#23d17a' : '#ff5a1f';
+      });
+      if (c.into) hl[c.into] = '#ffd23f';
+    }
+    if (this.hover) {
+      hl[this.hover] = '#ffffff';
+    }
+    if (this.flash) hl[this.flash.s] = '#ffffff';
+    w.highlight(hl);
+    if (q) lab.push({ t: this.hover ? this.surf(this.hover).label : 'nothing to call here', x: 0.5, y: 0.5 + 0.045 });
+    if (c && !this.editing)
+      c.hits.forEach((s, i) => {
+        const o = w.hl.get(s);
+        if (!o) return;
+        const p = this.targetAt(s),
+          u = P.project(p);
+        if (u.z > 0)
+          lab.push({
+            t: String(i + 1),
+            x: u.x + i * 0.004,
+            y: u.y - (c.hits.indexOf(s) !== i ? 0.05 : 0),
+            c: 'n' + (hl[s] === '#23d17a' ? ' done' : ''),
+          });
+      });
+    ui.call(this.editing || (c && play) ? c : null, this.phys.surf, {
+      edit: this.editing,
+      match: !!m,
+      who: m && !m.pl?.human ? m.cur.name + ':' : this.run ? 'Dare:' : '',
+      done: me.st === 'fly' && me.judge && me.call && me.judge.ready,
+    });
+    // off-screen ball
+    let ar = null;
+    const bs =
+      m && !m.pl?.human && m.cur.st === 'fly' ? m.cur.ball : me.st !== 'hand' && me.st !== 'none' ? me.ball : null;
+    if (play && bs) {
+      const u = P.project(bs.position);
+      if (u.z < 0 || u.x < 0.02 || u.x > 0.98 || u.y < 0.02 || u.y > 0.98) {
+        let x = (u.x - 0.5) * u.z,
+          y = (u.y - 0.5) * u.z;
+        const a = Math.atan2(y * innerHeight, x * innerWidth);
+        ar = { x: 0.5 + Math.cos(a) * 0.4, y: 0.5 + Math.sin(a) * 0.38, a };
+      }
+    }
+    const gd = this.guide();
+    ui.task(gd ? gd.t : '');
+    let to = gd?.at ? { p: gd.at, n: gd.n } : null;
+    if (!to && c && !this.editing && play && me.st === 'hand' && (!m || m.pl?.human)) {
+      const s = c.hits[0] || c.into,
+        p = s && this.targetAt(s);
+      if (p && this.world.hl.get(s).children.length) to = { p, n: this.surf(s).label, off: 1 };
+    }
+    if (to && !ar) {
+      const u = P.project(to.p),
+        out = u.z < 0 || u.x < 0.04 || u.x > 0.96 || u.y < 0.04 || u.y > 0.96;
+      if (out) {
+        const x = (u.x - 0.5) * u.z,
+          y = (u.y - 0.5) * u.z,
+          a = Math.atan2(y * innerHeight * 0.4, x * innerWidth);
+        ar = { x: 0.5 + Math.cos(a) * 0.4, y: 0.5 + Math.sin(a) * 0.34, a };
+        lab.push({ t: to.n, x: clamp(ar.x, 0.1, 0.9), y: ar.y + 0.055, c: 'way' });
+      } else if (!to.off) lab.push({ t: to.n, x: u.x, y: u.y - 0.03 + Math.sin(this.t * 5) * 0.006, c: 'way on' });
+    }
+    if (this.found && play && !this.editing && me.st === 'hand' && this.charge < 0) {
+      const S = this.found,
+        on = this.taken,
+        q = on ? S.spot : S.k.a.pos,
+        u = P.project(V(q.x, q.y + (on ? 0.25 : 2.05), q.z));
+      if (u.z > 0 && u.x > 0.02 && u.x < 0.98 && !(on && Math.hypot(me.a.pos.x - q.x, me.a.pos.z - q.z) < 1.3))
+        lab.push({
+          t: on ? 'Throw from here' : `${S.k.name} found a shot`,
+          x: u.x,
+          y: clamp(u.y, 0.06, 0.94),
+          c: 'way on',
+        });
+    }
+    ui.arrow(ar);
+    ui.labels(lab);
+    if (me.st === 'sea') {
+      this.seaT -= dt;
+      const s = me.sim;
+      if (!this.bird?.got) this.cf.drift(s, dt, this.seaT, this.seaL ?? 0);
+      if (!(this.bird?.got && !this.bird.off))
+        me.ball.position.set(s.x, this.phys.seaY + 0.012 + Math.sin(this.t * 2) * 0.02, s.z);
+      const d = Math.hypot(s.x - me.a.pos.x, s.z - me.a.pos.z);
+      this.canGrab = !this.bird?.got && d < this.cf.grab[0] && me.a.pos.y < this.cf.grab[1];
+      if (!this.bird)
+        ui.chase(
+          this.canGrab
+            ? `<kbd>E</kbd> Lie down and grab ${esc(me.data.name)}`
+            : `${esc(me.data.name)} is in ${this.cf.sea}! ${d < 26 && (this.cf.reach?.(s) ?? true) ? this.cf.dash : 'Hope for a miracle'} ${Math.max(0, Math.ceil(this.seaT))}`,
+        );
+      if (this.seaT <= 0 && me.st === 'sea') this.gone(me, 'sea');
+    } else if (play && !this.sneak) {
+      const s = me.sim;
+      ui.chase(
+        me.st === 'loose' && s && this.cf.danger(s)
+          ? `${esc(me.data?.name || 'It')} is heading for ${this.cf.sea}. Run!`
+          : '',
+      );
+    }
+    if (this.sneak && !this.editing) {
+      this.sneak.hud?.();
+      return;
+    }
+    this.near = null;
+    if (!m && play)
+      for (const k of [this.juno, this.teo])
+        if (
+          k.a.pos.distanceTo(me.a.pos) < (this.found?.k === k ? 3.2 : 2.4) &&
+          !(this.near && this.near === this.found?.k)
+        )
+          this.near = k;
+    const h = [];
+    if (play && !this.editing) {
+      if (m && m.cur !== me) h.push(`${esc(m.cur.name)}'s turn. Watch this`);
+      else if (this.nearDisp() && !m && me.st !== 'fly')
+        h.push(`<kbd>E</kbd>${this.save.coins > 0 ? 'Get a ball (1 coin)' : 'Ball machine (needs a coin)'}`);
+      else if (this.near && me.data && me.st === 'hand' && this.charge < 0 && !this.run)
+        h.push(
+          this.found?.k === this.near && !this.taken
+            ? `<kbd>E</kbd>Try ${this.near.name}'s shot`
+            : `<kbd>E</kbd>Play ${this.near.name} for letters`,
+        );
+      if (me.st === 'hand' && me.data && !(m && m.cur !== me)) {
+        if (this.charge >= 0)
+          h.push(
+            this.hadLine ? 'Let go in the <b class="g">green</b>' : 'No line. Move your aim',
+            '<kbd>F</kbd>Behind the back',
+            '<kbd>X</kbd>Cancel',
+          );
+        else
+          h.push(
+            '<kbd>Space</kbd>Hold to wind up',
+            ...(m && m.phase === 'copy'
+              ? []
+              : m
+                ? [`<kbd>C</kbd>${this.call ? 'Change the call' : 'Call a shot'}`]
+                : this.run
+                  ? ['<kbd>G</kbd>Stop the run']
+                  : ['<kbd>G</kbd>Dare me', `<kbd>C</kbd>${this.call ? 'Change the call' : 'Call a shot'}`]),
+            ...(this.save.balls.filter((b) => b.state === 'pocket').length > 1 ? ['<kbd>B</kbd>Switch ball'] : []),
+            `<kbd>X</kbd>${this.lob ? 'High arc' : 'Flat arc'}`,
+            '<kbd>J</kbd>The bag',
+          );
+      } else if (me.st === 'fly') h.push('<kbd>Space</kbd>Catch', '<kbd>Q</kbd>Spin', '<kbd>Shift</kbd>Jump');
+      else if (me.st === 'loose' && !me.tossed) h.push('<kbd>R</kbd>Ask for it back');
+    }
+    ui.hint(h.map((x) => `<div>${x}</div>`).join(''));
+    ui.ball(me.data, `${this.save.coins} coin${this.save.coins === 1 ? '' : 's'}`);
+    const cam = P.cam,
+      rt = V(1, 0, 0).applyQuaternion(cam.quaternion),
+      sp = (p) => {
+        const d = V(...p).sub(cam.position),
+          l = d.length();
+        return [l, d.dot(rt) / l];
+      };
+    const [bd, bp] = sp(this.cf.tunes);
+    Snd.boombox(0.42 / (1 + bd * 0.34), bp * 0.8);
+    const loud = w.loudest?.(cam.position);
+    if (loud) {
+      const [d, p] = sp([loud.x, 1.2, loud.z]);
+      Snd.engine(d, p);
+    } else Snd.engine(99, 0);
+  },
+};

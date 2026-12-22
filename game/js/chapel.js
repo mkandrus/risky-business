@@ -1,29 +1,340 @@
 // Rome. You can throw, but not where a guard can see it. Somebody promised a ball it could live here.
-import { THREE } from './render.js'; import { Actor } from './people.js'; import * as Snd from './audio.js'; import { esc } from './ui.js'; import { clamp, damp, angleDiff, pick } from './util.js';
+import { THREE } from './render.js';
+import { Actor } from './people.js';
+import * as Snd from './audio.js';
+import { esc } from './ui.js';
+import { clamp, damp, angleDiff, pick } from './util.js';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
-const PATHS = [[[-3.1, 9], [3.1, 9], [3.1, 7.7], [-3.1, 7.7]], [[4.2, 6.6], [4.2, -2.6], [0, -2.6], [0, 6.6]], [[-3.1, -7.2], [3.1, -7.2], [3.1, -13.8], [-3.1, -13.8]]];
+const PATHS = [
+  [
+    [-3.1, 9],
+    [3.1, 9],
+    [3.1, 7.7],
+    [-3.1, 7.7],
+  ],
+  [
+    [4.2, 6.6],
+    [4.2, -2.6],
+    [0, -2.6],
+    [0, 6.6],
+  ],
+  [
+    [-3.1, -7.2],
+    [3.1, -7.2],
+    [3.1, -13.8],
+    [-3.1, -13.8],
+  ],
+];
 export class Chapel {
   constructor(g) {
-    this.g = g; this.sus = 0; this.put = 0; this.cough = 0; this.coughs = 2; this.done = 0; this.spots = g.place.spots.map(s => V(...s)); this.marks = this.spots.map(p => { const m = new THREE.Mesh(new THREE.RingGeometry(.30, .36, 40), new THREE.MeshBasicMaterial({ color: 0xffd23f, transparent: true, opacity: .8, depthWrite: false, side: THREE.DoubleSide })); m.rotation.x = -Math.PI / 2; m.position.copy(p).add(V(0, .012, 0)); g.world.g.add(m); return m; });
-    this.guards = PATHS.map((path, i) => { const a = new Actor(g.crew.guard, 'guard'); g.R.scene.add(a.root); a.pos.set(path[0][0], 0, path[0][1]); a.hold = 0; a.skillless = 1; a.far = 3; const o = { a, path, i: 1, wait: i * .7, cone: null, see: 0 }; const c = new THREE.Mesh(new THREE.CircleGeometry(6.2, 28, Math.PI / 2 - .55, 1.1), new THREE.MeshBasicMaterial({ color: 0xffe0a0, transparent: true, opacity: .13, depthWrite: false, side: THREE.DoubleSide })); c.rotation.x = -Math.PI / 2; const h = new THREE.Group(); h.add(c); c.rotation.z = Math.PI; o.cone = h; g.world.g.add(h); return o; });
-    const u = g.you.a; u.pos.set(1.2, 0, 15.6); u.yaw = u.face = Math.PI; g.yaw = Math.PI; for (const [k, x, z] of [[g.juno, 2.6, 14.9], [g.teo, 0, 11.8]]) { k.a.pos.set(x, 0, z); k.a.yaw = k.a.face = Math.PI; k.home = { x, z }; k.st = 'none'; k.ball.visible = false; k.a.hold = 0; }
-    const nm = g.you.data.name, here = () => window.game === g && !this.done; setTimeout(() => here() && g.ui.say('Juno', g.you.data?.dream === 'chapel' ? `Okay. ${nm} wants to stay here. Find a post, get behind it, and don't let anyone see.` : `Look up. Okay, now look for a gold ring behind a post. If ${nm} stays, ${nm} stays for good.`, 8), 900); setTimeout(() => here() && g.ui.say('Teo', 'If you need a distraction, press Q. I have a cough prepared.', 6), 9500);
+    this.g = g;
+    this.sus = 0;
+    this.put = 0;
+    this.cough = 0;
+    this.coughs = 2;
+    this.done = 0;
+    this.spots = g.place.spots.map((s) => V(...s));
+    this.marks = this.spots.map((p) => {
+      const m = new THREE.Mesh(
+        new THREE.RingGeometry(0.3, 0.36, 40),
+        new THREE.MeshBasicMaterial({
+          color: 0xffd23f,
+          transparent: true,
+          opacity: 0.8,
+          depthWrite: false,
+          side: THREE.DoubleSide,
+        }),
+      );
+      m.rotation.x = -Math.PI / 2;
+      m.position.copy(p).add(V(0, 0.012, 0));
+      g.world.g.add(m);
+      return m;
+    });
+    this.guards = PATHS.map((path, i) => {
+      const a = new Actor(g.crew.guard, 'guard');
+      g.R.scene.add(a.root);
+      a.pos.set(path[0][0], 0, path[0][1]);
+      a.hold = 0;
+      a.skillless = 1;
+      a.far = 3;
+      const o = { a, path, i: 1, wait: i * 0.7, cone: null, see: 0 };
+      const c = new THREE.Mesh(
+        new THREE.CircleGeometry(6.2, 28, Math.PI / 2 - 0.55, 1.1),
+        new THREE.MeshBasicMaterial({
+          color: 0xffe0a0,
+          transparent: true,
+          opacity: 0.13,
+          depthWrite: false,
+          side: THREE.DoubleSide,
+        }),
+      );
+      c.rotation.x = -Math.PI / 2;
+      const h = new THREE.Group();
+      h.add(c);
+      c.rotation.z = Math.PI;
+      o.cone = h;
+      g.world.g.add(h);
+      return o;
+    });
+    const u = g.you.a;
+    u.pos.set(1.2, 0, 15.6);
+    u.yaw = u.face = Math.PI;
+    g.yaw = Math.PI;
+    for (const [k, x, z] of [
+      [g.juno, 2.6, 14.9],
+      [g.teo, 0, 11.8],
+    ]) {
+      k.a.pos.set(x, 0, z);
+      k.a.yaw = k.a.face = Math.PI;
+      k.home = { x, z };
+      k.st = 'none';
+      k.ball.visible = false;
+      k.a.hold = 0;
+    }
+    const nm = g.you.data.name,
+      here = () => window.game === g && !this.done;
+    setTimeout(
+      () =>
+        here() &&
+        g.ui.say(
+          'Juno',
+          g.you.data?.dream === 'chapel'
+            ? `Okay. ${nm} wants to stay here. Find a post, get behind it, and don't let anyone see.`
+            : `Look up. Okay, now look for a gold ring behind a post. If ${nm} stays, ${nm} stays for good.`,
+          8,
+        ),
+      900,
+    );
+    setTimeout(
+      () => here() && g.ui.say('Teo', 'If you need a distraction, press Q. I have a cough prepared.', 6),
+      9500,
+    );
   }
-  sees(G, p) { const a = G.a, d = V(p.x - a.pos.x, 0, p.z - a.pos.z), l = d.length(); if (l > 6.2) return 0; if (Math.abs(angleDiff(a.face, Math.atan2(d.x, d.z))) > .55 && l > 1.1) return 0; d.normalize(); const s = V(d.z, 0, -d.x); let n = 0; for (const [o, h] of [[0, 1.5], [.16, .9], [-.16, .9]]) { const e = V(p.x + s.x * o - a.pos.x, p.y + h - 1.62, p.z + s.z * o - a.pos.z), L = e.length(); e.normalize(); if (this.g.phys.ray(a.pos.x, 1.62, a.pos.z, e.x, e.y, e.z, L, 0, 0, 'crew') >= L - .12) n++; } return n / 3 * clamp(1.5 - l / 8, .3, 1.3); }
+  sees(G, p) {
+    const a = G.a,
+      d = V(p.x - a.pos.x, 0, p.z - a.pos.z),
+      l = d.length();
+    if (l > 6.2) return 0;
+    if (Math.abs(angleDiff(a.face, Math.atan2(d.x, d.z))) > 0.55 && l > 1.1) return 0;
+    d.normalize();
+    const s = V(d.z, 0, -d.x);
+    let n = 0;
+    for (const [o, h] of [
+      [0, 1.5],
+      [0.16, 0.9],
+      [-0.16, 0.9],
+    ]) {
+      const e = V(p.x + s.x * o - a.pos.x, p.y + h - 1.62, p.z + s.z * o - a.pos.z),
+        L = e.length();
+      e.normalize();
+      if (this.g.phys.ray(a.pos.x, 1.62, a.pos.z, e.x, e.y, e.z, L, 0, 0, 'crew') >= L - 0.12) n++;
+    }
+    return (n / 3) * clamp(1.5 - l / 8, 0.3, 1.3);
+  }
   frame(dt) {
-    const g = this.g, me = g.you, p = me.a.pos; let at = -1; this.spots.forEach((s, i) => { if (Math.hypot(s.x - p.x, s.z - p.z) < .85) at = i; this.marks[i].material.opacity = .45 + .3 * Math.sin(g.t * 3 + i); });
-    if (!(at >= 0 && g.keys.KeyE) || this.done) me.a.crouch = damp(me.a.crouch, 0, 7, dt); if (this.done) { this.done += dt; const S = this.spots[this.at]; for (const G of this.guards) { G.a.vel.set(0, 0, 0); G.a.update(dt, 0); if (S) G.a.root.visible = Math.hypot(G.a.pos.x - S.x, G.a.pos.z - S.z) > 4; } if (this.done > 4.2 && !this.said) { this.said = 1; g.arrived(me); } return; }
-    this.cough = Math.max(0, this.cough - dt); const placing = at >= 0 && g.keys.KeyE && me.st === 'hand' && !me.pend && g.charge < 0; if (placing) { this.put += dt / 2.4; me.a.crouch = damp(me.a.crouch, .42, 8, dt); me.a.vel.set(0, 0, 0); } else this.put = Math.max(0, this.put - dt * 1.5); let eye = 0; const B = me.sim, air = (me.st === 'fly' || me.st === 'loose') && B && Math.hypot(B.vx, B.vy, B.vz) > 1.5, play = air || g.charge >= 0; /* a hard bounce makes the nearest guard turn round */ const ev = me.st === 'fly' && me.judge?.events, hits = ev ? ev.length : 0; if (hits > (this.hits || 0) && ev[hits - 1].v > 3) { const e = ev[hits - 1], n = this.guards.map(G => [Math.hypot(G.a.pos.x - e.x, G.a.pos.z - e.z), G]).sort((a, b) => a[0] - b[0])[0]; if (n[0] < 7 && !this.cough) { n[1].wait = 1.8; n[1].hear = { x: e.x, z: e.z }; } } this.hits = hits;
-    for (const G of this.guards) { const a = G.a, T = g.teo.a.pos; if (this.cough > 0) { a.vel.set(0, 0, 0); a.yaw = Math.atan2(T.x - a.pos.x, T.z - a.pos.z); } else if (G.wait > 0) { G.wait -= dt; a.vel.multiplyScalar(.8); if (G.hear) a.yaw += angleDiff(a.yaw, Math.atan2(G.hear.x - a.pos.x, G.hear.z - a.pos.z)) * Math.min(1, dt * 4); else a.yaw += Math.sin(g.t * 1.4 + a.pos.x) * dt * .9; if (G.wait <= 0) G.hear = null; } else { const w = G.path[G.i], dx = w[0] - a.pos.x, dz = w[1] - a.pos.z, l = Math.hypot(dx, dz); if (l < .15) { G.i = (G.i + 1) % G.path.length; G.wait = 1.3 + Math.random() * 1.4; } else { a.vel.set(dx / l * 1.05, 0, dz / l * 1.05); a.yaw += angleDiff(a.yaw, Math.atan2(dx, dz)) * Math.min(1, dt * 5); } }
-      g.walk({ a, id: 'guard', human: true, jv: 0 }, dt); a.look = this.sus > .2 ? V(p.x, 1.4, p.z) : null; const s = this.sees(G, p); if (placing) eye = Math.max(eye, s * 1.5); else if (this.put > .1) eye = Math.max(eye, s); if (g.charge >= 0) eye = Math.max(eye, s * .7); const sb = air && this.cough <= 0 ? this.seesBall(G, B) : 0; eye = Math.max(eye, sb); a.update(dt, 0); G.cone.position.set(a.pos.x, .02, a.pos.z); G.cone.rotation.y = a.face; G.cone.children[0].material.color.set(sb > 0 || (s > 0 && (placing || play || this.put > .05)) ? 0xff5a1f : 0xffe0a0); }
-    this.sus = clamp(this.sus + (eye > 0 ? eye * .55 : -.28) * dt); if (this.sus >= 1) return this.busted(); g.R.u.uSlow.value = damp(g.R.u.uSlow.value, this.sus * .8, 6, dt);
-    g.ui.bar(this.put); this.hud = () => { const m = me.st; g.ui.chase(this.sus > .05 ? (this.sus > .6 ? (placing ? 'They see you. Let go!' : 'They see the ball. Hide it!') : 'Somebody is looking') : ''); g.ui.hint([m === 'fly' ? '<kbd>Space</kbd>Catch' : m !== 'hand' ? '' : g.charge >= 0 ? (g.hadLine ? 'Let go in the <b class="g">green</b>' : 'No line. Move your aim') : '<kbd>Space</kbd>Hold to throw, if nobody is looking', m !== 'hand' || g.charge >= 0 ? '' : at >= 0 ? `<kbd>E</kbd>Hold to leave ${esc(me.data.name)} here` : 'Find a gold ring behind a post', this.coughs ? `<kbd>Q</kbd>Teo coughs (${this.coughs})` : ''].filter(Boolean).map(x => `<div>${x}</div>`).join('')); g.ui.ball(me.data, 'Shh.'); };
-    if (this.put >= 1) { this.done = .01; const s = this.spots[at], b = me.ball; me.st = 'none'; me.a.hold = 0; b.position.set(s.x, me.ball.scale.x, s.z); b.visible = true; b.noGrow = true; this.at = s; const sx = s.x < 0 ? 1 : -1; me.a.pos.set(s.x + sx * 1.5, 0, s.z - 2.5); me.a.yaw = me.a.face = Math.atan2(s.x - me.a.pos.x, s.z - me.a.pos.z); me.a.look = b.position; me.a.sad = .35; const L = new THREE.PointLight(0xffd9a0, .9, 3, 2); L.position.set(s.x + sx * .35, .75, s.z + .45); g.world.g.add(L); g.ui.bar(0); g.ui.chase(''); g.ui.hint(''); g.ui.hud(false); Snd.bounce('stone', 1.2, .033, 1, 0); g.R.u.uSlow.value = 0; for (const m of this.marks) m.visible = false; for (const G of this.guards) G.cone.visible = false; }
+    const g = this.g,
+      me = g.you,
+      p = me.a.pos;
+    let at = -1;
+    this.spots.forEach((s, i) => {
+      if (Math.hypot(s.x - p.x, s.z - p.z) < 0.85) at = i;
+      this.marks[i].material.opacity = 0.45 + 0.3 * Math.sin(g.t * 3 + i);
+    });
+    if (!(at >= 0 && g.keys.KeyE) || this.done) me.a.crouch = damp(me.a.crouch, 0, 7, dt);
+    if (this.done) {
+      this.done += dt;
+      const S = this.spots[this.at];
+      for (const G of this.guards) {
+        G.a.vel.set(0, 0, 0);
+        G.a.update(dt, 0);
+        if (S) G.a.root.visible = Math.hypot(G.a.pos.x - S.x, G.a.pos.z - S.z) > 4;
+      }
+      if (this.done > 4.2 && !this.said) {
+        this.said = 1;
+        g.arrived(me);
+      }
+      return;
+    }
+    this.cough = Math.max(0, this.cough - dt);
+    const placing = at >= 0 && g.keys.KeyE && me.st === 'hand' && !me.pend && g.charge < 0;
+    if (placing) {
+      this.put += dt / 2.4;
+      me.a.crouch = damp(me.a.crouch, 0.42, 8, dt);
+      me.a.vel.set(0, 0, 0);
+    } else this.put = Math.max(0, this.put - dt * 1.5);
+    let eye = 0;
+    const B = me.sim,
+      air = (me.st === 'fly' || me.st === 'loose') && B && Math.hypot(B.vx, B.vy, B.vz) > 1.5,
+      play = air || g.charge >= 0;
+    /* a hard bounce makes the nearest guard turn round */ const ev = me.st === 'fly' && me.judge?.events,
+      hits = ev ? ev.length : 0;
+    if (hits > (this.hits || 0) && ev[hits - 1].v > 3) {
+      const e = ev[hits - 1],
+        n = this.guards.map((G) => [Math.hypot(G.a.pos.x - e.x, G.a.pos.z - e.z), G]).sort((a, b) => a[0] - b[0])[0];
+      if (n[0] < 7 && !this.cough) {
+        n[1].wait = 1.8;
+        n[1].hear = { x: e.x, z: e.z };
+      }
+    }
+    this.hits = hits;
+    for (const G of this.guards) {
+      const a = G.a,
+        T = g.teo.a.pos;
+      if (this.cough > 0) {
+        a.vel.set(0, 0, 0);
+        a.yaw = Math.atan2(T.x - a.pos.x, T.z - a.pos.z);
+      } else if (G.wait > 0) {
+        G.wait -= dt;
+        a.vel.multiplyScalar(0.8);
+        if (G.hear) a.yaw += angleDiff(a.yaw, Math.atan2(G.hear.x - a.pos.x, G.hear.z - a.pos.z)) * Math.min(1, dt * 4);
+        else a.yaw += Math.sin(g.t * 1.4 + a.pos.x) * dt * 0.9;
+        if (G.wait <= 0) G.hear = null;
+      } else {
+        const w = G.path[G.i],
+          dx = w[0] - a.pos.x,
+          dz = w[1] - a.pos.z,
+          l = Math.hypot(dx, dz);
+        if (l < 0.15) {
+          G.i = (G.i + 1) % G.path.length;
+          G.wait = 1.3 + Math.random() * 1.4;
+        } else {
+          a.vel.set((dx / l) * 1.05, 0, (dz / l) * 1.05);
+          a.yaw += angleDiff(a.yaw, Math.atan2(dx, dz)) * Math.min(1, dt * 5);
+        }
+      }
+      g.walk({ a, id: 'guard', human: true, jv: 0 }, dt);
+      a.look = this.sus > 0.2 ? V(p.x, 1.4, p.z) : null;
+      const s = this.sees(G, p);
+      if (placing) eye = Math.max(eye, s * 1.5);
+      else if (this.put > 0.1) eye = Math.max(eye, s);
+      if (g.charge >= 0) eye = Math.max(eye, s * 0.7);
+      const sb = air && this.cough <= 0 ? this.seesBall(G, B) : 0;
+      eye = Math.max(eye, sb);
+      a.update(dt, 0);
+      G.cone.position.set(a.pos.x, 0.02, a.pos.z);
+      G.cone.rotation.y = a.face;
+      G.cone.children[0].material.color.set(
+        sb > 0 || (s > 0 && (placing || play || this.put > 0.05)) ? 0xff5a1f : 0xffe0a0,
+      );
+    }
+    this.sus = clamp(this.sus + (eye > 0 ? eye * 0.55 : -0.28) * dt);
+    if (this.sus >= 1) return this.busted();
+    g.R.u.uSlow.value = damp(g.R.u.uSlow.value, this.sus * 0.8, 6, dt);
+    g.ui.bar(this.put);
+    this.hud = () => {
+      const m = me.st;
+      g.ui.chase(
+        this.sus > 0.05
+          ? this.sus > 0.6
+            ? placing
+              ? 'They see you. Let go!'
+              : 'They see the ball. Hide it!'
+            : 'Somebody is looking'
+          : '',
+      );
+      g.ui.hint(
+        [
+          m === 'fly'
+            ? '<kbd>Space</kbd>Catch'
+            : m !== 'hand'
+              ? ''
+              : g.charge >= 0
+                ? g.hadLine
+                  ? 'Let go in the <b class="g">green</b>'
+                  : 'No line. Move your aim'
+                : '<kbd>Space</kbd>Hold to throw, if nobody is looking',
+          m !== 'hand' || g.charge >= 0
+            ? ''
+            : at >= 0
+              ? `<kbd>E</kbd>Hold to leave ${esc(me.data.name)} here`
+              : 'Find a gold ring behind a post',
+          this.coughs ? `<kbd>Q</kbd>Teo coughs (${this.coughs})` : '',
+        ]
+          .filter(Boolean)
+          .map((x) => `<div>${x}</div>`)
+          .join(''),
+      );
+      g.ui.ball(me.data, 'Shh.');
+    };
+    if (this.put >= 1) {
+      this.done = 0.01;
+      const s = this.spots[at],
+        b = me.ball;
+      me.st = 'none';
+      me.a.hold = 0;
+      b.position.set(s.x, me.ball.scale.x, s.z);
+      b.visible = true;
+      b.noGrow = true;
+      this.at = s;
+      const sx = s.x < 0 ? 1 : -1;
+      me.a.pos.set(s.x + sx * 1.5, 0, s.z - 2.5);
+      me.a.yaw = me.a.face = Math.atan2(s.x - me.a.pos.x, s.z - me.a.pos.z);
+      me.a.look = b.position;
+      me.a.sad = 0.35;
+      const L = new THREE.PointLight(0xffd9a0, 0.9, 3, 2);
+      L.position.set(s.x + sx * 0.35, 0.75, s.z + 0.45);
+      g.world.g.add(L);
+      g.ui.bar(0);
+      g.ui.chase('');
+      g.ui.hint('');
+      g.ui.hud(false);
+      Snd.bounce('stone', 1.2, 0.033, 1, 0);
+      g.R.u.uSlow.value = 0;
+      for (const m of this.marks) m.visible = false;
+      for (const G of this.guards) G.cone.visible = false;
+    }
   }
   /** can this guard see the ball itself? */
-  seesBall(G, b) { const a = G.a, dx = b.x - a.pos.x, dy = b.y - 1.62, dz = b.z - a.pos.z, l = Math.hypot(dx, dy, dz); if (l > 6.2 || l < .01 || Math.abs(angleDiff(a.face, Math.atan2(dx, dz))) > .55) return 0; return this.g.phys.ray(a.pos.x, 1.62, a.pos.z, dx / l, dy / l, dz / l, l, 0, 0, 'crew') >= l - .1 ? 1 : 0; }
+  seesBall(G, b) {
+    const a = G.a,
+      dx = b.x - a.pos.x,
+      dy = b.y - 1.62,
+      dz = b.z - a.pos.z,
+      l = Math.hypot(dx, dy, dz);
+    if (l > 6.2 || l < 0.01 || Math.abs(angleDiff(a.face, Math.atan2(dx, dz))) > 0.55) return 0;
+    return this.g.phys.ray(a.pos.x, 1.62, a.pos.z, dx / l, dy / l, dz / l, l, 0, 0, 'crew') >= l - 0.1 ? 1 : 0;
+  }
   /** true if the key was ours. Everything else is ordinary throwing and catching */
-  press(c) { const g = this.g; if (this.done || c === 'KeyT' || c === 'KeyG' || c === 'KeyE') return true; if (c === 'KeyQ' && g.me.st === 'fly') return false; if (c === 'KeyQ' && this.coughs && !this.cough && !this.done) { this.coughs--; this.cough = 5.5; g.teo.a.sad = 1; setTimeout(() => g.teo.a.sad = 0, 5000); Snd.sfx.bail(); g.ui.say('Teo', pick(['HRRKKH. Excuse me. HAAACK. So dusty in here.', 'AHEM. AHEM! Beautiful ceiling! AHEM!']), 5); } if (c === 'Act' && !this.warned) { this.warned = 1; g.ui.say('Juno', 'Do NOT throw it in here. ...Okay, but not where they can see.', 4); } return c === 'KeyQ'; }
-  camera(c, t) { const s = this.at, k = Math.min(1, this.done / 4), a = .9 + k * .5; const sx = s.x < 0 ? 1 : -1; c.position.set(s.x - sx * (.20 + k * .06), .085 + k * .07, s.z + .19 + k * .05); c.lookAt(s.x + sx * (.02 + k * .10), .045 + k * .15, s.z - .25 - k * .15); }
-  busted() { const g = this.g; this.sus = 0; this.put = 0; Snd.sfx.bail(); this.done = -1; g.ui.chase(''); g.openSheet(`<div><h2>Thrown out of the chapel</h2><p>"Signore! No balls! NO BALLS!" The guard walks you all the way to the door. Teo is still coughing for effect.</p><p>${esc(g.you.data.name)} is safe in your sleeve, and not one bit less determined.</p><div class="row"><button class="hot" data-a="again">Sneak back in</button><button data-a="home">Give up for now</button></div></div>`, { again: () => g.travel('chapel'), home: () => g.travel(g.save.at || 'valparaiso') }); }
+  press(c) {
+    const g = this.g;
+    if (this.done || c === 'KeyT' || c === 'KeyG' || c === 'KeyE') return true;
+    if (c === 'KeyQ' && g.me.st === 'fly') return false;
+    if (c === 'KeyQ' && this.coughs && !this.cough && !this.done) {
+      this.coughs--;
+      this.cough = 5.5;
+      g.teo.a.sad = 1;
+      setTimeout(() => (g.teo.a.sad = 0), 5000);
+      Snd.sfx.bail();
+      g.ui.say(
+        'Teo',
+        pick(['HRRKKH. Excuse me. HAAACK. So dusty in here.', 'AHEM. AHEM! Beautiful ceiling! AHEM!']),
+        5,
+      );
+    }
+    if (c === 'Act' && !this.warned) {
+      this.warned = 1;
+      g.ui.say('Juno', 'Do NOT throw it in here. ...Okay, but not where they can see.', 4);
+    }
+    return c === 'KeyQ';
+  }
+  camera(c, t) {
+    const s = this.at,
+      k = Math.min(1, this.done / 4),
+      a = 0.9 + k * 0.5;
+    const sx = s.x < 0 ? 1 : -1;
+    c.position.set(s.x - sx * (0.2 + k * 0.06), 0.085 + k * 0.07, s.z + 0.19 + k * 0.05);
+    c.lookAt(s.x + sx * (0.02 + k * 0.1), 0.045 + k * 0.15, s.z - 0.25 - k * 0.15);
+  }
+  busted() {
+    const g = this.g;
+    this.sus = 0;
+    this.put = 0;
+    Snd.sfx.bail();
+    this.done = -1;
+    g.ui.chase('');
+    g.openSheet(
+      `<div><h2>Thrown out of the chapel</h2><p>"Signore! No balls! NO BALLS!" The guard walks you all the way to the door. Teo is still coughing for effect.</p><p>${esc(g.you.data.name)} is safe in your sleeve, and not one bit less determined.</p><div class="row"><button class="hot" data-a="again">Sneak back in</button><button data-a="home">Give up for now</button></div></div>`,
+      { again: () => g.travel('chapel'), home: () => g.travel(g.save.at || 'valparaiso') },
+    );
+  }
 }
