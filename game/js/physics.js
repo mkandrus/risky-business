@@ -1,18 +1,36 @@
 // Ball physics. A swept sphere against signed-distance shapes, so nothing fast ever tunnels, plus the
 // Garwin/Cross superball model: grip gives a tangential bounce (ex), so spin turns into direction and back.
 export const G = 9.81;
-// e: how much bounce survives, mu: grip, tone: which sound it makes
+// What a surface does to a ball. e: how much bounce survives, mu: grip, tone: which sound it makes, label: what people call it.
+// A rough surface is a lot of small slopes, so it tilts the way the ball leaves. The slope belongs to the exact spot the ball lands on: hit the same
+// stone the same way and you get the same hop.  grain: typical tilt in degrees from fine texture.  Bigger shapes: cobble = rounded stones of that size
+// and that much slope at their edges, ribs = corrugation (kicks sideways) or slats (kicks up and down), joint = gaps between slabs or tiles.
 export const MATS = {
-  stone: { e: 1, mu: .95, tone: 'stone' }, asphalt: { e: .96, mu: 1.05, tone: 'stone' }, plaster: { e: .97, mu: .9, tone: 'plaster' },
-  tin: { e: .88, mu: .6, tone: 'tin' }, metal: { e: .9, mu: .55, tone: 'metal' }, wood: { e: .9, mu: .8, tone: 'wood' }, plastic: { e: .72, mu: .7, tone: 'plastic' },
-  cloth: { e: .42, mu: .9, tone: 'cloth' }, glass: { e: .95, mu: .5, tone: 'glass' }, body: { e: .4, mu: .8, tone: 'cloth' }, snow: { e: .3, mu: .4, tone: 'cloth' }, bell: { e: .85, mu: .5, tone: 'bell' }, gong: { e: .72, mu: .5, tone: 'gong' },
+  marble: { e: 1.02, mu: .82, grain: .12, tone: 'stone', label: 'marble' }, glass: { e: .95, mu: .5, grain: .1, tone: 'glass', label: 'glass' }, stone: { e: 1, mu: .95, grain: .9, tone: 'stone', label: 'smooth concrete' },
+  pave: { e: .99, mu: .97, grain: 1.2, joint: { w: .60, gap: .010, tilt: 4 }, tone: 'stone', label: 'paving slabs' }, asphalt: { e: .95, mu: 1.05, grain: 2.6, tone: 'stone', label: 'asphalt' }, wet: { e: .94, mu: .62, grain: 2.1, tone: 'stone', label: 'wet asphalt' },
+  cobble: { e: .92, mu: .95, grain: 1.6, cobble: { w: .115, tilt: 9 }, tone: 'stone', label: 'cobbles' }, brick: { e: .96, mu: 1, grain: 2, joint: { w: .22, h: .075, gap: .010, tilt: 8 }, tone: 'stone', label: 'brick' }, rough: { e: .95, mu: 1, grain: 3.2, tone: 'stone', label: 'rough stone' },
+  plaster: { e: .97, mu: .9, grain: 1, tone: 'plaster', label: 'painted plaster' }, tin: { e: .88, mu: .6, grain: .5, tone: 'tin', label: 'tin' }, ribbed: { e: .87, mu: .62, grain: .4, ribs: { w: .076, tilt: 11, up: 0 }, tone: 'tin', label: 'corrugated tin' }, slats: { e: .84, mu: .62, grain: .4, ribs: { w: .095, tilt: 9, up: 1 }, tone: 'tin', label: 'a slatted shutter' },
+  metal: { e: .9, mu: .55, grain: .4, tone: 'metal', label: 'metal' }, wood: { e: .9, mu: .8, grain: .9, tone: 'wood', label: 'wood' }, planks: { e: .88, mu: .8, grain: 1, joint: { w: .14, gap: .008, tilt: 7 }, tone: 'wood', label: 'planks' }, plastic: { e: .72, mu: .7, grain: .6, tone: 'plastic', label: 'plastic' }, tiles: { e: .86, mu: .85, grain: 1, ribs: { w: .20, tilt: 16, up: 0 }, tone: 'stone', label: 'roof tiles' },
+  cloth: { e: .42, mu: .9, grain: 3, tone: 'cloth', label: 'cloth' }, body: { e: .4, mu: .8, grain: 2, tone: 'cloth', label: 'somebody' }, snow: { e: .3, mu: .4, grain: 3, tone: 'cloth', label: 'snow' }, bell: { e: .85, mu: .5, grain: 0, tone: 'bell', label: 'the bell' }, gong: { e: .72, mu: .5, grain: 0, tone: 'gong', label: 'the gong' },
 };
+const RAD = Math.PI / 180, hash = (x, y, z) => { let h = Math.imul(x, 374761393) ^ Math.imul(y, 668265263) ^ Math.imul(z, 2147483647); h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
+/** how wild a surface is overall, in degrees: for the aiming meter and for warning people */
+export const wildness = m => Math.hypot(m.grain || 0, (m.cobble?.tilt || 0) * .55, (m.ribs?.tilt || 0) * .6, (m.joint?.tilt || 0) * .12);
+/** the little slope at one spot, along two directions on the surface (u, v), in radians. Coordinates in metres */
+export function slope(m, u, v, out) {
+  let a = 0, b = 0; const cell = .011, i = Math.floor(u / cell), j = Math.floor(v / cell), g = (m.grain || 0) * RAD * 1.55; a += (hash(i, j, 1) + hash(i, j, 2) - 1) * g; b += (hash(i, j, 3) + hash(i, j, 4) - 1) * g;
+  if (m.cobble) { const { w, tilt } = m.cobble; let best = 9, bx = 0, by = 0; const r = Math.floor(v / w), c = Math.floor(u / w); for (let y = r - 1; y <= r + 1; y++) for (let x = c - 1; x <= c + 1; x++) { const cx = (x + .5 + (y & 1 ? .5 : 0) + (hash(x, y, 7) - .5) * .30) * w, cy = (y + .5 + (hash(x, y, 8) - .5) * .30) * w, dx = u - cx, dy = v - cy, d = dx * dx + dy * dy; if (d < best) { best = d; bx = dx; by = dy; } } const k = tilt * RAD / (w * .5), q = Math.min(1, .62 * w / (Math.sqrt(best) + 1e-9)); a += bx * k * q; b += by * k * q; }
+  if (m.ribs) { const t = Math.sin((m.ribs.up ? v : u) / m.ribs.w * Math.PI * 2) * m.ribs.tilt * RAD; if (m.ribs.up) b += t; else a += t; }
+  if (m.joint) { const { w, h = w, gap, tilt } = m.joint, f = (x, p) => { const q = x / p, d = (q - Math.round(q)) * p; return Math.abs(d) < gap ? Math.sign(d || 1) * -tilt * RAD : 0; }; a += f(u + (h !== w && Math.floor(v / h) & 1 ? w / 2 : 0), w); b += f(v, h); }
+  out[0] = a; out[1] = b; return out;
+}
 function matrixYXZ([y, x, z]) { // columns of Ry*Rx*Rz
   const a = Math.cos(x), b = Math.sin(x), c = Math.cos(y), d = Math.sin(y), e = Math.cos(z), f = Math.sin(z);
   return [c * e + d * f * b, a * f, d * -e + c * f * b, d * e * b - c * f, a * e, f * d + c * b * e, a * d, -b, a * c];
 }
 export class Physics {
-  constructor(place) {
+  constructor(place, cf = {}) {
+    this.skins = cf.skins || {}; this.patches = cf.patches || {}; this.sl = [0, 0];
     this.surf = place.surf; this.cols = []; this.movers = []; this.grid = new Map(); this.cell = 3; this.seaY = place.seaY ?? -11.9;
     for (const c of place.col) this.add(c);
     this.hit = { d: 0, nx: 0, ny: 0, nz: 0, s: null, m: null };
@@ -96,10 +114,14 @@ export class Physics {
     }
     if (b.y < this.seaY) { b.wet = true; }
   }
+  /** what the ball just touched: the surface's own material, unless this patch of it is laid with something else */
+  skin(s, x, y, z, ny = 1) { const P = this.patches[s]; if (P && ny > .8) for (const p of P) if (x >= p[0] && x <= p[2] && z >= p[1] && z <= p[3]) return MATS[p[4]]; return MATS[this.skins[s]] || MATS[(this.surf[s] || {}).mat] || MATS.stone; }
   bounce(b, h, onHit) {
-    const nx = h.nx, ny = h.ny, nz = h.nz, m = h.m, mt = MATS[(this.surf[h.s] || {}).mat] || MATS.stone;
+    let nx = h.nx, ny = h.ny, nz = h.nz; const m = h.m, Nx = nx, Ny = ny, Nz = nz, mt = this.skin(h.s, b.x, b.y, b.z, ny);
     const pen = b.r - h.d; if (pen > 0) { b.x += nx * (pen + 1e-4); b.y += ny * (pen + 1e-4); b.z += nz * (pen + 1e-4); }
-    const rx = b.vx - (m ? m.vx : 0), ry = b.vy - (m ? m.vy : 0), rz = b.vz - (m ? m.vz : 0), vn = rx * nx + ry * ny + rz * nz; if (vn >= 0) return;
+    const rx = b.vx - (m ? m.vx : 0), ry = b.vy - (m ? m.vy : 0), rz = b.vz - (m ? m.vz : 0), v0 = rx * nx + ry * ny + rz * nz; let vn = v0; if (vn >= 0) return;
+    // tilt the surface by the slope of the exact spot. A slow, settling ball sits in the texture instead of being thrown by it
+    let kick = 0; const live = Math.min(1, Math.max(0, (-vn - .5) / 1.2)); if (live > 0 && !m) { const flat = Math.abs(ny) > .8, h_ = Math.hypot(nx, nz) || 1, ux = flat ? 1 : nz / h_, uz = flat ? 0 : -nx / h_, wx = flat ? 0 : -ny * nx / h_, wy = flat ? 0 : h_, wz = flat ? 1 : -ny * nz / h_, [p, q] = slope(mt, flat ? b.x : b.x * ux + b.z * uz, flat ? b.z : b.y, this.sl), ta = p * live, tb = q * live; nx += ux * ta + wx * tb; ny += wy * tb; nz += uz * ta + wz * tb; const l = 1 / Math.hypot(nx, ny, nz); nx *= l; ny *= l; nz *= l; const w = rx * nx + ry * ny + rz * nz; if (w >= -.05) { nx = Nx; ny = Ny; nz = Nz; } else { kick = Math.hypot(ta, tb); vn = w; } }
     let e = b.e * mt.e * (1 - .006 * Math.min(-vn, 25)); if (-vn < .55) e *= Math.max(0, (-vn - .12) / .43);
     // velocity of the contact patch: v_t + w x (-r n)
     const cx = -b.r * nx, cy = -b.r * ny, cz = -b.r * nz; let sx = rx - vn * nx + b.wy * cz - b.wz * cy, sy = ry - vn * ny + b.wz * cx - b.wx * cz, sz = rz - vn * nz + b.wx * cy - b.wy * cx;
@@ -107,9 +129,10 @@ export class Physics {
     const jx = sx * q, jy = sy * q, jz = sz * q; let kx = 0, ky = 0, kz = 0;
     if (b.lop && -vn > 1) { const w = b.lop * -vn * Math.sin(b.t * 91.7 + b.x * 7); kx = w * nz; kz = -w * nx + w * .6 * ny; ky = 0; } // lopsided balls kick
     b.vx += -(1 + e) * vn * nx + jx + kx; b.vy += -(1 + e) * vn * ny + jy + ky; b.vz += -(1 + e) * vn * nz + jz + kz;
+    if (kick) { const o = (b.vx - (m ? m.vx : 0)) * Nx + (b.vy - (m ? m.vy : 0)) * Ny + (b.vz - (m ? m.vz : 0)) * Nz, lo = -v0 * .12; if (o < lo) { b.vx += Nx * (lo - o); b.vy += Ny * (lo - o); b.vz += Nz * (lo - o); } } /* never into the wall */
     const f = 1 / (.4 * b.r * b.r); b.wx += (cy * jz - cz * jy) * f; b.wy += (cz * jx - cx * jz) * f; b.wz += (cx * jy - cy * jx) * f;
     if (-vn < .3) { const d = .992, ux = m ? m.vx : 0, uz = m ? m.vz : 0; b.vx = ux + (b.vx - ux) * d; b.vz = uz + (b.vz - uz) * d; b.wx *= d; b.wy *= d; b.wz *= d; } // rolling
-    if (onHit && -vn > .12) onHit({ s: h.s, n: [nx, ny, nz], v: -vn, x: b.x - nx * b.r, y: b.y - ny * b.r, z: b.z - nz * b.r, t: b.t, tone: mt.tone, m });
+    if (onHit && -vn > .12) onHit({ s: h.s, n: [Nx, Ny, Nz], v: -v0, x: b.x - Nx * b.r, y: b.y - Ny * b.r, z: b.z - Nz * b.r, t: b.t, tone: mt.tone, m, skin: mt, kick });
   }
 }
 export const newBall = (o = {}) => ({ x: 0, y: 1, z: 0, vx: 0, vy: 0, vz: 0, wx: 0, wy: 0, wz: 0, r: .033, e: .88, ex: .6, t: 0, ...o });

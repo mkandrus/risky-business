@@ -1,0 +1,131 @@
+# Handoff: Risky Business
+
+Written 22 December 2026. Everything here is on this computer, in this folder. **Read `CLOTHES.md` as well**: it holds the research and reasoning behind the clothes.
+
+## Where things stand
+
+| Piece | State |
+|---|---|
+| Live page (private artifact) | Works. Older than `main`: has none of the work below |
+| GitHub `mkandrus/risky-business` (public), branch `main` | Everything below. The live page is older than this |
+| 1. Clothes | Rebuilt from flat panels. Stable. Shoes no longer cut through the trousers. **Review skipped for now, owner's choice, to save usage. Come back to it** |
+| 2. Bounces by surface | Done: cobbles and paving toned down, rough landings show amber on the aiming meter. Needs a human's opinion on feel |
+| 3. Kids who scout hard shots | **Built** (`game/js/scouts.js`). Works in Valparaiso and Bangkok with a stand-in player |
+| 4. Map builder | Builds a realistic Perugia block. Not playable |
+
+## What the owner asked for last
+1. **New rule:** each time an independent reviewer rejects something, research how others solved it before trying again
+2. Use that to rethink the clothes: interesting drape, clothes that respond, how they attach to the body
+3. Different bounces per surface: cobbles wild, marble nearly none, concrete little, asphalt a bit more
+4. In each town, one kid finds a hard shot, tries it and waits there. You walk up and try it. Once you land it, they go and find another
+5. "Something strange is happening with the feet/shoes" (trouser legs and shoes, seen in a run and in Juno's walk)
+6. They suggested using a **research subagent** in future, to save space in the main conversation
+
+## Roadmap: later, not now
+- **Balls from the 2015 trip.** `Inspo/Balls` has 69 photos of the family's real bouncy balls from that trip. Use them to add new kinds of balls to the machines, perhaps some as exact look-alikes. The owner said to keep this for later. When it starts, have a subagent look through the photos and report the kinds in words. The folder isn't in git: ask before committing family photos
+
+## 1. Clothes: next steps
+1. Fix the ankle poking through and the knee beak (see "Still wrong" in `CLOTHES.md`)
+2. Make a before-and-after picture with `shots/clothes-now.jpg` as the "before"
+3. Run the review: `await (await import('/review-boot.js')).go('valparaiso')` on `http://127.0.0.1:5188`, then a **fresh** agent of type `visual-reviewer` with the ten sheets, the measurements and the before-and-after. Never mention earlier rounds. The bar is 8/10 for clothes and for movement; the old clothes last scored 7 and 7.5
+4. Check Bangkok and Rome, a dare run and a match
+
+Close-ups: `await feet()` for feet and hems, `peek('name', [['you','back',1.2,1.1]])` for anything. Pictures land in `previews/review/`.
+
+## 2. Bounces: how it works and what's left
+`game/js/physics.js`: every material in `MATS` has a grain (fine roughness), and some have a shape: cobbles are rounded stones, corrugated tin and shutters have ribs, slabs and brick have joints. A bump tilts the way the ball leaves. The tilt belongs to the exact spot, so the same throw gives the same hop.
+
+`game/js/places.js` says what each town is made of: `skins` for whole surfaces, `patches` for areas of ground (the cobbles by the mural in Valparaiso, the pavement in Bangkok).
+
+Sideways spread in the test, in degrees: marble 0.2, smooth concrete 1.7, asphalt 4.7, paving 6.0, cobbles 36.6.
+
+Later the same day: cobbles went down to 19.6 and paving to 3.2. `works()` in `loop.js` returns 2 when the ball lands on something rougher than 4 (`wildness`), and the meter draws that part amber.
+
+- Check that Juno and Teo still land a fair share in matches
+- Nice touch: a kid says "Mind the cobbles" when a shot crosses them
+
+## 3. Scouts: how it works
+Built as below, with three differences: you press `E` near the kid (within 3.2 m), `C` lets you out of the shot, and a kid who waits about 100 seconds with nobody near moves on. Difficulty rises with `save.scouted[town]`. Test: `(await import('/review-boot.js')).scoutTest(3)`, then read `window.scoutLog`.
+
+Several people can already act at once. Each kid has their own ball, physics and thinking, and `frame()` moves them all.
+
+- One scout per town: Juno in Valparaiso, Teo in Bangkok (`scout` in `places.js`). The other kid stays available for matches
+- New file `game/js/scouts.js`, mixed into `Game` like `Loop` and `Luck`. Hook at the top of `ai(k, dt)`, only when there is no match, dare run or chapel visit
+- **Look:** walk to a random clear spot, look around, run `solve()` a little each frame, keep a shot of the right difficulty that `rateDare()` says is visible and possible for the player
+- **Try:** throw it themselves with `throwSoon()`, then the existing chase and catch. Up to three goes. If they never land it: "I can't do it. You try", worth more
+- **Hold:** chalk X on the ground, stand 1.3 m to the side, label over their head
+- **Take it on:** `E` nearby sets `this.call` and `k.call`. You must throw from the X. A failed try keeps the shot
+- **Landed:** coins by risk, a grudging line, difficulty up one, and off they go. Save the count per town
+- Start only when the player has a ball and the tutorial is done (`!this.tut`)
+
+The owner sees this as the better way to test shots than a whole match.
+
+## 4. A map from an address
+
+### Can we use Google Street View? No
+There's no official Street View MCP that I found. Google's own Maps MCP covers places, weather and routes (from search results; I didn't test it). The bigger problem is the rules. I read these on Google's site:
+
+- The [Maps Platform terms](https://cloud.google.com/maps-platform/terms) forbid bulk-downloading Street View images and creating content from Google Maps content
+- The [tile policies](https://developers.google.com/maps/documentation/tile/policies) give building 3D models as an example of what not to do, and rule out image analysis and machine interpretation
+
+You looking at Street View yourself for a feel of a place is a different thing from a tool that builds from it. This is my reading, not legal advice.
+
+### What we can use instead
+
+| Need | Source | What I found |
+|---|---|---|
+| Building outlines, streets, steps, shop names | OpenStreetMap, open licence with credit (ODbL) | Tested on five places, 30 to 231 buildings each. No key needed |
+| Shape of the hillside | Open terrain tiles | Tested, works. No key needed |
+| Building heights | OpenStreetMap | Only 11 to 43% have a height or floor count. Overture Maps may fill gaps; not tested |
+| What it looks like | **Your own photos or a phone video walk** | Best source: no licence problem, and it's the memory that matters |
+| | Panoramax street photos (CC BY-SA) | Tested: 60 near Perugia's centre, 54 in Seattle's Capitol Hill, none in the Valparaíso, Bangkok or Tokyo spots |
+| | Mapillary street photos (CC BY-SA) | Probably wider coverage. Needs a free account key; not tested |
+
+CC BY-SA photos are safest as reference to look at, not as textures in the game: textures would bring credit and share-alike duties.
+
+### The builder, tested on Perugia
+Pictures: `shots/perugia-dressed.jpg` and `shots/perugia-dressed-air.jpg`. Fetching takes seconds; building and five pictures take about 35 seconds.
+
+1. `assets-src/maps/fetch.py`: outlines, streets, covered alleys, shop names, slope (OpenStreetMap and open terrain tiles)
+2. `assets-src/maps/styles/umbria.json`: what this kind of town looks like (wall colours, stone, shutters, roofs, paving, awnings)
+3. `assets-src/maps/dress.py`: adds windows, shutters, doors, shopfronts, roofs, tunnels, steps, lamps, cables and cafe tables by those rules. Streets are as wide as the real gap between houses
+4. `assets-src/maps/places/perugia.json`: notes from looking at photos, such as "photo 202, right side: yellow ochre plaster". The builder finds the building by looking from where the photo was taken
+
+```bash
+python3 -I assets-src/maps/fetch.py 43.1107 12.3890 125 previews/maps/perugia
+```
+```bash
+python3 assets-src/textures.py sources/ph/tex previews/maps/tex
+```
+```bash
+PH="$PWD/sources/ph" TEXOUT="$PWD/previews/maps/tex" /Applications/Blender.app/Contents/MacOS/Blender -b -P assets-src/maps/dress.py -- previews/maps/perugia umbria sources/ph/hdri/kloofendal_48d_partly_cloudy_puresky.hdr "$PWD/previews/maps/perugia" corso:43.110339:12.388375:350:26:l
+```
+
+**Photos.** Wikimedia Commons has 395 openly licensed photos within 150 m of that spot, and only 21 near the Valparaiso one. About twenty of Perugia's are one person's walk (Robot8A, CC BY-SA 4.0) and record position, compass direction and lens, so the same view can be rendered and compared. They are for looking at only: no pixels go into the game. OpenStreetMap needs a credit wherever the map is used.
+
+**Real versus made up.** Real: building outlines, street layout, slope, covered alleys, shop names and roughly where they are. By rule: window positions, most heights, doors, colours without a note, all small objects.
+
+### Not done
+- Not playable: no collisions, no baked light, nothing exported to the game
+- Too heavy for a browser as it is. Only the playable corner should keep full detail
+- Thin seams show where street strips meet
+- Real shop names are on the signs. Decide whether to keep them
+
+### To decide together
+- Which corner of Perugia? Via Scura is a stepped alley off Corso Vannucci, with an arch at the top
+- Can you supply photos or a walking video of it?
+- Faithful, or "how you remember it"? The second suits this game, and forgives missing data
+- One square to play in, or a whole block to roam?
+
+## Rules learned the hard way
+- **Use a research subagent** for reading papers and long pages, and ask for findings only. This conversation filled up on picture sheets, code dumps and papers read in full
+- View few pictures at a time. Each big sheet costs a lot of room
+- **Every rejection from a reviewer means research first.** Look up how others solved that kind of problem, write down what it changes, then edit. Judge progress by a before-and-after a player would notice, not by the score. (Owner's rule, 22 December)
+- **Never put a `//` note in the middle of a line in `game/js`.** Lines there are very long, so the note switches off the rest of the line. It has broken loading twice. Use `/* */`
+- `node --check` only works here because of `"type": "module"` in `package.json`. It also can't catch the mistake above, so always load the game too
+- Wait for the loading screen with `loaded()`. Never hide it by hand
+- Test on `127.0.0.1:5188`, never `localhost:5188`: that one may hold the owner's own saved game
+- Help that plays for you is a setting, off by default
+- Shell commands: a stray `cat >` waiting for input hung for two minutes. Run slow things side by side
+- The page is private. Say "updated", not "published"
+- `sources/` (Blender source files) and `previews/` aren't in git

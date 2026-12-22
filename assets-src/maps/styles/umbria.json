@@ -1,0 +1,198 @@
+{
+ "seed": 5,
+ "tile": {
+  "rubble": 2.4,
+  "ashlar": 2.6,
+  "slabs": 2.4,
+  "herring": 1.6,
+  "plaster": 3.4,
+  "roof": 2.4
+ },
+ "floor": 3.35,
+ "levels": [
+  3,
+  4,
+  5
+ ],
+ "levelw": [
+  3,
+  5,
+  2
+ ],
+ "pitch": [
+  2.6,
+  3.5
+ ],
+ "eave": 0.75,
+ "slope": 0.34,
+ "alley": 3.6,
+ "passages": 0,
+ "lit": 0.05,
+ "shoplit": 0.6,
+ "surround": 1,
+ "ivy": 0.05,
+ "buttress": 0.3,
+ "blankalley": 0.45,
+ "walls": {
+  "plaster": {
+   "p": 0.6,
+   "tex": "plaster",
+   "tints": [
+    "#dcae7c",
+    "#d39f6c",
+    "#e4bf95",
+    "#dab88f",
+    "#cda67e",
+    "#e8cda6",
+    "#cf9873",
+    "#d9c5a4",
+    "#e2b48f"
+   ]
+  },
+  "rubble": {
+   "p": 0.27,
+   "tex": "rubble",
+   "tints": [
+    "#efe3cf",
+    "#e2d3ba",
+    "#f5ead8"
+   ]
+  },
+  "ashlar": {
+   "p": 0.13,
+   "tex": "ashlar",
+   "tints": [
+    "#ffe3bd",
+    "#f7dcb8",
+    "#ffe9cd"
+   ]
+  }
+ },
+ "grand": [
+  "ashlar",
+  "ashlar",
+  "plaster"
+ ],
+ "trim": [
+  "#ffe9c8",
+  "#f6dcb8",
+  "#fff0d8"
+ ],
+ "basetint": "#e6d9c4",
+ "shutters": [
+  "#4f5b45",
+  "#5d4634",
+  "#6c6350",
+  "#46524a",
+  "#75583f",
+  "#575043"
+ ],
+ "doors": [
+  "#5a3a26",
+  "#4a3324",
+  "#6e4a2e",
+  "#3f4a3e"
+ ],
+ "awnings": [
+  [
+   "#e9dfca"
+  ],
+  [
+   "#e9dfca",
+   "#8c3b2c"
+  ],
+  [
+   "#5b6b4c"
+  ]
+ ],
+ "signs": [
+  [
+   "#2b2622",
+   "#e8d9b0"
+  ],
+  [
+   "#5b2a24",
+   "#f0e4c8"
+  ],
+  [
+   "#e9dfca",
+   "#4a3324"
+  ],
+  [
+   "#2f4038",
+   "#e8d9b0"
+  ]
+ ],
+ "roofs": [
+  "#d9c6b8",
+  "#c9b3a4",
+  "#e3d3c6"
+ ],
+ "soffit": "#6b4f38",
+ "pipes": [
+  "#7a5240",
+  "#6f7a68",
+  "#8a8378"
+ ],
+ "parasols": [
+  "#ece2cd",
+  "#e6dac2"
+ ],
+ "width": {
+  "pedestrian": 7.5,
+  "residential": 5.5,
+  "tertiary": 6.5,
+  "unclassified": 5,
+  "living_street": 4.5,
+  "footway": 2.6,
+  "steps": 2.6,
+  "service": 3,
+  "path": 2
+ },
+ "skip": [
+  "service",
+  "elevator",
+  "corridor",
+  "proposed",
+  "construction"
+ ],
+ "busy": [
+  "pedestrian",
+  "residential"
+ ],
+ "paving": {
+  "pedestrian": [
+   "slabs",
+   "#b8aea2"
+  ],
+  "residential": [
+   "asphalt",
+   "#9a9690"
+  ],
+  "tertiary": [
+   "asphalt",
+   "#8c8984"
+  ],
+  "footway": [
+   "slabs",
+   "#a89d90"
+  ]
+ },
+ "ground": "#a59b8e",
+ "steptint": "#cfc0ae",
+ "lip": "#f4e6cf",
+ "sun": [
+  200,
+  48
+ ],
+ "sunpower": [
+  4.6,
+  [
+   1,
+   0.92,
+   0.8
+  ]
+ ],
+ "sky": 1.0,
+ "exposure": 1.0
+}

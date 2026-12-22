@@ -1,0 +1,9 @@
+{
+  "name": "risky-business",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node serve.mjs",
+    "test": "node assets-src/physics.test.mjs && node assets-src/shots.test.mjs"
+  }
+}

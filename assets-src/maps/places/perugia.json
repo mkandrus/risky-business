@@ -1,0 +1,20 @@
+{
+ "about": "Notes from looking at openly licensed photos (Wikimedia Commons, Robot8A, CC BY-SA 4.0). photo = where the camera stood; x = how far across the picture (0 left, 1 right). Photos are for looking at only; nothing in the game is made from their pixels.",
+ "photos": {
+  "202": {"at": [43.110019, 12.389917], "heading": 20.3, "f35": 26, "portrait": true},
+  "203": {"at": [43.109578, 12.389792], "heading": 356.2, "f35": 26, "portrait": true},
+  "185": {"at": [43.110256, 12.3882], "heading": 215.5, "f35": 26, "portrait": true},
+  "194": {"at": [43.111878, 12.388933], "heading": 187.8, "f35": 26, "portrait": true},
+  "192": {"at": [43.111417, 12.388758], "heading": 349.1, "f35": 26, "portrait": true}
+ },
+ "notes": [
+  {"photo": "202", "x": 0.72, "wall": "plaster", "tint": "#e6ae4c", "shutters": "#6b5140", "levels": 3, "base": 0, "why": "yellow ochre house with the arched passage"},
+  {"photo": "202", "x": 0.18, "wall": "plaster", "tint": "#eabb5e", "shutters": "#6b5140", "levels": 4, "base": 0},
+  {"photo": "203", "x": 0.08, "wall": "rubble", "tint": "#d8d2c6", "shutters": "#4d6a5a", "levels": 4},
+  {"photo": "203", "x": 0.88, "wall": "ashlar", "tint": "#ffe9c6", "levels": 4},
+  {"photo": "185", "x": 0.45, "wall": "rubble", "ivy": 1, "levels": 5, "why": "the ivy tower"},
+  {"photo": "185", "x": 0.12, "wall": "plaster", "tint": "#d2a878", "levels": 5, "base": 3.4},
+  {"photo": "194", "x": 0.12, "wall": "plaster", "tint": "#dda565", "shutters": "#5a4a3a", "levels": 4},
+  {"photo": "194", "x": 0.85, "wall": "ashlar", "tint": "#fff0dc", "levels": 5}
+ ]
+}
