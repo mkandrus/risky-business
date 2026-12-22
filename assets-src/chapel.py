@@ -3,7 +3,7 @@ import sys, os; sys.path.insert(0, os.path.dirname(__file__))
 from place import *
 A=sys.argv[sys.argv.index('--')+1:]; OUT,PREV,HDR,SUNU,ELEV=A[0],A[1],A[2],float(A[3]),float(A[4]); MODE=A[5] if len(A)>5 else 'full'
 reset(); P=Place('chapel',5); P.reach=(30,30,14.5); S=P.surface
-for i,l,m in (('ground','the marble floor','stone'),('wall','the wall','plaster'),('screen','the marble screen','stone'),('bench','the bench','wood'),('vault','the painted ceiling','plaster'),('altar','the altar','stone'),('rope','the velvet rope','cloth'),('post','a rope post','metal'),('window','the high window','glass'),('misc','something','stone')): S(i,l,m,risk=3 if i=='window' else 1)
+for i,l,m in (('ground','the marble floor','stone'),('wall','the wall','plaster'),('screen','the marble screen','stone'),('bench','the bench','wood'),('candle','the candles','metal'),('vault','the painted ceiling','plaster'),('altar','the altar','stone'),('rope','the velvet rope','cloth'),('post','a rope post','metal'),('window','the high window','glass'),('misc','something','stone')): S(i,l,m,risk=3 if i=='window' else 1)
 X,Z0,Z1,HW=6.7,-20.,18.,8.6
 P.solid('ground',(0,-1,-1),(X+1,1,20)); 
 # inlaid floor
@@ -49,7 +49,7 @@ P.box('wood','#6b4a32',(0,1.6,Z1-.06),(2.4,3.2,.1),surf='wall'); P.box('marble',
 # altar steps
 for i in range(3): P.box('marble',['#d8cdb8','#cfc4b2','#c6b9a4'][i],(0,.08+.16*i,Z0+2.4-.5*i),(2*X-.6-1.6*i,.16,4.4-1.0*i),surf='altar')
 P.box('marble','#e2d8c6',(0,.98,Z0+1.3),(3.0,1.0,.9),surf='altar'); P.box('matte','#f1ebdd',(0,1.50,Z0+1.3),(3.3,.04,1.1),surf='altar')
-for x in (-1.2,-.6,.6,1.2): P.cyl('chrome','#d9b24a',(x,1.72,Z0+1.2),.05,.40,r2=.03); P.cyl('matte','#f6f0e0',(x,2.06,Z0+1.2),.022,.30); P.cyl('glow','#ffd98a',(x,2.235,Z0+1.2),.012,.05,r2=.002)
+for x in (-1.2,-.6,.6,1.2): P.cyl('chrome','#d9b24a',(x,1.72,Z0+1.2),.05,.40,r2=.03,surf='candle'); P.cyl('matte','#f6f0e0',(x,2.06,Z0+1.2),.022,.30,surf='candle'); P.cyl('glow','#ffd98a',(x,2.235,Z0+1.2),.012,.05,r2=.002)
 # marble screen dividing the room
 zs=-4.5
 for s in (-1,1):
