@@ -1,3 +1,4 @@
+// Starts everything: loads the place, connects keys and mouse, handles travel, and calls the frame loop.
 import { Renderer, loadPlace, loadTextures, texturesReady } from './render.js';
 import { Game } from './game.js';
 import { UI } from './ui.js';

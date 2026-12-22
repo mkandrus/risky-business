@@ -14,6 +14,7 @@ Written 22 December 2026. Everything here is on this computer, in this folder. *
 | 5. Catching, call rules & ball swap | **Done** on branch `catch-and-scouts`: separate `Catch in the air` (`3`, no ground bounce), `Jump to catch` (`4`, mid-jump), and `No catch (let it go)` (`5`) calls; final-ground calls default to 1 ground bounce; mid-challenge ball switching (`B` and bag `J`); probabilistic catch by circle size with fingertip bobbles. Needs human feel check |
 | 4. Map builder & Perugia | **Rejected by the owner (22 December): needs a rethink. Hidden from the travel list; open `http://127.0.0.1:5188/?wip` to see it.** Faults seen: the alley is almost black, backdrop houses are flat with floating blue windows, the street ends in a gap, a giant bell floats over the arch, shop windows are blank, one rubble texture is everywhere, and there's no street life. It plays on branch `catch-and-scouts` (`assets-src/perugia.py`, `game/data/perugia.json`, `lm_perugia.jpg`, `sky_perugia.jpg`, wired in `places.js`/`world.js`/`game.js`/`main.js`). Corso Vannucci + open Via Scura arch & brick steps, playful Umbrian signs, lightmap baked, 888 colliders, ~3.8 MB JSON |
 | 6. Architectural 3D colliders | **Done** on branch `catch-and-scouts`: true carved window/door/shutter recesses, protruding sills, lintels, cornices, door steps, shutter hoods, awning valances/struts, railing handrails/posts across Valparaíso, Bangkok, Chapel, and Perugia + 3D spatial hash grid in `game/js/physics.js` + fast `col` export mode in `place.py` |
+| 7. Readable code | **Done** on branch `readable-code`: `game/js` formatted with Prettier and `game.js` split by job (list in `README.md`). Behaviour unchanged: same syntax trees, tests and a browser run in three places. **Next:** format `physics.js` and `world.js`, then drop them from `.prettierignore` |
 
 ## What the owner asked for last
 1. **New rule:** each time an independent reviewer rejects something, research how others solved it before trying again
@@ -143,7 +144,7 @@ PH="$PWD/sources/ph" TEXOUT="$PWD/previews/maps/tex" /Applications/Blender.app/C
 - **Use a research subagent** for reading papers and long pages, and ask for findings only. This conversation filled up on picture sheets, code dumps and papers read in full
 - View few pictures at a time. Each big sheet costs a lot of room
 - **Every rejection from a reviewer means research first.** Look up how others solved that kind of problem, write down what it changes, then edit. Judge progress by a before-and-after a player would notice, not by the score. (Owner's rule, 22 December)
-- **Never put a `//` note in the middle of a line in `game/js`.** Lines there are very long, so the note switches off the rest of the line. It has broken loading twice. Use `/* */`
+- **Never put a `//` note in the middle of a line in `physics.js` or `world.js`** until they are formatted too. Lines there are very long, so the note switches off the rest of the line. It has broken loading twice. Use `/* */`
 - `node --check` only works here because of `"type": "module"` in `package.json`. It also can't catch the mistake above, so always load the game too
 - Wait for the loading screen with `loaded()`. Never hide it by hand
 - Test on `127.0.0.1:5188`, never `localhost:5188`: that one may hold the owner's own saved game

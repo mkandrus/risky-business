@@ -1,0 +1,223 @@
+// The camera that follows you, and the replay tape.
+// Mixed into Game.prototype by game.js, so `this` is the game.
+import { THREE } from './render.js';
+import * as Snd from './audio.js';
+import { clamp, lerp, damp, smooth, angleDiff } from './util.js';
+const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
+export const Camera = {
+  // ---------- camera ----------
+  /** the two helpers that follow the ball for you. Both are off until somebody turns them on in the bag */
+  auto(k) {
+    return !!this.save.auto?.[k];
+  },
+  camera(dt, rdt) {
+    const c = this.R.cam,
+      a = this.me.a,
+      L = this.R;
+    if (this.mode === 'title') {
+      const t = this.t * 0.06;
+      const [tp, tl] = this.cf.title_ || [
+        [0, 1, 5],
+        [0, 1, 0],
+      ];
+      c.position.set(tp[0] + Math.sin(t) * 0.35, tp[1], tp[2] + Math.cos(t * 0.8) * 0.25);
+      c.lookAt(...tl);
+      L.setLens(66, 0.62);
+      L.u.uTape.value = 0.0;
+      return;
+    }
+    if (this.mode === 'crank' || this.mode === 'meet') {
+      const D = this.world.disp,
+        p = D.localToWorld(V(this.mode === 'meet' ? 0.1 : 0.35, 0.98, 0.98)),
+        q = D.localToWorld(V(0.03, this.mode === 'meet' ? 0.74 : 0.82, 0.1));
+      this.cp.lerp(p, 1 - Math.exp(-5 * rdt));
+      this.ct.lerp(q, 1 - Math.exp(-6 * rdt));
+      c.position.copy(this.cp);
+      c.lookAt(this.ct);
+      L.setLens(damp(L.lens.fov, 44, 4, rdt), damp(L.lens.fish, 0.12, 4, rdt));
+      return;
+    }
+    if (this.cine) {
+      this.cineCam(c);
+      return;
+    }
+    if (this.sneak?.done > 0) {
+      this.sneak.camera(c);
+      L.setLens(48, 0.1);
+      return;
+    }
+    this.lookT = (this.lookT || 0) + rdt;
+    const mb = this.me;
+    if (this.auto('cam') && mb.st === 'sea' && this.lookT > 0.6 && (this.bird || mb.a.speed < 1)) {
+      const q = mb.ball.position;
+      this.yaw += angleDiff(this.yaw, Math.atan2(q.x - a.pos.x, q.z - a.pos.z)) * (1 - Math.exp(-3 * rdt));
+      this.pitch = damp(
+        this.pitch,
+        clamp(Math.atan2(q.y - a.pos.y - 1.4, Math.hypot(q.x - a.pos.x, q.z - a.pos.z)), -0.6, 0.9),
+        3,
+        rdt,
+      );
+    }
+    if (this.auto('cam') && (mb.st === 'fly' || mb.st === 'loose') && this.lookT > 0.22 && mb.sim && mb.tt > 0.15) {
+      const q = mb.ball.position,
+        dx = q.x - a.pos.x,
+        dz = q.z - a.pos.z,
+        D = Math.hypot(dx, dz);
+      if (D > 0.9) {
+        const w = smooth(0.9, 3, D);
+        this.yaw += angleDiff(this.yaw, Math.atan2(dx, dz)) * (1 - Math.exp(-4.2 * w * rdt));
+        this.pitch = damp(this.pitch, clamp(Math.atan2(q.y - a.pos.y - 1.5, D + 2.4) * 0.75, -0.42, 0.6), 3.2 * w, rdt);
+      }
+    } else if (this.match && this.match.cur !== mb && this.lookT > 0.9 && mb.st === 'hand') {
+      const q = this.match.cur,
+        t = q.st === 'fly' ? q.ball.position : q.a.pos,
+        b = q.a.pos,
+        x = lerp(b.x, t.x, 0.4) - a.pos.x,
+        z = lerp(b.z, t.z, 0.4) - a.pos.z;
+      if (Math.hypot(x, z) > 0.8) this.yaw += angleDiff(this.yaw, Math.atan2(x, z)) * (1 - Math.exp(-2.6 * rdt));
+      this.pitch = damp(this.pitch, 0.06, 3, rdt);
+    } else if (mb.st === 'hand' && mb.a.grab < 1.2 && this.charge < 0 && this.lookT > 0.3)
+      this.pitch = damp(this.pitch, 0.02, 3, rdt);
+    const aim = this.charge >= 0 || this.editing,
+      d = aim ? 1.75 : 2.75,
+      hh = aim ? 1.6 : 1.32,
+      side = aim ? 0.52 : 0.4,
+      f = V(Math.sin(this.yaw) * Math.cos(this.pitch), Math.sin(this.pitch), Math.cos(this.yaw) * Math.cos(this.pitch)),
+      r = V(-Math.cos(this.yaw), 0, Math.sin(this.yaw));
+    const o = V(a.pos.x, a.pos.y + hh, a.pos.z).addScaledVector(r, side);
+    this.ct.x = damp(this.ct.x, o.x, 16, rdt);
+    this.ct.z = damp(this.ct.z, o.z, 16, rdt);
+    this.ct.y = damp(this.ct.y, o.y, 9, rdt);
+    this.cd = damp(this.cd ?? d, d, 9, rdt);
+    const l = Math.max(
+      0.35,
+      this.phys.ray(this.ct.x, this.ct.y, this.ct.z, -f.x, -f.y, -f.z, this.cd + 0.15, this.phys.now, 0.06, 'crew') -
+        0.15,
+    );
+    this.cp.copy(this.ct).addScaledVector(f, -Math.min(l, this.cd));
+    const gy = this.phys.ground(this.cp.x, this.cp.y + 0.3, this.cp.z, this.phys.now, 'crew');
+    this.cp.y = Math.max(this.cp.y, gy + 0.16);
+    c.position.copy(this.cp);
+    const t = this.t;
+    c.position.x += Math.sin(t * 0.9) * 0.006;
+    c.position.y += Math.sin(t * 1.3) * 0.005;
+    c.lookAt(c.position.clone().add(f));
+    const ff = this.fx.camera(c, t);
+    this.fb = damp(this.fb ?? 66, aim ? 56 - this.pw * 4 : 66 + clamp(a.speed - 5) * 4, 9, rdt);
+    L.setLens(clamp(this.fb + ff, 30, 100), damp(L.lens.fish, aim ? 0.3 : 0.46, 6, rdt));
+  },
+  // ---------- replay: like handing the tape to a friend ----------
+  record() {
+    if (!this.recK) return;
+    const w = this.world;
+    this.rec.push({
+      t: this.t,
+      wt: w.t,
+      b: this.kids.map((k) => [
+        k.ball.position.x,
+        k.ball.position.y,
+        k.ball.position.z,
+        k.ball.quaternion.x,
+        k.ball.quaternion.y,
+        k.ball.quaternion.z,
+        k.ball.quaternion.w,
+        k.ball.visible ? 1 : 0,
+      ]),
+      a: this.kids.map((k) => k.a.snapshot()),
+      hit: this.recK.hitAt,
+    });
+    this.recK.hitAt = null;
+    if (this.rec.length > 720) this.rec.shift();
+  },
+  replay() {
+    if (this.rec.length < 40 || this.charge >= 0 || this.editing || this.ui.open || this.me.pend) return;
+    this.keys = {};
+    const R = this.rec,
+      k = this.kids.indexOf(this.recK);
+    this.mode = 'replay';
+    const h = R.map((f, i) => (f.hit ? { i, p: f.hit } : null)).filter(Boolean),
+      end = R.length - 1;
+    const cuts = [{ a: 0, k: 'hand' }];
+    h.slice(0, 3).forEach((q) => {
+      const s = Math.max(0, q.i - 26);
+      if (s > cuts[cuts.length - 1].a + 30) cuts.push({ a: s, k: 'wall', p: q.p });
+    });
+    if (end - 75 > cuts[cuts.length - 1].a + 25) cuts.push({ a: end - 75, k: 'catch' });
+    this.rp = { f: 0, cuts, k, end, wt: this.world.t };
+    this.save.tapes = (this.save.tapes || 0) + 1;
+    Snd.sfx.tape();
+    this.ui.tape(true);
+    this.world.highlight({});
+    this.world.ring.visible = this.world.pin.visible = false;
+  },
+  replayStep(dt) {
+    const p = this.rp,
+      R = this.rec,
+      c = this.R.cam;
+    let q = p.cuts[0];
+    for (const x of p.cuts) if (p.f >= x.a) q = x;
+    const near = p.cuts.some((x) => x.k === 'wall' && Math.abs(p.f - x.a - 26) < 12) || p.f > p.end - 28;
+    p.f += dt * 60 * (near ? 0.32 : 0.8);
+    if (p.f >= p.end) return this.endReplay();
+    const f = R[Math.floor(p.f)],
+      n = R[Math.min(p.end, Math.floor(p.f) + 1)],
+      u = p.f % 1;
+    this.world.t = f.wt;
+    this.world.update(0);
+    this.kids.forEach((k, i) => {
+      k.a.restore(f.a[i]);
+      const a = f.b[i],
+        b = n.b[i];
+      k.ball.position.set(lerp(a[0], b[0], u), lerp(a[1], b[1], u), lerp(a[2], b[2], u));
+      k.ball.quaternion.set(a[3], a[4], a[5], a[6]);
+      k.ball.visible = !!a[7];
+    });
+    const B = this.kids[p.k].ball.position,
+      A = f.a[p.k],
+      look = V();
+    if (q.k === 'hand') {
+      const y = A[3] + 0.9;
+      c.position.set(A[0] + Math.sin(y) * 1.5, A[1] + 0.38, A[2] + Math.cos(y) * 1.5);
+      look.set(lerp(A[0], B.x, 0.45), lerp(A[1] + 1.25, B.y, 0.45), lerp(A[2], B.z, 0.45));
+      this.R.setLens(84, 0.92);
+    } else if (q.k === 'wall') {
+      const d = V(A[0] - q.p[0], 0, A[2] - q.p[2]).normalize(),
+        s = V(-d.z, 0, d.x);
+      c.position
+        .set(q.p[0], Math.max(q.p[1] - 0.5, A[1] + 0.28), q.p[2])
+        .addScaledVector(d, 0.75)
+        .addScaledVector(s, 0.65);
+      look.copy(B);
+      this.R.setLens(82, 0.9);
+    } else {
+      const y = A[3] + 0.35;
+      c.position.set(A[0] + Math.sin(y) * 1.35, A[1] + 0.32, A[2] + Math.cos(y) * 1.35);
+      look.set(lerp(A[0], B.x, 0.3), lerp(A[1] + 1.2, B.y, 0.35), lerp(A[2], B.z, 0.3));
+      this.R.setLens(88, 0.96);
+    }
+    const m = this.phys.near(c.position.x, c.position.y, c.position.z);
+    if (m.d < 0.2) c.position.add(V(m.nx, m.ny, m.nz).multiplyScalar(0.2 - m.d));
+    if (this.rq === q) {
+      this.rl.lerp(look, 1 - Math.exp(-14 * dt));
+    } else {
+      this.rq = q;
+      this.rl = look.clone();
+    }
+    c.lookAt(this.rl);
+    this.R.u.uTape.value = 1;
+    const s = p.f / 60;
+    this.ui.tape(
+      true,
+      `${new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }).toUpperCase()}  0:0${Math.floor(s)}:${String(Math.floor((s % 1) * 30)).padStart(2, '0')}`,
+    );
+  },
+  endReplay() {
+    this.mode = 'play';
+    this.world.t = this.rp.wt;
+    this.R.u.uTape.value = 0;
+    this.ui.tape(false);
+    Snd.sfx.tape();
+    for (const k of this.kids) k.ball.visible = k.st !== 'none';
+    this.rq = null;
+  },
+};
