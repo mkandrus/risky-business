@@ -10,8 +10,10 @@ Written 22 December 2026. Everything here is on this computer, in this folder. *
 | GitHub `mkandrus/risky-business` (public), branch `main` | Everything below. The live page is older than this |
 | 1. Clothes | Rebuilt from flat panels. Stable. Shoes no longer cut through the trousers. **Review skipped for now, owner's choice, to save usage. Come back to it** |
 | 2. Bounces by surface | Done: cobbles and paving toned down, rough landings show amber on the aiming meter. Needs a human's opinion on feel |
-| 3. Kids who scout hard shots | **Built** (`game/js/scouts.js`). Works in Valparaiso and Bangkok with a stand-in player |
-| 4. Map builder | Builds a realistic Perugia block. Not playable |
+| 3. Kids who scout hard shots | **Built & tuned** (`game/js/scouts.js`, branch `catch-and-scouts`). Requires 2+ distinct non-ground surfaces and `Risky`+ (`r >= 6.5`) shots in Valparaiso and Bangkok |
+| 5. Catching, call rules & ball swap | **Done** on branch `catch-and-scouts`: separate `Catch in the air` (`3`, no ground bounce), `Jump to catch` (`4`, mid-jump), and `No catch (let it go)` (`5`) calls; final-ground calls default to 1 ground bounce; mid-challenge ball switching (`B` and bag `J`); probabilistic catch by circle size with fingertip bobbles. Needs human feel check |
+| 4. Map builder & Perugia | **Playable in-game** on branch `catch-and-scouts` (`assets-src/perugia.py`, `game/data/perugia.json`, `lm_perugia.jpg`, `sky_perugia.jpg`, wired in `places.js`/`world.js`/`game.js`/`main.js`). Corso Vannucci + open Via Scura arch & brick steps, playful Umbrian signs, lightmap baked, 888 colliders, ~3.8 MB JSON |
+| 6. Architectural 3D colliders | **Done** on branch `catch-and-scouts`: true carved window/door/shutter recesses, protruding sills, lintels, cornices, door steps, shutter hoods, awning valances/struts, railing handrails/posts across Valparaíso, Bangkok, Chapel, and Perugia + 3D spatial hash grid in `game/js/physics.js` + fast `col` export mode in `place.py` |
 
 ## What the owner asked for last
 1. **New rule:** each time an independent reviewer rejects something, research how others solved it before trying again
@@ -46,6 +48,18 @@ Later the same day: cobbles went down to 19.6 and paving to 3.2. `works()` in `l
 
 ## 3. Scouts: how it works
 Built as below, with three differences: you press `E` near the kid (within 3.2 m), `C` lets you out of the shot, and a kid who waits about 100 seconds with nobody near moves on. Difficulty rises with `save.scouted[town]`. Test: `(await import('/review-boot.js')).scoutTest(3)`, then read `window.scoutLog`.
+
+Updated on branch `catch-and-scouts`:
+- Scouts now run `solve(..., { tries: 1600, enough: 120 })`, require at least 2 distinct non-ground surfaces, and enforce `minR = 6.5 + min(2.5, lv * .4)` (fallback `5.5`) with `want = 7.5 + min(5, lv * .75)` and tighter green-zone preference (`n = lv + 6`), filtering out trivial single-wall bounces like `shutter -> ground`.
+- **Catching, call rules & ball switching** (same branch):
+  - Separate `"Catch in the air"` (`c.air`, key `3` — any uncalled ground bounce fails as `'air'` → `"It touched the ground"`) and `"Jump to catch"` (`c.jump`, key `4` — must catch while mid-jump via `Shift`). Both can be combined (`"and jump to catch it in the air"`).
+  - Final-ground calls (e.g. `mural -> ground`) now allow only that **1** bounce off the ground before catching; a 2nd ground bounce fails as `'dead'`. `solve()` also stops on consecutive ground bounces when inventing shots so generated shots honor the 1-bounce rule.
+  - Added **sacrificial / no-catch shots** (`c.sac`, key `5` in call editor: `No catch (let it go)`, match `free` moved to `6`). `works()` and `solve()` succeed as soon as the called targets are hit (no return/catch needed); `stepBall()` lands the shot (`"Sent it!"`) and flips the ball to `'loose'` so it still flies off into the sea/canal/bus for real risk.
+  - Enabled **mid-challenge ball switching**: removed the bag (`J`) lock during matches, dare runs, and chapel visits, and added quick-swap hotkey `B` (`swapBall()`) whenever you have 2+ balls in your pocket.
+  - `tryCatch` allows immediate catches (`k.tt < .2`) once the ball has bounced off a surface, prevents accidental pre-bounce `'early'` catches on called shots, and evaluates the buffered catch *after* `stepBall`.
+  - Replaced the slow-mo-stretched `0.24s` auto-catch buffer with a `0.07s` real-time buffer (`rdt`), aligned `halo2` and `tryCatch` on shared `catchDist`, and scaled catch probability by circle size (`catchChance`: 100% at `d <= 0.55 m`, tapering to 12% at `1.65 m`, 0% beyond). `halo2` shifts from white -> orange -> gold -> mint green to show odds. Failed in-reach rolls trigger `bobble()` (cloth slap, `"Off the tips!"` / `"Slipped!"`, pops loose with `0.32s` cooldown so you can still scramble to save it).
+- **Checked:** `node --check` on all modified files, `physics.test.mjs`, `shots.test.mjs`, automated simulation checks for air catch, 1-bounce final ground, sacrificial shots + solver, close-range catch, `catchChance`, and scout shots in Valparaíso & Bangkok, plus live browser verification at `http://127.0.0.1:5188` (bought ball, opened call editor `C`, toggled `4 No catch (let it go)`, zero console errors).
+- **Next:** human playtest on `127.0.0.1:5188` to tune the catch probability curve / bobble feel and scout difficulty, then commit/merge or continue onto clothes.
 
 Several people can already act at once. Each kid has their own ball, physics and thinking, and `frame()` moves them all.
 
@@ -105,7 +119,15 @@ PH="$PWD/sources/ph" TEXOUT="$PWD/previews/maps/tex" /Applications/Blender.app/C
 
 **Real versus made up.** Real: building outlines, street layout, slope, covered alleys, shop names and roughly where they are. By rule: window positions, most heights, doors, colours without a note, all small objects.
 
-### Not done
+### Playable Perugia (`assets-src/perugia.py`, branch `catch-and-scouts`)
+- **Location & layout:** Centered on Corso Vannucci meeting the Via Scura archway and stepped medieval alley (`OX=-43.5, OY=2.5` from `previews/maps/perugia/map.json` + `t.png`). Full Umbrian detail + 3D colliders in the ~30 m playable zone, lightweight `far:` skyline outside (~50.5k tris, 3.8 MB JSON, 1.4 MB baked lightmap, `sky_perugia.jpg`).
+- **Features:** Carved open stone archway through the Via Scura bridge house with overhead ringable alley bell (`dyn: bell`), 48 stepped herringbone-brick stairs with stone lips (`steps`) and overhead flying-buttress arches, seamless tilted Corso Vannucci stone paving (fixed street-strip seams), playful invented Umbrian shop signs (`PASTICCERIA LUNA`, `CIRCOLO RIMBALZO`, `BAR GOMMA`, etc.), cafe tables & parasols, stone bollards, bench + boombox, bin (`cup`), ball machine, Juno scouting, 8 Perugia dares, and downhill Via Scura loss hazard (`ride: { steps: ... }`).
+- **Textures:** Added `rubble`, `ashlar`, `slabs`, `herring` from `previews/maps/tex/` into `textures-src/tex/` and repacked `game/data/textures.json` (116 textures).
+- **Architectural 3D colliders (all places):** `Place.facade(..., detail=True)` now carves recessed window/door/shutter openings and emits protruding sills, lintels, surrounds, door steps, and shutter hoods; `Place.awning` emits canopy + valance + strut colliders; `Place.rail` emits handrail + posts + baluster screen; `game/js/physics.js` upgraded to a 3D `(x, y, z)` spatial grid; `Place.export_col` (`col` mode) updates colliders in ~2s without re-baking lightmaps. Regenerated `valparaiso.json` (343 colliders), `bangkok.json` (243), `chapel.json` (88), and `perugia.json` (888).
+- **Checked:** `physics.test.mjs` (including new window sill corner oblique deflection, sill top drop, window recess jamb+glass, shutter hood, hotel ledge, and awning valance tests), `shots.test.mjs`, Perugia arch clearance + 13 hard scout shots, and live browser playtest in Perugia on `http://127.0.0.1:5188` (travel from bag, walk to Via Scura arch, throw & bounce off facade with zero console errors).
+- **Next:** Playtest Perugia + new architectural corner bounces, optionally layer in personal Perugia photos into `assets-src/maps/places/perugia.json`, and decide whether to commit/merge `catch-and-scouts` or tackle clothes next.
+
+### Old prototype notes (superseded by `perugia.py`)
 - Not playable: no collisions, no baked light, nothing exported to the game
 - Too heavy for a browser as it is. Only the playable corner should keep full detail
 - Thin seams show where street strips meet
