@@ -91,7 +91,7 @@ export const Camera = {
     this.cd = damp(this.cd ?? d, d, 9, rdt);
     const l = Math.max(
       0.35,
-      this.phys.ray(this.ct.x, this.ct.y, this.ct.z, -f.x, -f.y, -f.z, this.cd + 0.15, this.phys.now, 0.06, 'crew') -
+      this.phys.ray(this.ct.x, this.ct.y, this.ct.z, -f.x, -f.y, -f.z, this.cd + 0.15, this.phys.now, 0.06, 'view') -
         0.15,
     );
     this.cp.copy(this.ct).addScaledVector(f, -Math.min(l, this.cd));

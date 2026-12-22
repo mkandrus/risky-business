@@ -74,6 +74,14 @@ export class Chapel {
       c.rotation.z = Math.PI;
       o.cone = h;
       g.world.g.add(h);
+      o.id = 'guard' + i;
+      g.phys.surf.guard = { label: 'a guard', mat: 'body', call: true, risk: 3 };
+      g.phys.addMover({
+        id: o.id,
+        crew: true,
+        pose: () => ({ x: a.pos.x, y: a.pos.y, z: a.pos.z, yaw: 0, vx: a.vel.x, vy: 0, vz: a.vel.z }),
+        col: [{ t: 'cyl', s: 'guard', c: [0, 0.86, 0], r: 0.2, h: 0.86 }],
+      });
       return o;
     });
     const u = g.you.a;
@@ -175,6 +183,10 @@ export class Chapel {
         n[1].wait = 1.8;
         n[1].hear = { x: e.x, z: e.z };
       }
+      if (e.s === 'guard') {
+        this.sus = Math.min(0.95, this.sus + 0.45); // he felt that
+        g.ui.say('Guard', pick(['Mamma mia. Who threw that?', 'Signore!', 'Hey! That was my hat!']), 2.6);
+      }
     }
     this.hits = hits;
     for (const G of this.guards) {
@@ -202,7 +214,7 @@ export class Chapel {
           a.yaw += angleDiff(a.yaw, Math.atan2(dx, dz)) * Math.min(1, dt * 5);
         }
       }
-      g.walk({ a, id: 'guard', human: true, jv: 0 }, dt);
+      g.walk({ a, id: G.id, human: true, jv: 0 }, dt);
       a.look = this.sus > 0.2 ? V(p.x, 1.4, p.z) : null;
       const s = this.sees(G, p);
       if (placing) eye = Math.max(eye, s * 1.5);

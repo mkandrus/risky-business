@@ -53,7 +53,7 @@ export class Physics {
     return k;
   }
   add(c) { const l = Physics.split(c); for (const k of l) this.put(k); return l[0]; }
-  put(k) {
+  put(k) { /* thin: wires, bars and rails. The camera looks straight past them */ k.thin = k.t === 'rod' || k.t === 'cyl' ? k.rad < .06 : k.t === 'box' ? [k.hx, k.hy, k.hz].sort((a, b) => a - b)[1] < .06 : false;
     const i = this.cols.push(k) - 1; if (i * 4 + 4 > this.at.length) { const o = this.at; this.at = new Float64Array(o.length * 2); this.at.set(o); } this.at.set([k.x, k.y, k.z, k.R], i * 4); let ex, ey, ez;
     if (k.t === 'rod' || k.t === 'tri' || k.t === 'ball') { ex = k.hx; ey = k.hy; ez = k.hz; }
     else if (k.t === 'box') { const r = k.r; if (r) { ex = Math.abs(r[0]) * k.hx + Math.abs(r[3]) * k.hy + Math.abs(r[6]) * k.hz; ey = Math.abs(r[1]) * k.hx + Math.abs(r[4]) * k.hy + Math.abs(r[7]) * k.hz; ez = Math.abs(r[2]) * k.hx + Math.abs(r[5]) * k.hy + Math.abs(r[8]) * k.hz; } else { ex = k.hx; ey = k.hy; ez = k.hz; } }
@@ -106,9 +106,9 @@ export class Physics {
   near(px, py, pz, t = 0, skip = null, close = false) { /* close: only what is within NEAR counts, which is much faster */
     const h = this.hit, g = close ? 1 : this.cell; h.d = close ? NEAR : 1e9; h.s = null; h.m = null;
     const l = (close ? this.fine : this.grid).get((Math.floor(px / g) * 4096 + Math.floor(pz / g) + 2048) * 1024 + Math.floor(py / g) + 512);
-    if (l) { const A = this.at; for (let i = 0; i < l.length; i++) { const n = l[i], o = n * 4, dx = px - A[o], dy = py - A[o + 1], dz = pz - A[o + 2], m = A[o + 3] + h.d; if (dx * dx + dy * dy + dz * dz > m * m) continue; const k = this.cols[n], d = this._d(k, px, py, pz); if (d < h.d) { h.d = d; h.nx = this.nx; h.ny = this.ny; h.nz = this.nz; h.s = k.s; } } }
+    if (l) { const A = this.at; for (let i = 0; i < l.length; i++) { const n = l[i], o = n * 4, dx = px - A[o], dy = py - A[o + 1], dz = pz - A[o + 2], m = A[o + 3] + h.d; if (dx * dx + dy * dy + dz * dz > m * m) continue; const k = this.cols[n]; if (k.thin && skip === 'view') continue; const d = this._d(k, px, py, pz); if (d < h.d) { h.d = d; h.nx = this.nx; h.ny = this.ny; h.nz = this.nz; h.s = k.s; } } }
     for (const m of this.movers) {
-      if (skip && (skip === m.id || (skip === 'crew' && m.crew))) continue; const p = m.pose(t); if (!p) continue; const dx = px - p.x, dy = py - p.y, dz = pz - p.z; if (dx * dx + dy * dy + dz * dz > (m.R + Math.min(h.d, 1.5)) ** 2) continue;
+      if (skip && (skip === m.id || ((skip === 'crew' || skip === 'view') && m.crew))) continue; const p = m.pose(t); if (!p) continue; const dx = px - p.x, dy = py - p.y, dz = pz - p.z; if (dx * dx + dy * dy + dz * dz > (m.R + Math.min(h.d, 1.5)) ** 2) continue;
       const c = Math.cos(p.yaw), s = Math.sin(p.yaw), lx = dx * c - dz * s, lz = dx * s + dz * c;
       for (const k of m.parts) { const w = k.R + h.d; if ((lx - k.x) ** 2 + (dy - k.y) ** 2 + (lz - k.z) ** 2 > w * w) continue; const d = this._d(k, lx, dy, lz); if (d < h.d) { h.d = d; h.nx = this.nx * c + this.nz * s; h.ny = this.ny; h.nz = -this.nx * s + this.nz * c; h.s = k.s; h.m = p; } }
     }
