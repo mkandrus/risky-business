@@ -162,3 +162,4 @@ shot('stool',(.8,-1.2,.9),(0,0,.22)); asset('stool',{'body':o}); clear()
 # ---- chapel ----
 o=join([lathe([(0,0),(.17,0),(.17,.025),(.05,.05),(.024,.08),(.022,.92),(.045,.94),(.045,.98),(0,1.02)],m=mat('#d9a93a',1),seg=20)]); asset('stanchion',{'body':o}); clear()
 save(OUT+'/props.json')
+import solids; solids.props(OUT+'/props.json') # the shapes that make them solid

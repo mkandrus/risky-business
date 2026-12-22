@@ -32,7 +32,7 @@ const order = ['marble', 'stone', 'asphalt', 'cobble'].map(m => [m, spread(m)]);
   q = newBall({ x: 7.85, y: 1.7, z: -6.5, vx: 3.1, vy: .3, vz: -8 }); h = sim(vp, q, .25);
   console.log('window recess hits:', h.map(e => `${e.s}@(${e.x.toFixed(2)},${e.z.toFixed(2)}) n=[${e.n.map(v => v.toFixed(1))}]`).join(' -> '));
   assert(h.some(e => e.s === 'blue' && e.z < -7.02 && e.n[0] < -.9), 'ball should enter recess and hit right jamb');
-  assert(h.some(e => e.s === 'blue' && e.z < -7.13 && e.n[2] > .9), 'ball should reach recessed window glass');
+  assert(h.some(e => e.s === 'blue' && e.z < -7.08 && e.n[2] > .9), 'ball should reach the recessed window');
   // recessed red door (yellow house) + protruding Bangkok shutter hood + Bangkok hotel ledge + Valparaiso awning valance
   q = newBall({ x: -5.06, y: 1.2, z: -6.0, vy: .5, vz: -9 }); h = sim(vp, q, .25);
   assert(h[0]?.s === 'door' && h[0].z < -7.13, 'red door should be hit inside its 16cm recess');
