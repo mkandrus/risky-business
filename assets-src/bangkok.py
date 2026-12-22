@@ -20,24 +20,24 @@ P.rail([(8.6,0,4.75),(13.3,0,4.75)],1.02,'railing',tint='#7a2f3a',bars=.16); P.s
 # ---------- shophouses (north, facing +z) ----------
 LW='#ffcf8a'
 def lit(W,u,v,a,b,c='#c08040',k=1): P.poly('neon',c,[W(u,v,-.10),W(u+a,v,-.10),W(u+a,v+b,-.10),W(u,v+b,-.10)])
-W=P.facade('plaster','#c9b48c',(-15,0,-5.4),7.0,10.8,0,[(.5,0,4.3,2.9,'win',dict(glass='#3a2413',lintel=0,trim='#6b4a32')),(5.3,.1,1.05,2.3,'door',dict(col='#3f6b52')),(.7,4.2,1.5,1.5,'win',dict(glass='#6a4a26')),(2.8,4.2,1.5,1.5,'win'),(4.9,4.2,1.5,1.5,'win',dict(curtain='#a86a4a')),(.7,7.4,1.5,1.5,'win'),(2.8,7.4,1.5,1.5,'win',dict(glass='#7a5a30')),(4.9,7.4,1.5,1.5,'win')],7,'noodle',trim='#8a5a3a'); lit(W,.62,.35,4.05,2.45,'#7d4a1e'); P.awning(W,.3,3.35,4.7,1.5,['#2e7d6b','#e8dcc0'],'awning',drop=.45); P.solid('awning',tuple(W(2.65,3.10,.76)),(2.35,.02,.79),0,.29)
+W=P.facade('plaster','#c9b48c',(-15,0,-5.4),7.0,10.8,0,[(.5,0,4.3,2.9,'win',dict(glass='#3a2413',lintel=0,trim='#6b4a32')),(5.3,.1,1.05,2.3,'door',dict(col='#3f6b52')),(.7,4.2,1.5,1.5,'win',dict(glass='#6a4a26')),(2.8,4.2,1.5,1.5,'win'),(4.9,4.2,1.5,1.5,'win',dict(curtain='#a86a4a')),(.7,7.4,1.5,1.5,'win'),(2.8,7.4,1.5,1.5,'win',dict(glass='#7a5a30')),(4.9,7.4,1.5,1.5,'win')],7,'noodle',trim='#8a5a3a'); lit(W,.62,.35,4.05,2.45,'#7d4a1e'); P.awning(W,.3,3.35,4.7,1.5,['#2e7d6b','#e8dcc0'],'awning',drop=.45)
 for i in range(4): P.box('wood','#6b4a32',W(1.0+i*1.05,1.25+.0*i,-.05),(.9,.05,.05))
-W=P.facade('damaged','#d8d0c4',(-8,0,-5.4),6.6,9.8,0,[(.45,0,5.7,3.1,'shutter',dict(col='#5f7f8c')),(.8,4.3,1.3,1.5,'win',dict(glass='#4a3a55')),(2.7,4.3,1.3,1.5,'win'),(4.6,4.3,1.3,1.5,'win',dict(glass='#7a5a30')),(.8,7.0,1.3,1.5,'win'),(2.7,7.0,1.3,1.5,'win',dict(curtain='#4f6b7a')),(4.6,7.0,1.3,1.5,'win')],7,None,trim='#7c6a58'); P.solid('misc',(-4.7,6.7,-8.9),(3.3,3.4,3.5)); P.solid('shutter',(-4.7,1.62,-9.0),(3.3,1.65,3.52))
+W=P.facade('damaged','#d8d0c4',(-8,0,-5.4),6.6,9.8,0,[(.45,0,5.7,3.1,'shutter',dict(col='#5f7f8c',surf='shutter')),(.8,4.3,1.3,1.5,'win',dict(glass='#4a3a55')),(2.7,4.3,1.3,1.5,'win'),(4.6,4.3,1.3,1.5,'win',dict(glass='#7a5a30')),(.8,7.0,1.3,1.5,'win'),(2.7,7.0,1.3,1.5,'win',dict(curtain='#4f6b7a')),(4.6,7.0,1.3,1.5,'win')],7,'misc',trim='#7c6a58')
 P.dyn.append(dict(kind='decal',name='deng',o=list(W(.75,.45,-.06)),w=5.1,h=2.2,yaw=0,d=0))
 W=P.facade('plaster','#c97a92',(-1.4,0,-5.4),6.8,12.4,0,[(.5,.1,1.3,2.6,'door',dict(col='#7a2f3a',trim='#e8dcc0')),(2.5,.7,3.6,2.0,'win',dict(glass='#5a2f45',trim='#e8dcc0'))]+[(.7+2.0*i,4.3+2.7*j,1.3,1.6,'win',dict(trim='#e8dcc0',glass=['#26323c','#7a5630','#4a3048'][(i+j*2)%3])) for i in range(3) for j in range(3)],7,'hotel',trim='#e8dcc0'); lit(W,2.62,.85,3.35,1.72,'#6a2a4c')
-for j in range(3): P.box('plaster','#e8dcc0',W(3.4,3.75+2.7*j,.12),(6.9,.16,.34))
+for j in range(3): P.box('plaster','#e8dcc0',W(3.4,3.75+2.7*j,.12),(6.9,.16,.34),surf='hotel')
 W=P.facade('plaster','#d6d2c8',(5.4,0,-5.4),8.0,8.6,0,[(.4,.1,5.2,2.8,'win',dict(glass='#b9e0e8',trim='#e8f0f0',lintel=0)),(6.0,.1,1.5,2.7,'win',dict(glass='#b9e0e8',trim='#e8f0f0',lintel=0)),(.8,4.6,1.6,1.6,'win'),(3.2,4.6,1.6,1.6,'win',dict(glass='#7a5a30')),(5.6,4.6,1.6,1.6,'win')],7,'mart',trim='#9a958a'); lit(W,.5,.25,5.0,2.6,'#9ab8b4'); lit(W,6.1,.25,1.3,2.5,'#9ab8b4')
-P.box('neon','#d8742a',W(4.0,3.45,.16),(7.9,.26,.30)); P.box('neon','#d8d8d0',W(4.0,3.72,.16),(7.9,.26,.30)); P.box('neon','#2a9a58',W(4.0,3.18,.16),(7.9,.26,.30))
+P.box('neon','#d8742a',W(4.0,3.45,.16),(7.9,.26,.30)); P.box('neon','#d8d8d0',W(4.0,3.72,.16),(7.9,.26,.30)); P.box('neon','#2a9a58',W(4.0,3.18,.16),(7.9,.26,.30)); P.solid('mart',tuple(W(4.0,3.45,.16)),(3.95,.40,.15))
 for i in range(5):
     for j in range(3): P.box('paint',R.choice(['#d1473c','#e0b33a','#3f7fb0','#4f9a5a','#e8e2d6']),W(.85+i*1.05,.55+j*.62,.02),(.8,.34,.10))
 # temple wall at the east end, facing -x
-P.box('plaster','#e6e0d2',(13.7,1.45,.2),(.6,2.9,13.6),surf='wall'); P.box('roof','#d88a4a',(13.7,3.02,.2),(1.0,.26,13.8)); P.box('paint','#c79a2e',(13.7,3.22,.2),(.34,.16,13.8))
+P.box('plaster','#e6e0d2',(13.7,1.45,.2),(.6,2.9,13.6),surf='wall'); P.box('roof','#d88a4a',(13.7,3.02,.2),(1.0,.26,13.8),surf='wall'); P.box('paint','#c79a2e',(13.7,3.22,.2),(.34,.16,13.8),surf='wall')
 P.box('wood','#8c2f28',(13.36,1.35,1.6),(.10,2.6,2.6),surf='gate'); 
 for s in (-1,1):
-    P.box('plaster','#f0eadc',(13.45,1.9,1.6+s*1.62),(.62,3.8,.62),surf='wall'); P.box('paint','#c79a2e',(13.45,3.9,1.6+s*1.62),(.80,.22,.80)); 
+    P.box('plaster','#f0eadc',(13.45,1.9,1.6+s*1.62),(.62,3.8,.62),surf='wall'); P.box('paint','#c79a2e',(13.45,3.9,1.6+s*1.62),(.80,.22,.80),surf='wall'); 
     for i in range(4): P.cyl('paint','#c79a2e',(13.45,4.1+i*.24,1.6+s*1.62),.30-.07*i,.24,seg=10,r2=.24-.07*i)
 for k in range(5): 
-    w=4.6-k*.8; P.box('roof',['#c8542e','#d88a4a'][k%2],(13.45,4.55+k*.36,1.6),(1.7-k*.24,.20,w)); 
+    w=4.6-k*.8; P.box('roof',['#c8542e','#d88a4a'][k%2],(13.45,4.55+k*.36,1.6),(1.7-k*.24,.20,w),surf='wall'); 
 P.cyl('paint','#d9b24a',(13.45,6.7,1.6),.16,1.0,seg=10,r2=.01)
 P.dyn.append(dict(kind='bell',pos=[12.6,2.75,-2.6],gong=1)); P.box('wood','#6b2f24',(12.6,1.45,-3.35),(.16,2.9,.16),surf='misc'); P.box('wood','#6b2f24',(12.6,1.45,-1.85),(.16,2.9,.16),surf='misc'); P.box('wood','#6b2f24',(12.6,2.92,-2.6),(.22,.18,2.1),surf='misc')
 # ---------- signs ----------
@@ -51,7 +51,7 @@ for i,(x,z) in enumerate(((-9.9,-1.4),(-9.3,-2.2),(-10.0,-2.9),(-13.6,-1.3))): P
 for i in range(4): P.prop('stool',(-7.4,.10+i*.13,-4.5),i*.4,1.0)
 P.solidcyl('stool',(-7.4,.52,-4.5),.18,.42)
 for (x,z,y) in ((-6.7,-4.7,.10),(-6.7,-4.7,.40),(-6.05,-4.65,.10)): P.put('plastic_crate_02',(x,y,z),.1,1,ratio=.35,surf='crate')
-P.box('paint','#c4d4d8',(-2.2,.62,-4.75),(1.15,1.04,.62),surf='fridge'); P.box('paint','#3f7fb0',(-2.2,1.17,-4.75),(1.2,.08,.66)); P.box('paint','#d1473c',(-2.2,.70,-4.43),(.8,.34,.02))
+P.box('paint','#c4d4d8',(-2.2,.62,-4.75),(1.15,1.04,.62),surf='fridge'); P.box('paint','#3f7fb0',(-2.2,1.17,-4.75),(1.2,.08,.66),surf='fridge'); P.box('paint','#d1473c',(-2.2,.70,-4.43),(.8,.34,.02))
 P.box('paint','#c23b3b',(4.75,1.05,-4.75),(.95,1.9,.72),surf='vend'); P.box('neon','#b8c8c8',(4.75,1.35,-4.385),(.78,1.05,.02)); light((4.75,1.4,-3.9),16,(.8,.95,1),.3)
 for i in range(4):
     for j in range(3): P.box('paint',R.choice(['#d1473c','#e0b33a','#3f7fb0','#4f9a5a','#d97fae']),(4.47+i*.19,1.02+j*.34,-4.37),(.11,.24,.03))
@@ -72,7 +72,7 @@ for k in range(3):
     for i in range(16): t0,t1=2*math.pi*i/16,2*math.pi*(i+1)/16; r=.34-.05*k; P.rod('plastic','#141318',(c[0]+r*math.cos(t0),c[1]+r*math.sin(t0),c[2]),(c[0]+r*math.cos(t1),c[1]+r*math.sin(t1),c[2]),.013,4)
 # lamps and lantern strings
 for x in (-3.0,10.2):
-    P.cyl('metal','#3a3f45',(x,2.6,4.35),.055,5.2,surf='lamp',seg=8); P.rod('metal','#3a3f45',(x,5.15,4.35),(x,5.35,3.1),.04); P.box('metal','#3a3f45',(x,5.33,2.95),(.22,.08,.55)); P.box('neon','#c8a878',(x,5.28,2.95),(.16,.03,.45)); light((x,5.15,2.95),190,(1,.80,.55),.18)
+    P.cyl('metal','#3a3f45',(x,2.6,4.35),.055,5.2,surf='lamp',seg=8); P.rod('metal','#3a3f45',(x,5.15,4.35),(x,5.35,3.1),.04); P.box('metal','#3a3f45',(x,5.33,2.95),(.22,.08,.55),surf='lamp'); P.box('neon','#c8a878',(x,5.28,2.95),(.16,.03,.45)); light((x,5.15,2.95),190,(1,.80,.55),.18)
 for n,(a,b,cc) in enumerate((((-6.6,5.2,-3.4),(-3.0,5.0,4.35),0),((7.0,5.2,-3.4),(10.2,5.0,4.35),1),((-1.4,5.4,-5.3),(-3.0,4.9,4.35),2),((5.4,5.6,-5.3),(10.2,4.9,4.35),0))):
     P.cable(a,b,.5,.008,9)
     for i in range(1,7):
@@ -93,7 +93,10 @@ P.solid('far',(-.5,2,15.0),(17.5,3.6,2.3)); P.solid('far',(-.5,-.5,12.2),(17.5,.
 # footbridge at the east end
 for i in range(24): t=i/23; y=1.0+1.15*math.sin(math.pi*t); P.box('wood','#7a5a40',(12.4,y-.6,4.9+t*7.2),(1.7,.07,.30),surf='bridge')
 for s in (-1,1): 
-    for i in range(8): t0,t1=i/8,(i+1)/8; f=lambda t:(12.4+s*.85,1.35+1.15*math.sin(math.pi*t),4.9+t*7.2); P.rod('paint','#7a2f3a',f(t0),f(t1),.035,6); P.rod('paint','#7a2f3a',f(t0),(f(t0)[0],f(t0)[1]-.9,f(t0)[2]),.022,5)
+    for i in range(8):
+        t0,t1=i/8,(i+1)/8; f=lambda t:(12.4+s*.85,1.35+1.15*math.sin(math.pi*t),4.9+t*7.2); p0,p1=f(t0),f(t1)
+        P.rod('paint','#7a2f3a',p0,p1,.035,6); P.rod('paint','#7a2f3a',p0,(p0[0],p0[1]-.9,p0[2]),.022,5)
+        dy,dz=p1[1]-p0[1],p1[2]-p0[2]; P.solid('bridge',(p0[0],(p0[1]+p1[1])/2,(p0[2]+p1[2])/2),(.035,.035,math.hypot(dy,dz)/2),0,-math.atan2(dy,dz))
 # ---------- the city ----------
 P.far=True
 for i in range(70):
@@ -122,3 +125,4 @@ for (p,e,c,r) in LI: l=bpy.data.lights.new('p','POINT'); l.energy=e*2.6; l.color
 az=math.radians(205); el=math.radians(32); tb=math.atan2(-math.sin(az),math.cos(az)); ub=(SUNU-.5)*2*math.pi; db=math.atan2(math.sin(ub),-math.cos(ub)); sun=(math.cos(el)*math.cos(az),math.sin(el),math.cos(el)*math.sin(az)); so=P.sky(HDR,db-tb,sun,(.35,(.62,.68,1)),clip=2,strength=.11)
 if 'look' in MODE: P.look(PREV+'/b1.png',(-1.5,1.6,3.6),(-6,1.8,-6),fov=80); P.look(PREV+'/b2.png',(-7,1.7,-2.4),(6,1.2,3),fov=80)
 if 'full' in MODE: P.bake(O,so,int(os.environ.get('LM','2048')),OUT+'/lm_bangkok.jpg',int(os.environ.get('SPP','96')),1,True); P.export(O,OUT+'/bangkok.json',dict(sun=sun,sunPower=.35,sunColor=[.62,.68,1],lights=[dict(p=list(p),e=e,c=list(c)) for p,e,c,r in LI if e>=40],seaY=-1.55,skyRange=.34))
+elif 'col' in MODE: P.export_col(OUT+'/bangkok.json')

@@ -1,4 +1,4 @@
-import { Physics, newBall, DT, MATS, wildness } from '../game/js/physics.js'; import assert from 'node:assert';
+import fs from 'node:fs'; import { Physics, newBall, DT, MATS, wildness } from '../game/js/physics.js'; import assert from 'node:assert';
 const w = new Physics({ surf: { g: { mat: 'stone' }, w: { mat: 'plaster' } }, seaY: -50, col: [{ t: 'box', s: 'g', c: [0, -1, 0], h: [40, 1, 40], r: [0, 0, 0] }, { t: 'box', s: 'w', c: [0, 2, -5.01], h: [4, 2, .01], r: [0, 0, 0] }, { t: 'cup', s: 'g', c: [6, .45, 0], r: .27, h: .45 }] });
 const run = (b, T, f) => { const ev = []; for (let t = 0; t < T; t += DT) { w.step(b, DT, e => ev.push(e)); f?.(b); } return ev; };
 let b = newBall({ y: 1.5 }), top = 0, ev = []; for (let t = 0; t < 1.4; t += DT) { w.step(b, DT, e => ev.push(e)); if (ev.length === 1) top = Math.max(top, b.y); }
@@ -13,4 +13,34 @@ let E = 0; b = newBall({ y: 2, vx: 3, vz: 1, wy: 40 }); const e0 = 9.81 * 2 + 5;
 const spread = mat => { const q = new Physics({ surf: { g: { mat } }, seaY: -50, col: [{ t: 'box', s: 'g', c: [0, -1, 0], h: [40, 1, 40], r: [0, 0, 0] }] }), A = []; for (let i = 0; i < 400; i++) { const c = newBall({ x: i * .0137, z: (i * .0211) % 3, y: .25, vx: 4, vy: -5 }); let hit = false; for (let t = 0; t < .3 && !hit; t += DT) q.step(c, DT, () => { hit = true; }); A.push(Math.atan2(c.vz, c.vx) * 57.3); } return Math.sqrt(A.reduce((s, a) => s + a * a, 0) / A.length); };
 const order = ['marble', 'stone', 'asphalt', 'cobble'].map(m => [m, spread(m)]); console.log('sideways spread, degrees:', Object.keys(MATS).filter(m => !['body', 'bell', 'gong', 'snow'].includes(m)).map(m => `${m} ${spread(m).toFixed(1)}`).join(', ')); for (let i = 1; i < order.length; i++) assert(order[i][1] > order[i - 1][1] * 1.3, order[i][0] + ' should scatter more than ' + order[i - 1][0]); assert(order[0][1] < .4 && order[3][1] > 6);
 { const q = new Physics({ surf: { g: { mat: 'cobble' } }, seaY: -50, col: [{ t: 'box', s: 'g', c: [0, -1, 0], h: [40, 1, 40], r: [0, 0, 0] }] }), go = () => { const c = newBall({ x: 1.234, y: 1, vx: 3, vz: 1 }); for (let t = 0; t < 2; t += DT) q.step(c, DT); return [c.x, c.y, c.z].join(); }; assert.equal(go(), go()); const c = newBall({ y: 1.5, vx: 2 }); for (let t = 0; t < 14; t += DT) q.step(c, DT); console.log('cobbles: same throw, same hop; settles at y', c.y.toFixed(3)); assert(c.y > .02 && c.y < .05); }
+// 3D architectural surfaces: window sill corner, sill top rebound, recessed window jamb/glass, recessed door, shutter hood, awning valance
+{
+  const vp = new Physics(JSON.parse(fs.readFileSync(new URL('../game/data/valparaiso.json', import.meta.url))));
+  const bp = new Physics(JSON.parse(fs.readFileSync(new URL('../game/data/bangkok.json', import.meta.url))));
+  const sim = (p, q, T) => { const ev = []; for (let t = 0; t < T; t += DT) p.step(q, DT, e => ev.push(e)); return ev; };
+  // window sill corner (Valparaiso blue house ground window: sill x=6.84..8.21, y=0.87..0.95, z=-7.03..-6.87)
+  let q = newBall({ x: 6.82, y: .91, z: -6.2, vz: -8 }), h = [];
+  for (let t = 0; t < .2 && !h.length; t += DT) vp.step(q, DT, e => h.push(e));
+  console.log('sill corner:', h[0]?.s, 'n', h[0]?.n.map(v => +v.toFixed(2)), 'vx', q.vx.toFixed(2));
+  assert(h[0]?.s === 'blue' && h[0].n[0] < -.25 && q.vx < -1.5, 'sill corner should deflect obliquely sideways');
+  // drop onto top of window sill -> bounces upward off sill top (y=0.95)
+  q = newBall({ x: 7.5, y: 1.45, z: -6.92 }); let peak = 0; h = [];
+  for (let t = 0; t < .8; t += DT) { vp.step(q, DT, e => h.push(e)); if (h.length === 1) peak = Math.max(peak, q.y); }
+  console.log('sill top drop:', h[0]?.s, 'y', h[0]?.y.toFixed(3), 'rebound peak', peak.toFixed(2));
+  assert(h[0]?.s === 'blue' && h[0].n[1] > .95 && Math.abs(h[0].y - .95) < .01 && peak > 1.2, 'drop onto sill top should bounce upward');
+  // recessed window opening (x=6.95..8.10, y=0.95..2.45, recess depth z=-7.0..-7.16): enters recess and hits jamb + recessed glass
+  q = newBall({ x: 7.85, y: 1.7, z: -6.5, vx: 3.1, vy: .3, vz: -8 }); h = sim(vp, q, .25);
+  console.log('window recess hits:', h.map(e => `${e.s}@(${e.x.toFixed(2)},${e.z.toFixed(2)}) n=[${e.n.map(v => v.toFixed(1))}]`).join(' -> '));
+  assert(h.some(e => e.s === 'blue' && e.z < -7.02 && e.n[0] < -.9), 'ball should enter recess and hit right jamb');
+  assert(h.some(e => e.s === 'blue' && e.z < -7.13 && e.n[2] > .9), 'ball should reach recessed window glass');
+  // recessed red door (yellow house) + protruding Bangkok shutter hood + Bangkok hotel ledge + Valparaiso awning valance
+  q = newBall({ x: -5.06, y: 1.2, z: -6.0, vy: .5, vz: -9 }); h = sim(vp, q, .25);
+  assert(h[0]?.s === 'door' && h[0].z < -7.13, 'red door should be hit inside its 16cm recess');
+  q = newBall({ x: -4.7, y: 3.20, z: -4.5, vy: .2, vz: -8 }); h = sim(bp, q, .2);
+  assert(h[0]?.s === 'shutter' && h[0].z > -5.22, 'Bangkok shutter hood should protrude past the -5.40 wall');
+  q = newBall({ x: 2.0, y: 4.15, z: -5.20 }); h = sim(bp, q, .5);
+  assert(h[0]?.s === 'hotel' && h[0].n[1] > .95 && Math.abs(h[0].y - 3.83) < .02, 'drop onto Bangkok hotel ledge should bounce off ledge top');
+  q = newBall({ x: -7.6, y: 2.38, z: -5.2, vy: .2, vz: -7 }); h = sim(vp, q, .2);
+  assert(h[0]?.s === 'awning' && h[0].z > -5.90, 'Valparaiso awning front valance should intercept ball');
+}
 const t0 = performance.now(); for (let i = 0; i < 200; i++) run(newBall({ y: 1.5, vx: Math.random() * 6 - 3, vz: -8, vy: 3 }), 3); console.log('200 x 3s sims:', (performance.now() - t0).toFixed(0), 'ms'); console.log('ALL OK');

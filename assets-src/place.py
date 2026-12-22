@@ -57,7 +57,7 @@ class Place:
             t=i/n; p=a.lerp(b,t); p.y-=sag*4*t*(1-t); s.rod('plastic',tint,prev,p,r,4); prev=p
     def pipe(s,tex,tint,pts,r,seg=8):
         for a,b in zip(pts,pts[1:]): s.rod(tex,tint,a,b,r,seg)
-    def facade(s,tex,tint,o,w,h,yaw,openings=(),depth=6,surf=None,trim='#e8e2d2',side=True,top=True,y0=0,sidetex=None,sidetint=None):
+    def facade(s,tex,tint,o,w,h,yaw,openings=(),depth=6,surf=None,trim='#e8e2d2',side=True,top=True,y0=0,sidetex=None,sidetint=None,detail=True):
         """Front wall with true recessed openings. o = bottom-left corner seen from outside; yaw 0 faces +z.
         openings: (u,v,w,h,kind,opts)"""
         cy,sy=math.cos(yaw),math.sin(yaw); R=Vector((cy,0,-sy)); N=Vector((sy,0,cy)); O=Vector(o)
@@ -69,8 +69,9 @@ class Place:
                 if any(q[0]<um<q[0]+q[2] and q[1]<vm<q[1]+q[3] for q in openings): continue
                 sh=[.74 if v==0 else 1 for v in (v0,v0,v1,v1)]
                 s.poly(tex,tint,[W(u0,v0),W(u1,v0),W(u1,v1),W(u0,v1)],[(u0+o[0]*.37,v0),(u1+o[0]*.37,v0),(u1+o[0]*.37,v1),(u0+o[0]*.37,v1)],N,sh)
+        det=bool(surf and detail and openings); Dmax=.16
         for (u,v,a,b,kind,*op) in openings:
-            op=op[0] if op else {}; D=.16 if kind!='shutter' else .10; t2=op.get('trim',trim)
+            op=op[0] if op else {}; D=.16 if kind!='shutter' else .10; t2=op.get('trim',trim); osurf=op.get('surf',surf) if det else None; fsurf=surf if det else None
             for q in ([(u,v),(u,v+b)],[(u+a,v+b),(u+a,v)],[(u,v+b),(u+a,v+b)],[(u+a,v),(u,v)]):
                 (a0,b0),(a1,b1)=q; s.poly('plaster',t2,[W(a0,b0),W(a0,b0,-D),W(a1,b1,-D),W(a1,b1)],shade=[.9]*4)
             if kind=='win':
@@ -79,22 +80,46 @@ class Place:
                 fr=.055
                 for (x,y,sx,syy) in [(u+a/2,v+fr/2,a,fr),(u+a/2,v+b-fr/2,a,fr),(u+fr/2,v+b/2,fr,b),(u+a-fr/2,v+b/2,fr,b),(u+a/2,v+b/2,fr*.8,b),(u+a/2,v+b*.64,a,fr*.7)]:
                     c=W(x,y,-D+.03); s.box('paint',t2,c,(sx,syy,.05),yaw)
-                s.box('plaster',t2,W(u+a/2,v-.04,.05),(a+.22,.08,.16),yaw)
-                if op.get('lintel',1): s.box('plaster',t2,W(u+a/2,v+b+.06,.03),(a+.22,.12,.08),yaw)
+                s.box('plaster',t2,W(u+a/2,v-.04,.05),(a+.22,.08,.16),yaw,surf=fsurf)
+                if op.get('lintel',1): s.box('plaster',t2,W(u+a/2,v+b+.06,.03),(a+.22,.12,.08),yaw,surf=fsurf)
+                if det and osurf!=surf: s.solid(osurf,W(u+a/2,v+b/2,-D-.008),(a/2,b/2,.01),yaw)
             elif kind=='door':
-                c=op.get('col','#7b2d26'); s.box('wood',c,W(u+a/2,v+b/2,-D-.02),(a,b,.05),yaw,faces='+z')
+                c=op.get('col','#7b2d26'); s.box('wood',c,W(u+a/2,v+b/2,-D-.02),(a,b,.05),yaw,surf=osurf,faces='+z')
                 for k in range(2):
                     for l in range(3): s.box('wood',c,W(u+a*(.28+.44*k),v+b*(.17+.31*l),-D+.012),(a*.32,b*.22,.014),yaw,shade=.9)
-                s.box('chrome','#c9b27a',W(u+a*.88,v+b*.46,-D+.04),(.035,.16,.04),yaw); s.box('conc','#c9c4ba',W(u+a/2,v+.05,.14),(a+.3,.12,.34),yaw)
-                for (x,y,sx,syy) in [(u-.06,v+b/2,.12,b+.1),(u+a+.06,v+b/2,.12,b+.1),(u+a/2,v+b+.07,a+.24,.14)]: s.box('plaster',t2,W(x,y,.03),(sx,syy,.08),yaw)
+                s.box('chrome','#c9b27a',W(u+a*.88,v+b*.46,-D+.04),(.035,.16,.04),yaw); s.box('conc','#c9c4ba',W(u+a/2,v+.05,.14),(a+.3,.12,.34),yaw,surf=fsurf)
+                for (x,y,sx,syy) in [(u-.06,v+b/2,.12,b+.1),(u+a+.06,v+b/2,.12,b+.1),(u+a/2,v+b+.07,a+.24,.14)]: s.box('plaster',t2,W(x,y,.03),(sx,syy,.08),yaw,surf=fsurf)
             elif kind=='shutter':
                 c=op.get('col','#7f8c93'); s.poly('shutter',c,[W(u,v,-D),W(u+a,v,-D),W(u+a,v+b,-D),W(u,v+b,-D)],[(u,v),(u+a,v),(u+a,v+b),(u,v+b)],N)
-                s.box('metal','#4a4f54',W(u+a/2,v+.04,-D+.03),(a,.08,.05),yaw); s.box('rust','#8a8f92',W(u+a/2,v+b+.10,.10),(a+.16,.24,.24),yaw)
+                if det: s.solid(osurf,W(u+a/2,v+b/2,-(Dmax+D)/2),(a/2,b/2,(Dmax-D)/2),yaw)
+                s.box('metal','#4a4f54',W(u+a/2,v+.04,-D+.03),(a,.08,.05),yaw,surf=osurf); s.box('rust','#8a8f92',W(u+a/2,v+b+.10,.10),(a+.16,.24,.24),yaw,surf=osurf)
         if side:
             st,sc=sidetex or tex,sidetint or tint
             s.poly(st,sc,[W(0,0,-depth),W(0,0),W(0,h),W(0,h,-depth)],[(0,0),(depth,0),(depth,h),(0,h)],-R); s.poly(st,sc,[W(w,0),W(w,0,-depth),W(w,h,-depth),W(w,h)],[(0,0),(depth,0),(depth,h),(0,h)],R)
         if top: s.poly('wcorr','#8d8a84',[W(0,h),W(w,h),W(w,h,-depth),W(0,h,-depth)],n=(0,1,0))
-        if surf:
+        if det:
+            bd=max(.04,depth-Dmax); s.solid(surf,W(w/2,h/2,-(Dmax+bd/2)),(w/2,h/2,bd/2),yaw)
+            cvs=sorted({0,round(h,4)}|{round(max(0,min(h,v)),4) for q in openings for v in (q[1],q[1]+q[3])})
+            active={}
+            for v0,v1 in zip(cvs,cvs[1:]):
+                if v1-v0<1e-4: continue
+                vm=(v0+v1)/2
+                cuts=sorted((max(0,q[0]),min(w,q[0]+q[2])) for q in openings if q[1]<vm<q[1]+q[3])
+                segs=[]; cur=0.0
+                for a0,a1 in cuts:
+                    if a0>cur+1e-4: segs.append((round(cur,4),round(a0,4)))
+                    cur=max(cur,a1)
+                if w>cur+1e-4: segs.append((round(cur,4),round(w,4)))
+                seen=set(segs)
+                for k in list(active):
+                    if k not in seen:
+                        y0_,y1_=active.pop(k); s.solid(surf,W((k[0]+k[1])/2,(y0_+y1_)/2,-Dmax/2),((k[1]-k[0])/2,(y1_-y0_)/2,Dmax/2),yaw)
+                for k in segs:
+                    if k in active and abs(active[k][1]-v0)<1e-4: active[k][1]=v1
+                    else: active[k]=[v0,v1]
+            for k,(y0_,y1_) in active.items():
+                s.solid(surf,W((k[0]+k[1])/2,(y0_+y1_)/2,-Dmax/2),((k[1]-k[0])/2,(y1_-y0_)/2,Dmax/2),yaw)
+        elif surf:
             c=W(w/2,h/2,-depth/2); s.solid(surf,c,(w/2,h/2,depth/2),yaw)
         return W
     def awning(s,W,u,v,w,d,cols,surf,drop=.55):
@@ -104,6 +129,13 @@ class Place:
             s.poly('matte',c,[W(a,v-drop,d),W(b,v-drop,d),W(b,v,.02),W(a,v,.02)]); s.poly('matte',c,[W(a,v-.012,.02),W(b,v-.012,.02),W(b,v-drop-.012,d),W(a,v-drop-.012,d)],shade=[.6]*4)
             s.poly('matte',c,[W(a,v-drop-.17,d),W(b,v-drop-.17,d),W(b,v-drop,d),W(a,v-drop,d)])
         for x in (u+.05,u+w-.05): s.rod('metal','#777c80',W(x,v-drop,d),W(x,v-drop-.25,.02),.014)
+        if surf:
+            p0=Vector(W(u,v,0)); r=(Vector(W(u+1,v,0))-p0).normalized(); yaw=math.atan2(-r.z,r.x)
+            dd=d-.02; L=math.hypot(dd,drop); pit=math.atan2(drop,dd)
+            s.solid(surf,W(u+w/2,v-drop/2-.006,(.02+d)/2),(w/2,.016,L/2),yaw,pit)
+            s.solid(surf,W(u+w/2,v-drop-.085,d),(w/2,.085,.016),yaw)
+            Ls=math.hypot(dd,.25); ps=-math.atan2(.25,dd)
+            for x in (u+.05,u+w-.05): s.solid(surf,W(x,v-drop-.125,(.02+d)/2),(.018,.018,Ls/2),yaw,ps)
     def stairs(s,tex,tint,x0,x1,z0,y0,n,rise,run,dirz,surf,risers=None):
         """climbs along dirz; dirz=-1 north. rise may be negative to descend."""
         for i in range(n):
@@ -116,16 +148,22 @@ class Place:
             s.poly('paint' if risers else tex,c,q,n=(0,0,nz)); s.poly('metal','#6d6a64',[(x0,top+.003,zf-nz*.035),(x1,top+.003,zf-nz*.035),(x1,top+.003,zf),(x0,top+.003,zf)][::(1 if nz>0 else -1)],n=(0,1,0))
             s.solid(surf,((x0+x1)/2,(top+bot)/2,zc),((x1-x0)/2,(top-bot)/2,run/2))
     def rail(s,pts,h=1.0,surf=None,tint='#2f4858',bars=.13,closed=True):
+        posts=set()
         for a,b in zip(pts,pts[1:]):
             a,b=Vector(a),Vector(b); L=(b-a).length; n=max(1,round(L/1.8)); up=Vector((0,h,0))
             s.rod('paint',tint,a+up,b+up,.028,8); s.rod('paint',tint,a+up*.12,b+up*.12,.016,6)
-            for i in range(n+1): p=a.lerp(b,i/n); s.rod('paint',tint,p,p+up,.025,8)
+            for i in range(n+1):
+                p=a.lerp(b,i/n); s.rod('paint',tint,p,p+up,.025,8)
+                if surf:
+                    pk=(round(p.x,3),round(p.y,3),round(p.z,3))
+                    if pk not in posts: posts.add(pk); s.solidcyl(surf,(p.x,p.y+h/2,p.z),.028,h/2)
             if bars:
                 k=int(L/bars)
                 for i in range(1,k): p=a.lerp(b,i/k); s.rod('paint',tint,p+up*.12,p+up,.009,5)
             if surf:
-                d=b-a; yaw=math.atan2(-d.z,d.x); fl=math.hypot(d.x,d.z); pit=math.atan2(d.y,fl); c=(a+b)/2+up*.5
-                s.solid(surf,c,(L/2,h/2,.022),yaw,0,pit)
+                d=b-a; yaw=math.atan2(-d.z,d.x); fl=math.hypot(d.x,d.z); pit=math.atan2(d.y,fl)
+                s.solid(surf,(a+b)/2+up,(L/2,.028,.028),yaw,0,pit)
+                s.solid(surf,(a+b)/2+up*.56,(L/2,h*.44,.014),yaw,0,pit)
     # ---- imported models ----
     _cache={}
     def model(s,asset,obj=None,ratio=1.0,exact=False):
@@ -285,3 +323,8 @@ class Place:
         d=dict(name=s.name,surf=s.surf,col=s.col,dyn=s.dyn,lm=getattr(s,'lmrange',1),mesh=G,**extra)
         with open(path,'w') as f: json.dump(d,f,separators=(',',':'))
         print('PLACE',path,os.path.getsize(path)//1024,'KB','tris',sum(len(o.data.loop_triangles) for o in objs.values()),'colliders',len(s.col))
+    def export_col(s,path):
+        with open(path) as f: d=json.load(f)
+        d['surf']=s.surf; d['col']=s.col; d['dyn']=s.dyn
+        with open(path,'w') as f: json.dump(d,f,separators=(',',':'))
+        print('PLACE',path,os.path.getsize(path)//1024,'KB','colliders',len(s.col))

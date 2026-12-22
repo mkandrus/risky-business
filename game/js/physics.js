@@ -43,10 +43,10 @@ export class Physics {
   }
   add(c) {
     const k = Physics.make(c), q = this.cell, i = this.cols.push(k) - 1; let ex, ey, ez;
-    if (k.t === 'box') { const r = k.r; if (r) { ex = Math.abs(r[0]) * k.hx + Math.abs(r[3]) * k.hy + Math.abs(r[6]) * k.hz; ez = Math.abs(r[2]) * k.hx + Math.abs(r[5]) * k.hy + Math.abs(r[8]) * k.hz; } else { ex = k.hx; ez = k.hz; } }
-    else ex = ez = k.rad;
-    const pad = .9; // so a lookup in one cell is always enough
-    for (let a = Math.floor((k.x - ex - pad) / q); a <= Math.floor((k.x + ex + pad) / q); a++) for (let b = Math.floor((k.z - ez - pad) / q); b <= Math.floor((k.z + ez + pad) / q); b++) { const key = a * 4096 + b; let l = this.grid.get(key); if (!l) this.grid.set(key, l = []); l.push(i); }
+    if (k.t === 'box') { const r = k.r; if (r) { ex = Math.abs(r[0]) * k.hx + Math.abs(r[3]) * k.hy + Math.abs(r[6]) * k.hz; ey = Math.abs(r[1]) * k.hx + Math.abs(r[4]) * k.hy + Math.abs(r[7]) * k.hz; ez = Math.abs(r[2]) * k.hx + Math.abs(r[5]) * k.hy + Math.abs(r[8]) * k.hz; } else { ex = k.hx; ey = k.hy; ez = k.hz; } }
+    else { ex = ez = k.rad; ey = k.hy; }
+    const pad = 1.3; /* so a lookup in one 3D cell covers ray() max step and fast balls */
+    for (let a = Math.floor((k.x - ex - pad) / q); a <= Math.floor((k.x + ex + pad) / q); a++) for (let c_ = Math.floor((k.y - ey - pad) / q); c_ <= Math.floor((k.y + ey + pad) / q); c_++) for (let b = Math.floor((k.z - ez - pad) / q); b <= Math.floor((k.z + ez + pad) / q); b++) { const key = (a * 4096 + b + 2048) * 1024 + c_ + 512; let l = this.grid.get(key); if (!l) this.grid.set(key, l = []); l.push(i); }
     return k;
   }
   /** A mover carries colliders and has pose(t) -> {x,y,z,yaw,vx,vy,vz}; it must depend only on t so shots can be simulated ahead. */
@@ -79,7 +79,7 @@ export class Physics {
   /** nearest surface to a point at time t, ignoring surfaces in `skip` */
   near(px, py, pz, t = 0, skip = null) {
     const h = this.hit; h.d = 1e9; h.s = null; h.m = null;
-    const l = this.grid.get(Math.floor(px / this.cell) * 4096 + Math.floor(pz / this.cell));
+    const l = this.grid.get((Math.floor(px / this.cell) * 4096 + Math.floor(pz / this.cell) + 2048) * 1024 + Math.floor(py / this.cell) + 512);
     if (l) for (let i = 0; i < l.length; i++) { const k = this.cols[l[i]]; const q = (px - k.x) ** 2 + (py - k.y) ** 2 + (pz - k.z) ** 2, m = k.R + h.d; if (q > m * m && h.d < 1e8) continue; const d = this._d(k, px, py, pz); if (d < h.d) { h.d = d; h.nx = this.nx; h.ny = this.ny; h.nz = this.nz; h.s = k.s; } }
     for (const m of this.movers) {
       if (skip && (skip === m.id || (skip === 'crew' && m.crew))) continue; const p = m.pose(t); if (!p) continue; const dx = px - p.x, dy = py - p.y, dz = pz - p.z; if (dx * dx + dy * dy + dz * dz > (m.R + Math.min(h.d, 1.5)) ** 2) continue;
