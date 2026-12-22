@@ -1,0 +1,46 @@
+// Calling shots: what counts, how risky it is, and a solver that finds throws by actually simulating them.
+import { DT, G as g } from './physics.js'; import { clamp } from './util.js';
+export const FLAIR = { back: { t: 'behind your back', r: 2.5 }, spin: { t: 'spin all the way around', r: 1.5 }, jump: { t: 'catch it in the air', r: 1.5 } };
+const list = a => a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1];
+export function sentence(c, surf, me = 'I') { // "I'm going to throw it behind my back, off the mural, off the bus, and catch it."
+  const L = s => (surf[s] || { label: 'something' }).label, p = []; const bk = c.back ? (me === 'I' ? 'throw it behind my back' : 'throw it behind the back') : ''; const hits = c.hits.map((s, i) => (i && c.hits[i - 1] === s ? 'back off ' : 'off ') + L(s)); if (bk) p.push(bk); p.push(...hits); if (c.spin) p.push('spin around'); const end = c.into ? `and land it in ${L(c.into)}` : c.jump ? 'and catch it in the air' : 'and catch it'; return !p.length ? end.replace(/^and /, '') : p.length === 1 ? p[0] + ' ' + end : p.join(', ') + ', ' + end;
+}
+export const same = (a, b) => JSON.stringify([a.hits, a.back, a.spin, a.jump, a.into]) === JSON.stringify([b.hits, b.back, b.spin, b.jump, b.into]);
+export function risk(c, surf) { let r = 1; for (const s of c.hits) r += .6 + (surf[s]?.risk ?? 1); r += Math.max(0, c.hits.length - 1) * 1.2; if (c.into) r += 3.5; for (const k of ['back', 'spin', 'jump']) if (c[k]) r += FLAIR[k].r; return Math.round(r * 10) / 10; }
+export const riskWord = r => r < 3 ? 'Warm-up' : r < 5 ? 'Cheeky' : r < 8 ? 'Risky' : r < 12 ? 'Very risky' : 'Risky business';
+/** Watches one throw. feed() contacts, then ask for .state */
+export class Judge {
+  constructor(call) { this.call = call; this.i = 0; this.ground = 0; this.events = []; this.fail = null; this.t0 = null; this.last = null; }
+  feed(e) {
+    if (this.last && e.s === this.last.s && e.t - this.last.t < .05) return; this.last = e; this.events.push(e); const c = this.call; if (e.v < .5) return;
+    if (this.i < c.hits.length && c.hits[this.i] === e.s) { this.i++; this.ground = 0; return 'hit'; }
+    if (e.s === 'ground' || e.s === 'road' || e.s === 'steps' || e.s === 'quay' || e.s === 'roofs') { this.ground++; if (this.ground > 2 && !c.into) this.fail = this.fail || 'dead'; } return 'extra';
+  }
+  get ready() { return this.i >= this.call.hits.length; }
+}
+export const launch = (o, d, v, ball, t, spin = 0) => { const h = Math.hypot(d[0], d[2]) || 1e-6; return { x: o.x, y: o.y, z: o.z, vx: d[0] * v, vy: d[1] * v, vz: d[2] * v, wx: spin * d[2] / h, wy: 0, wz: -spin * d[0] / h, r: ball.r, e: ball.e, ex: ball.ex, lop: ball.lop || 0, curve: ball.curve || 1, t, skip: ball.skip }; };
+/** launch direction that carries a throw of speed v from a to b. lob picks the high arc. Falls short gracefully. */
+export function aimAt(a, b, v, lob = false) { const dx = b.x - a.x, dz = b.z - a.z, h = Math.hypot(dx, dz) || 1e-5, dy = b.y - a.y, k = v * v, D = k * k - g * (g * h * h + 2 * dy * k); let th; if (D < 0) th = Math.max(Math.atan2(dy, h), Math.PI / 4); else th = Math.atan((k + (lob ? 1 : -1) * Math.sqrt(D)) / (g * h)); return [Math.cos(th) * dx / h, Math.sin(th), Math.cos(th) * dz / h]; }
+export function simulate(phys, b, T, onHit, onStep, dt = DT) { let n = Math.round(T / dt), stop = false; for (let i = 0; i < n && !stop; i++) { phys.step(b, dt, e => { if (onHit && onHit(e) === false) stop = true; }); if (b.wet) break; if (onStep && onStep(b, i) === false) break; } return b; }
+/** Where could someone standing at `who` get a hand on this ball? */
+export function meet(phys, b0, who, o = {}) {
+  const b = { ...b0 }, t0 = b.t; let best = null, j = o.judge ? Object.assign(Object.create(Judge.prototype), o.judge, { events: [] }) : null; const sp = o.speed ?? 4.8, react = o.react ?? .3, gy = who.y;
+  simulate(phys, b, o.T ?? 4, e => { if (j) { j.feed(e); if (j.fail) return false; } }, (q, i) => { if (i % 4) return; const t = q.t - t0; if (t < .25 || (j && !j.ready)) return; const h = q.y - gy; if (h < .35 || h > 1.95) return; const d = Math.hypot(q.x - who.x, q.z - who.z); if (d < (o.reach ?? .55) + sp * Math.max(0, t - react)) { if (o.ok && !o.ok(q)) return; best = { x: q.x, y: q.y, z: q.z, t, d, v: Math.hypot(q.vx, q.vy, q.vz) }; return false; } }, 1 / 120); return best;
+}
+function targets(place, id, movers, t) { const a = place.col.filter(c => c.s === id).map(c => ({ c: c.c, h: c.h && c.h.length ? c.h : [c.r, c.h, c.r], yaw: c.t === 'box' && Array.isArray(c.r) ? c.r[0] : 0 })); const m = movers[id]; if (m) { const p = m(t + .7); if (p) a.push({ c: [p.x, p.y + (m.h || 1.6), p.z], h: m.box || [1, .9, 3.5], yaw: 0 }); } return a; }
+/** Generator: yields between batches so thinking never drops frames. */
+export function* solve(phys, place, movers, who, hand, ball, o) {
+  const rnd = Math.random, found = [], surfs = Object.keys(phys.surf).filter(s => phys.surf[s].call && s !== 'ground' && s !== 'railing' && s !== 'steps' && !['juno', 'teo', 'you'].includes(s)); const N = o.tries ?? 700, want = o.call;
+  for (let n = 0; n < N; n++) {
+    if (n % 14 === 13) yield found; const first = want ? want.hits[0] ?? 'ground' : surfs[Math.floor(rnd() * surfs.length)], T = targets(place, first, movers, phys.now || 0); let q;
+    if (want?.into && !want.hits.length) { const c = place.col.find(c => c.s === want.into); q = { x: c.c[0] + (rnd() - .5) * .2, y: c.c[1] + c.h, z: c.c[2] + (rnd() - .5) * .2 }; }
+    else if (!T.length) continue; else { const k = T[Math.floor(rnd() * T.length)], c = Math.cos(k.yaw), s = Math.sin(k.yaw), lx = (rnd() * 2 - 1) * k.h[0], lz = (rnd() * 2 - 1) * k.h[2]; q = { x: k.c[0] + lx * c + lz * s, y: k.c[1] + (rnd() * 2 - 1) * Math.min(k.h[1], first === 'ground' ? 9 : 3), z: k.c[2] - lx * s + lz * c }; if (first === 'ground') { const a = rnd() * 6.283, r = .4 + rnd() * 2.5; q = { x: hand.x + Math.cos(a) * r, y: who.y, z: hand.z + Math.sin(a) * r }; } else q.y = clamp(q.y, who.y + .15, who.y + 5.5 + (first === 'bell' ? 9 : 0)); }
+    if (Math.hypot(q.x - hand.x, q.z - hand.z) > 24) continue; const v = 4 + rnd() * 12, lob = rnd() < .25, d = aimAt(hand, q, v, lob), b = launch(hand, d, v, ball, phys.now || 0, (rnd() - .5) * 60), seq = []; const j = want ? new Judge(want) : null; let bad = false;
+    const start = { ...b }; let got = null; simulate(phys, b, 3.6, e => { if (e.v < .5) return; if (j) { j.feed(e); if (j.fail) { bad = true; return false; } } else if (seq[seq.length - 1] !== e.s) seq.push(e.s); if (seq.length > 4) return false; }, (s, i) => { if (i % 6) return; const t = i / 120; if (want?.into) { if (j.ready && t > .4) { const c = place.col.find(c => c.s === want.into); if (Math.hypot(s.x - c.c[0], s.z - c.c[2]) < c.r && s.y < c.c[1] + c.h - .05 && s.y > c.c[1] - c.h) { got = { t, x: s.x, y: s.y, z: s.z }; return false; } } return; } const h = s.y - who.y; if (t < .35 || h < .5 || h > 1.8 || (j ? !j.ready : !seq.length)) return; const D = Math.hypot(s.x - who.x, s.z - who.z); if (D < .5 + 3.6 * Math.max(0, t - .45) && D < 6) { got = { t, x: s.x, y: s.y, z: s.z, D }; return false; } }, 1 / 120);
+    if (!got || bad) continue; const hits = want ? want.hits : seq.filter(s => phys.surf[s].call); if (!want && (hits.some(s => s === 'roofs' || s === 'misc') || !hits.some(s => s !== 'ground'))) continue; if (!want && seq.some(s => !phys.surf[s].call)) continue;
+    const call = want || { hits, back: false, spin: false, jump: false, into: null }; found.push({ b: start, d, v, call, got, r: risk(call, phys.surf), ease: got.D ?? 0 }); if (found.length >= (o.enough ?? 40)) break;
+  }
+  return found;
+}
+/** Of several throws that work, prefer the one that still works when your hand wobbles. */
+export function sturdiness(phys, s, who, n = 8, amt = .03) { let ok = 0; for (let i = 0; i < n; i++) { const b = { ...s.b }, k = () => 1 + (Math.random() - .5) * 2 * amt; b.vx *= k(); b.vy *= k(); b.vz *= k(); b.vx += (Math.random() - .5) * amt * s.v * 1.5; b.vz += (Math.random() - .5) * amt * s.v * 1.5; if (meet(phys, b, who, { judge: new Judge(s.call), speed: 3.8, react: .4, T: 3.6 })) ok++; } return ok / n; }

@@ -1,0 +1,6 @@
+import fs from 'node:fs'; import { Physics } from '../game/js/physics.js'; import { solve, sentence, sturdiness, riskWord, Judge, meet } from '../game/js/shots.js'; import assert from 'node:assert';
+const place = JSON.parse(fs.readFileSync(new URL('../game/data/valparaiso.json', import.meta.url))); const p = new Physics(place); p.now = 0;
+const run = (o, who = { x: 0, y: 0, z: -1 }) => { const g = solve(p, place, {}, who, { x: who.x + .2, y: 1.4, z: who.z }, { r: .033, e: .88, ex: .6 }, o); let r; do r = g.next(); while (!r.done); return r.value; };
+let t = performance.now(); const F = run({ tries: 900 }); console.log('invented', F.length, 'in', (performance.now() - t).toFixed(0), 'ms'); const seen = new Set(); for (const f of F.sort((a, b) => b.r - a.r)) { const s = sentence(f.call, p.surf); if (seen.has(s)) continue; seen.add(s); if (seen.size < 12) console.log(' ', f.r, riskWord(f.r), '|', s, '| holds up', sturdiness(p, f, { x: 0, y: 0, z: -1 })); }
+assert(F.length > 10);
+for (const c of [{ hits: ['mural'] }, { hits: ['ledge', 'mural'] }, { hits: [], into: 'trash' }, { hits: ['mural'], into: 'trash' }, { hits: ['yellow', 'ground'] }]) { t = performance.now(); const r = run({ call: c, tries: 1500, enough: 6 }); console.log(sentence(c, p.surf), '->', r.length, 'ways,', (performance.now() - t).toFixed(0), 'ms'); }

@@ -1,0 +1,128 @@
+// Rendering: PBR street with baked sky light, live sun, a fisheye "filmer" lens and tape-style replays.
+import * as THREE from 'three';
+export { THREE };
+const LIN = new Uint16Array(256); for (let i = 0; i < 256; i++) { const c = i / 255; LIN[i] = Math.round((c <= .04045 ? c / 12.92 : ((c + .055) / 1.055) ** 2.4) * 65535); }
+export const G = { // shared uniforms
+  time: { value: 0 }, noise: { value: null }, sun: { value: new THREE.Vector3(0, 1, 0) }, sunCol: { value: new THREE.Color(1, .94, .84) },
+};
+function raw(b64, T) { const s = atob(b64), u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return new T(u.buffer); }
+export function decodeGeo(d) {
+  const g = new THREE.BufferGeometry(), q = raw(d.p, Uint16Array), n = d.n, P = new Float32Array(n * 3); for (let i = 0; i < n; i++) for (let k = 0; k < 3; k++) P[i * 3 + k] = q[i * 3 + k] / 65535 * d.ext[k] + d.min[k];
+  g.setAttribute('position', new THREE.BufferAttribute(P, 3));
+  const nr = raw(d.nr, Int8Array), N = new Int8Array(n * 4); for (let i = 0; i < n; i++) { N[i * 4] = nr[i * 3]; N[i * 4 + 1] = nr[i * 3 + 1]; N[i * 4 + 2] = nr[i * 3 + 2]; } g.setAttribute('normal', new THREE.BufferAttribute(N, 4, true)); g.attributes.normal.itemSize = 4;
+  const c = raw(d.c, Uint8Array), st = c.length / n, C = new Uint16Array(n * 4); for (let i = 0; i < n; i++) { for (let k = 0; k < 3; k++) C[i * 4 + k] = LIN[c[i * st + k]]; C[i * 4 + 3] = 65535; }
+  g.setAttribute('color', new THREE.BufferAttribute(C, 4, true)); g.glow = st === 4 ? c.filter((v, i) => i % 4 === 3) : null;
+  if (d.uv) g.setAttribute('uv', new THREE.BufferAttribute(raw(d.uv, Float32Array), 2)); if (d.uv1) g.setAttribute('uv1', new THREE.BufferAttribute(raw(d.uv1, Uint16Array), 2, true));
+  if (d.j) { g.setAttribute('skinIndex', new THREE.BufferAttribute(new Uint16Array(raw(d.j, Uint8Array)), 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(raw(d.w, Uint8Array), 4, true)); }
+  g.setIndex(new THREE.BufferAttribute(raw(d.i, d.wide ? Uint32Array : Uint16Array), 1)); return g;
+}
+function noiseTex() { // tileable fbm in r,g; grain in b; white in a
+  const n = 256, d = new Uint8Array(n * n * 4), lat = (s, p) => { const r = new Float32Array(p * p); let x = s; for (let i = 0; i < r.length; i++) { x = (x * 16807) % 2147483647; r[i] = x / 2147483647; } return r; };
+  const fb = (s, p0, oct) => { const o = new Float32Array(n * n); let a = .5, p = p0, tot = 0; for (let k = 0; k < oct; k++) { const L = lat(s + k * 97, p); for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const u = x / n * p, v = y / n * p, i = u | 0, j = v | 0; let f = u - i, h = v - j; f = f * f * (3 - 2 * f); h = h * h * (3 - 2 * h); const I = (i + 1) % p, J = (j + 1) % p; o[y * n + x] += a * ((L[j * p + i] * (1 - f) + L[j * p + I] * f) * (1 - h) + (L[J * p + i] * (1 - f) + L[J * p + I] * f) * h); } tot += a; a *= .5; p *= 2; } let mn = 9, mx = 0; for (const q of o) { mn = Math.min(mn, q); mx = Math.max(mx, q); } return o.map(q => (q - mn) / (mx - mn)); };
+  const a = fb(11, 4, 5), b = fb(37, 8, 5), c = fb(71, 64, 2); for (let i = 0; i < n * n; i++) { d[i * 4] = a[i] * 255; d[i * 4 + 1] = b[i] * 255; d[i * 4 + 2] = c[i] * 255; d[i * 4 + 3] = Math.random() * 255; }
+  const t = new THREE.DataTexture(d, n, n); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.needsUpdate = true; return t;
+}
+const fsv = 'out vec2 v; void main(){ v=uv; gl_Position=vec4(position.xy,0.,1.); }';
+const lens = /* glsl */`
+uniform float uFish, uAsp; // uFish: half-angle bend, 0 = rectilinear
+vec2 bend(vec2 p){ if(uFish<.01) return p; float m=length(vec2(uAsp,1.)); vec2 q=vec2(p.x*uAsp,p.y)/m; float r=length(q); float s=tan(r*uFish)/tan(uFish); q*=s/max(r,1e-4); return vec2(q.x/uAsp,q.y)*m; }`;
+const finalF = /* glsl */`
+precision highp float; in vec2 v; out vec4 o; uniform sampler2D tA,tB,tN; uniform vec2 uRes; uniform float uTime,uTape,uSlow,uExpo,uSat,uFade,uFocus,uPunch; uniform vec3 uFadeC; ${lens}
+vec3 agx(vec3 c){ const mat3 a=mat3(.842479062253094,.0423282422610123,.0423756549057051,.0784335999999992,.878468636469772,.0784336,.0792237451477643,.0791661274605434,.879142973793104);
+ const mat3 b=mat3(1.19687900512017,-.0528968517574562,-.0529716355144438,-.0980208811401368,1.15190312990417,-.0980434501171241,-.0990297440797205,-.0989611768448433,1.15107367264116);
+ c=a*max(c,vec3(1e-6)); c=clamp((log2(c)+12.47393)/(4.026069+12.47393),0.,1.); vec3 x2=c*c,x4=x2*x2; c=15.5*x4*x2-40.14*x4*c+31.96*x4-6.868*x2*c+.4298*x2+.1191*c-.00232;
+ float l=dot(c,vec3(.2126,.7152,.0722)); c=pow(c,vec3(1.16)); c=l+uSat*(c-l); return b*c; }
+vec3 src(vec2 p){ return texture(tA,p*.5+.5).rgb+texture(tB,p*.5+.5).rgb*.75; }
+void main(){ vec2 p=v*2.-1.; vec2 pp=p;
+ if(uTape>.0){ float ln=floor(v.y*480.); float j=texture(tN,vec2(ln*.013,uTime*1.3)).a-.5; float tr=smoothstep(.985,1.,sin(v.y*3.+uTime*.7)); p.x+=uTape*(j*.0016+tr*j*.03); }
+ vec2 q=bend(p); float r=length(vec2(p.x*uAsp,p.y))/length(vec2(uAsp,1.)); float ca=(.0012+uTape*.0035+uSlow*.0025+uPunch*.011)*r; vec3 c=vec3(src(bend(p*(1.+ca))).r,src(q).g,src(bend(p*(1.-ca))).b);
+ if(uPunch>.02){ vec3 zz=c; for(int i=1;i<6;i++) zz+=src(bend(p*(1.-uPunch*.018*float(i)*smoothstep(.15,.9,r)))); c=mix(c,zz/6.,.85); } vec2 t=1.6/uRes; vec3 bl=(src(q+vec2(t.x,t.y))+src(q+vec2(-t.x,t.y))+src(q+vec2(t.x,-t.y))+src(q-t))*.25; c=max(c+(c-bl)*mix(.35,.9,uTape),0.);
+ if(uTape>0.){ vec3 y=vec3(0.); for(int i=-3;i<=3;i++) y+=src(q+vec2(float(i)*.006,0.)); y/=7.; float l=dot(c,vec3(.3,.59,.11)); vec3 ch=y-dot(y,vec3(.3,.59,.11)); c=mix(c,l+ch*1.15,uTape*.75); }
+ c*=uExpo; c*=mix(1.,.42,smoothstep(.62,1.12,r*(1.+.12*uFish))*(.55+.45*uTape+.5*uSlow)); c=agx(c); c=pow(max(c,0.),vec3(1.)); 
+ c=mix(c,c*c*(3.-2.*c),.22); c*=mix(vec3(1.),vec3(1.03,1.,.965),.8); 
+ float g=texture(tN,gl_FragCoord.xy/256.+fract(uTime*vec2(13.7,7.3))).a-.5; c+=g*(.028+.05*uTape); if(uTape>0.){ c=mix(c,floor(c*48.+.5)/48.,uTape*.25); c*=1.-uTape*.05*sin(v.y*960.*3.1416); }
+ float lensR=length(vec2(pp.x*uAsp,pp.y)); if(uTape>.5) c*=1.-smoothstep(1.86,1.93,lensR);
+ c=mix(c,uFadeC,uFade); o=vec4(clamp(c,0.,1.),1.); }`;
+const blurF = 'precision highp float; in vec2 v; out vec4 o; uniform sampler2D tA; uniform vec2 uD; uniform float uT; void main(){ vec3 s=vec3(0.); float k=0.; for(int i=-5;i<=5;i++){ float w=exp(-float(i*i)/11.); vec3 c=texture(tA,v+uD*float(i)).rgb; c=min(max(c-uT,0.),vec3(12.)); s+=c*w; k+=w; } o=vec4(s/k,1.); }';
+
+export class Renderer {
+  constructor(canvas) {
+    const r = this.r = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', stencil: false }); r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap; r.toneMapping = THREE.NoToneMapping; r.outputColorSpace = THREE.LinearSRGBColorSpace; r.info.autoReset = false; r.shadowMap.autoUpdate = false;
+    this.scene = new THREE.Scene(); this.cam = new THREE.PerspectiveCamera(60, 1, .05, 1200); this.scale = 1; this.fps = 60; this.lens = { fov: 62, fish: .35 };
+    G.noise.value = noiseTex(); const hf = THREE.HalfFloatType, opt = { type: hf, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter };
+    this.rt = new THREE.WebGLRenderTarget(4, 4, { ...opt, samples: 4 }); this.b1 = new THREE.WebGLRenderTarget(4, 4, { ...opt, depthBuffer: false }); this.b2 = this.b1.clone();
+    this.cube = new THREE.WebGLCubeRenderTarget(160, { type: hf, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter }); this.cubeCam = new THREE.CubeCamera(.03, 900, this.cube); this.cubeFace = 0; this.scene.add(this.cubeCam);
+    this.fsScene = new THREE.Scene(); this.fsCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1); this.quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)); this.quad.frustumCulled = false; this.fsScene.add(this.quad);
+    const m = (f, u) => new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: fsv, fragmentShader: f, uniforms: u, depthTest: false, depthWrite: false });
+    this.blur = m(blurF, { tA: { value: null }, uD: { value: new THREE.Vector2() }, uT: { value: 0 } });
+    this.fin = m(finalF, { tA: { value: this.rt.texture }, tB: { value: this.b1.texture }, tN: G.noise, uRes: { value: new THREE.Vector2() }, uTime: G.time, uTape: { value: 0 }, uSlow: { value: 0 }, uExpo: { value: 1 }, uSat: { value: 1.12 }, uFish: { value: .35 }, uAsp: { value: 1 }, uFade: { value: 0 }, uFadeC: { value: new THREE.Color(0, 0, 0) }, uFocus: { value: 0 }, uPunch: { value: 0 } });
+    this.u = this.fin.uniforms; this.sun = new THREE.DirectionalLight(0xffffff, 4); this.sun.castShadow = true; const s = this.sun.shadow; s.mapSize.set(4096, 4096); s.camera.near = 1; s.camera.far = 90; Object.assign(s.camera, { left: -21, right: 21, top: 21, bottom: -21 }); s.bias = -.00035; s.normalBias = .018; s.radius = 1.4; this.scene.add(this.sun, this.sun.target);
+    this.pmrem = new THREE.PMREMGenerator(r); addEventListener('resize', () => this.size()); this.size();
+  }
+  size() { const w = innerWidth || 1280, h = innerHeight || 720, d = Math.min(devicePixelRatio || 1, 2) * this.scale; this.r.setPixelRatio(1); this.W = Math.max(2, Math.round(w * d)); this.H = Math.max(2, Math.round(h * d)); this.r.setSize(this.W, this.H, false); this.rt.setSize(this.W, this.H); this.b1.setSize(this.W >> 3 || 1, this.H >> 3 || 1); this.b2.setSize(this.W >> 3 || 1, this.H >> 3 || 1); this.u.uRes.value.set(this.W, this.H); this.asp = w / h; this.u.uAsp.value = this.asp; }
+  /** Sky from a cube-root encoded panorama: background, reflections and ambient all come from it. */
+  async sky(url, range, sun, power = 4.4, color = [1, .93, .82]) {
+    const im = await loadImage(url), c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(im, 0, 0); const d = x.getImageData(0, 0, c.width, c.height).data, o = new Uint16Array(c.width * c.height * 4), lut = new Uint16Array(256); for (let i = 0; i < 256; i++) lut[i] = THREE.DataUtils.toHalfFloat((i / 255) ** 3 * range); const one = THREE.DataUtils.toHalfFloat(1), H = c.height, W = c.width;
+    for (let y = 0; y < H; y++) for (let q = 0; q < W; q++) { const a = (y * W + q) * 4, b = ((H - 1 - y) * W + q) * 4; o[b] = lut[d[a]]; o[b + 1] = lut[d[a + 1]]; o[b + 2] = lut[d[a + 2]]; o[b + 3] = one; }
+    const t = new THREE.DataTexture(o, W, H, THREE.RGBAFormat, THREE.HalfFloatType); t.mapping = THREE.EquirectangularReflectionMapping; t.magFilter = t.minFilter = THREE.LinearFilter; t.needsUpdate = true;
+    this.scene.background = t; this.env?.dispose(); this.env = this.pmrem.fromEquirectangular(t); this.scene.environment = this.env.texture; G.sun.value.set(...sun).normalize(); this.sun.color.setRGB(...color); this.sun.intensity = power; G.sunCol.value.setRGB(...color).multiplyScalar(power / 3.14);
+  }
+  /** Screen position (0..1) of a world point, accounting for the fisheye. z<0 when behind. */
+  project(p, out = new THREE.Vector3()) {
+    out.copy(p).project(this.cam); const beh = out.z > 1 ? -1 : 1, f = this.u.uFish.value; if (f > .01) { const m = Math.hypot(this.asp, 1), x = out.x * this.asp / m, y = out.y / m, r = Math.hypot(x, y) || 1e-5, s = Math.atan(r * Math.tan(f)) / f / r; out.x = x * s * m / this.asp; out.y = y * s * m; } out.set(out.x * .5 + .5, .5 - out.y * .5, beh); return out;
+  }
+  /** Photograph the finished street once, and light people and puddles with it. */
+  captureEnv(p, hide = []) { const v = hide.map(o => o.visible); hide.forEach(o => o.visible = false); const rt = new THREE.WebGLCubeRenderTarget(512, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter }), cc = new THREE.CubeCamera(.1, 900, rt); cc.position.set(...p); this.scene.add(cc); cc.updateMatrixWorld(true); this.r.shadowMap.needsUpdate = true; cc.update(this.r, this.scene); this.scene.remove(cc); const e = this.pmrem.fromCubemap(rt.texture); this.env?.dispose(); this.env = e; this.scene.environment = e.texture; rt.dispose(); hide.forEach((o, i) => o.visible = v[i]); }
+  setLens(fov, fish) { this.lens.fov = fov; this.lens.fish = fish; }
+  render(dt, ball) {
+    const { r, u, cam } = this, f = Math.max(this.lens.fish, .0101); r.info.reset();
+    // the scene is drawn wide and flat, then bent; fov is what you see top to bottom through the middle
+    const m = Math.hypot(this.asp, 1), half = Math.tan(this.lens.fov * Math.PI / 360), grow = 1 / (Math.tan(f / m) / Math.tan(f) * m); cam.fov = Math.atan(half * (this.lens.fish > .01 ? grow : 1)) * 360 / Math.PI; cam.fov = Math.min(cam.fov, 135); cam.aspect = this.asp; cam.updateProjectionMatrix(); u.uFish.value = this.lens.fish;
+    G.time.value += dt; r.shadowMap.needsUpdate = true; const vis = ball?.visible;
+    r.setRenderTarget(this.rt); r.render(this.scene, cam);
+    if (ball) { ball.visible = false; this.cubeCam.position.copy(ball.position); this.cubeCam.updateMatrixWorld(true); this.cubeCam.coordinateSystem = r.coordinateSystem; if (!this.cubeInit) { this.cubeInit = true; this.cubeCam.update(r, this.scene); } else { const k = this.cubeFace = (this.cubeFace + 1) % 6; const gm = this.cube.texture.generateMipmaps; this.cube.texture.generateMipmaps = k === 5; r.setRenderTarget(this.cube, k); r.render(this.scene, this.cubeCam.children[k]); this.cube.texture.generateMipmaps = gm; } ball.visible = vis; }
+    const q = this.quad, B = this.blur.uniforms; q.material = this.blur; B.tA.value = this.rt.texture; B.uD.value.set(1.6 / this.b1.width, 0); B.uT.value = 1.5; r.setRenderTarget(this.b2); r.render(this.fsScene, this.fsCam); B.tA.value = this.b2.texture; B.uD.value.set(0, 1.6 / this.b1.height); B.uT.value = 0; r.setRenderTarget(this.b1); r.render(this.fsScene, this.fsCam);
+    q.material = this.fin; r.setRenderTarget(null); r.render(this.fsScene, this.fsCam);
+    if (dt > 0 && dt < .2 && document.visibilityState === 'visible') { this.fps += (1 / dt - this.fps) * .04; this.adapt = (this.adapt || 0) + dt; if (this.adapt > 2.5) { this.adapt = 0; if (this.fps < 42 && this.scale > .5) { this.scale *= .85; this.size(); } else if (this.fps > 58 && this.scale < 1 && !this.settled) { this.scale = Math.min(1, this.scale * 1.08); this.size(); this.settled = this.fps < 59; } } }
+  }
+}
+const pack = new Map(); // small textures arrive together in one file
+export async function loadTextures() { const r = await fetch('data/textures.json'); if (!r.ok) throw new Error('could not load textures'); for (const t of await r.json()) { const s = atob(t.jpg), u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); pack.set(t.name, URL.createObjectURL(new Blob([u], { type: 'image/jpeg' }))); } }
+export const loadImage = url => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(new Error('could not load ' + url)); i.src = pack.get(url) || url; });
+const texCache = new Map(); let maxAni = 8;
+export function tex(url, srgb = false) { if (texCache.has(url)) return texCache.get(url); const t = new THREE.Texture(); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = maxAni; if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.ready = loadImage(url).then(i => { t.image = i; t.needsUpdate = true; }); texCache.set(url, t); return t; }
+export const texturesReady = () => Promise.all([...texCache.values()].map(t => t.ready));
+
+const FLAT = { neon: [1, 0], metal: [.42, .85], paint: [.5, 0], glass: [.06, 0], plastic: [.4, 0], matte: [.9, 0], chrome: [.18, 1], leaf: [.8, 0], glow: [1, 0], vault: [.9, 0], chain: [.45, .7] };
+const METALLIC = new Set(['rust', 'corr', 'wcorr', 'shutter']);
+/** Street materials: tiled PBR + vertex tint + baked light, with large-scale staining so tiling never shows. */
+export function streetMat(name, lm, lmRange, clean = false, box = null) {
+  if (name === 'neon') { const m = new THREE.MeshBasicMaterial({ vertexColors: true }); m.color.setScalar(box ? 3.1 : 1.6); return m; }
+  const ph = name.startsWith('ph:'), base = ph ? name.slice(3).split('/')[1] : name; let o = { vertexColors: true, envMapIntensity: 1 };
+  if (ph) { const p = `data/ph/${base}`; Object.assign(o, { map: tex(p + '_c.jpg', true), normalMap: tex(p + '_n.jpg'), roughnessMap: tex(p + '_r.jpg'), roughness: 1, metalness: 1 }); o.metalnessMap = o.roughnessMap; o.aoMap = o.roughnessMap; }
+  else if (FLAT[name]) { [o.roughness, o.metalness] = FLAT[name]; }
+  else { const p = `data/tex/${{ marble: 'plaster', wet: 'asphalt' }[name] || name}`; Object.assign(o, { map: tex(p + '_c.jpg', true), normalMap: tex(p + '_n.jpg'), roughnessMap: tex(p + '_r.jpg'), roughness: name === 'marble' ? .42 : 1, metalness: METALLIC.has(name) ? .25 : 0 }); o.aoMap = o.roughnessMap; if (METALLIC.has(name)) o.metalnessMap = null; }
+  if (name === 'leaf') o.side = THREE.DoubleSide; if (name === 'chain') { o.alphaTest = .4; o.side = THREE.DoubleSide; }
+  const m = new THREE.MeshStandardMaterial(o); if (name === 'glow') { m.emissive.set(0xffe2a8); m.emissiveIntensity = 1.2; }
+  if (lm) { m.lightMap = lm; lm.channel = 1; m.lightMapIntensity = lmRange * Math.PI; }
+  m.onBeforeCompile = s => {
+    s.uniforms.uNz = G.noise; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWp;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvWp=(modelMatrix*vec4(position,1.)).xyz;');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vWp; uniform sampler2D uNz;')
+      .replace('#include <color_fragment>', `#include <color_fragment>
+        { vec2 q=abs(vWp.x*.7+vWp.z*.7)*vec2(.0)+vec2(vWp.x+vWp.y*.37,vWp.z-vWp.y*.73); vec4 a=texture2D(uNz,q*.031),b=texture2D(uNz,q*.13+.4); float st=a.r*.62+b.g*.38; ${ph || clean || FLAT[name] ? '' : 'diffuseColor.rgb*=mix(.70,1.16,smoothstep(.22,.74,st)); float drip=texture2D(uNz,vec2(vWp.x*.9+vWp.z*.9,vWp.y*.045)).g; diffuseColor.rgb*=1.-.22*smoothstep(.58,.80,drip)*smoothstep(.5,2.5,vWp.y);'} }`)
+      .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>\n ${ph || clean || FLAT[name] ? '' : 'roughnessFactor*=mix(.80,1.08,texture2D(uNz,vWp.xz*.09+vWp.y*.05).g);'}`);
+    s.fragmentShader = s.fragmentShader.replace('#include <lights_fragment_begin>', THREE.ShaderChunk.lights_fragment_begin.replace(/#if \( NUM_POINT_LIGHTS > 0 \)[^\n]*/, '#if 0')); // lamps are already baked in
+    if (name === 'wet') s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n { float w=texture2D(uNz,vWp.xz*.085).r*.7+texture2D(uNz,vWp.xz*.31+.2).g*.3; float pud=smoothstep(.50,.60,w); roughnessFactor=mix(.46,.045,pud); diffuseColor.rgb*=mix(.62,.34,pud); normal=normalize(mix(normal,normalize((viewMatrix*vec4(0.,1.,0.,0.)).xyz),mix(.35,.97,pud))); }');
+    if (box) s.fragmentShader = s.fragmentShader.replace('#include <envmap_physical_pars_fragment>', THREE.ShaderChunk.envmap_physical_pars_fragment.replace('reflectVec = inverseTransformDirection( reflectVec, viewMatrix );', `reflectVec = inverseTransformDirection( reflectVec, viewMatrix ); { vec3 rr=reflectVec+vec3(1e-5), t1=(vec3(${box[1].map(v => v.toFixed(2))})-vWp)/rr, t2=(vec3(${box[0].map(v => v.toFixed(2))})-vWp)/rr, tm=max(t1,t2); float f=max(min(min(tm.x,tm.y),tm.z),0.); reflectVec=normalize(vWp+rr*f-vec3(${box[2].map(v => v.toFixed(2))})); }`));
+    if (lm) s.fragmentShader = s.fragmentShader.replace('#include <lights_fragment_maps>', THREE.ShaderChunk.lights_fragment_maps.replace(/iblIrradiance \+= getIBLIrradiance\([^)]*\);/, '')
+      + `\n { float occ=clamp(dot(texture2D(lightMap,vLightMapUv).rgb*lightMapIntensity,vec3(.33))*1.5,0.,1.); radiance*=${name === 'wet' ? 'mix(1.,occ,.25)' : 'occ'}; }`);
+  };
+  m.customProgramCacheKey = () => name + (lm ? 1 : 0) + clean + (box ? 'b' : ''); return m;
+}
+export async function loadPlace(R, id, onProgress = () => { }) {
+  const get = async (u, k) => { const r = await fetch(u); if (!r.ok) throw new Error('could not load ' + u); const j = await r.json(); onProgress(k); return j; };
+  const d = await get(`data/${id}.json`, .3); const g = new THREE.Group(); const lm = new THREE.Texture(await loadImage(`data/lm_${id}.jpg`)); lm.colorSpace = THREE.SRGBColorSpace; lm.flipY = true; lm.anisotropy = 4; lm.needsUpdate = true; onProgress(.5);
+  await R.sky(`data/sky_${d.sky || id}.jpg`, d.skyRange || 8, d.sun, d.sunPower, d.sunColor); onProgress(.65);
+  for (const [k, m] of Object.entries(d.mesh)) { const far = k.startsWith('far:'), name = far ? k.slice(4) : k, geo = decodeGeo(m); const o = new THREE.Mesh(geo, streetMat(name, far || !m.uv1 ? null : lm, d.lm, id === 'chapel', d.lights ? [[-15.2, 0, -5.4], [13.6, 13, 12.9], [-.8, 2.0, .4]] : null)); if (name === 'neon') o.castShadow = o.receiveShadow = false; o.castShadow = !far && name !== 'leaf'; o.receiveShadow = !far; o.name = k; o.matrixAutoUpdate = false; if (name === 'chain') o.castShadow = false; g.add(o); }
+  R.scene.add(g); d.group = g; return d;
+}

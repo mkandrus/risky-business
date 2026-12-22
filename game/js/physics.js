@@ -1,0 +1,116 @@
+// Ball physics. A swept sphere against signed-distance shapes, so nothing fast ever tunnels, plus the
+// Garwin/Cross superball model: grip gives a tangential bounce (ex), so spin turns into direction and back.
+export const G = 9.81;
+// e: how much bounce survives, mu: grip, tone: which sound it makes
+export const MATS = {
+  stone: { e: 1, mu: .95, tone: 'stone' }, asphalt: { e: .96, mu: 1.05, tone: 'stone' }, plaster: { e: .97, mu: .9, tone: 'plaster' },
+  tin: { e: .88, mu: .6, tone: 'tin' }, metal: { e: .9, mu: .55, tone: 'metal' }, wood: { e: .9, mu: .8, tone: 'wood' }, plastic: { e: .72, mu: .7, tone: 'plastic' },
+  cloth: { e: .42, mu: .9, tone: 'cloth' }, glass: { e: .95, mu: .5, tone: 'glass' }, body: { e: .4, mu: .8, tone: 'cloth' }, snow: { e: .3, mu: .4, tone: 'cloth' }, bell: { e: .85, mu: .5, tone: 'bell' }, gong: { e: .72, mu: .5, tone: 'gong' },
+};
+function matrixYXZ([y, x, z]) { // columns of Ry*Rx*Rz
+  const a = Math.cos(x), b = Math.sin(x), c = Math.cos(y), d = Math.sin(y), e = Math.cos(z), f = Math.sin(z);
+  return [c * e + d * f * b, a * f, d * -e + c * f * b, d * e * b - c * f, a * e, f * d + c * b * e, a * d, -b, a * c];
+}
+export class Physics {
+  constructor(place) {
+    this.surf = place.surf; this.cols = []; this.movers = []; this.grid = new Map(); this.cell = 3; this.seaY = place.seaY ?? -11.9;
+    for (const c of place.col) this.add(c);
+    this.hit = { d: 0, nx: 0, ny: 0, nz: 0, s: null, m: null };
+  }
+  static make(c) {
+    const k = { t: c.t, s: c.s, x: c.c[0], y: c.c[1], z: c.c[2] };
+    if (c.t === 'box') { k.hx = c.h[0]; k.hy = c.h[1]; k.hz = c.h[2]; k.r = (c.r && (c.r[0] || c.r[1] || c.r[2])) ? matrixYXZ(c.r) : null; k.R = Math.hypot(...c.h); }
+    else { k.rad = c.r; k.hy = c.h; k.R = Math.hypot(c.r, c.h); if (c.t === 'cup') k.wall = c.wall || .012; }
+    return k;
+  }
+  add(c) {
+    const k = Physics.make(c), q = this.cell, i = this.cols.push(k) - 1; let ex, ey, ez;
+    if (k.t === 'box') { const r = k.r; if (r) { ex = Math.abs(r[0]) * k.hx + Math.abs(r[3]) * k.hy + Math.abs(r[6]) * k.hz; ez = Math.abs(r[2]) * k.hx + Math.abs(r[5]) * k.hy + Math.abs(r[8]) * k.hz; } else { ex = k.hx; ez = k.hz; } }
+    else ex = ez = k.rad;
+    const pad = .9; // so a lookup in one cell is always enough
+    for (let a = Math.floor((k.x - ex - pad) / q); a <= Math.floor((k.x + ex + pad) / q); a++) for (let b = Math.floor((k.z - ez - pad) / q); b <= Math.floor((k.z + ez + pad) / q); b++) { const key = a * 4096 + b; let l = this.grid.get(key); if (!l) this.grid.set(key, l = []); l.push(i); }
+    return k;
+  }
+  /** A mover carries colliders and has pose(t) -> {x,y,z,yaw,vx,vy,vz}; it must depend only on t so shots can be simulated ahead. */
+  addMover(m) { m.parts = m.col.map(c => Physics.make(c)); m.R = Math.max(...m.parts.map(k => Math.hypot(k.x, k.y, k.z) + k.R)) + .6; this.movers.push(m); return m; }
+
+  /** distance to one shape; leaves the outward normal in this.n */
+  _d(k, px, py, pz) {
+    let x = px - k.x, y = py - k.y, z = pz - k.z, nx, ny, nz, d;
+    if (k.t === 'box') {
+      const r = k.r; if (r) { const a = r[0] * x + r[1] * y + r[2] * z, b = r[3] * x + r[4] * y + r[5] * z, c = r[6] * x + r[7] * y + r[8] * z; x = a; y = b; z = c; }
+      const ax = Math.abs(x) - k.hx, ay = Math.abs(y) - k.hy, az = Math.abs(z) - k.hz;
+      if (ax <= 0 && ay <= 0 && az <= 0) { nx = ny = nz = 0; if (ax > ay && ax > az) { d = ax; nx = Math.sign(x) || 1; } else if (ay > az) { d = ay; ny = Math.sign(y) || 1; } else { d = az; nz = Math.sign(z) || 1; } }
+      else { const qx = ax > 0 ? ax : 0, qy = ay > 0 ? ay : 0, qz = az > 0 ? az : 0; d = Math.sqrt(qx * qx + qy * qy + qz * qz); nx = Math.sign(x) * qx / d; ny = Math.sign(y) * qy / d; nz = Math.sign(z) * qz / d; }
+      if (r) { const a = r[0] * nx + r[3] * ny + r[6] * nz, b = r[1] * nx + r[4] * ny + r[7] * nz, c = r[2] * nx + r[5] * ny + r[8] * nz; nx = a; ny = b; nz = c; }
+    } else {
+      const l = Math.hypot(x, z) || 1e-6, ux = x / l, uz = z / l;
+      if (k.t === 'cup') { // open-topped bin: a wall and a floor
+        const wr = Math.abs(l - k.rad) - k.wall, wy = Math.abs(y) - k.hy, s = l > k.rad ? 1 : -1;
+        if (wr <= 0 && wy <= 0) { if (wr > wy) { d = wr; nx = ux * s; ny = 0; nz = uz * s; } else { d = wy; nx = 0; ny = Math.sign(y); nz = 0; } }
+        else { const a = Math.max(wr, 0), b = Math.max(wy, 0); d = Math.hypot(a, b); nx = ux * s * a / d; ny = Math.sign(y) * b / d; nz = uz * s * a / d; }
+        if (l < k.rad) { const f = y + k.hy - .02; if (Math.abs(f) < d) { d = Math.abs(f); nx = nz = 0; ny = f > 0 ? 1 : -1; } }
+      } else {
+        const ar = l - k.rad, ay = Math.abs(y) - k.hy, sy = Math.sign(y) || 1;
+        if (ar <= 0 && ay <= 0) { if (ar > ay) { d = ar; nx = ux; ny = 0; nz = uz; } else { d = ay; nx = 0; ny = sy; nz = 0; } }
+        else { const a = Math.max(ar, 0), b = Math.max(ay, 0); d = Math.hypot(a, b); nx = ux * a / d; ny = sy * b / d; nz = uz * a / d; }
+      }
+    }
+    this.nx = nx; this.ny = ny; this.nz = nz; return d;
+  }
+  /** nearest surface to a point at time t, ignoring surfaces in `skip` */
+  near(px, py, pz, t = 0, skip = null) {
+    const h = this.hit; h.d = 1e9; h.s = null; h.m = null;
+    const l = this.grid.get(Math.floor(px / this.cell) * 4096 + Math.floor(pz / this.cell));
+    if (l) for (let i = 0; i < l.length; i++) { const k = this.cols[l[i]]; const q = (px - k.x) ** 2 + (py - k.y) ** 2 + (pz - k.z) ** 2, m = k.R + h.d; if (q > m * m && h.d < 1e8) continue; const d = this._d(k, px, py, pz); if (d < h.d) { h.d = d; h.nx = this.nx; h.ny = this.ny; h.nz = this.nz; h.s = k.s; } }
+    for (const m of this.movers) {
+      if (skip && (skip === m.id || (skip === 'crew' && m.crew))) continue; const p = m.pose(t); if (!p) continue; const dx = px - p.x, dy = py - p.y, dz = pz - p.z; if (dx * dx + dy * dy + dz * dz > (m.R + Math.min(h.d, 1.5)) ** 2) continue;
+      const c = Math.cos(p.yaw), s = Math.sin(p.yaw), lx = dx * c - dz * s, lz = dx * s + dz * c;
+      for (const k of m.parts) { const d = this._d(k, lx, dy, lz); if (d < h.d) { h.d = d; h.nx = this.nx * c + this.nz * s; h.ny = this.ny; h.nz = -this.nx * s + this.nz * c; h.s = k.s; h.m = p; } }
+    }
+    return h;
+  }
+  /** March a ray; returns distance or max. */
+  ray(ox, oy, oz, dx, dy, dz, max, t = 0, r = 0, skip = null) {
+    let a = 0; for (let i = 0; i < 90 && a < max; i++) { const h = this.near(ox + dx * a, oy + dy * a, oz + dz * a, t, skip); const d = Math.min(h.d - r, 1.2); if (d < .004) return a; a += Math.max(d, .006); } return max;
+  }
+  ground(x, y, z, t = 0, skip = null) { return y - this.ray(x, y, z, 0, -1, 0, 30, t, 0, skip); }
+  /**
+   * Advance a ball by dt. b: {x,y,z,vx,vy,vz,wx,wy,wz,r,e,ex,t,skip}. Calls onHit(event) for each contact.
+   */
+  step(b, dt, onHit) {
+    b.t += dt; const sp0 = Math.hypot(b.vx, b.vy, b.vz), k = .010 * sp0 * (.033 / b.r), mg = .00055 * (b.curve || 1); // drag, Magnus curve
+    const ax = -k * b.vx + mg * (b.wy * b.vz - b.wz * b.vy), ay = -G - k * b.vy + mg * (b.wz * b.vx - b.wx * b.vz), az = -k * b.vz + mg * (b.wx * b.vy - b.wy * b.vx);
+    b.vx += ax * dt; b.vy += ay * dt; b.vz += az * dt;
+    let left = dt;
+    for (let n = 0; n < 6 && left > 1e-6; n++) {
+      const sp = Math.hypot(b.vx, b.vy, b.vz); if (sp < 1e-5) break; const L = sp * left, ux = b.vx / sp, uy = b.vy / sp, uz = b.vz / sp; let a = 0, hit = false, h;
+      for (let i = 0; i < 24; i++) {
+        h = this.near(b.x + ux * a, b.y + uy * a, b.z + uz * a, b.t, b.skip); const gap = h.d - b.r;
+        if (gap < 5e-4) { const vn = (b.vx - (h.m ? h.m.vx : 0)) * h.nx + (b.vy - (h.m ? h.m.vy : 0)) * h.ny + (b.vz - (h.m ? h.m.vz : 0)) * h.nz; if (vn < 0 || gap < -.002) { hit = true; break; } a += Math.max(.004, gap); if (a >= L) { a = L; break; } continue; }
+        if (a + gap >= L) { a = L; break; } a += gap;
+      }
+      b.x += ux * a; b.y += uy * a; b.z += uz * a; left -= a / sp;
+      if (!hit) break;
+      this.bounce(b, h, onHit); left = Math.max(0, left - 1e-5);
+    }
+    if (b.y < this.seaY) { b.wet = true; }
+  }
+  bounce(b, h, onHit) {
+    const nx = h.nx, ny = h.ny, nz = h.nz, m = h.m, mt = MATS[(this.surf[h.s] || {}).mat] || MATS.stone;
+    const pen = b.r - h.d; if (pen > 0) { b.x += nx * (pen + 1e-4); b.y += ny * (pen + 1e-4); b.z += nz * (pen + 1e-4); }
+    const rx = b.vx - (m ? m.vx : 0), ry = b.vy - (m ? m.vy : 0), rz = b.vz - (m ? m.vz : 0), vn = rx * nx + ry * ny + rz * nz; if (vn >= 0) return;
+    let e = b.e * mt.e * (1 - .006 * Math.min(-vn, 25)); if (-vn < .55) e *= Math.max(0, (-vn - .12) / .43);
+    // velocity of the contact patch: v_t + w x (-r n)
+    const cx = -b.r * nx, cy = -b.r * ny, cz = -b.r * nz; let sx = rx - vn * nx + b.wy * cz - b.wz * cy, sy = ry - vn * ny + b.wz * cx - b.wx * cz, sz = rz - vn * nz + b.wx * cy - b.wy * cx;
+    const s = Math.hypot(sx, sy, sz), ex = -vn < .55 ? 0 : b.ex; let j = (1 + ex) * s * 2 / 7; const lim = mt.mu * (1 + e) * -vn; if (j > lim) j = lim; const q = s > 1e-6 ? -j / s : 0;
+    const jx = sx * q, jy = sy * q, jz = sz * q; let kx = 0, ky = 0, kz = 0;
+    if (b.lop && -vn > 1) { const w = b.lop * -vn * Math.sin(b.t * 91.7 + b.x * 7); kx = w * nz; kz = -w * nx + w * .6 * ny; ky = 0; } // lopsided balls kick
+    b.vx += -(1 + e) * vn * nx + jx + kx; b.vy += -(1 + e) * vn * ny + jy + ky; b.vz += -(1 + e) * vn * nz + jz + kz;
+    const f = 1 / (.4 * b.r * b.r); b.wx += (cy * jz - cz * jy) * f; b.wy += (cz * jx - cx * jz) * f; b.wz += (cx * jy - cy * jx) * f;
+    if (-vn < .3) { const d = .992, ux = m ? m.vx : 0, uz = m ? m.vz : 0; b.vx = ux + (b.vx - ux) * d; b.vz = uz + (b.vz - uz) * d; b.wx *= d; b.wy *= d; b.wz *= d; } // rolling
+    if (onHit && -vn > .12) onHit({ s: h.s, n: [nx, ny, nz], v: -vn, x: b.x - nx * b.r, y: b.y - ny * b.r, z: b.z - nz * b.r, t: b.t, tone: mt.tone, m });
+  }
+}
+export const newBall = (o = {}) => ({ x: 0, y: 1, z: 0, vx: 0, vy: 0, vz: 0, wx: 0, wy: 0, wz: 0, r: .033, e: .88, ex: .6, t: 0, ...o });
+export const DT = 1 / 240;
