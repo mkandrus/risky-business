@@ -14,6 +14,7 @@ const kid = (id) => G()[id || 'you'];
 export function quiet(at = [0, -3], yaw = 0) {
   const g = G();
   g.keys = {};
+  if (g.you.pk) g.releaseParkour(g.you);
   if (g.ui.open) g.ui.sheet('');
   g.luckStep = () => {};
   g.cancel();

@@ -1767,10 +1767,15 @@ export class Mover {
           );
       }
       F.spent = F.st === 'plant' && up > 0.5; /* pushed off as far as the leg goes */
-      F.up = damp(F.up || 0, up, up > (F.up || 0) ? 40 : 14, dt);
+      F.up = damp(F.up || 0, up, up > (F.up || 0) ? (go ? 110 : 40) : 14, dt);
     }
     if (hop > 0.01 && a.meet) need = 0; /* off the ground: nothing pulls the hips back down */
-    this.drop = damp(this.drop, clamp(need, 0, go && sp > 3 ? 0.05 : 0.2), need > this.drop ? 45 : 9, dt);
+    this.drop = damp(
+      this.drop,
+      clamp(need, 0, go && sp > 3 ? min(0.2, 0.05 + abs(this.foot.L.p[1] - this.foot.R.p[1]) * 0.8) : 0.2),
+      need > this.drop ? 45 : 9,
+      dt,
+    );
     if (this.drop > 0.0005) {
       for (let k = 0; k < NB; k++) this.X[k] = [X[k][0], X[k][1] - this.drop, X[k][2]];
       this.now[NB * 4 + 1] -= this.drop;

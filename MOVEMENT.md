@@ -5,7 +5,7 @@ Written 23 December 2026. Read it before touching `game/js/moves.js` or `assets-
 ## The short version
 People used to be posed by formulas: hands were aimed at points in space and springs smoothed those points. Human arms move in arcs from the shoulder, so it looked alien however much each pose was fixed. Now **recorded and hand-made clips turn every joint**. Code only does what a clip can't know: keep feet still on the ground, get hands to the ball, look at things, lean, wait.
 
-Climbing still uses the old formulas in `people.js`. The clips hand over to them and take back afterwards.
+Climbing is posed in `people.js` (`if (pk)` in `Actor.update`), not by clips. The clips hand over to it and take back afterwards.
 
 ## Each frame (`Mover.step`)
 1. **Pick a clip.** Standing: one of a person's ways of standing. Moving: two neighbours from their `gait` list, mixed by speed. Walks and runs are counted in strides, so any two stay in step
@@ -23,7 +23,27 @@ Climbing still uses the old formulas in `people.js`. The clips hand over to them
 - The ball leaves `RELEASE` seconds after the button: 0.11 overhand, 0.115 over the head (was 0.062 and 0.088). `throwSoon` and the aim meter (`works`) both use that number. Change it there and nowhere else
 - The wind-up plays while the button is held and leans further back as the meter fills
 - Throwing over your own head has no clip: `overHead` swings the arms from the shoulder
-- No catching clips exist anywhere we looked. Hands go to where the ball will pass and wait, then give with it (`caught`), then bring it in. The ball takes 0.07 s to settle into the palm (`k.gap`)
+- No catching clips exist anywhere we looked, so catches are made here. See below
+
+## How a hand meets the ball
+The rule for what counts as a catch (`catchDist`, `catchChance`) reaches further than an arm. The button decides **whether**, at once. Then:
+1. `join` in `catching.js` runs the physics on from the ball's exact state, and `Mover.whereToMeet` picks **when, where and which hand**: soon, near the body, no sooner than arm and body can be there
+2. The ball flies on along that path, untouched. `shiftBody` moves the drawn body by what the arm can't cover (step, lean, squat, hop). `arms` puts the palm, not the wrist, on the ball on the last frame
+3. `joined` fires on that frame: ball in palm, burst, sound, hitstop. Score and stamp came with the button
+4. `catchUp` then moves the person's place in the game to where the body went, so the lunge isn't taken back
+- **Before the button**, `lookAhead` asks the same question every frame, so hands and shoulders are already going there. They stop 7 cm short
+- A left-hand catch stays in the left hand (`holdL`) until both hands meet
+- Fumbles wait for the touch too. Picking a ball off the ground uses `pickUp`. Gifts set `a.meet` themselves
+- Cheers wait until the arms have given with the ball
+
+## Weight
+- **`weigh`**: the drawn body lags behind every change of speed and springs back. That one thing gives the lean into a start, the overshoot and braking foot at a stop, and the plant in a turn. Feet and game position don't move for it
+- **Runs**: `steps(speed)` sets cadence, `DOWN` how long a foot may stay down, and the phase lingers on the ground
+- **Jumps** are joint angles over the flight (`HOP`, `LEAP`). The crouch overlaps the first 0.16 s of a jump that has already left. `dip` lets the hips fall on after landing
+- **Groans** (`GROAN`, `groanHand`): you grab your head, Teo folds onto his knees, Juno covers her face
+
+## Climbing poses
+`dangle` is a pendulum under the hands with late legs, regrips and kicks. It measures the wall at hip, knee and foot height and stays off it. `kneeOut` and `footTip` set knees and soles per pose
 
 ## Who is who
 The `WHO` table: clips for standing, walking, running, throwing, cheering, sulking and habits, plus numbers for bounce, looseness and how much they care about your ball. The player is easy and even, Juno is cool, Teo can't keep still, guards walk with their hands behind their backs.
@@ -42,6 +62,10 @@ const m = await import('/moves-check.js'); await m.boot();
 await m.strips('look', ['run', 'throwGame']);   // pictures in previews/review/
 m.watch('run', 1.5)                             // foot slip, biggest joint jump, arm and leg timing, time frozen, cost
 m.pops('reverse'); m.climbPops()                // every joint that jumps, and what was going on
+m.catchJob(0, 102)                              // then window.catchAll: palm to ball at contact, over about 70 catches
+await m.catchStrips('c', [0, 2, 3]); m.traceCatch(4)   // the same catches as pictures, and as numbers
+m.gait(); m.stillness(10); m.spots()            // cadence and ground time, how still they stand, places to climb
+await m.tape('t', () => human({}))              // whatever happens, through the player's own camera
 ```
 
 ## What was learned
@@ -79,11 +103,29 @@ Done after an independent judge turned down round one, before anything was edite
 
 *What it changes:* the hang is a pendulum hanging from the hands, with long arms, knees forward and nearly together. Climbing and wall running are ladder-like: opposite hand and foot, one knee at a time.
 
+## Measured, 23 December 2026
+| | Before | After |
+|---|---|---|
+| Palm to ball at contact, median | 45 cm | 0 cm |
+| Catches under 6 cm | 0 of 48 | 96% of 71 |
+| Worst catch | 128 cm | 24 cm |
+| Bend in the ball's path before contact | jumped to the hand | none |
+| Button to contact | at once | 0.10 s on average, 0.26 s if pressed early, 0.39 s at most |
+| Steps a second at 6.3 m/s | 2.4 (judge) | 3.3 |
+| Time with a foot down, running | 30% (judge) | 51% |
+| Hip bounce, running | 15 to 18 cm (judge) | 8 cm |
+| Hips sinking after a standing jump | 2 cm (judge) | 11 cm |
+| Player motionless at rest | 33% (judge) | 7% |
+| Motionless while hanging | 99% (judge) | 3% |
+
 ## Still wrong
+- Pressing very late, with the ball already past, can still leave a gap: the worst of 71 was 24 cm. The ball outruns any arm there
+- An early press is a visible wait of up to a third of a second. The score shows before the ball lands in the hand
+- A ball passing straight through the body, which the rules allow, makes the arms reach behind the back
+- After a lunge onto a ledge the shirt rides up for a few frames and shows a gap at the waist
+- A foot can graze a door frame while hanging: only two lines per foot are measured
 - Recorded walks beside hand-made runs: there is a seam at about 3 to 4 m/s
 - Everybody recorded was grown up. `kid` adds bounce and quicker steps, which is a guess
-- Side catches work with the arms and chest only. A person would step across
-- Standing on a slope keeps feet flat, not tilted to it. Fine on stairs
-- The standing jump is mild and starts without a dip, because the jump must be instant
-- Climbing poses are the old ones. Only getting on and off was smoothed
+- Standing on a slope keeps feet flat, not tilted to it. Fine on stairs; running up stairs a foot slips up to 8 cm
+- Mantle poses are the old ones
 - Juno's and Teo's throws were not studied as closely as the player's
