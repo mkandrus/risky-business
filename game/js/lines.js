@@ -1,4 +1,5 @@
 // Words and lists several files share: what Juno and Teo say, what balls dream of, and the dares.
+import { covers } from './parts.js';
 import { PLACES } from './places.js';
 export const LINES = {
   juno: {
@@ -59,7 +60,7 @@ export const NAMES = [
   'Captain',
 ];
 export const has = (c, d) =>
-  d.c.hits.every((h, i) => c.hits[i] === h) &&
+  d.c.hits.every((h, i) => covers(h, c.hits[i])) &&
   c.hits.length >= d.c.hits.length &&
   (!d.c.into || c.into === d.c.into) &&
   (!d.c.back || c.back);

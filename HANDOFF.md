@@ -16,6 +16,7 @@ Written 22 December 2026. Everything here is on this computer, in this folder. *
 | 6. Architectural 3D colliders | **Done** on branch `catch-and-scouts`: true carved window/door/shutter recesses, protruding sills, lintels, cornices, door steps, shutter hoods, awning valances/struts, railing handrails/posts across Valparaíso, Bangkok, Chapel, and Perugia + 3D spatial hash grid in `game/js/physics.js` + fast `col` export mode in `place.py` |
 | 7. Every surface bounces | **Done** in all towns, including lamp heads, wires, signs, vehicles and Rome's guards. `place.py` gives anything drawn a matching shape, and `assets-src/solid.test.mjs` checks it. Kept see-through on purpose: nothing. Kept solid but invisible: the net between railing bars, Rome's window glass |
 | 7. Readable code | **Done** on branch `readable-code`: `game/js` formatted with Prettier and `game.js` split by job (list in `README.md`). Behaviour unchanged: same syntax trees, tests and a browser run in three places. **Next:** format `physics.js` and `world.js`, then drop them from `.prettierignore` |
+| 8. Exact parts | **Built** on branch `exact-parts`: call the bulb, a window sill, the cat's eye. Details under "Exact parts". Needs a human's opinion on feel |
 
 ## What the owner asked for last
 1. **New rule:** each time an independent reviewer rejects something, research how others solved it before trying again
@@ -77,6 +78,25 @@ Several people can already act at once. Each kid has their own ball, physics and
 - Start only when the player has a ball and the tutorial is done (`!this.tut`)
 
 The owner sees this as the better way to test shots than a whole match.
+
+## Exact parts: how they work and how to add one
+A part has the name of its surface, a dot, and its own name: `lamp.bulb`, `mural.eye`, `mural.eye.pupil`. A hit on a part also counts for everything before the dots, never the other way round. The rules are in `game/js/parts.js`.
+
+- **Calling:** press `C` and point. A small part is offered even if you're about 3 degrees off. `X` goes on to the whole thing, then to anything smaller inside it. Dares, scouts and matches name parts now and then (`parts` in `solve`)
+- **Identical parts** share one name: "a window sill on the blue house" is any of its sills, "the cat's eye" either eye. Parts are named per house, so the sentence always says which one
+- **Counting:** like tennis, any of the ball over the painted line is in (`LINE`, 3 cm)
+- **Risk** comes from size, and drops a little when there are many. Give `risk` by hand to override it
+- **The green** uses the real ball's steps for parts, and a notch is green only if all of it works. The aim helps about two thirds as much as for whole things
+
+**Add a shape** (needs Blender): give the piece `surf='lamp.bulb'` in the town script and name it with `P.tag('lamp.bulb','a streetlight bulb','glass')`. To cut a part out of a scanned model, use `bits`. `facade()` and `awning()` name their own windows, sills, doors, steps, shutters and edges. Then `./build.sh <town> col <any sky> .595 35`: it changes only what's solid, not the baked light.
+
+**Add a painted part:** put it in `PICTURES` in `parts.js`, in fractions of the picture, and let the painter read the same numbers. Letters are placed by measuring the font, so check them by eye.
+
+**Then measure:** `node assets-src/parts.mjs <town> <part>` says from how many places it can be hit and caught, and how much of the meter is green. Remove what nobody can hit (sills across the street in Valparaiso went that way).
+
+- **Checked, 22 December:** all three test files; dare runs, matches and scouts in the browser in Valparaiso and Bangkok; real keys for calling, throwing and near misses
+- **Hard on purpose:** the painted finger and ball on the ceiling in Rome need nearly full power from right underneath (green on 5 to 10% of the meter). Wheels of the 802 and the tuk-tuk are 5 to 20%
+- **Seen, not fixed:** if a scout's X is right by the ball machine, `E` buys a ball instead of taking the shot
 
 ## 4. A map from an address
 

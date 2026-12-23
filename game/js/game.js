@@ -239,7 +239,7 @@ export class Game {
       k.data.scuffs.push({
         p: [n.x, n.y, n.z].map((v) => +v.toFixed(3)),
         r: +(0.13 + clamp(e.v / 60, 0, 0.22)).toFixed(3),
-        s: this.surf(e.s).label,
+        s: this.surf(e.p && this.surf(e.p).call ? e.p : e.s).label,
       });
       if (k.data.scuffs.length > 24) k.data.scuffs.shift();
       k.ball.scars();
@@ -425,6 +425,7 @@ export class Game {
     if (this.editing) {
       const q = this.call;
       if (c === 'Act') this.addTarget();
+      if (c === 'KeyX') this.widen();
       if (c === 'Digit1') q.back = !q.back;
       if (c === 'Digit2') q.spin = !q.spin;
       if (c === 'Digit3' && !q.into) {

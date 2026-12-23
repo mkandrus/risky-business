@@ -4,6 +4,7 @@ import { makeProp } from './people.js';
 import { TAU, rng, clamp, hex01 } from './util.js';
 import { FRESCO } from './art.js';
 import { PLACES } from './places.js';
+import { BOUNCES, BOWL, CAT, STICKS, covers, hangSign, neonSize, size, spots } from './parts.js';
 /** the solid shapes of one of our own models (assets-src/solids.py makes them), named and put where the model stands. */
 const solids = (prop, s, at = [0, 0, 0], yaw = 0, k = 1) => {
   const c = Math.cos(yaw),
@@ -30,9 +31,10 @@ const solids = (prop, s, at = [0, 0, 0], yaw = 0, k = 1) => {
     return o;
   });
 };
-const wheel = (s, x, y, z, r, w) => ({
+const wheel = (s, x, y, z, r, w, p) => ({
   t: 'rod',
   s,
+  p,
   c: [x, y, z],
   h: [w, r, r],
   a: [x - w, y, z],
@@ -156,27 +158,22 @@ const ART = {
     x.lineTo(W * 0.49, H * 0.13);
     x.bezierCurveTo(W * 0.53, H * 0.42, W * 0.66, H * 0.6, W * 0.64, H);
     x.fill();
-    for (const s of [-1, 1]) {
-      const X = W * (0.31 + s * 0.083),
-        Y = H * 0.43;
-      x.fillStyle = '#ffe07a';
+    /* eyes, nose and ball come from parts.js, because people call them */
+    const oval = ([a, b, rx, ry], c) => {
+      x.fillStyle = c;
       x.beginPath();
-      x.ellipse(X, Y, W * 0.056, W * 0.052, 0, 0, TAU);
+      x.ellipse(W * a, H * b, W * rx, W * ry, 0, 0, TAU);
       x.fill();
-      x.fillStyle = '#ef3e5b';
-      x.beginPath();
-      x.arc(X + W * 0.016, Y - W * 0.012, W * 0.027, 0, TAU);
-      x.fill();
-      x.fillStyle = '#fff';
-      x.beginPath();
-      x.arc(X + W * 0.008, Y - W * 0.022, W * 0.008, 0, TAU);
-      x.fill();
-    }
+    };
+    CAT.eyes.forEach((q, i) => {
+      const p = CAT.pupils[i];
+      oval(q, '#ffe07a');
+      oval(p, '#ef3e5b');
+      oval([p[0] - 0.008, p[1] - 0.012, 0.008, 0.008], '#fff');
+    });
     x.fillStyle = '#f59ab5';
     x.beginPath();
-    x.moveTo(W * 0.295, H * 0.535);
-    x.lineTo(W * 0.325, H * 0.535);
-    x.lineTo(W * 0.31, H * 0.56);
+    for (const [a, b] of CAT.nose) x.lineTo(W * a, H * b);
     x.fill();
     x.strokeStyle = '#f4e9d0';
     x.lineWidth = 9;
@@ -202,9 +199,9 @@ const ART = {
     x.quadraticCurveTo(W * 0.79, H * 0.22, W * 0.845, H * 0.3);
     x.stroke();
     x.setLineDash([]);
-    const B = W * 0.072,
-      X = W * 0.85,
-      Y = H * 0.275;
+    const B = W * CAT.ball[2],
+      X = W * CAT.ball[0],
+      Y = H * CAT.ball[1];
     x.fillStyle = '#ef3e5b';
     x.beginPath();
     x.arc(X, Y, B, 0, TAU);
@@ -299,7 +296,7 @@ const NEON = {
     x.shadowColor = '#ff9a2e';
     x.shadowBlur = 24;
     x.beginPath();
-    x.arc(W / 2, H * 0.62, W * 0.3, 0.08, Math.PI - 0.08);
+    x.arc(W * BOWL[0], H * BOWL[1], W * BOWL[2], 0.08, Math.PI - 0.08);
     x.closePath();
     x.stroke();
     for (let i = 0; i < 3; i++) {
@@ -310,10 +307,10 @@ const NEON = {
     }
     x.strokeStyle = '#ff5a6e';
     x.beginPath();
-    x.moveTo(W * 0.6, H * 0.6);
-    x.lineTo(W * 0.86, H * 0.47);
-    x.moveTo(W * 0.66, H * 0.61);
-    x.lineTo(W * 0.92, H * 0.49);
+    for (const [a, b, c, d] of STICKS) {
+      x.moveTo(W * a, H * b);
+      x.lineTo(W * c, H * d);
+    }
     x.stroke();
     TH(x, 'อร่อย', W * 0.27, W / 2, H * 0.86, '#ffc23a');
   },
@@ -347,8 +344,8 @@ const NEON = {
   n_ball(x, W, H) {
     TH(x, 'เด้งดึ๋ง', H * 0.74, W * 0.36, H * 0.52, '#ff5dc8');
     for (let i = 0; i < 3; i++) {
-      const X = W * (0.7 + i * 0.1),
-        Y = H * (0.62 - Math.abs(Math.sin(i * 1.4 + 0.5)) * 0.3),
+      const X = W * BOUNCES[i][0],
+        Y = H * BOUNCES[i][1],
         c = ['#43e0ff', '#ffd23f', '#ff5d6e'][i];
       x.save();
       x.shadowColor = c;
@@ -394,10 +391,8 @@ ART.deng = (x, W, H) => {
   for (let i = 0; i < 7; i++) x.fillRect(W * (0.12 + r() * 0.76), H * 0.74, 5, H * (0.05 + r() * 0.18));
 };
 function neon(name, w, h) {
-  const c = document.createElement('canvas'),
-    k = 420 / Math.min(w, h);
-  c.width = Math.min(1600, w * k);
-  c.height = Math.min(1600, h * k);
+  const c = document.createElement('canvas');
+  [c.width, c.height] = neonSize(w, h);
   const x = c.getContext('2d');
   NEON[name](x, c.width, c.height);
   const t = new THREE.CanvasTexture(c);
@@ -548,19 +543,7 @@ export class World {
         m.flick = d.name === 'n_hotel' ? 1 : d.name === 'n_ball' ? 2 : 0;
         g.add(m);
         this.neons.push(m);
-        const q = m.position;
-        if (phys.near(q.x, q.y, q.z).d > 0.035) {
-          phys.surf.neon ||= { label: 'the neon sign', mat: 'glass', call: true, risk: 3 };
-          const c = {
-            t: 'box',
-            s: 'neon',
-            c: [q.x - n.x * 0.012, q.y, q.z - n.z * 0.012],
-            h: [d.w / 2, d.h / 2, 0.012],
-            r: [y, 0, 0],
-          };
-          phys.add(c);
-          place.col.push(c);
-        } /* a sign that hangs in front of the wall */
+        hangSign(phys, place, d);
       }
       if (d.kind === 'bell' && d.gong) {
         const b = new THREE.Group(),
@@ -582,10 +565,11 @@ export class World {
         g.add(b);
         this.bells.push(b);
         phys.surf.bell = { label: 'the temple gong', mat: 'gong', call: true, risk: 3 };
+        phys.surf['bell.boss'] = { label: 'the bullseye of the gong', call: true };
         const [x, y, z] = d.pos;
         for (const c of [
           wheel('bell', x, y - 0.92, z, 0.64, 0.045),
-          { t: 'ball', s: 'bell', c: [x - 0.03, y - 0.92, z], h: [0.13, 0.13, 0.13], r: 0.13 },
+          { t: 'ball', s: 'bell', p: 'bell.boss', c: [x - 0.03, y - 0.92, z], h: [0.13, 0.13, 0.13], r: 0.13 },
         ]) {
           phys.add(c);
           place.col.push(c);
@@ -617,6 +601,7 @@ export class World {
       }
     }
     this[place.name]();
+    size(phys, place);
     if (PLACES[place.name].disp) this.machine(...PLACES[place.name].disp);
     // paint the ball leaves behind
     this.mk = new THREE.InstancedMesh(
@@ -774,6 +759,7 @@ export class World {
   }
   bangkok() {
     const { phys, props, g, R, place } = this;
+    phys.surf['tuk.wheel'] = { label: 'a wheel of the tuk-tuk', call: true, risk: 6, size: 0.5 };
     phys.surf.tuk = { label: 'the tuk-tuk', mat: 'tin', call: true, risk: 4 };
     phys.surf.boat = { label: 'the longtail boat', mat: 'wood', call: true, risk: 5 };
     const tk = makeProp(props.tuktuk, { rough: 0.3 }),
@@ -815,7 +801,7 @@ export class World {
           [0.58, -0.62, 1],
           [-0.58, -0.62, 1],
           [0, 1.02, 0.9],
-        ].map(([x, z, k]) => wheel('tuk', x * 1.12, 0.28, z * 1.12, 0.28 * k, 0.075)),
+        ].map(([x, z, k]) => wheel('tuk', x * 1.12, 0.28, z * 1.12, 0.28 * k, 0.075, 'tuk.wheel')),
       ],
     });
     tk.pose = this.poses.tuk;
@@ -876,6 +862,7 @@ export class World {
   }
   valparaiso() {
     const { phys, props, g } = this;
+    phys.surf['bus.wheel'] = { label: 'a wheel of the 802', call: true, risk: 5.5, size: 0.9 };
     phys.surf.bus = { label: 'the 802', mat: 'tin', call: true, risk: 4 };
     phys.surf.ascensor = { label: 'the funicular', mat: 'tin', call: true, risk: 4 };
     const bus = (this.bus = makeProp(props.bus, { rough: 0.32 })),
@@ -914,7 +901,7 @@ export class World {
           [-1.06, 2.65],
           [1.06, -2.55],
           [-1.06, -2.55],
-        ].map(([x, z]) => wheel('bus', x, 0.42, z, 0.44, 0.16)),
+        ].map(([x, z]) => wheel('bus', x, 0.42, z, 0.44, 0.16, 'bus.wheel')),
       ],
     });
     const car = (this.car = makeProp(props.funicular, { rough: 0.5 }));
@@ -1107,8 +1094,13 @@ export class World {
           if (q.r && q.t === 'box') h.rotation.set(q.r[1], q.r[0], q.r[2], 'YXZ');
           par.add(h);
         };
-        const own = this.place.col.filter((q) => q.s === k),
-          parts = own.length ? own : (this.place.more || []).filter((q) => q.s === k).slice(0, 80);
+        if (k.includes('.')) this.point(o, k, add);
+        const own = k.includes('.') ? [] : this.place.col.filter((q) => q.s === k),
+          parts = own.length
+            ? own
+            : k.includes('.')
+              ? []
+              : (this.place.more || []).filter((q) => q.s === k).slice(0, 80);
         if (!big) for (const q of parts) add(q, o);
         if (big) {
           o.fill = new THREE.MeshBasicMaterial();
@@ -1123,12 +1115,109 @@ export class World {
         if (mv) {
           add(mv[1], o);
           o.follow = mv[0];
-        }
+        } else if (!o.children.length && !big) this.ride(o, k, add); /* somebody walking about, like a guard */
         this.g.add(o);
         this.hl.set(k, o);
       }
-      o.fill.color.copy(col(c));
-      o.line.color.copy(col(c));
+      for (const m of [o.fill, o.line, o.edge, o.wash]) m?.color.copy(col(c));
+    }
+  }
+  /** show one exact part: light up the shape itself, or draw a line round the painted thing. Small ones also get a ring, so they can be found */
+  point(o, id, add) {
+    const L = spots(this.phys, this.place, id, this.t);
+    o.fill = new THREE.MeshBasicMaterial({
+      transparent: true,
+      opacity: 0.42,
+      depthWrite: false,
+      polygonOffset: true,
+      polygonOffsetFactor: -4,
+      side: THREE.DoubleSide,
+    });
+    o.edge = new THREE.MeshBasicMaterial({ transparent: true, opacity: 1, depthWrite: false, side: THREE.DoubleSide });
+    /* a dark rim, so the line reads on any paint */
+    o.ink = new THREE.MeshBasicMaterial({
+      color: 0x16151b,
+      transparent: true,
+      opacity: 0.85,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+    });
+    o.rings = [];
+    for (const q of L) {
+      if (q.mover) continue;
+      const w = Math.max(...q.h);
+      if (q.pic) {
+        /* a painted line just off the wall, exactly where the ball starts to count */
+        const P = q.pic.pts,
+          c = [0, 1].map((k) => (q.pic.lo[k] + q.pic.hi[k]) / 2),
+          turn =
+            P.reduce((a, p, i) => a + p[0] * P[(i + 1) % P.length][1] - P[(i + 1) % P.length][0] * p[1], 0) < 0
+              ? -1
+              : 1,
+          off = P.map((p, i) => {
+            const a = P[(i + P.length - 1) % P.length],
+              b = P[(i + 1) % P.length],
+              u = [p[1] - a[1], a[0] - p[0]],
+              v = [b[1] - p[1], p[0] - b[0]],
+              lu = Math.hypot(...u) || 1,
+              lv = Math.hypot(...v) || 1,
+              n = [u[0] / lu + v[0] / lv, u[1] / lu + v[1] / lv],
+              ln = Math.hypot(...n) || 1;
+            return [(n[0] / ln) * turn, (n[1] / ln) * turn];
+          }),
+          at = (k, lift = 0) => P.map((p, i) => q.pic.out(p[0] + off[i][0] * k, p[1] + off[i][1] * k, 0.018 + lift)),
+          mesh = (pos, ix, m) => {
+            const g = new THREE.BufferGeometry();
+            g.setAttribute('position', new THREE.Float32BufferAttribute(pos.flat(), 3));
+            g.setIndex(ix);
+            const s = new THREE.Mesh(g, m);
+            s.renderOrder = m === o.ink ? 3 : 4;
+            o.add(s);
+          },
+          n = P.length,
+          ix = [];
+        for (let i = 0; i < n; i++) ix.push(i, (i + 1) % n, n + i, (i + 1) % n, n + ((i + 1) % n), n + i);
+        const t = 0.03 + Math.min(0.05, 0.022 + w * 0.08);
+        mesh([...at(0.018), ...at(t + 0.018)], ix, o.ink);
+        mesh([...at(0.03, 0.005), ...at(t, 0.005)], ix, o.edge);
+        const s = new THREE.Mesh(
+          new THREE.ShapeGeometry(new THREE.Shape(P.map((p) => new THREE.Vector2(p[0] - c[0], p[1] - c[1])))),
+          (o.wash ||= new THREE.MeshBasicMaterial({
+            transparent: true,
+            opacity: 0.18,
+            depthWrite: false,
+            side: THREE.DoubleSide,
+          })),
+        );
+        const g = s.geometry.attributes.position;
+        for (let i = 0; i < g.count; i++) g.setXYZ(i, ...q.pic.out(g.getX(i) + c[0], g.getY(i) + c[1], 0.014));
+        s.renderOrder = 3;
+        o.add(s);
+      } else add(q.col, o);
+      if (w < 0.45 && !q.pic) {
+        const r = new THREE.Mesh((this.ringGeo ||= new THREE.RingGeometry(0.86, 1, 48)), o.edge);
+        r.position.set(...q.c);
+        r.big = Math.hypot(...q.h) * 1.25;
+        r.renderOrder = 7;
+        const k = new THREE.Mesh((this.rimGeo ||= new THREE.RingGeometry(0.8, 1.06, 48)), o.ink);
+        k.renderOrder = 6;
+        r.add(k);
+        o.rings.push(r);
+        o.add(r);
+      }
+    }
+    this.ride(o, id, add);
+  }
+  /** outlines that travel with whoever or whatever carries the shape */
+  ride(o, id, add) {
+    for (const m of this.phys.movers) {
+      const L = m.col.filter((q) => (id.includes('.') ? covers(id, q.p) : q.s === id));
+      if (!L.length) continue;
+      const g = new THREE.Group();
+      for (const q of L) add(q, g);
+      g.mover = m;
+      (o.riding ||= []).push(g);
+      o.add(g);
     }
   }
   pushTrail(p, on, c, r) {
@@ -1178,6 +1267,21 @@ export class World {
         o.position.copy(o.follow.position);
         o.rotation.copy(o.follow.rotation);
         o.visible = o.follow.visible;
+      } else {
+        for (const g of o.riding || []) {
+          const p = g.mover.pose(t);
+          g.visible = !!p;
+          if (p) {
+            g.position.set(p.x, p.y, p.z);
+            g.rotation.y = p.yaw;
+          }
+        }
+        for (const r of o.rings || []) {
+          const d = r.position.distanceTo(this.R.cam.position);
+          r.quaternion.copy(this.R.cam.quaternion);
+          r.scale.setScalar(Math.max(r.big, d * 0.028) * (1 + 0.06 * Math.sin(performance.now() / 160)));
+          r.visible = d < 24;
+        }
       }
     const a = this.trail.geometry.attributes.position,
       c = this.trail.geometry.attributes.color,

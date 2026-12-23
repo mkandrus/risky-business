@@ -3,11 +3,13 @@ from place import *
 A=sys.argv[sys.argv.index('--')+1:]; OUT,PREV,HDR,SUNU,ELEV=A[0],A[1],A[2],float(A[3]),float(A[4]); MODE=A[5] if len(A)>5 else 'full'
 reset(); P=Place('valparaiso',11); P.reach=(30,46,14.5); R=P.r
 S=P.surface
-S('ground','the ground','stone',risk=0); S('road','the street','asphalt',risk=1); S('yellow','the yellow house','tin',risk=1); S('mural','the mural','plaster',risk=1); S('blue','the blue house','tin',risk=1)
+S('ground','the ground','stone',risk=0); S('road','the street','asphalt',risk=1); S('yellow','the yellow house','tin',risk=1); S('mural','the mural','plaster',risk=1,at='above the mural'); S('blue','the blue house','tin',risk=1)
 S('ochre','the ochre house','plaster',risk=1); S('stairs','the painted stairs','stone',risk=2); S('steps','the long steps down','stone',risk=3); S('ledge','the ledge','stone',risk=1); S('railing','the railing','metal',risk=3)
-S('awning','the shop awning','cloth',risk=2); S('across','the wall across the street','plaster',risk=2); S('shutter','the shutter across the street','tin',risk=2); S('lamp','the lamp post','metal',risk=3); S('pole','the power pole','wood',risk=3)
+S('awning','the shop awning','cloth',risk=2); S('across','the wall across the street','plaster',risk=2,at='across the street'); S('shutter','the shutter across the street','tin',risk=2); S('lamp','the lamp post','metal',risk=3); S('pole','the power pole','wood',risk=3)
 S('plant','the potted plant','cloth',risk=2); S('boombox','the boombox','plastic',risk=2); S('cat','the concrete cat','stone',risk=4); S('bench','the bench','wood',risk=1); S('trash','the trash can','metal',risk=2); S('car','the covered car','cloth',risk=2); S('chair','the plastic chair','plastic',risk=2); S('barrier','the road barrier','stone',risk=1)
 S('alley','the alley between the roofs','stone',call=False,risk=4); S('roofs','the rooftops below','tin',call=False,risk=4); S('fence','the fence','metal',risk=2); S('misc','something','stone',call=False); S('box','the power box','metal',risk=3); S('ac','the A/C unit','metal',risk=3); S('quay','the quay','stone',call=False); S('crate','the crates','plastic',risk=1); S('door','the red door','wood',risk=2)
+
+P.tag('across.shutter','the red shutter across the street','slats'); P.tag('lamp.bulb','a streetlight bulb','glass'); P.tag('cat.head',"the concrete cat's head"); P.tag('bench.back','the back of the bench'); P.tag('boombox.speaker','a boombox speaker')
 
 # ---------- the spot ----------
 P.poly('floor','#b8b2a5',[(-9.3,0,7),(6.2,0,7),(6.2,0,-5.6),(-9.3,0,-5.6)]); P.poly('floor','#b8b2a5',[(6.2,0,7),(9,0,7),(9,0,-7),(6.2,0,-7)]); P.poly('cobble','#e9e2d6',[(-9.3,0,-5.6),(6.2,0,-5.6),(6.2,0,-7),(-9.3,0,-7)])
@@ -100,15 +102,15 @@ for z,f in ((45.2,-1),(-45.2,1)):
 P.poly('conc','#b0a898',[(-9.3,-12.4,47),(-9.3,-12.4,36.3),(-9.3,0,36.3),(-9.3,0,47)][::-1],n=(1,0,0)); P.poly('conc','#b0a898',[(-27,-12.4,47),(-9.3,-12.4,47),(-9.3,4,47),(-27,4,47)],n=(0,0,1))
 
 # ---------- dressing ----------
-P.put('painted_wooden_bench',(-5.6,0,5.6),math.pi,1,ratio=.5,surf='bench'); P.col.append(dict(t='cup',s='trash',c=[1.33,.40,-6.02],r=.235,h=.40)); P.put('metal_trash_can',(1.75,0,-6.2),.4,.9,obj=['metal_trash_can_rust'],ratio=.35,center=(0,0,0),surf='trash',solid='rest')
+P.put('painted_wooden_bench',(-5.6,0,5.6),math.pi,1,ratio=.5,surf='bench',bits=dict(back=lambda p,c:p[1]>.72)); P.col.append(dict(t='cup',s='trash',c=[1.33,.40,-6.02],r=.235,h=.40)); P.put('metal_trash_can',(1.75,0,-6.2),.4,.9,obj=['metal_trash_can_rust'],ratio=.35,center=(0,0,0),surf='trash',solid='rest')
 P.put('plastic_monobloc_chair_01',(-3.9,0,-6.15),-.45,1,ratio=.35,surf='chair'); P.put('plastic_monobloc_chair_01',(-5.0,0,-5.9),.5,1,ratio=.35,surf='chair')
 P.put('concrete_road_barrier_02',(-8.6,0,-3.6),math.pi/2+.08,1,ratio=.12,surf='barrier'); P.put('covered_car',(-16.7+1.55,-.15,-6.4),0,1,ratio=.5,surf='car',tol=.03,most=2000)
 for i,(x,z,y) in enumerate(((-9.0+.45,-6.4,0),(-8.95+.45,-6.4,.30),(-8.1,-6.45,0))): P.put('plastic_crate_02',(x,y,z),.12*i,1,ratio=.4,surf='crate',solid='tub')
 P.put('potted_plant_04',(8.45,0,-6.3),1,1.3,ratio=.5,surf='plant'); P.put('potted_plant_01',(4.95-.0+.45-.35,0,-6.6),0,.9,ratio=.5) if False else None; P.put('potted_plant_04',(8.5,0,-2.0),2.2,1.0,ratio=.5,surf='plant')
-P.put('water_manhole_cover',(-12.0,-.148,1.6),.3,1,ratio=.3); P.put('spray_paint_bottles',(-2.6,0,-6.45),.4,1,ratio=.3); P.put('boombox',(.9,.44,2.55),.25,.8,ratio=.35,surf='boombox'); P.put('concrete_cat_statue',(9.05,.70,-.72),-1.4,1,ratio=.2,surf='cat')
+P.put('water_manhole_cover',(-12.0,-.148,1.6),.3,1,ratio=.3); P.put('spray_paint_bottles',(-2.6,0,-6.45),.4,1,ratio=.3); P.put('boombox',(.9,.44,2.55),.25,.8,ratio=.35,surf='boombox',bits=dict(speaker=lambda p,c:c['t']=='rod' and c['r']>.05)); P.put('concrete_cat_statue',(9.05,.70,-.72),-1.4,1,ratio=.2,surf='cat',bits=dict(head=lambda p,c:p[1]>.16))
 P.put('lifebuoy',(5.0,-9.0,35.6),0,1,ratio=.2)
 
-for x,z in ((-9.0,.6),(5.2,6.5),(-3.4,34.5),(-9.0,18)): P.prop('lamp',(x,0 if z<20 else -10.2,z),math.pi/2,1.25,surf='lamp')
+for x,z in ((-9.0,.6),(5.2,6.5),(-3.4,34.5),(-9.0,18)): P.prop('lamp',(x,0 if z<20 else -10.2,z),math.pi/2,1.25,surf='lamp',bits=dict(bulb=lambda p,c:math.hypot(p[0],p[2])>.375 and p[1]<3.5))
 P.prop('boat',(-6,-11.7,41),1.2,1.5); P.prop('boat',(3.4,-11.7,40),1.9,1.3); P.prop('boat',(14,-11.7,45),.4,1.6); P.prop('crate',(4.2,-10.2,33.4),.3,1.15,surf='crate',tex='wood')
 for x,z in ((-9.0,-5.0),(-9.0,6.4),(8.7,6.4),(-16.0,9),(-16.0,-13),(-9.0,-20)):
     P.cyl('wood','#8f8578',(x,3.9,z),.12,7.8,surf='pole',seg=10,r2=.095); 
@@ -127,6 +129,8 @@ P.cable((2.6,5.6,-7.6),(5.0,5.5,-7.6),.10,.006)
 # downpipes and wires on the walls
 for x,h in ((-3.28,7.0),(5.08,6.1)): P.pipe('paint','#c9beb0' if x<0 else '#2c5f86',[(x+.0,h,-6.93),(x,.15,-6.93),(x,.05,-6.80)],.045); P.solidcyl('yellow' if x<0 else 'blue',(x,(h+.15)/2,-6.93),.045,(h-.15)/2)
 for i in range(3): P.rod('plastic','#1b1a1e',(-3.05+.03*i,7.8,-6.985),(-3.05+.03*i,5.1,-6.985),.009,4)
+
+P.surf['across.sill']['call']=False # too far away: nobody can hit one and catch it (node assets-src/parts.mjs valparaiso)
 
 # ---------- the city beyond ----------
 P.far=True; pal=['#d7683f','#e8b13a','#3f7fb0','#5fa392','#c96f5a','#efe3cf','#c7a0ae','#6e9db0','#8a5a83','#e0c06a','#b6463a','#f1ead8','#7aa07f']

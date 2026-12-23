@@ -15,6 +15,7 @@ and open http://localhost:5188. Best on a laptop, in Chrome, with sound.
 ## How it plays
 Hold Space (or click) to wind up, let go in the green, tap Space to catch. C calls a shot, G starts a dare run, E plays Juno or Teo for letters. WASD runs; the mouse, trackpad or arrow keys aim.
 
+- **Be exact.** While calling, point at the bulb, a window sill or the cat's eye to call just that. X switches to the whole thing. Smaller pays more, and hitting the cheek doesn't count
 - **Loss is real.** A ball that goes into the water has a few seconds. After that it's gone.
 - **Luck grows with love.** The closer you are to a ball, the more often the world gives it back: a bird, a fisherman, a driver, or a puddle in an alley days later. Odds are at the top of `game/js/luck.js`
 - **Nothing plays itself.** Running under the ball and turning the camera to it are up to you. Both can be switched on in the bag (J), under Settings
@@ -27,7 +28,7 @@ Hold Space (or click) to wind up, let go in the green, tap Space to catch. C cal
   - `main.js` start-up, keys, travel · `game.js` a place, its kids, throwing, input, the frame loop · `loop.js` aiming, winding up and dare runs
   - `catching.js` catches, results and attachment · `machine.js` buying and naming a ball · `match.js` calling, matches and how the kids think · `luck.js` lost balls coming back
   - `camera.js` camera and replay · `hud.js` hints, sheets and the bag · `ui.js` the stickers and tape on screen · `lines.js` things the kids say, dreams and dares
-  - `shots.js` judging and finding shots · `scouts.js` kids who find hard shots · `physics.js` the bounce
+  - `parts.js` exact parts you can call · `shots.js` judging and finding shots · `scouts.js` kids who find hard shots · `physics.js` the bounce
   - `places.js` what makes each place itself · `world.js` street life · `chapel.js` and `art.js` the Sistine Chapel
   - `people.js` and `face.js` characters · `cloth.js` and `refine.js` the clothes · `ball.js` the balls
   - `render.js` drawing · `fx.js` and `audio.js` feedback · `util.js` small helpers
@@ -36,7 +37,7 @@ Hold Space (or click) to wind up, let go in the green, tap Space to catch. C cal
   - `./build.sh <place> full <sky> <sunU> <sunElev>` rebuilds a place
   - `./crew.sh` rebuilds the characters and re-fits their clothes (`reskin.py`)
   - `python3 assets-src/bundle.py` packs the textures
-- `node assets-src/physics.test.mjs` and `node assets-src/shots.test.mjs` check bounces and shot finding
+- `node assets-src/physics.test.mjs` and `node assets-src/shots.test.mjs` check bounces and shot finding; `node assets-src/parts.mjs` measures how hittable every exact part is
 - `assets-src/autoplay.js` plays the game by itself; `assets-src/PLAYTEST.md` explains how to use it
 
 Street textures, skies and some props: Poly Haven (CC0). The bodies start from Blender's Human Base Meshes. The Perugia map test uses data © OpenStreetMap contributors (ODbL). Everything else was made for this game.

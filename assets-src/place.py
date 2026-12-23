@@ -1,6 +1,8 @@
 # Place kit. Works in game coordinates: x east, y up, z south. Geometry and colliders come from the same calls.
 # Everything drawn is solid: give things a `surf` name if a player may call them. Whatever is left without a collider gets one in seal(),
 # named after the thing it is attached to, or 'misc'. New towns get this for free as long as they are drawn with these calls.
+# Exact parts ("the bulb of the lamp post"): give any piece surf='lamp.bulb' and name it with P.tag('lamp.bulb','the bulb'). facade() and awning()
+# name their own windows, sills, doors, steps, shutters and edges. `bits` cuts a named part out of a scanned model. See game/js/parts.js.
 import sys, os; sys.path.insert(0, os.path.dirname(__file__))
 from kit import *
 import solids
@@ -11,11 +13,25 @@ FLAT=dict(neon=(1,0),vault=(.9,0),metal=(.45,.85),paint=(.55,0),glass=(.08,0),pl
 def B3(p): return (p[0],-p[2],p[1])
 class Place:
     def __init__(s,name,seed=1):
-        s.name=name; s.M={}; s.col=[]; s.surf={}; s.far=False; s.r=random.Random(seed); s.dyn=[]; s.more=[]; s.parts=[]; s.mute=0; s.reach=(40,40,14.5) # how far balls get: x, z, height; match `bounds` in places.js
+        s.name=name; s.M={}; s.col=[]; s.surf={}; s.far=False; s.r=random.Random(seed); s.dyn=[]; s.more=[]; s.parts=[]; s.mute=0; s.of=None; s.at={}; s.used={}; s.reach=(40,40,14.5) # how far balls get: x, z, height; match `bounds` in places.js
     def mesh(s,tex):
         k=('far:' if s.far else '')+tex; return s.M.setdefault(k,dict(p=[],n=[],uv=[],c=[],f=[]))
-    def surface(s,id,label,mat='stone',call=True,risk=1): s.surf[id]=dict(label=label,mat=mat,call=call,risk=risk); return id
-    def part(s,surf,c): s.parts.append((surf or ('city' if s.far else None),c)) # something drawn that nobody made solid yet
+    def surface(s,id,label,mat='stone',call=True,risk=1,at=None):
+        """at: how to say where its parts are, if 'of <label>' sounds wrong"""
+        s.surf[id]=dict(label=label,mat=mat,call=call,risk=risk); s.at[id]=at; return id
+    def tag(s,id,label,mat=None,risk=None):
+        """name an exact part, like tag('lamp.bulb','the bulb'). The game works out the risk from its size unless you give one"""
+        s.surf[id]=dict(label=label,call=True,**({'mat':mat} if mat else {}),**({'risk':risk} if risk else {})); return id
+    KIND=dict(sill=('a window sill','on','stone'),window=('a window','of','glass'),door=('the door','of','wood'),step=('the doorstep','of','stone'),shutter=('the shop shutter','of','slats'),edge=('the edge','of',None))
+    def bit(s,surf,kind):
+        """the usual parts of a house, named after it. Nothing if the house itself has no name"""
+        if not surf or not s.surf.get(surf,{}).get('call') : return surf
+        id=f'{surf}.{kind}'; w,j,mat=s.KIND[kind]
+        n=s.used[id]=s.used.get(id,0)+1
+        if id not in s.surf: s.tag(id,f"{w} {s.at.get(surf) or j+' '+s.surf[surf]['label']}",mat)
+        elif n>1 and s.surf[id]['label'].startswith('the ') and kind in('door','step','shutter'): s.surf[id]['label']='a '+s.surf[id]['label'][4:] # more than one
+        return id
+    def part(s,surf,c): s.parts.append((surf or s.of or ('city' if s.far else None),c)) # something drawn that nobody made solid yet
     def poly(s,tex,tint,pts,uvs=None,n=None,shade=None):
         if not s.mute: s.part(None,[[pts[0],a,b] for a,b in zip(pts[1:],pts[2:])])
         m=s.mesh(tex); b=len(m['p']); P=[Vector(p) for p in pts]
@@ -88,27 +104,28 @@ class Place:
         det=bool(surf and openings); Dmax=.16
         for (u,v,a,b,kind,*op) in openings:
             op=op[0] if op else {}; D=.16 if kind!='shutter' else .10; t2=op.get('trim',trim); osurf=op.get('surf',surf) if det else None; fsurf=surf if det else None
+            own=det and osurf==surf; wsurf=s.bit(surf,dict(win='window').get(kind,kind)) if own else osurf; ssurf=s.bit(fsurf,'sill' if kind=='win' else 'step') if kind!='shutter' else None
             for q in ([(u,v),(u,v+b)],[(u+a,v+b),(u+a,v)],[(u,v+b),(u+a,v+b)],[(u+a,v),(u,v)]):
                 (a0,b0),(a1,b1)=q; s.poly('plaster',t2,[W(a0,b0),W(a0,b0,-D),W(a1,b1,-D),W(a1,b1)],shade=[.9]*4)
             if kind=='win':
                 s.poly('glass',op.get('glass','#26323c'),[W(u,v,-D),W(u+a,v,-D),W(u+a,v+b,-D),W(u,v+b,-D)],n=N)
                 if op.get('curtain'): s.poly('matte',op['curtain'],[W(u+.04,v+b*.12,-D+.004),W(u+a*.47,v+b*.12,-D+.004),W(u+a*.42,v+b,-D+.004),W(u+.04,v+b,-D+.004)],n=N,shade=[.75]*4)
-                fr=.055
+                fr=.055; s.of=wsurf if det else None
                 for (x,y,sx,syy) in [(u+a/2,v+fr/2,a,fr),(u+a/2,v+b-fr/2,a,fr),(u+fr/2,v+b/2,fr,b),(u+a-fr/2,v+b/2,fr,b),(u+a/2,v+b/2,fr*.8,b),(u+a/2,v+b*.64,a,fr*.7)]:
                     c=W(x,y,-D+.03); s.box('paint',t2,c,(sx,syy,.05),yaw)
-                s.box('plaster',t2,W(u+a/2,v-.04,.05),(a+.22,.08,.16),yaw,surf=fsurf)
+                s.of=None; s.box('plaster',t2,W(u+a/2,v-.04,.05),(a+.22,.08,.16),yaw,surf=ssurf)
                 if op.get('lintel',1): s.box('plaster',t2,W(u+a/2,v+b+.06,.03),(a+.22,.12,.08),yaw,surf=fsurf)
-                if det and osurf!=surf: s.solid(osurf,W(u+a/2,v+b/2,-D-.008),(a/2,b/2,.01),yaw)
+                if det and wsurf!=surf: s.solid(wsurf,W(u+a/2,v+b/2,-D-.008),(a/2,b/2,.01),yaw)
             elif kind=='door':
-                c=op.get('col','#7b2d26'); s.box('wood',c,W(u+a/2,v+b/2,-D-.02),(a,b,.05),yaw,surf=osurf,faces='+z')
+                c=op.get('col','#7b2d26'); s.box('wood',c,W(u+a/2,v+b/2,-D-.02),(a,b,.05),yaw,surf=wsurf,faces='+z'); s.of=wsurf if det else None
                 for k in range(2):
                     for l in range(3): s.box('wood',c,W(u+a*(.28+.44*k),v+b*(.17+.31*l),-D+.012),(a*.32,b*.22,.014),yaw,shade=.9)
-                s.box('chrome','#c9b27a',W(u+a*.88,v+b*.46,-D+.04),(.035,.16,.04),yaw); s.box('conc','#c9c4ba',W(u+a/2,v+.05,.14),(a+.3,.12,.34),yaw,surf=fsurf)
+                s.box('chrome','#c9b27a',W(u+a*.88,v+b*.46,-D+.04),(.035,.16,.04),yaw); s.of=None; s.box('conc','#c9c4ba',W(u+a/2,v+.05,.14),(a+.3,.12,.34),yaw,surf=ssurf)
                 for (x,y,sx,syy) in [(u-.06,v+b/2,.12,b+.1),(u+a+.06,v+b/2,.12,b+.1),(u+a/2,v+b+.07,a+.24,.14)]: s.box('plaster',t2,W(x,y,.03),(sx,syy,.08),yaw,surf=fsurf)
             elif kind=='shutter':
                 c=op.get('col','#7f8c93'); s.poly('shutter',c,[W(u,v,-D),W(u+a,v,-D),W(u+a,v+b,-D),W(u,v+b,-D)],[(u,v),(u+a,v),(u+a,v+b),(u,v+b)],N)
-                if det: s.solid(osurf,W(u+a/2,v+b/2,-(Dmax+D)/2),(a/2,b/2,(Dmax-D)/2),yaw)
-                s.box('metal','#4a4f54',W(u+a/2,v+.04,-D+.03),(a,.08,.05),yaw,surf=osurf); s.box('rust','#8a8f92',W(u+a/2,v+b+.10,.10),(a+.16,.24,.24),yaw,surf=osurf)
+                if det: s.solid(wsurf,W(u+a/2,v+b/2,-(Dmax+D)/2),(a/2,b/2,(Dmax-D)/2),yaw)
+                s.box('metal','#4a4f54',W(u+a/2,v+.04,-D+.03),(a,.08,.05),yaw,surf=wsurf); s.box('rust','#8a8f92',W(u+a/2,v+b+.10,.10),(a+.16,.24,.24),yaw,surf=wsurf)
         if side:
             st,sc=sidetex or tex,sidetint or tint
             s.poly(st,sc,[W(0,0,-depth),W(0,0),W(0,h),W(0,h,-depth)],[(0,0),(depth,0),(depth,h),(0,h)],-R); s.poly(st,sc,[W(w,0),W(w,0,-depth),W(w,h,-depth),W(w,h)],[(0,0),(depth,0),(depth,h),(0,h)],R)
@@ -149,7 +166,7 @@ class Place:
             p0=Vector(W(u,v,0)); r=(Vector(W(u+1,v,0))-p0).normalized(); yaw=math.atan2(-r.z,r.x)
             dd=d-.02; L=math.hypot(dd,drop); pit=math.atan2(drop,dd)
             s.solid(surf,W(u+w/2,v-drop/2-.006,(.02+d)/2),(w/2,.016,L/2),yaw,pit)
-            s.solid(surf,W(u+w/2,v-drop-.085,d),(w/2,.085,.016),yaw)
+            s.solid(s.bit(surf,'edge'),W(u+w/2,v-drop-.085,d),(w/2,.085,.016),yaw)
             Ls=math.hypot(dd,.25); ps=-math.atan2(.25,dd)
             for x in (u+.05,u+w-.05): s.solid(surf,W(x,v-drop-.125,(.02+d)/2),(.018,.018,Ls/2),yaw,ps)
     def stairs(s,tex,tint,x0,x1,z0,y0,n,rise,run,dirz,surf,risers=None):
@@ -195,8 +212,9 @@ class Place:
                 out.append((asset+'/'+mt,[tuple(mw@me.vertices[me.loops[l].vertex_index].co) for l in t.loops],[tuple((mr@nm[l].vector).normalized()) for l in t.loops],[tuple(uvl.data[l].uv) if uvl else (0,0) for l in t.loops]))
         for o in new: bpy.data.objects.remove(o,do_unlink=True)
         s._cache[key]=out; return out
-    def put(s,asset,pos,yaw=0,scale=1,obj=None,ratio=1.0,surf=None,tint='#ffffff',center=None,shrink=1.0,exact=False,solid='fit',tol=.03,most=700):
-        """place a scanned model. solid: 'fit' follows its shape, 'box' is one plain box, 'tub' is an open box a ball can land in, 'rest' follows only what no collider covers yet"""
+    def put(s,asset,pos,yaw=0,scale=1,obj=None,ratio=1.0,surf=None,tint='#ffffff',center=None,shrink=1.0,exact=False,solid='fit',tol=.03,most=700,bits=None):
+        """place a scanned model. solid: 'fit' follows its shape, 'box' is one plain box, 'tub' is an open box a ball can land in, 'rest' follows only what no collider covers yet.
+        bits: {name: test(point, shape)} names parts, point measured from the model's own origin"""
         T=s.model(asset,obj,ratio,exact); cy,sy=math.cos(yaw),math.sin(yaw); c=[v/255 for v in hexrgb(tint)]; lo=[9e9]*3; hi=[-9e9]*3
         off=Vector(center) if center else Vector((0,0,0))
         for tex,P,N,U in T:
@@ -215,14 +233,22 @@ class Place:
         else:
             key=('fit',asset,str(obj),ratio,scale,str(center)); F=s._cache.get(key)
             if F is None: F=s._cache[key]=solids.fit(np.array([[((p[0]-off.x)*scale,(p[2]-off.y)*scale,(-p[1]-off.z)*scale) for p in P] for _,P,_,_ in T]),tol,most)
-        s.shapes(F,pos,yaw,surf)
+        s.shapes(F,pos,yaw,surf,bits)
         return lo,hi
-    def shapes(s,F,pos,yaw,surf):
+    def shapes(s,F,pos,yaw,surf,bits=None):
+        if bits: # sort the pieces, and the triangles of a skin, into their parts
+            G=[]; name=lambda p,c:next((f'{surf}.{k}' for k,f in bits.items() if f(p,c)),surf)
+            for c in F:
+                if c['t']!='mesh': G.append((c,name(c['c'],c))); continue
+                T={}
+                for t in solids.tris(c): T.setdefault(name(t.mean(0),c),[]).append(t)
+                G+=[(solids.mesh('',g),k) for k,v in T.items() for g in solids.apart(np.array(v))]
+            s.col+=[solids.move(c,pos,yaw,k) for c,k in G]; return
         for c in F:
             c=solids.move(c,pos,yaw,surf)
             if surf: s.col.append(c)
             else: s.part(None,c)
-    def prop(s,asset,pos,yaw=0,scale=1,part='body',surf=None,tex='paint'):
+    def prop(s,asset,pos,yaw=0,scale=1,part='body',surf=None,tex='paint',bits=None):
         """place one of our own modelled props (props.json) as painted geometry. surf: a name, or a function from a piece's centre to its name"""
         if not hasattr(Place,'_props'): Place._props={a['name']:a for a in json.load(open(os.path.join(os.path.dirname(__file__),'..','game','data','props.json')))}
         d=Place._props[asset]['parts'][part]; dec=lambda k,t:np.frombuffer(base64.b64decode(d[k]),t)
@@ -236,10 +262,10 @@ class Place:
                         mp[v]=len(m['p']); q=P[v]*scale; n=N[v]; m['p'].append((pos[0]+q[0]*cy+q[2]*sy,pos[1]+q[1],pos[2]-q[0]*sy+q[2]*cy)); m['n'].append((n[0]*cy+n[2]*sy,n[1],-n[0]*sy+n[2]*cy)); m['uv'].append((0,0)); m['c'].append(tuple(C[v,:3]/255))
                     f.append(mp[v])
                 m['f'].append(tuple(f))
-        s.shapes([dict(c,**{k:(np.array(c[k])*scale).tolist() for k in ('c','h','a','b','v','r') if k in c and not (k=='r' and c['t']=='box')}) for c in Place._props[asset]['solid']],pos,yaw,surf)
+        s.shapes([dict(c,**{k:(np.array(c[k])*scale).tolist() for k in ('c','h','a','b','v','r') if k in c and not (k=='r' and c['t']=='box')}) for c in Place._props[asset]['solid']],pos,yaw,surf,bits)
     def seal(s,tol=.015):
         """make everything drawn solid: any part that sticks out of the colliders so far gets its own shape"""
-        t0=time.time(); X,Z,Y=s.reach; plain={k for k,v in s.surf.items() if not v['call'] or v['risk']==0}|{'road','wire'}
+        t0=time.time(); X,Z,Y=s.reach; plain={k for k,v in s.surf.items() if not v['call'] or v.get('risk')==0}|{'road','wire'}
         if 'misc' not in s.surf: s.surface('misc','something','stone',call=False)
         if any(q=='city' for q,_ in s.parts): s.surface('city','the houses up the hill','plaster',call=False,risk=4)
         n=len(s.col); cap=n+len(s.parts); A=np.empty((cap,6)); C=list(s.col); named=np.zeros(cap,bool); left=0; tri={}
@@ -252,14 +278,15 @@ class Place:
             lo,hi=P.min(0),P.max(0); m=len(C); k=np.nonzero(((A[:m,:3]<hi+.06)&(A[:m,3:]>lo-.06)).all(1))[0]; d=np.full(len(P),9.); near=(.06,None)
             for i in k:
                 q=solids.dist(C[i],P); d=np.minimum(d,q)
-                if named[i] and q.min()<near[0]: near=(q.min(),C[i]['s'])
+                if named[i] and q.min()<near[0]: near=(q.min(),C[i]['s'].split('.')[0])
             if d.max()<tol: continue
             name=surf or near[1] or 'misc'; left+=1
             if c is None: tri.setdefault(name,[]).extend(T); c=solids.mesh(name,T)
             else: c=dict(c,s=name); s.more.append(c)
             lo,hi=solids.aabb(c); A[m]=(*lo,*hi); named[m]=False; C.append(c)
         for name,T in tri.items(): s.more+=[solids.mesh(name,T[i:i+400]) for i in range(0,len(T),400)]
-        for c in s.col+s.more:
+        for c in s.col+s.more: # 'lamp.bulb' -> the surface it is, and which part of it
+            if '.' in c['s']: c['p']=c['s']; c['s']=c['s'].split('.')[0]
             for k in ('c','h','r'):
                 if isinstance(c.get(k),(list,tuple)): c[k]=[round(float(v),4) for v in c[k]]
                 elif k in c: c[k]=round(float(c[k]),4)

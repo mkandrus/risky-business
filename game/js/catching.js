@@ -1,5 +1,6 @@
 // Getting under the ball, catching it, what the throw was worth, and how close the two of you become (or how it leaves).
 // Mixed into Game.prototype by game.js, so `this` is the game.
+import { parent, missBy, nearMiss } from './parts.js';
 import { THREE } from './render.js';
 import { sentence, risk, FLAIR } from './shots.js';
 import * as Snd from './audio.js';
@@ -106,7 +107,9 @@ export const Catching = {
       j = k.judge,
       m = this.match,
       hits = [];
-    for (const e of j.events) if (e.v > 0.8 && this.surf(e.s).call && hits[hits.length - 1] !== e.s) hits.push(e.s);
+    for (const e of j.events)
+      if (e.v > 0.8 && this.surf(e.s).call && parent(hits[hits.length - 1] || '') !== e.s)
+        hits.push(e.p && this.surf(e.p).call ? e.p : e.s);
     if (k.st === 'fly') {
       k.st = 'loose';
       k.stuck = 0;
@@ -179,11 +182,18 @@ export const Catching = {
         if (k.data) k.data.dropped++;
         Snd.sfx.bail();
         k.a.emote('bail', 1.25);
-        const L = (s) => this.surf(s).label;
+        const L = (s) => this.surf(s).label,
+          /* hit the right thing but not the part: say which bit it was, from the closest try */
+          near = j.nears
+            .filter((q) => q.i === j.i)
+            .map((q) => [missBy(this.phys, this.place, q.id, q.e), q])
+            .sort((a, b) => a[0] - b[0])[0]?.[1],
+          never = (d) =>
+            near ? nearMiss(this.phys, this.place, near.id, near.e) : `Never hit ${L(called.hits[j.i]) || d}`;
         this.ui.stamp(
           'Bail',
           (why === 'early'
-            ? `Never hit ${L(called.hits[j.i])}`
+            ? never('')
             : why === 'air' || j.fail === 'air'
               ? 'It touched the ground'
               : why === 'flair'
@@ -198,10 +208,9 @@ export const Catching = {
                     ? `It had to go in ${L(called.into)}`
                     : j.ready
                       ? 'So close. You had it'
-                      : `Never hit ${L(called.hits[j.i]) || 'the target'}`) +
-            (lost > 2 ? `. ${lost} in a row, gone` : ''),
+                      : never('the target')) + (lost > 2 ? `. ${lost} in a row, gone` : ''),
           'bad',
-          1.35,
+          near ? 2.4 : 1.35,
         );
         if (!this.run && Math.random() < 0.5) {
           const w = pick([this.juno, this.teo]);
@@ -284,11 +293,11 @@ export const Catching = {
     const D = d.dream && !d.dreamed ? d.dream : null;
     if (
       D &&
-      ((D === 'bell' && did.hits.includes('bell')) ||
+      ((D === 'bell' && did.hits.some((h) => parent(h) === 'bell')) ||
         (D === 'steps' && k.steps.size >= 15) ||
         (D === 'far' && k.far >= 20) ||
-        (D === 'funi' && did.hits.some((h) => this.cf.moving.includes(h))) ||
-        (D === 'three' && new Set(did.hits).size >= 4))
+        (D === 'funi' && did.hits.some((h) => this.cf.moving.includes(parent(h)))) ||
+        (D === 'three' && new Set(did.hits.map(parent)).size >= 4))
     ) {
       d.dreamed = true;
       d.bond += 25;

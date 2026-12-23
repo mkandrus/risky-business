@@ -7,6 +7,7 @@ def light(p,e,c,r=.25): LI.append((p,e,c,r))
 S('ground','the ground','stone',risk=0); S('road','the crossing','asphalt',risk=1); S('noodle','the noodle shop','plaster',risk=1); S('shutter','the big shutter','tin',risk=1); S('hotel','the pink hotel','plaster',risk=1); S('mart','the all-night shop','glass',risk=1)
 S('awning','the tarp','cloth',risk=2); S('plant','the potted plant','cloth',risk=2); S('boombox','the boombox','plastic',risk=2); S('cat','the concrete cat','stone',risk=4); S('chair','the plastic chair','plastic',risk=2); S('lantern','the lanterns','cloth',risk=3); S('cart','the pad thai cart','metal',risk=2); S('umbrella','the umbrella','cloth',risk=2); S('stool','the stools','plastic',risk=2); S('sign','the noodle sign','metal',risk=3); S('hsign','the hotel sign','metal',risk=3); S('wall','the temple wall','plaster',risk=1); S('gate','the temple gate','wood',risk=2)
 S('pole','the power pole','stone',risk=3); S('lamp','the street lamp','metal',risk=3); S('ledge','the canal ledge','stone',risk=2); S('railing','the canal railing','metal',risk=3); S('trash','the bin','metal',risk=2); S('crate','the crates','plastic',risk=1); S('vend','the drinks machine','metal',risk=1); S('ac','the A/C unit','metal',risk=3); S('bike','the bicycle','metal',risk=2); S('bridge','the footbridge','wood',risk=2); S('far','the far bank','wood',call=False,risk=4); S('misc','something','stone',call=False); S('fridge','the ice box','plastic',risk=1); S('speaker','the speaker','wood',risk=2)
+P.tag('lamp.bulb','the street lamp bulb','glass'); P.tag('umbrella.bulb','the bulb under the umbrella','glass'); P.tag('cat.head',"the concrete cat's head"); P.tag('boombox.speaker','a boombox speaker')
 # ---------- the lane ----------
 P.poly('wet','#8d8a88',[(-15,0,4.6),(13.4,0,4.6),(13.4,0,-3.7),(-15,0,-3.7)]); P.poly('pave','#a39c94',[(-15,.10,-3.7),(13.4,.10,-3.7),(13.4,.10,-5.4),(-15,.10,-5.4)]); P.box('conc','#a9a49a',(-.8,.05,-3.66),(28.4,.11,.16)); P.solid('ground',(-.8,-1,.45),(14.2,1,4.15)); P.solid('ground',(-.8,-.9,-4.55),(14.2,1,.87))
 for i in range(5): P.poly('metal','#3c3d40',[(-10+i*5.2,.004,3.1),(-9.2+i*5.2,.004,3.1),(-9.2+i*5.2,.004,2.7),(-10+i*5.2,.004,2.7)])
@@ -19,14 +20,14 @@ P.box('floor','#a8a196',(-9.3,.22,4.85),(11.2,.44,.55),surf='ledge'); P.box('flo
 P.rail([(8.6,0,4.75),(13.3,0,4.75)],1.02,'railing',tint='#7a2f3a',bars=.16); P.stairs('conc','#9a948a',-3.6,1.8,5.12,0,8,-.17,.30,1,'misc')
 # ---------- shophouses (north, facing +z) ----------
 LW='#ffcf8a'
-def lit(W,u,v,a,b,c='#c08040',k=1): P.poly('neon',c,[W(u,v,-.10),W(u+a,v,-.10),W(u+a,v+b,-.10),W(u,v+b,-.10)])
-W=P.facade('plaster','#c9b48c',(-15,0,-5.4),7.0,10.8,0,[(.5,0,4.3,2.9,'win',dict(glass='#3a2413',lintel=0,trim='#6b4a32')),(5.3,.1,1.05,2.3,'door',dict(col='#3f6b52')),(.7,4.2,1.5,1.5,'win',dict(glass='#6a4a26')),(2.8,4.2,1.5,1.5,'win'),(4.9,4.2,1.5,1.5,'win',dict(curtain='#a86a4a')),(.7,7.4,1.5,1.5,'win'),(2.8,7.4,1.5,1.5,'win',dict(glass='#7a5a30')),(4.9,7.4,1.5,1.5,'win')],7,'noodle',trim='#8a5a3a'); lit(W,.62,.35,4.05,2.45,'#7d4a1e'); P.awning(W,.3,3.35,4.7,1.5,['#2e7d6b','#e8dcc0'],'awning',drop=.45)
+def lit(W,u,v,a,b,c='#c08040',of=None): P.of=of; P.poly('neon',c,[W(u,v,-.10),W(u+a,v,-.10),W(u+a,v+b,-.10),W(u,v+b,-.10)]); P.of=None
+W=P.facade('plaster','#c9b48c',(-15,0,-5.4),7.0,10.8,0,[(.5,0,4.3,2.9,'win',dict(glass='#3a2413',lintel=0,trim='#6b4a32')),(5.3,.1,1.05,2.3,'door',dict(col='#3f6b52')),(.7,4.2,1.5,1.5,'win',dict(glass='#6a4a26')),(2.8,4.2,1.5,1.5,'win'),(4.9,4.2,1.5,1.5,'win',dict(curtain='#a86a4a')),(.7,7.4,1.5,1.5,'win'),(2.8,7.4,1.5,1.5,'win',dict(glass='#7a5a30')),(4.9,7.4,1.5,1.5,'win')],7,'noodle',trim='#8a5a3a'); lit(W,.62,.35,4.05,2.45,'#7d4a1e','noodle.window'); P.awning(W,.3,3.35,4.7,1.5,['#2e7d6b','#e8dcc0'],'awning',drop=.45)
 for i in range(4): P.box('wood','#6b4a32',W(1.0+i*1.05,1.25+.0*i,-.05),(.9,.05,.05))
 W=P.facade('damaged','#d8d0c4',(-8,0,-5.4),6.6,9.8,0,[(.45,0,5.7,3.1,'shutter',dict(col='#5f7f8c',surf='shutter')),(.8,4.3,1.3,1.5,'win',dict(glass='#4a3a55')),(2.7,4.3,1.3,1.5,'win'),(4.6,4.3,1.3,1.5,'win',dict(glass='#7a5a30')),(.8,7.0,1.3,1.5,'win'),(2.7,7.0,1.3,1.5,'win',dict(curtain='#4f6b7a')),(4.6,7.0,1.3,1.5,'win')],7,'misc',trim='#7c6a58')
 P.dyn.append(dict(kind='decal',name='deng',o=list(W(.75,.45,-.06)),w=5.1,h=2.2,yaw=0,d=0))
-W=P.facade('plaster','#c97a92',(-1.4,0,-5.4),6.8,12.4,0,[(.5,.1,1.3,2.6,'door',dict(col='#7a2f3a',trim='#e8dcc0')),(2.5,.7,3.6,2.0,'win',dict(glass='#5a2f45',trim='#e8dcc0'))]+[(.7+2.0*i,4.3+2.7*j,1.3,1.6,'win',dict(trim='#e8dcc0',glass=['#26323c','#7a5630','#4a3048'][(i+j*2)%3])) for i in range(3) for j in range(3)],7,'hotel',trim='#e8dcc0'); lit(W,2.62,.85,3.35,1.72,'#6a2a4c')
+W=P.facade('plaster','#c97a92',(-1.4,0,-5.4),6.8,12.4,0,[(.5,.1,1.3,2.6,'door',dict(col='#7a2f3a',trim='#e8dcc0')),(2.5,.7,3.6,2.0,'win',dict(glass='#5a2f45',trim='#e8dcc0'))]+[(.7+2.0*i,4.3+2.7*j,1.3,1.6,'win',dict(trim='#e8dcc0',glass=['#26323c','#7a5630','#4a3048'][(i+j*2)%3])) for i in range(3) for j in range(3)],7,'hotel',trim='#e8dcc0'); lit(W,2.62,.85,3.35,1.72,'#6a2a4c','hotel.window')
 for j in range(3): P.box('plaster','#e8dcc0',W(3.4,3.75+2.7*j,.12),(6.9,.16,.34),surf='hotel')
-W=P.facade('plaster','#d6d2c8',(5.4,0,-5.4),8.0,8.6,0,[(.4,.1,5.2,2.8,'win',dict(glass='#b9e0e8',trim='#e8f0f0',lintel=0)),(6.0,.1,1.5,2.7,'win',dict(glass='#b9e0e8',trim='#e8f0f0',lintel=0)),(.8,4.6,1.6,1.6,'win'),(3.2,4.6,1.6,1.6,'win',dict(glass='#7a5a30')),(5.6,4.6,1.6,1.6,'win')],7,'mart',trim='#9a958a'); lit(W,.5,.25,5.0,2.6,'#9ab8b4'); lit(W,6.1,.25,1.3,2.5,'#9ab8b4')
+W=P.facade('plaster','#d6d2c8',(5.4,0,-5.4),8.0,8.6,0,[(.4,.1,5.2,2.8,'win',dict(glass='#b9e0e8',trim='#e8f0f0',lintel=0)),(6.0,.1,1.5,2.7,'win',dict(glass='#b9e0e8',trim='#e8f0f0',lintel=0)),(.8,4.6,1.6,1.6,'win'),(3.2,4.6,1.6,1.6,'win',dict(glass='#7a5a30')),(5.6,4.6,1.6,1.6,'win')],7,'mart',trim='#9a958a'); lit(W,.5,.25,5.0,2.6,'#9ab8b4','mart.window'); lit(W,6.1,.25,1.3,2.5,'#9ab8b4','mart.window')
 P.box('neon','#d8742a',W(4.0,3.45,.16),(7.9,.26,.30)); P.box('neon','#d8d8d0',W(4.0,3.72,.16),(7.9,.26,.30)); P.box('neon','#2a9a58',W(4.0,3.18,.16),(7.9,.26,.30)); P.solid('mart',tuple(W(4.0,3.45,.16)),(3.95,.40,.15))
 for i in range(5):
     for j in range(3): P.box('paint',R.choice(['#d1473c','#e0b33a','#3f7fb0','#4f9a5a','#e8e2d6']),W(.85+i*1.05,.55+j*.62,.02),(.8,.34,.10))
@@ -46,7 +47,7 @@ def vsign(name,x,y,w,h,z,c,surf,art):
 vsign('noodle',-8.6,3.7,1.15,3.6,-5.0,(1,.42,.10),'sign','n_noodle'); vsign('hotel',5.15,4.3,1.1,4.6,-5.0,(1,.18,.62),'hsign','n_hotel')
 P.dyn.append(dict(kind='neon',name='n_padthai',o=[-14.6,3.55,-5.28],w=4.4,h=.95,yaw=0,d=0)); P.dyn.append(dict(kind='neon',name='n_24',o=[10.8,3.05,-4.96],w=2.1,h=.92,yaw=0,d=.0)); P.dyn.append(dict(kind='neon',name='n_ball',o=[.4,3.05,-5.24],w=2.9,h=.62,yaw=0,d=0))
 # ---------- things in the lane ----------
-P.prop('cart',(-11.6,.0,-2.1),.12,1.05,surf=lambda c:'umbrella' if c[1]>1.6 else 'cart'); light((-12.0,2.15,-1.9),46,(1,.72,.36),.12)
+P.prop('cart',(-11.6,.0,-2.1),.12,1.05,surf=lambda c:'umbrella.bulb' if c[1]>2.2 else 'umbrella' if c[1]>1.6 else 'cart'); light((-12.0,2.15,-1.9),46,(1,.72,.36),.12)
 for i,(x,z) in enumerate(((-9.9,-1.4),(-9.3,-2.2),(-10.0,-2.9),(-13.6,-1.3))): P.prop('stool',(x,0,z),i*.7,1.0,surf='stool')
 for i in range(4): P.prop('stool',(-7.4,.10+i*.13,-4.5),i*.4,1.0,surf='stool')
 for (x,z,y) in ((-6.7,-4.7,.10),(-6.7,-4.7,.40),(-6.05,-4.65,.10)): P.put('plastic_crate_02',(x,y,z),.1,1,ratio=.35,surf='crate',solid='tub')
@@ -56,9 +57,9 @@ for i in range(4):
     for j in range(3): P.box('paint',R.choice(['#d1473c','#e0b33a','#3f7fb0','#4f9a5a','#d97fae']),(4.47+i*.19,1.02+j*.34,-4.37),(.11,.24,.03))
 P.col.append(dict(t='cup',s='trash',c=[7.93,.50,-4.32],r=.235,h=.40)); P.put('metal_trash_can',(8.35,.10,-4.5),.4,.9,obj=['metal_trash_can_rust'],ratio=.35,center=(0,0,0),surf='trash',solid='rest')
 P.prop('bike',(10.6,.0,3.75),.15,1.0,surf='bike')
-P.box('wood','#2b2320',(1.9,.52,-4.6),(.62,.84,.5),surf='speaker'); P.cyl('matte','#15131a',(1.9,.40,-4.34),.19,.02); P.put('boombox',(2.9,.10,-4.55),-.15,.8,ratio=.35,surf='boombox')
+P.box('wood','#2b2320',(1.9,.52,-4.6),(.62,.84,.5),surf='speaker'); P.cyl('matte','#15131a',(1.9,.40,-4.34),.19,.02); P.put('boombox',(2.9,.10,-4.55),-.15,.8,ratio=.35,surf='boombox',bits=dict(speaker=lambda p,c:c['t']=='rod' and c['r']>.05))
 P.put('exterior_aircon_unit',(-6.6,3.3,-5.22),0,.8,obj='exterior_aircon_unit_rusted',ratio=.2,surf='ac',exact=True,center=(0,0,0),solid='box'); P.put('exterior_aircon_unit',(3.6,6.6,-5.2),0,.8,obj='exterior_aircon_unit_rusted',ratio=.2,surf='ac',exact=True,center=(0,0,0),solid='box'); P.put('exterior_aircon_unit',(-12.0,6.5,-5.2),0,.8,obj='exterior_aircon_unit_rusted',ratio=.2,surf='ac',exact=True,center=(0,0,0),solid='box')
-P.put('potted_plant_04',(-.95,.10,-4.9),1,1.5,ratio=.4,surf='plant'); P.put('potted_plant_04',(1.15,.10,-4.95),2,1.3,ratio=.4,surf='plant'); P.put('plastic_monobloc_chair_01',(-3.3,.10,-4.6),.3,1,ratio=.3,surf='chair'); P.put('concrete_cat_statue',(-5.0,.44,4.85),2.8,1.1,ratio=.2,surf='cat')
+P.put('potted_plant_04',(-.95,.10,-4.9),1,1.5,ratio=.4,surf='plant'); P.put('potted_plant_04',(1.15,.10,-4.95),2,1.3,ratio=.4,surf='plant'); P.put('plastic_monobloc_chair_01',(-3.3,.10,-4.6),.3,1,ratio=.3,surf='chair'); P.put('concrete_cat_statue',(-5.0,.44,4.85),2.8,1.1,ratio=.2,surf='cat',bits=dict(head=lambda p,c:p[1]>.175))
 # power poles and the famous tangle
 for x,z in ((-6.6,-3.45),(7.0,-3.45),(-14.4,4.0)):
     P.cyl('conc','#8f8a82',(x,4.4,z),.15,8.8,surf='pole',seg=8,r2=.11)
@@ -71,7 +72,7 @@ for k in range(3):
     for i in range(16): t0,t1=2*math.pi*i/16,2*math.pi*(i+1)/16; r=.34-.05*k; P.rod('plastic','#141318',(c[0]+r*math.cos(t0),c[1]+r*math.sin(t0),c[2]),(c[0]+r*math.cos(t1),c[1]+r*math.sin(t1),c[2]),.013,4)
 # lamps and lantern strings
 for x in (-3.0,10.2):
-    P.cyl('metal','#3a3f45',(x,2.6,4.35),.055,5.2,surf='lamp',seg=8); P.rod('metal','#3a3f45',(x,5.15,4.35),(x,5.35,3.1),.04,surf='lamp'); P.box('metal','#3a3f45',(x,5.33,2.95),(.22,.08,.55),surf='lamp'); P.box('neon','#c8a878',(x,5.28,2.95),(.16,.03,.45)); light((x,5.15,2.95),190,(1,.80,.55),.18)
+    P.cyl('metal','#3a3f45',(x,2.6,4.35),.055,5.2,surf='lamp',seg=8); P.rod('metal','#3a3f45',(x,5.15,4.35),(x,5.35,3.1),.04,surf='lamp'); P.box('metal','#3a3f45',(x,5.33,2.95),(.22,.08,.55),surf='lamp'); P.box('neon','#c8a878',(x,5.28,2.95),(.16,.03,.45),surf='lamp.bulb'); light((x,5.15,2.95),190,(1,.80,.55),.18)
 for n,(a,b,cc) in enumerate((((-6.6,5.2,-3.4),(-3.0,5.0,4.35),0),((7.0,5.2,-3.4),(10.2,5.0,4.35),1),((-1.4,5.4,-5.3),(-3.0,4.9,4.35),2),((5.4,5.6,-5.3),(10.2,4.9,4.35),0))):
     P.cable(a,b,.5,.008,9)
     for i in range(1,7):
