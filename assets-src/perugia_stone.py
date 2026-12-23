@@ -37,10 +37,10 @@ def dress(L):
                 if mz > N and mz < S and abs(mx) < 1: return dict(tex='cotto', tint='#f4e8dc')                              # the landing
                 if hi[0] <= LX1 + .01 and lo[0] >= LX0 - .01 and pl > 1: return dict(tex='cotto', tint='#efe0d2')            # the lane
                 if pl < -3: return dict(tex='cobble', tint='#fff4e2')                                                       # the terrace
-                return dict(tex='slabs', tint='#fff0d6')
+                return dict(tex='slabs', tint='#ffe6c2')
             if s == 'garden': return dict(tex='ashlar', tint='#e2d3bb')
             if s == 'fountain': return None
-            return dict(tex='coppi', tint='#f0e2d6') if pl < 7 else None
+            return dict(tex='coppi', tint='#f0e2d6') if pl < 8.9 else None
         if a == 1: return dict(tex='wood', tint='#a88a68') if s in ('bridge',) else dict(tex='plaster', tint='#d9c4a4')
         if s in ('stairs', 'steps'): return dict(tex='ashlar' if mx < TW else 'plaster', tint='#e6d9c3') if a == 2 or mx < TW else dict(tex='rubble', tint='#e2d2ba')
         if s == 'steep': return dict(tex='rubble', tint='#f2e2ca') if a == 2 else dict(tex='plaster', tint='#e2d4bd')
@@ -58,7 +58,7 @@ def dress(L):
             return dict(tex='mattone', tint='#fbeadc', base=('ashlar', '#f4e6d0', 1.1, .02))
         if s == 'loggia': return dict(tex='plaster', tint='#e8bd7c' if pl > QN - .2 or a == 0 else '#e2c190', patch=('mattone', '#efdccc', .4), base=None if pl > QN - .2 else ('plaster', '#e6d8c0', .5, .01))
         if s == 'palazzo': return dict(tex='plaster', tint='#d39a80', base=('ashlar', '#f6e8d4', 1.15, .015), patch=('mattone', '#efdccc', .3))
-        if s == 'cafe': return dict(tex='plaster', tint='#f0d092', base=('plaster', '#e2d2b8', .7, .015), patch=('mattone', '#efdccc', .4))
+        if s == 'cafe': return dict(tex='plaster', tint='#f0d092', base=('plaster', '#e2d2b8', .7, .015), patch=('mattone', '#efdccc', 0 if a == 2 else .4))
         if s == 'rose':
             if a == 2: return dict(tex='plaster', tint='#dba288', base=('rubble', '#fff0da', 1.5, .2), patch=('mattone', '#efdccc', .6))
             return dict(tex='plaster', tint='#dca28a', base=('mattone', '#f6e6d8', 1.25, .18), patch=('mattone', '#efdccc', .5))
@@ -100,7 +100,7 @@ def dress(L):
         d = 2 * half / n
         for i in range(n):
             t = -half + d * (i + .5); m = r + thick / 2; P.mute += 1
-            P.box('plaster', vary(tints[i % len(tints)], .04), (cx + m * math.sin(t), cy + m * math.cos(t), (z0 + z1) / 2), (z1 - z0 + 2 * out, thick, 2 * (r + thick * .5) * math.tan(d / 2) - .012), math.pi / 2, pitch=t); P.mute -= 1
+            P.box('plaster', vary(tints[i % len(tints)], .04), (cx + m * math.sin(t), cy + m * math.cos(t), (z0 + z1) / 2), (z1 - z0 + 2 * out, thick, 2 * (r + thick) * math.tan(d / 2) - .012), math.pi / 2, pitch=t); P.mute -= 1
         P.mute += 1                                        # dark joints behind
         for i in range(n * 2):
             a, b = -half + half * i / n, -half + half * (i + 1) / n
@@ -301,12 +301,13 @@ def dress(L):
     window(P, roseS, -20.1, 3.1, 4.6, .4, 'rose', 'closed', GREEN[1]); course(P, roseS, TW, LX0, 5.3, .12, .05); eave(P, roseS, TW, LX0, 8.86, .4)
     K.Green.ivy(G, ('x', 14, 1), [(-9.8, -.8), (-10.4, -.4), (-10.7, -1.2), (-9.8, -2.2), (-10.6, -.2), (-10.1, -1.6)], .65, 130, True, flower='#c85a9a')
     K.Green.ivy(G, ('x', 14, 1), [(-16.6, -3.2), (-15.9, -3.5)], .5, 60, True)
+    downpipe(P, roseS, -19.0, -2.6, 8.8); lampost(P, roseS, -19.45, -.9); lamp((-19.45, -1.0, TS + .42), 22)
     door(P, roseS, -20.35, T, T + 1.95, .38, 'rose', '#5f7a68'); window(P, roseS, -18.55, -1.55, -.75, .28, 'rose', bars=True); lamp((-.6, BOT - 1.0, 24.9), 22, (1, .6, .28), .2)
     door(P, terE, 17.9, T, T + 2.0, .55, None, '#5f7a68', d=.03)
     for z in (15.7, 19.9): window(P, terE, z, 2.6, 4.1, .5, None, 'open', GREEN[2], d=.03)
     window(P, terE, 14.9, T + 1.6, T + 2.7, .38, 'corner', 'open', GREEN[2]); window(P, terE, 20.7, T + 1.5, T + 2.6, .36, 'corner', bars=True); window(P, terE, 17.8, -.5, .75, .45, 'corner', 'half', GREEN[2], box=G1('#e06a86')); course(P, terE, 12.4, 21.5, 1.6, .12, .05); eave(P, terE, 12.4, 21.5, 6.4, .34); quoins(P, TE, 21.5, -1, 1, T, 6.3)
     tiles(P, (TE - .85, T + 2.45, 17.9), 3.4, .10, 1.8, -math.pi / 2, .36)
-    for z in (16.35, 19.45): P.mute += 1; P.box('wood', WOODY('#7a5c42'), (TE - 1.55, T + 1.06, z), (.1, 2.12, .1)); P.mute -= 1
+    for z in (16.35, 19.45): P.mute += 1; P.box('wood', WOODY('#c9a67c'), (TE - 1.55, T + 1.06, z), (.1, 2.12, .1)); P.mute -= 1
     cup(P, -15.2, T + .46, 18.0, .52, .46, .07, 'rubble', '#f6e8d2', rim='#efe3ce', water=True)
     campanile(P, L); olive(P, L, R, G); vespa(P, L); gate(P, ('z', TW, 1), L.GA, L.GB, T, .95, 1.15)
     VX0, VX1, VR = L.VX0, L.VX1, L.VR; wedge('view', (VX0 + VX1) / 2, T + 3.1 + 1.2 - VR, VR, .45, TZ + .05, TZ + .75, math.asin(3.5 / VR), 9, (WHITE, PINK)); P.mute += 1
@@ -332,7 +333,7 @@ def cat(P, c, R):
         egg(P, 'glass', '#c9d85a', (x + .155, y + .725, z + .18 + s * .06), (.026, .032, .028), seg=10, rows=6); egg(P, 'matte', '#15130f', (x + .176, y + .725, z + .18 + s * .06), (.01, .024, .010), seg=8, rows=5); egg(P, 'matte', CR, (x + .13, y + .03, z + .14 + s * .07), (.075, .035, .045), seg=10, rows=6); egg(P, 'matte', G1, (x + .09, y + .17, z + .14 + s * .08), (.05, .17, .05), seg=10, rows=6)
         b = (x + .02, y + .79, z + .18 + s * .085); lathe(P, 'matte', G1, b, [(.052, 0), (.035, .055), (.004, .115)], None, 8, solid=False)
         for k in (-1, 0, 1): P.rod('plastic', '#f6efe0', (x + .17, y + .65, z + .18 + s * .04), (x + .20, y + .65 + .03 * k, z + .18 + s * .17), .0025, 3)
-    for i in range(5): a = (i - 2) * .11; egg(P, 'matte', G2, (x, y + .30 + .01 * i, z - .06 + a), (.167 - abs(i - 2) * .014, .215 - abs(i - 2) * .02, .022), seg=12, rows=7)
+    for i in range(5): a = -.19 + i * .075; k = math.sqrt(1 - (a / .27) ** 2); egg(P, 'matte', G2, (x, y + .245, z - .05 + a), (.168 * k, .254 * k, .014), seg=14, rows=8)
     for i in (-1, 0, 1): egg(P, 'matte', G2, (x + .10, y + .80, z + .18 + i * .045), (.05, .03, .011), seg=8, rows=5)
     tube(P, 'matte', G1, [(x - .02, y + .05, z - .26), (x + .10, y + .045, z - .30), (x + .19, y + .045, z - .20), (x + .20, y + .05, z - .04), (x + .19, y + .06, z + .06)], [.045, .045, .042, .038, .03], None, 8, 4); P.parts.pop() if 0 else None
     P.mute -= 1
@@ -395,7 +396,7 @@ def escalator(P, L):
     X, Y, a, b, H = L.QX1, L.Y, L.EZ0, L.EZ1, L.EH; m = (a + b) / 2; P.mute += 1; top = lambda x: Y - (x - X) * 3.4 / 6; k = lambda x0, x1, y0, y1, z0, z1, t, c, **q: P.box(t, c, ((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2), (x1 - x0, y1 - y0, z1 - z0), **q)
     P.box('metal', '#6d7276', (X + 2.95, Y - 1.8, m), (b - a, .2, math.hypot(6, 3.4)), math.pi / 2, pitch=L.ED)
     for i in range(9): x = X + .5 + i * .6; k(x, x + .08, top(x) - .1, top(x) + .05, a, b, 'metal', '#9aa0a4'); k(x, x + .082, top(x) + .03, top(x) + .052, a, b, 'paint', '#d9b23a')
-    for z, s in ((a, 1), (b, -1)): quad(P, 'plaster', '#e9e2d2', [(X, Y + H, z + s * .003), (X + 6.1, Y + H, z + s * .003), (X + 6.1, Y - 3.6, z + s * .003), (X, Y - .1, z + s * .003)], (0, 0, s)); q = z + s * .012; quad(P, 'paint', '#26292b', [(X + .2, top(X + .2) + .95, q), (X + 6, top(X + 6) + .95, q), (X + 6, top(X + 6) + .82, q), (X + .2, top(X + .2) + .82, q)], (0, 0, s)); quad(P, 'metal', '#8d9498', [(X + .2, top(X + .2) + .82, q - s * .004), (X + 6, top(X + 6) + .82, q - s * .004), (X + 6, top(X + 6) - .1, q - s * .004), (X + .2, top(X + .2) - .1, q - s * .004)], (0, 0, s))
+    for z, s in ((a, 1), (b, -1)): quad(P, 'plaster', '#e9e2d2', [(X, Y + H, z + s * .003), (X + 6.1, Y + H, z + s * .003), (X + 6.1, Y - 3.6, z + s * .003), (X, Y - 3.6, z + s * .003)], (0, 0, s)); q = z + s * .012; quad(P, 'paint', '#26292b', [(X + .2, top(X + .2) + .95, q), (X + 6, top(X + 6) + .95, q), (X + 6, top(X + 6) + .82, q), (X + .2, top(X + .2) + .82, q)], (0, 0, s)); quad(P, 'metal', '#8d9498', [(X + .2, top(X + .2) + .82, q - s * .004), (X + 6, top(X + 6) + .82, q - s * .004), (X + 6, top(X + 6) - .1, q - s * .004), (X + .2, top(X + .2) - .1, q - s * .004)], (0, 0, s))
     quad(P, 'plaster', '#d5cbb8', [(20.597, -3.4, a), (20.597, -3.4, b), (20.597, Y + H, b), (20.597, Y + H, a)], (-1, 0, 0)); quad(P, 'plaster', '#ece4d2', [(X, Y + H - .003, a), (20.8, Y + H - .003, a), (20.8, Y + H - .003, b), (X, Y + H - .003, b)], (0, -1, 0))
     for x in (X + 1.3, X + 3.4): P.box('neon', '#e8eef0', (x, Y + H - .02, m), (.14, .03, 2.4), faces='-y')
     P.mute -= 1
@@ -456,7 +457,8 @@ def parasol(P, L):
     for i in range(n):
         a, b = 2 * math.pi * i / n, 2 * math.pi * (i + 1) / n; c = ('#f3e8d0', '#d9a95c')[(i // 2) % 2]; q = lambda k, t: (X + pr[k][0] * math.cos(t), Y + pr[k][1], Z + pr[k][0] * math.sin(t)); m = (a + b) / 2
         for k in range(4): quad(P, 'matte', c, [q(k, a), q(k, b), q(k + 1, b), q(k + 1, a)], (math.cos(m), .02 if k == 0 else 2.2, math.sin(m)))
-        quad(P, 'matte', mix(c, '#000000', .12), [q(1, a), q(1, b), q(4, b), q(4, a)], (0, -1, 0))
+        
+        for k in range(1, 4): quad(P, 'matte', mix(c, '#000000', .08), [tuple(v - (.012 if h == 1 else 0) for h, v in enumerate(p)) for p in (q(k, a), q(k, b), q(k + 1, b), q(k + 1, a))], (-.3 * math.cos(m), -1, -.3 * math.sin(m)))
     lathe(P, 'paint', '#efe6d4', (X, Y + .695, Z), [(.40, 0), (.42, .01), (.42, .045), (.41, .052), (.02, .053)], None, 22, solid=False); lathe(P, 'paint', IRON, (X, Y, Z), [(.24, 0), (.24, .05), (.06, .07)], None, 16); 
     P.mute -= 1
     for x, z, c in ((.18, .1, '#f6f1e4'), (-.16, -.12, '#f6f1e4')): lathe(P, 'paint', c, (X + x, Y + .745, Z + z), [(.03, 0), (.04, .06), (.035, .061)], None, 10)
@@ -526,14 +528,14 @@ def backdrop(P, L, R, G):
     P.far = True; WALLT = ('#ecd3ab', '#dca28a', '#e9b98c', '#e8bd7c', '#d9c4a2', '#cfa184')
     # fields that climb as they go away: over the garden wall you see all of them
     def h(x, z): d = max(0, z - 34); return -11 + d * .098 + 1.3 * math.sin(x * .11 + 1) * min(1, d / 20) + .9 * math.sin(z * .09 + x * .05) * min(1, d / 15) + max(0, -x - 38) * .10
-    nx, nz = 26, 24; X = lambda i: -72 + i * 4.6; Z = lambda j: 25.3 + j * 5.0 + (j / nz) ** 2 * 25; FIELD = ('#a7b27c', '#c9c388', '#93a56c', '#d8c890', '#b5b57e', '#bfa877'); P.of = 'valley'
+    nx, nz = 26, 24; X = lambda i: -72 + i * 4.6; Z = lambda j: 25.3 + j * 5.0 + (j / nz) ** 2 * 25; FIELD = ('#8d9a5f', '#b3a968', '#788b52', '#c4ae6c', '#99995e', '#a78c5a'); P.of = 'valley'
     for i in range(nx):
         for j in range(nz):
             x0, x1, z0, z1 = X(i), X(i + 1), Z(j), Z(j + 1); c = vary(FIELD[((i // 3) * 2 + (j // 3) * 3 + (i // 3) * (j // 3)) % 6], .03); quad(P, 'matte', c, [(x0, h(x0, z0), z0), (x1, h(x1, z0), z0), (x1, h(x1, z1), z1), (x0, h(x0, z1), z1)], (0, 1, 0))
-    for (cx, cz, a, b, col) in ((-24, 52, 6, 5, '#7f8f63'), (-13, 60, 6, 5, '#869668'), (-33, 66, 7, 5, '#7f8f63'), (-18, 82, 8, 5, '#7d8d62'), (-42, 50, 5, 5, '#869668')):   # olive groves in rows
+    for (cx, cz, a, b, col) in ((-24, 52, 6, 5, '#6d7c55'), (-13, 60, 6, 5, '#74845a'), (-33, 66, 7, 5, '#6d7c55'), (-18, 82, 8, 5, '#6b7b54'), (-42, 50, 5, 5, '#74845a')):   # olive groves in rows
         for i in range(a):
             for j in range(b):
-                x, z = cx + (i - a / 2) * 2.6 + (j % 2) * .6, cz + (j - b / 2) * 3.0; r = R.uniform(.7, 1.0); y = h(x, z); P.mute += 1; lathe(P, 'matte', vary(col, .07), (x, y, z), [(r * .3, .3), (r, r * .9), (r * .85, r * 1.5), (.02, r * 2)], None, 7, solid=False); P.mute -= 1; P.part('valley', dict(t='cyl', c=[x, y + r, z], r=r * .93, h=r * .92))
+                x, z = cx + (i - a / 2) * 2.6 + (j % 2) * .6, cz + (j - b / 2) * 3.0; r = R.uniform(.6, .9); y = h(x, z) + .25; P.mute += 1; lathe(P, 'matte', vary(col, .09), (x, y, z), [(r * .25, r * .04), (r * .72, r * .32), (r, r), (r * .72, r * 1.68), (.02, r * 2)], None, 9, solid=False); P.mute -= 1; P.part('valley', dict(t='ball', c=[x, y + r, z], r=r * .96, h=[r * .96] * 3))
     for j in range(9):                                     # vines
         z = 41 + j * 1.5; P.mute += 1; P.box('matte', '#8a9a5a', (-31.5, h(-31.5, z) + .5, z), (10, 1.0, .5)); P.mute -= 1; P.part('valley', dict(t='box', c=[-31.5, h(-31.5, z) + .5, z], h=[5, .5, .25], r=[0, 0, 0]))
     for x, z, q in ((-23, 34, 5), (-21.6, 36, 6), (-20, 38, 5.4), (-10.5, 40, 6), (-9, 38, 7), (-30, 44, 6), (-32, 46, 7), (-15, 74, 7), (-13.6, 74.5, 6), (-26, 90, 8), (-24, 91, 7), (-38, 72, 7), (-40, 73, 8), (-7, 58, 7)): cypress(P, x, h(x, z) - .3, z, q * 1.05, R)
@@ -551,11 +553,13 @@ def backdrop(P, L, R, G):
         for s in range(4): a = s * math.pi / 2; e = w / 2 + .25; p = [(x + e * (math.cos(a) - math.sin(a)), y + .3, z + e * (math.sin(a) + math.cos(a))), (x + e * (math.cos(a) + math.sin(a)), y + .3, z + e * (math.sin(a) - math.cos(a))), (x, y + 2.3, z)]; quad(P, 'coppi', '#e8d4c6', p, (math.cos(a), .7, math.sin(a)))
     # hills: soft ridges, bluer the further they are
     P.mute += 1
-    for z, y, amp, c, c2, x0, x1 in ((150, 5.5, 4, '#93a48f', '#a3b096', -190, 190), (210, 13, 7, '#9db0b0', '#aab9b2', -270, 270), (300, 22, 11, '#adbfca', '#b9c8cd', -390, 390)):
+    for z, y, amp, c, c2, x0, x1 in ((150, 5.5, 4, '#7f9468', '#a3b096', -190, 190), (210, 13, 7, '#8fa596', '#aab9b2', -270, 270), (300, 22, 11, '#a5bccb', '#b9c8cd', -390, 390)):
         n = 60; f = lambda x: y + amp * (.55 * math.sin(x * .021 + z) + .3 * math.sin(x * .053 + z * 2) + .15 * math.sin(x * .13 + z)); q = [x0 + (x1 - x0) * i / n for i in range(n + 1)]
         for a, b in zip(q, q[1:]): quad(P, 'matte', c, [(a, f(a), z), (b, f(b), z), (b, -30, z - 34), (a, -30, z - 34)], (0, .55, -.83), [1, 1, .9, .9])
+    for i in range(46):                                    # a small town on the first ridge, with its own tower
+        t = R.uniform(-1, 1); x = -34 + t * 19; w = R.uniform(2.2, 4.4); z = 149 - R.uniform(0, 6); g = 5.5 + 4 * (.55 * math.sin(x * .021 + 150) + .3 * math.sin(x * .053 + 300) + .15 * math.sin(x * .13 + 150)) - (149 - z) * 1.0; u = g + R.uniform(1.2, 2.6) * (1.3 - t * t) + (5 if i == 7 else 0); P.box('matte', vary(R.choice(WALLT), .05), (x, (u + g) / 2 - 1, z), (w if i != 7 else 1.6, u - g + 2, 1.6), faces='+x-x+y-z'); P.box('matte', '#b87a5c', (x, u + .15, z), ((w if i != 7 else 1.6) + .3, .5, 2), faces='+x-x+y-z')
     # and west of the terrace, over the wall
-    for x, y, amp, c in ((-95, 4, 3, '#93a48f'), (-150, 11, 5, '#a5b6b8')):
+    for x, y, amp, c in ((-95, 4, 3, '#7f9468'), (-150, 11, 5, '#8fa596')):
         n = 30; f = lambda z: y + amp * (.6 * math.sin(z * .035 + x) + .4 * math.sin(z * .09)); q = [-90 + 260 * i / n for i in range(n + 1)]
         for a, b in zip(q, q[1:]): quad(P, 'matte', c, [(x, f(a), a), (x, f(b), b), (x + 25, -30, b), (x + 25, -30, a)], (.83, .55, 0), [1, 1, .9, .9])
     P.mute -= 1

@@ -2,10 +2,12 @@
 
 The first in-game version was rejected by the owner on 22 December 2026 ("kinda garbage"). This plan comes from a research pass. The owner has approved building it. **Steps 1 and 2 are built in grey (branch `perugia-grey`) and wait for the owner to play them.** What changed from the sizes below is in `HANDOFF.md`.
 
-**Update, later on 22 December:** the bigger town asked for below is built in colour blocks (branch `more-perugia`). What it became, with numbers: `docs/levels/perugia.md`. Steps 1 to 3 below wait for the owner to play it.
+**Update, later on 22 December:** the bigger town asked for below is built in colour blocks (branch `more-perugia`). What it became, with numbers: `docs/levels/perugia.md`. The owner played and liked it.
+
+**Update, late on 22 December:** steps 3 to 6 are built (branch `stone-perugia`) as the Stone look, on the same solids as the blocks. It waits for the owner to look at it.
 
 ## Two looks (owner's decision, 22 December)
-Perugia should match the art style of the other towns, and the block version stays as an alternate look. `perugia.json` is the real one; `perugia_blocks.json` and `lm_perugia_blocks.jpg` are the blocks, kept exactly as the owner liked them. The same layout and toys in both. The switch is in the bag, under Places, for any place with `looks` in `places.js`: `looks: [['', 'Stone'], ['blocks', 'Blocks']]`. Perugia's entry goes in when the stone version is ready
+Perugia should match the art style of the other towns, and the block version stays as an alternate look. `perugia.json` is the real one; `perugia_blocks.json` and `lm_perugia_blocks.jpg` are the blocks, kept exactly as the owner liked them. The same layout and toys in both. The switch is in the bag, under Places, for any place with `looks` in `places.js`: `looks: [['', 'Stone'], ['blocks', 'Blocks']]`. Both are in
 
 ## The owner played the grey blocks (22 December)
 "Super cute", "what's there is good, it's just very small". So:

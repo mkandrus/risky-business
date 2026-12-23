@@ -230,7 +230,6 @@ export const PLACES = {
     ],
   },
   perugia: {
-    wip: 1 /* unfinished: only listed when the address ends in ?wip */,
     title: 'Perugia',
     looks: [
       ['', 'Stone'],
@@ -439,7 +438,14 @@ const ROOMS = {
   lookout: { at: [-9, -1.6, 9.9, 12.5, 0.8, 9], safe: [-2.4, -1.9, 10.4, 12] },
   square: { at: [2.5, 14.5, -28.7, -12.6, 0.8, 9], safe: [3.2, 13.6, -25.8, -13.4] },
   corso: { at: [-11.6, 2.5, -16, -12.6, 0.8, 9], safe: [-10.8, 2, -15.4, -13.2] },
-  lane: { at: [-11.6, -9, -12.6, 15.4, 0.8, 9], safe: [-11, -9.6, -12, 14.8] },
+  lane: {
+    at: [-11.6, -9, -12.6, 15.4, 0.8, 9],
+    /* the bridge house and the washing hang across the lane: a ball must come from your side of them */
+    get safe() {
+      const z = globalThis.game?.me?.a?.pos.z ?? 0;
+      return [-11, -9.6, ...(z < -4.8 ? [-12, -7] : z < 5.5 ? [-2.6, 4.9] : [6.2, 14.8])];
+    },
+  },
   bend: { at: [-9, 1.4, 20.5, 24, -4.4, 0.4], safe: [-5.6, 0.8, 21.8, 23.4] },
   steep: { at: [-21, -11.6, 12, 14, -4.4, 9], safe: [-20, -12.4, 14.4, 15] },
   terrace: { at: [-21, -9, 14, 24, -4.4, 0.8], safe: [-20, -10, 14.6, 23.2] },

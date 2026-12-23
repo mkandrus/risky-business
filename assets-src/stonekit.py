@@ -17,7 +17,7 @@ def vary(c, k=.05): t = R.uniform(-k, k); return mix(c, '#ffffff' if t > 0 else 
 at = lambda ax, face, s, u, v, d=0: (u, v, face + s * d) if ax == 'x' else (face + s * d, v, u)
 nrm = lambda ax, s: (0, 0, s) if ax == 'x' else (s, 0, 0)
 
-WOODY = lambda c: mix(c, '#ffffff', .42)   # the wood texture is dark, so its tints start paler
+WOODY = lambda c: mix(c, '#ffffff', .55)   # the wood texture is dark, so its tints start paler
 def quad(P, tex, tint, pts, n, shade=None):
     """a flat face that looks along n, whichever way round the corners were given"""
     a, b, c = (Vector(p) for p in pts[:3])
@@ -116,7 +116,7 @@ class Walls:
         while us[-1] < U1 - (1.5 if rag < .1 else .45): us.append(us[-1] + (1.2 if rag < .1 else R.choice((.24, .36, .36, .48, .60))))
         us.append(U1); lim = f['hi'][1]; jag = 0; at_ = lambda u: s.floor(*along(min(max(u, U0 + .02), U1 - .02)), lim, floors); S = []; H = {}
         def smooth(u): q = [v for v in (at_(u + e) for e in (-.75, -.5, -.25, -.1, 0, .1, .25, .5, .75)) if v is not None]; return sum(q) / len(q) if q else -99
-        wave = lambda u: rag * (.55 * math.sin(u * 1.1 + k0) + .45 * math.sin(u * 2.7 + k1)) if rag >= .1 else 0
+        wave = lambda u: .7 * rag * (.55 * math.sin(u * 1.1 + k0) + .45 * math.sin(u * 2.7 + k1)) if rag >= .1 else 0
         for i, (a, b) in enumerate(zip(us, us[1:])):
             um = (a + b) / 2; ys = [q for q in (at_(a + .02), at_(um), at_(b - .02)) if q is not None]; S.append(None)
             if not ys: continue
@@ -199,7 +199,7 @@ def eave(P, w, u0, u1, v, out=.42, tint='#ffffff', rafters=True):
     P.box('coppi', tint, c, (u1 - u0, .10, out + .30), yaw, pitch=.22); P.box('wood', WOODY('#8a6a4c'), at(ax, face, s, (u0 + u1) / 2, v + .015, out / 2 - .14), (u1 - u0, .05, out + .18), yaw, pitch=.22, faces='-y+z')
     n = round((u1 - u0) / .26); P.mute += 1
     for i in range(n): a = u0 + (u1 - u0) * (i + .5) / n; P.rod('coppi', vary('#e8d6c6', .12), at(ax, face, s, a, v + .115, out - .02), at(ax, face, s, a, v + .10, out + .035), .075, 8); q = at(ax, face, s, a, v + .10, out + .036); P.poly('matte', '#5e4234', [tuple(q[k] + (.06 * math.cos(t * 1.0472) * ((1, 0, 0) if ax == 'x' else (0, 0, 1))[k]) + (.06 * math.sin(t * 1.0472) if k == 1 else 0) for k in range(3)) for t in (range(6) if (s > 0) == (ax == 'x') else range(5, -1, -1))], n=nrm(ax, s))
-    P.mute -= 1
+    P.mute -= 1; c = at(ax, face, s, (u0 + u1) / 2, v + .105, out + .0); P.part(None, dict(t='box', c=list(c), h=[(u1 - u0) / 2, .075, .035] if ax == 'x' else [.035, .075, (u1 - u0) / 2], r=[0, 0, 0]))
     if rafters:
         for i in range(round((u1 - u0) / .62)): a = u0 + .3 + i * .62; plate(P, w, a - .045, a + .045, v - .10, v - .01, 0, out - .12, 'wood', WOODY('#6e5038'), 'lrb')
 def tiles(P, c, along, thick, down, yaw, pitch, name=None):
