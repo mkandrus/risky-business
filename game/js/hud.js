@@ -63,7 +63,7 @@ export const Hud = {
     this.ui.stamp(next.name, traitOf(next).label, 'good', 1.2);
   },
   journal() {
-    if (this.sneak?.done || (this.me.data && this.me.st !== 'hand') || this.me.pend) return;
+    if (this.sneak?.done || (this.me.data && this.me.st !== 'hand') || this.me.pend || this.me.join) return;
     const S = this.save,
       li = (b) => {
         const D = DREAMS.find((q) => q.id === b.dream),
@@ -188,7 +188,7 @@ export const Hud = {
     if (this.run || !this.tut || !first) return null;
     const n = this.surf(first).label;
     if (this.tut === 1) {
-      if (me.st === 'fly')
+      if (me.st === 'fly' || me.join)
         return me.judge?.events.length
           ? {
               t:
@@ -206,8 +206,8 @@ export const Hud = {
       return c && (c.hits.length || c.into)
         ? { t: "<kbd>C</kbd> That's the shot" }
         : { t: `Point at ${n} and tap <kbd>Space</kbd>`, at: this.targetAt(first), n };
-    if (!c) return me.st === 'hand' ? { t: '<kbd>C</kbd> Call your shot' } : null;
-    return me.st === 'hand' ? { t: 'Said it. Now do it' } : null;
+    if (!c) return me.st === 'hand' && !me.join ? { t: '<kbd>C</kbd> Call your shot' } : null;
+    return me.st === 'hand' && !me.join ? { t: 'Said it. Now do it' } : null;
   },
   feedback(dt) {
     if (this.sneak && (this.sneak.done || this.mode !== 'play')) {
@@ -263,7 +263,7 @@ export const Hud = {
       w.setDots(path, '#ffffff');
     } else w.setDots([]);
     ui.meter(
-      play && me.st === 'hand' && !me.pend && !me.pk && me.data && (!m || m.cur === me) && !this.dare
+      play && me.st === 'hand' && !me.join && !me.pend && !me.pk && me.data && (!m || m.cur === me) && !this.dare
         ? {
             on: this.charge >= 0,
             p: this.pw,
@@ -284,7 +284,8 @@ export const Hud = {
     }
     // where to be
     let ring = null;
-    if (play && me.st === 'fly' && me.sim && !me.judge?.call.sac) {
+    /* while a hand is on its way to the ball, all of this looks the same for a catch and a fumble */
+    if (play && me.st === 'fly' && !me.join && me.sim && !me.judge?.call.sac) {
       const ok = (q) => q.vy < 2.5 && q.y - me.a.pos.y < 1.62;
       ring =
         meet(this.phys, me.sim, me.a.pos, { judge: me.judge, speed: 4.4, react: 0.04, T: 3.6, ok }) ||
@@ -301,11 +302,14 @@ export const Hud = {
     this.ringAt = ring;
     const cd = me.sim ? this.catchDist(me) : 9;
     w.halo2(
-      play && me.st === 'fly' && me.judge?.ready && me.sim && !me.judge.call.into && !me.judge.call.sac ? me.sim : null,
+      play && me.st === 'fly' && !me.join && me.judge?.ready && me.sim && !me.judge.call.into && !me.judge.call.sac
+        ? me.sim
+        : null,
       cd,
       this.catchChance(cd),
     );
-    const on = play && (me.st === 'fly' || (me.st === 'loose' && Math.hypot(me.sim.vx, me.sim.vy, me.sim.vz) > 2));
+    const on =
+      play && (me.st === 'fly' || !!me.join || (me.st === 'loose' && Math.hypot(me.sim.vx, me.sim.vy, me.sim.vz) > 2));
     w.pushTrail(me.ball.position, on, me.data?.col[0], me.ball.scale.x);
     // targets
     const hl = {},
@@ -316,7 +320,7 @@ export const Hud = {
     if (c) {
       c.hits.forEach((s, i) => {
         const done =
-          me.judge && me.st === 'fly' && m?.cur !== this.juno && m?.cur !== this.teo
+          me.judge && (me.st === 'fly' || me.join) && m?.cur !== this.juno && m?.cur !== this.teo
             ? me.judge.i > i
             : m && !m.pl?.human && m.cur.judge && m.cur.st === 'fly' && m.cur.judge.i > i;
         hl[s] = done ? '#23d17a' : '#ff5a1f';
@@ -354,7 +358,7 @@ export const Hud = {
       edit: this.editing,
       match: !!m,
       who: m && !m.pl?.human ? m.cur.name + ':' : this.run ? 'Dare:' : '',
-      done: me.st === 'fly' && me.judge && me.call && me.judge.ready,
+      done: (me.st === 'fly' || me.join) && me.judge && me.call && me.judge.ready,
     });
     // off-screen ball
     let ar = null;
@@ -372,7 +376,7 @@ export const Hud = {
     const gd = this.guide();
     ui.task(gd ? gd.t : '', this.editing);
     let to = gd?.at ? { p: gd.at, n: gd.n } : null;
-    if (!to && c && !this.editing && play && me.st === 'hand' && (!m || m.pl?.human)) {
+    if (!to && c && !this.editing && play && me.st === 'hand' && !me.join && (!m || m.pl?.human)) {
       const s = c.hits[0] || c.into,
         p = s && this.targetAt(s);
       if (p && this.world.hl.get(s).children.length) to = { p, n: this.surf(s).label, off: 1 };
@@ -388,7 +392,7 @@ export const Hud = {
         lab.push({ t: to.n, x: clamp(ar.x, 0.1, 0.9), y: ar.y + 0.055, c: 'way' });
       } else if (!to.off) lab.push({ t: to.n, x: u.x, y: u.y - 0.03 + Math.sin(this.t * 5) * 0.006, c: 'way on' });
     }
-    if (this.found && play && !this.editing && me.st === 'hand' && this.charge < 0) {
+    if (this.found && play && !this.editing && me.st === 'hand' && !me.join && this.charge < 0) {
       const S = this.found,
         on = this.taken,
         q = on ? S.spot : S.k.a.pos,
@@ -456,7 +460,7 @@ export const Hud = {
         if (m && m.cur !== me) h.push(`${esc(m.cur.name)}'s turn. Watch this`);
         else if (this.nearDisp() && !m && me.st !== 'fly' && !(this.near && this.near === this.found?.k && !this.taken))
           h.push(`<kbd>E</kbd>${this.save.coins > 0 ? 'Get a ball (1 coin)' : 'Ball machine (needs a coin)'}`);
-        else if (this.near && me.data && me.st === 'hand' && this.charge < 0 && !this.run)
+        else if (this.near && me.data && me.st === 'hand' && !me.join && this.charge < 0 && !this.run)
           h.push(
             this.found?.k === this.near && !this.taken
               ? `<kbd>E</kbd>Try ${this.near.name}'s shot`
@@ -467,7 +471,7 @@ export const Hud = {
         else if (this.pkPrompt === 'grab') h.push('<kbd>Shift</kbd>Grab ledge');
         else if (this.pkPrompt === 'slowclimb') h.push('<kbd>Shift</kbd>Slow climb');
         else if (this.pkPrompt === 'wallrun') h.push('<kbd>Shift</kbd>Wall run');
-        if (me.st === 'hand' && me.data && !(m && m.cur !== me)) {
+        if (me.st === 'hand' && !me.join && me.data && !(m && m.cur !== me)) {
           if (this.charge >= 0)
             h.push(
               this.hadLine ? 'Let go in the <b class="g">green</b>' : 'No line. Move your aim',
@@ -488,7 +492,7 @@ export const Hud = {
               `<kbd>X</kbd>${this.lob ? 'High arc' : 'Flat arc'}`,
               '<kbd>J</kbd>The bag',
             );
-        } else if (me.st === 'fly') h.push('<kbd>Space</kbd>Catch', '<kbd>Shift</kbd>Jump');
+        } else if (me.st === 'fly' || me.join) h.push('<kbd>Space</kbd>Catch', '<kbd>Shift</kbd>Jump');
         else if (me.st === 'loose' && !me.tossed) h.push('<kbd>R</kbd>Ask for it back');
       }
     }

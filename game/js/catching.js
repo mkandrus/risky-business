@@ -28,23 +28,30 @@ export const Catching = {
     return lerp(1, 0.12, Math.pow((d - 0.55) / 1.1, 1.15));
   },
   // ---------- hand meets ball ----------
-  // The button decides at once whether it is a catch. These decide when and where the hand gets there: the ball flies on
+  // The button decides at once whether it is a catch, but only the hand's arrival tells you: words, score and landing sound wait
+  // for it. What the button gets at once is reachOut. These decide when and where the hand gets there: the ball flies on
   // along its own path, the body moves over by whatever the arm can't reach, and only then does the ball stop. See MOVEMENT.md
-  join(k, then, { bobble = false } = {}) {
+  join(k, then, { bobble = false, settle = null } = {}) {
     const a = k.a,
       s = k.sim;
-    if (!a.mover || k.pk || a.pk || !s) return then(V(s?.vx || 0, s?.vy || 0, s?.vz || 0));
+    if (!a.mover || k.pk || a.pk || !s) {
+      then(V(s?.vx || 0, s?.vy || 0, s?.vz || 0));
+      settle?.();
+      return;
+    }
     const q = { ...s },
       dt = DT,
       path = [[q.x, q.y, q.z, q.vx, q.vy, q.vz]];
-    let hit = 0;
+    let hit = 0,
+      bounce = 0;
     while (path.length < 130) {
       this.phys.step(q, dt, () => hit++);
       /* never too short to choose from: the ball may be about to touch down */
       if (hit && (bobble || hit > 2) && path.length > 6) break;
+      if (hit && !bounce) bounce = path.length;
       path.push([q.x, q.y, q.z, q.vx, q.vy, q.vz]);
     }
-    const plan = a.mover.whereToMeet(path, dt, k.jv || 0);
+    const plan = a.mover.whereToMeet(path, dt, k.jv || 0, { y0: s.y, bounce, quick: bobble });
     /* no leaning through walls */
     const [dx, dz] = plan.dir,
       far = Math.hypot(dx, dz);
@@ -54,7 +61,7 @@ export const Catching = {
         0,
         this.phys.ray(a.pos.x, a.pos.y + 1, a.pos.z, dx / far, 0, dz / far, 1.6, this.phys.now, 0, k.id) - 0.3,
       );
-    k.join = { path, dt, t: 0, T: plan.t, then, bobble };
+    k.join = { path, dt, t: 0, T: plan.t, then, settle, bobble, real: 0, keys: [] };
     a.meet = plan;
     a.look = k.ball.position;
   },
@@ -65,8 +72,10 @@ export const Catching = {
     if (k.pk || k.a.pk || (m.bobble ? k.st !== 'fly' : k.st !== 'hand')) {
       if (k.st === 'hand') return (m.t = m.T), this.joined(k);
       k.join = k.a.meet = null;
+      m.settle?.(); /* something else took the ball: the shot still counts for what it was */
       return;
     }
+    m.real += this.rdt || 0;
     m.t = Math.min(m.T, m.t + dt);
     if (m.T - m.t < dt * 0.35) m.t = m.T;
     k.a.meet.left = m.T - m.t;
@@ -89,6 +98,13 @@ export const Catching = {
     k.join = null;
     m.then(V(q[3], q[4], q[5]));
     k.a.meet = null;
+    if (m.settle) {
+      k.lag = m.real;
+      m.settle();
+      k.lag = 0;
+    }
+    /* keys that came in the meantime, for things you do with a ball in your hand */
+    for (const e of m.keys) this.press(e);
   },
   /** the ball is in the hand from here on: v is how fast it came */
   palmed(k, v) {
@@ -99,6 +115,14 @@ export const Catching = {
     k.gap = V(b.x - a.hand.x, b.y - a.hand.y, b.z - a.hand.z);
     if (k.gap.length() > 0.9) k.gap = null;
     k.gapT = 0;
+  },
+  /** the button went down: the body and a small sound answer at once, whatever comes of it */
+  reachOut(k) {
+    if (this.t - (this.reachedAt || -1) < 0.08) return;
+    this.reachedAt = this.t;
+    Snd.sfx.reach();
+    this.fx.rumble(0.08, 0.18, 30);
+    k.a.mover?.snatch(k.ball.position);
   },
   /** pick up a ball that is lying or rolling about */
   pickUp(k, then) {
@@ -172,28 +196,37 @@ export const Catching = {
     k.a.hold = 1;
     k.a.reach = null;
     k.catchD = d;
-    this.join(k, (v) => {
+    const landed = (v) => {
       this.palmed(k, v);
       if (juice) this.juiceCatch(k, d, v);
       Snd.sfx.catch(grade);
-    });
+    };
     if (loose) {
+      this.join(k, landed);
       k.sim = null;
       return;
     }
     const c = k.judge.call,
       j = k.judge;
     const ok = j.ready && !j.fail && !c.into && ['back', 'spin', 'jump'].every((q) => !c[q] || k.did[q]);
-    this.result(
-      k,
-      ok,
-      !j.events.length ? 'nothing' : c.into ? 'caughtbin' : j.fail === 'air' ? 'air' : !j.ready ? 'early' : 'flair',
-    );
+    const why = !j.events.length
+      ? 'nothing'
+      : c.into
+        ? 'caughtbin'
+        : j.fail === 'air'
+          ? 'air'
+          : !j.ready
+            ? 'early'
+            : 'flair';
+    /* decided here, by the button. Told when the hand has the ball */
+    this.join(k, landed, { settle: () => this.result(k, ok, why) });
   },
   result(k, ok, why, bin) {
     if (k.done) return;
     k.done = true;
-    const called = k.call,
+    /* the wait for the hand has already used up some of the pauses below, so a turn takes as long as ever */
+    const lag = k.lag || 0,
+      called = k.call,
       j = k.judge,
       m = this.match,
       hits = [];
@@ -263,14 +296,14 @@ export const Catching = {
           setTimeout(() => this.ui.say(w.name, pick(LINES[w.id].you)), 700);
         }
         if (called && r >= 9 && !this.noReplay && !this.run && m)
-          this.matchTape = { t: 0, label: this.tapeLabel(k, r) };
+          this.matchTape = { t: lag, label: this.tapeLabel(k, r) };
         else if (called && r >= 9 && !this.noReplay && !this.run) {
-          this.queueReplay = 1.1;
+          this.queueReplay = 1.1 - lag;
           this.queueTape = this.tapeLabel(k, r);
         }
         if (called && !m) {
           k.call = this.call = null;
-          if (this.run) this.nextDare(0.75);
+          if (this.run) this.nextDare(0.75 - lag);
         }
       } else if (called) {
         const lost = this.miss();
@@ -355,7 +388,7 @@ export const Catching = {
     if (m && m.cur === k && (called || !k.human)) {
       k.call = null;
       if (k.human) this.call = null;
-      m.wait = good && k.human && r >= 6 ? 3.4 : 2.0;
+      m.wait = (good && k.human && r >= 6 ? 3.4 : 2.0) - lag;
       m.next = () => this.turnOver(k, ok, did);
     }
   },

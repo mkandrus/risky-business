@@ -734,6 +734,7 @@ export class Mover {
     this.slide.fill(0);
     this.slideV.fill(0);
     this.lunge = this.a.holdL = 0;
+    this.grab1 = null;
     this.h_L = this.h_R = this.took = this.flip = this.y0 = undefined;
     this.up = this.wasAir = false;
     this.out = new Float64Array(this.was.slice(0, NB * 4));
@@ -1869,7 +1870,8 @@ export class Mover {
       const at = this.meetAt();
       if (M.w0 === undefined) (M.w0 = this.reachW), (M.g0 = this.goal || at);
       const u = clamp(1 - M.left / M.t);
-      this.goal = mix3(M.g0, at, smooth(0, 1, u));
+      /* off like a shot, soft at the end: the button has to be felt on the very next picture */
+      this.goal = mix3(M.g0, at, 1 - (1 - u) ** 1.9);
       this.reachW = M.w0 + (1 - M.w0) * (1 - (1 - u) ** 2);
       if (M.left <= 0) this.reachW = 1;
       const s = hypot(M.v[0], M.v[2]);
@@ -1925,10 +1927,18 @@ export class Mover {
       if ((fl.off || fl.t > T + 0.6) && this.flipW < 0.01) this.flip = null;
     } else this.flipWant = 0;
     this.flipW = damp(this.flipW || 0, this.flipWant, 8, dt);
+    if (this.grab1) {
+      const g = this.grab1;
+      g.t += max(dt, 1 / 110);
+      g.at = this.local(g.p);
+      g.w = smooth(0, 0.06, g.t) * (1 - smooth(0.16, 0.42, g.t));
+      if (g.t > 0.42) this.grab1 = null;
+    }
     // fingers: open to catch, closed round a ball, loose otherwise
     const thr = this.shot?.kind === 'throw' && this.shot.f > this.shot.c.out;
     this.cL = lerp(lerp(0.38, 0, max(this.rdW, e * this.two)), 0.75, hug);
-    this.cR = thr ? 0.05 : a.hold ? 0.5 : lerp(0.35, -0.05, max(this.rdW, e));
+    this.cR = thr ? 0.05 : a.hold && !M ? 0.5 : lerp(0.35, -0.05, max(this.rdW, e));
+    if (this.grab1 && !M) this.cR = this.cL = this.grab1.t < 0.13 ? -0.05 : 0.7; /* and close on air */
     for (const s of ['R', 'L']) {
       const i = ARM[s],
         side = s === 'L' ? 1 : -1,
@@ -2019,6 +2029,24 @@ export class Mover {
         ];
         palW = max(palW, q);
       }
+      if (this.grab1) {
+        /* pressed, and nothing to catch yet, or any more: the hands go for it all the same */
+        const g = this.grab1,
+          k = g.w * (s === 'R' ? 1 : 0.7) * (1 - e * share),
+          sh = X[i],
+          d = sub(g.at, sh),
+          l = len(d) || 1,
+          r = min(l, 0.5);
+        if (k > 0.004) {
+          t = mix3(t, [sh[0] + (d[0] / l) * r, sh[1] + (d[1] / l) * r, max(sh[2] + (d[2] / l) * r, 0.12)], k);
+          w = max(w, k);
+          palW = max(palW, k * 0.8);
+          pal ||= [
+            [-side * 0.1, 0.7, 0.6],
+            [-side * 0.2, 0.1, 0.9],
+          ];
+        }
+      }
       if (this.groan) {
         const g = this.groanHand(s, side);
         if (g) {
@@ -2081,6 +2109,12 @@ export class Mover {
       this['h_' + s] = this['p' + s];
     }
     this.near2 = gr > 0.2 && gr < 2 && len(sub(this.palmAt('L'), this.palmAt('R'))) < 0.17;
+  }
+  /** the button: hands, shoulders and knees go at once. Whether anything is caught comes later */
+  snatch(p) {
+    if (this.a.pk) return;
+    this.grab1 = { t: 0, w: 0, p: [p.x, p.y, p.z], at: this.local([p.x, p.y, p.z]) };
+    this.a.sp.body.kick([0, -0.75, 0.25, 0.35, 0, 0, 0.7, 0, 0]);
   }
   /** the ball has just met the hand: v is how it was moving, in the world */
   caught(v) {
@@ -2190,9 +2224,10 @@ export class Mover {
   }
   /**
    * path: where the ball will be, every dt. Picks the moment and the hand: soon, near the body, in front of it,
-   * and no sooner than arms and legs can be there
+   * and no sooner than arms and legs can be there. y0: how high it was when the button went down; bounce: when it hits something.
+   * A ball that can be had now is taken now: it isn't left to bounce first, or met much higher or lower. quick: a fumble, the sooner the better
    */
-  whereToMeet(path, dt, vy) {
+  whereToMeet(path, dt, vy, { y0, bounce = 0, quick = false } = {}) {
     const a = this.a,
       X = this.X,
       v = a.vel,
@@ -2206,8 +2241,8 @@ export class Mover {
     for (let i = min(3, path.length - 1); i < path.length; i += 2) {
       const t = i * dt,
         q = path[i],
-        y0 = air ? vy * t - 6.25 * t * t : 0,
-        b = this.local([q[0] - v.x * t, q[1] - y0, q[2] - v.z * t]),
+        up = air ? vy * t - 6.25 * t * t : 0,
+        b = this.local([q[0] - v.x * t, q[1] - up, q[2] - v.z * t]),
         /* the body goes on turning to the ball meanwhile */
         an = turned * (1 - exp(-15 * t)),
         x = b[0] * cos(an) - b[2] * sin(an),
@@ -2224,7 +2259,10 @@ export class Mover {
           tall = (over * abs(d[1])) / (l || 1),
           go = len(sub([x, y, z], P[s])),
           cost =
-            t * 1.1 +
+            t * 2 +
+            (quick ? max(0, t - 0.13) * 25 : 0) +
+            (y0 === undefined ? 0 : max(0, abs(q[1] - y0) - 0.35) * 3.5) +
+            (bounce && i >= bounce ? 2 : 0) +
             flat * 0.9 +
             tall * 2 +
             go * near +
@@ -2275,7 +2313,12 @@ export class Mover {
       q[4] = v.y - 9.8 * t;
       q[5] = v.z;
     });
-    this.soon = this.whereToMeet(path, 1 / 120, this.vyNow || 0);
+    this.soon = this.whereToMeet(path, 1 / 120, this.vyNow || 0, {
+      bounce: max(
+        0,
+        path.findIndex((q) => q[1] <= this.gy + 0.041),
+      ),
+    });
   }
   /** the game starts and stops people in a tenth of a second. Their weight takes longer: it is carried on, and comes back over the feet */
   weigh(dt, ctx) {

@@ -163,6 +163,13 @@ export const sfx = {
       ping(d, 1976, 0.16, 0.35, 'triangle', 1, 0.06);
     }
   },
+  /** you pressed: a sleeve moves. Says nothing about whether you will get it */
+  reach: () => {
+    if (!A) return;
+    const d = place(0.2, 0);
+    hiss(d, 1700, 0.8, 0.55, 0.07);
+    ping(d, 640, 0.22, 0.035, 'triangle', 1.35);
+  },
   plip: (v = 0.6) => {
     if (!A) return;
     const d = place(0.5 * v, Math.random() - 0.5);

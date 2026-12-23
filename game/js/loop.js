@@ -723,7 +723,7 @@ export const Loop = {
     const k = this.me,
       m = this.match;
     if (k.st === 'hand' && !k.pend) {
-      if (k.pk) return;
+      if (k.pk || k.join) return;
       if (m && m.cur !== k) return;
       if (m?.wait > 0 || this.dare) return;
       if (m?.phase === 'copy' && Math.hypot(k.a.pos.x - m.spot.x, k.a.pos.z - m.spot.z) > 1.3)
@@ -732,11 +732,11 @@ export const Loop = {
         return this.ui.say(this.found.k.name, 'From the X. Or press C and call your own.', 2.6);
       this.windUp();
     } else if ((k.st === 'fly' || k.st === 'loose') && !k.gift) {
+      this.reachOut(k);
       if ((k.catchCd || 0) > 0) return;
       const r = this.tryCatch(k, false);
       if (r) this.buf = 0;
       else if (k.st === 'fly') {
-        k.a.sp.R.kick([0, 0.9, 1.2]);
         if (k.judge?.ready && this.catchDist(k) > 1.65) {
           k.catchCd = 0.22;
           this.buf = 0;

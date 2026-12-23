@@ -503,6 +503,7 @@ export class Game {
       if (c === 'KeyC' || c === 'Enter') this.toggleCall();
       return;
     }
+    if (k.join && k.st === 'hand' && /^Key[BCEGTJ]$|^Tab$/.test(c)) return void k.join.keys.push(e);
     if (c === 'Act') this.act();
     if (c === 'Mouse2' || c === 'KeyX') {
       if (k.pk && (k.pk.mode === 'hang' || k.pk.mode === 'climb' || k.pk.mode === 'wallrun'))
@@ -562,6 +563,7 @@ export class Game {
   }
   // ---------- every frame ----------
   frame(rdt) {
+    this.rdt = rdt;
     const w = this.world,
       me = this.me;
     if (this.mode === 'replay') {
@@ -577,7 +579,7 @@ export class Game {
     }
     let ts = 1;
     if (this.editing) ts = 0.0;
-    else if (me.st === 'fly' && me.sim && this.mode === 'play') {
+    else if (me.st === 'fly' && me.sim && !me.join && this.mode === 'play') {
       const d = this.catchDist(me),
         tow = me.judge?.ready && (me.tt > 0.35 || me.judge.events.length > 0);
       if (tow && d < 2.6) ts = lerp(0.42, 1, smooth(0.8, 2.7, d));

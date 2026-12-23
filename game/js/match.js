@@ -293,7 +293,7 @@ export const Match = {
   outOfLine(k) {
     const me = this.me,
       a = k.a;
-    if (k.st !== 'hand' || k.pend || !(this.charge >= 0 || (me.st === 'fly' && me.tt <= 0.5))) return null;
+    if (k.st !== 'hand' || k.pend || k.join || !(this.charge >= 0 || (me.st === 'fly' && me.tt <= 0.5))) return null;
     const scout = this.scouting(k) /* waits right beside the X on purpose */,
       s = Math.sin(this.yaw),
       c = Math.cos(this.yaw),
@@ -518,7 +518,7 @@ export const Match = {
         a.vel.set(0, 0, 0);
         a.yaw += angleDiff(a.yaw, Math.atan2(bp.x - a.pos.x, bp.z - a.pos.z)) * Math.min(1, dt * 3);
       }
-      if (!m && this.mode === 'play' && k.st === 'hand' && !to && (k.tossT -= dt) < 0) {
+      if (!m && this.mode === 'play' && k.st === 'hand' && !k.join && !to && (k.tossT -= dt) < 0) {
         k.tossT = 5 + Math.random() * 7;
         const h = this.handFrom(k, false);
         k.call = null;

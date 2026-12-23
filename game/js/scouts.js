@@ -92,7 +92,7 @@ export const Scouts = {
       };
     S.t += dt;
     k.winding = false;
-    if (k.st !== 'hand' || k.pend) return null;
+    if (k.st !== 'hand' || k.pend || k.join) return null;
     if (S.st === 'look') {
       if ((S.wait -= dt) > 0) {
         a.vel.set(0, 0, 0);
