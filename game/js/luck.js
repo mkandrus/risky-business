@@ -31,7 +31,10 @@ const SAID = {
     ],
     driver: ['Bus driver', '¡Oiga! ¡Se le quedó esto!'],
     // other ways it can come back: who throws it, what they say, and how it happened
-    back: { larder: ['Rosa', '¡Esto no es una empanada!', 'Out through the hatch, slightly warm, smelling of lunch.'] },
+    back: {
+      larder: ['Rosa', '¡Esto no es una empanada!', 'Out through the hatch, slightly warm, smelling of lunch.'],
+      chute: ['A window upstairs', '¡Esto no destiñe, espero!', 'Clean, warm, and wrapped in one odd sock.'],
+    },
   },
   bangkok: {
     fisher: ['Boatman', 'ลูกบอลใครเนี่ย? Catch!'],
