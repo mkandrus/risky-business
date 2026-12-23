@@ -73,7 +73,7 @@ W=P.facade('damaged','#ffffff',(9,0,-7.0),6.0,7.4,-math.pi/2,[(.8,3.9,1.0,1.6,'w
 P.box('conc','#cbb69a',tuple(W(3,7.3,.08)),(6.2,.26,.32),-math.pi/2,surf='ochre')
 P.lite=True; W=P.facade('damaged','#ffffff',(11.35,0,-1.0),6.0,7.4,math.pi/2,[(.7,4.3,1.0,1.5,'win'),(2.5,4.3,1.0,1.5,'win',dict(curtain='#d9d2bf')),(4.3,4.3,1.0,1.5,'win')],.3,'ochre',side=False,top=False); P.box('conc','#cbb69a',tuple(W(3,7.3,.05)),(6.2,.26,.16),math.pi/2,surf='ochre')
 # the blue house looks out over the rails too
-W=P.facade('corr','#3f7fb0',(10.42,2.6,-7.05),8.9,3.7,math.pi/2,[(.8,1.0,1.0,1.5,'win',dict(curtain='#efe7d6')),(2.8,1.0,1.0,1.5,'win'),(5.0,1.0,1.0,1.5,'win',dict(curtain='#d3a99b')),(7.1,1.0,1.0,1.5,'win')],.3,'blue',side=False,top=False); P.lite=False; P.box('plaster','#f1ead8',tuple(W(4.45,3.62,.06)),(9.0,.26,.16),math.pi/2,surf='blue'); P.box('plaster','#f1ead8',tuple(W(4.45,.5,.03)),(8.9,.16,.08),math.pi/2,surf='blue')
+W=P.facade('corr','#3f7fb0',(10.58,2.6,-7.05),4.6,3.7,math.pi/2,[(.7,1.0,1.0,1.5,'win',dict(curtain='#efe7d6')),(2.8,1.0,1.0,1.5,'win')],.18,'blue'); P.lite=False; P.box('plaster','#f1ead8',tuple(W(2.3,3.62,.06)),(4.7,.26,.16),math.pi/2,surf='blue'); P.box('plaster','#f1ead8',tuple(W(2.3,.5,.03)),(4.6,.16,.08),math.pi/2,surf='blue')
 # east edge: block parapet and chain-link over the funicular cut
 P.box('block','#ffffff',(9.1,.35,3.0),(.2,.7,8.0),surf='fence'); 
 P.poly('chain','#aab0b3',[(9.1,.70,-1.0),(9.1,.70,7.0),(9.1,2.95,7.0),(9.1,2.95,-1.0)])
@@ -151,7 +151,7 @@ for i,(z0,z1) in enumerate([(-16,-11.6),(-11.6,-7.05),(-1.0,1.9),(1.9,4.6),(4.6,
     for k in range(4 if i>1 else 3):
         x=R.uniform(xa+.45,11.25); z=z0+(z1-z0)*(k+.5)/(4 if i>1 else 3)+R.uniform(-.2,.2); q=(i*3+k)%7
         if q in(2,): agave(P,x,y+.02,z,R.uniform(.42,.6))
-        elif q==5: pot(P,(x,y+.02,z),1.3,flowers=R.choice(['#d6417f','#e4572e','#f2b134']))
+        elif q==5: pot(P,(x,y+.02,z),1.3,flowers=R.choice(['#d6417f','#ff86b8','#c2378f']))
         else: bush(P,x,y+.02,z,R.uniform(.30,.55),flowers=[None,['#ff5f9e','#f04488'],['#f2b134','#ffd36a'],None][(i+k)%4])
 
 # ---------- across the street (faces east) ----------
@@ -182,7 +182,7 @@ P.put('concrete_road_barrier_02',(-8.6,0,-3.6),math.pi/2+.08,1,ratio=.07,surf='b
 for i,(x,z,y) in enumerate(((-9.0+.45,-6.4,0),(-8.95+.45,-6.4,.30),(-8.1,-6.45,0))): P.put('plastic_crate_02',(x,y,z),.12*i,1,ratio=.13,surf='crate',solid='tub')
 P.put('potted_plant_04',(8.45,0,-6.3),1,1.3,ratio=.25,surf='plant'); P.put('potted_plant_01',(4.95-.0+.45-.35,0,-6.6),0,.9,ratio=.5) if False else None; P.put('potted_plant_04',(8.5,0,-2.0),2.2,1.0,ratio=.25,surf='plant')
 P.put('water_manhole_cover',(-12.0,-.148,1.6),.3,1,ratio=.12); P.put('spray_paint_bottles',(-2.6,0,-6.45),.4,1,ratio=.3); P.put('boombox',(.9,.44,2.55),.25,.8,ratio=.25,surf='boombox',bits=dict(speaker=lambda p,c:c['t']=='rod' and c['r']>.05)); P.put('concrete_cat_statue',(9.05,.70,-.72),-1.4,1,ratio=.2,surf='cat',bits=dict(head=lambda p,c:p[1]>.16))
-P.box('paint','#f4e9d0',(5.6,-9.35,28.32),(.8,.9,.05),surf='misc'); P.put('lifebuoy',(5.6,-9.35,28.42),0,.8,ratio=.12)
+P.box('paint','#f4e9d0',(5.6,-9.35,28.41),(.8,.9,.05),surf='misc'); P.put('lifebuoy',(5.6,-9.35,28.52),0,.8,ratio=.12)
 
 for x,z in ((-9.0,.6),(-1.2,6.5),(-3.9,31.0),(-9.0,18),(21.3,29.0)): P.prop('lamp',(x,0 if z<20 else -10.2,z),math.pi/2,1.25,surf='lamp',bits=dict(bulb=lambda p,c:math.hypot(p[0],p[2])>.375 and p[1]<3.5))
 P.prop('boat',(-6,-11.7,41),1.2,1.5); P.prop('boat',(3.4,-11.7,40),1.9,1.3); P.prop('boat',(14.4,-11.7,41),.4,1.6); P.prop('crate',(5.2,-10.2,30.6),.3,1.15,surf='crate',tex='wood')
@@ -295,7 +295,7 @@ for q in (-.42,.42): pot(P,(24.72,-5.15,14.7+q),.55,flowers='#e4572e')
 P.dyn.append(dict(kind='decal',name='v_ballena',o=[24.992,-.75,1.0],w=5.9,h=3.6,yaw=-math.pi/2)); sk.tyres(P,24.35,-3.7,7.55,'tyres',5); yardkit.wallbell(P,(22.0,-6.0+2.75,15.2),math.pi/2,'lanebell',.21,.62)
 for (z,y,cols) in ((-10.6,3.4,['#f4e9d0','#e4572e','#7fc3c8','#f4e9d0']),(8.9,-3.7,['#f2b134','#f4e9d0','#2a9d8f']),(21.4,-8.2,['#e07a9a','#f4e9d0','#355c7d','#f4e9d0'])): sk.laundry(P,(22.0,y+3.15,z),(25.0,y+3.0,z+.25),'sheet',cols)
 gas(P,(22.35,1.0,-4.2),2,math.pi/2); gas(P,(22.35,-8.2,22.8),2,math.pi/2)
-for i,(x,z,y) in enumerate(((24.6,-16.75,5.4),(22.5,-10.7,3.4),(24.6,-5.2,1.0),(22.5,1.4,-1.3),(24.6,2.6,-1.3),(22.45,8.0,-3.7),(22.5,16.5,-6.0),(24.6,21.3,-8.2))): pot(P,(x,y,z),1.35+.25*(i%3),flowers=['#d6417f','#e4572e','#f2b134'][i%3])
+for i,(x,z,y) in enumerate(((24.6,-16.75,5.4),(22.5,-10.7,3.4),(24.6,-5.2,1.0),(22.5,1.4,-1.3),(24.6,2.6,-1.3),(22.45,8.0,-3.7),(22.5,16.5,-6.0),(24.6,21.3,-8.2))): pot(P,(x,y,z),1.35+.25*(i%3),flowers=['#d6417f','#ff86b8','#c2378f'][i%3])
 for i,(x,z,y) in enumerate(((24.5,-12.3,3.4),(24.45,-12.2,3.86),(24.5,15.6,-6.0),(24.5,-3.6,1.0))): crate(P,(x,y,z),.3*i,1.15)
 for z,y in ((-10.5,3.4),(2.9,-1.3),(16.5,-6.0)): P.prop('lamp',(24.65,y,z),0,1.0,surf='lamp',bits=dict(bulb=lambda p,c:math.hypot(p[0],p[2])>.3 and p[1]<2.8))
 P.box('conc','#c9c2b4',(15.6,bed(2)-.72,2.25),(.8,1.0,math.hypot(55.5,18.5)),pitch=.3217,faces='+y+z-z+x') # the footpath beside the rails
@@ -369,7 +369,7 @@ P.rod('metal','#3a3f44',(-17.35,2.62,26.7),(-17.35,2.62,28.5),.022,8,surf='calle
 for z in (26.75,28.45): P.rod('metal','#3a3f44',(-17.6,2.62,z),(-17.33,2.62,z),.018,7,surf='calle')
 for z,r in ((27.05,.17),(27.6,.23),(28.15,.19)): y=2.62-.34-r; P.rod('metal','#2f3236',(-17.36,y,z),(-17.31,y,z),r,20,surf='pans'); sk.disc(P,'metal','#8d979b',(-17.309,y,z),r*.86,math.pi/2); sk.disc(P,'metal','#2f3236',(-17.361,y,z),r,-math.pi/2); P.rod('wood','#8a5a3a',(-17.335,y+r-.02,z),(-17.335,2.62,z),.018,8,surf='pans')
 barrel(P,(-16.5,0,19.6),.40,.86,'washtub','#8d979b','#5f8fb4',22); S('suds','the soap suds','cloth',call=False); P.solidcyl('suds',(-16.5,.20,19.6),.37,.16); sk.disc(P,'matte','#e6f0f4',(-16.5,.365,19.6),.375,flat=True); [sk.egg(P,'matte','#ffffff',(-16.5+.2*math.cos(i*2.1),.37,19.6+.2*math.sin(i*2.1)),(.09,.05,.09),0,'suds',8,5) for i in range(5)]; P.prop('bench',(-17.0,0,11.0),math.pi/2,1,surf='bench'); P.prop('stool',(-16.9,0,25.2),.3,1.25,surf='misc')
-for z,k in ((9.2,1.7),(13.2,1.4),(21.2,1.6),(30.4,1.5),(33.6,1.7)): pot(P,(-17.25,0,z),k,flowers=['#d6417f','#e4572e','#f2b134'][int(z)%3])
+for z,k in ((9.2,1.7),(13.2,1.4),(21.2,1.6),(30.4,1.5),(33.6,1.7)): pot(P,(-17.25,0,z),k,flowers=['#d6417f','#ff86b8','#c2378f'][int(z)%3])
 bunting(P,(-17.5,5.3,10.5),(-9.3,4.6,21.6),1.0,22); bunting(P,(-17.5,5.2,19.5),(-9.3,5.0,27.5),1.0,22); bunting(P,(-17.5,5.6,33),(-9.3,5.2,28.8),.9,20)
 for i in range(7): P.box('paint','#e6e2d6',(-15.1+i*.86,-.1465,24.6),(.46,.004,2.2),faces='+y')
 P.put('water_manhole_cover',(-13.4,-.148,17.6),.9,1,ratio=.12)
@@ -436,9 +436,9 @@ for x0,x1,z,y,t in ((-9.3,-3.8,13.6,-3.6,'#efe7d6'),(-3.8,1.4,13.6,-3.3,'#355c7d
     n=max(1,int((x1-x0)/1.7))
     for i in range(n): x=x0+(i+.5)*(x1-x0)/n; P.box('paint',t,(x,y-.72,z+.02),(1.1,.78,.06)); P.box('glass','#26323c',(x,y-.72,z+.035),(.92,.60,.06)); P.box('paint',t,(x,y-.72,z+.045),(.05,.60,.06)); P.box('wood','#8a5a3a',(x,y-1.15,z+.10),(1.2,.07,.2))
 # ---------- the quay: fish shops, a jetty, containers ----------
-P.lite=True; W=P.facade('plaster','#f2d9a0',(-4.6,-10.2,28.21),5.2,2.62,0,[(.5,0,1.9,2.2,'shutter',dict(col='#3f7f83')),(2.75,.1,.95,2.1,'door',dict(col='#c5473c')),(4.0,.95,.9,1.05,'win')],.3,'puerto',side=False,top=False); P.awning(W,.35,2.5,2.2,.9,['#2a6f97','#f3ead8'],'puerto',.35)
-W=P.facade('plaster','#7fc3c8',(.6,-10.2,28.21),5.47,2.62,0,[(.4,.95,.9,1.05,'win'),(1.7,.1,.95,2.1,'door',dict(col='#355c7d'))],.3,'puerto',side=False,top=False); P.lite=False
-P.dyn.append(dict(kind='decal',name='v_caleta',o=[-1.75,-7.95,28.225],w=2.2,h=.32,yaw=0)); P.dyn.append(dict(kind='decal',name='v_pescado',o=[3.75,-9.85,28.225],w=1.55,h=2.0,yaw=0)) 
+P.lite=True; W=P.facade('plaster','#f2d9a0',(-4.6,-10.2,28.38),5.2,2.62,0,[(.5,0,1.9,2.2,'shutter',dict(col='#3f7f83')),(2.75,.1,.95,2.1,'door',dict(col='#c5473c')),(4.0,.95,.9,1.05,'win')],.18,'puerto'); P.awning(W,.35,2.5,2.2,.9,['#2a6f97','#f3ead8'],'puerto',.35)
+W=P.facade('plaster','#7fc3c8',(.6,-10.2,28.38),5.47,2.62,0,[(.4,.95,.9,1.05,'win'),(1.7,.1,.95,2.1,'door',dict(col='#355c7d'))],.18,'puerto'); P.lite=False
+P.dyn.append(dict(kind='decal',name='v_caleta',o=[-1.75,-7.93,28.395],w=2.2,h=.32,yaw=0)); P.dyn.append(dict(kind='decal',name='v_pescado',o=[3.75,-9.85,28.395],w=1.55,h=2.0,yaw=0)) 
 # toys: a tub, a bell, a boat upside down, an anchor, a buoy on a derrick, fish on a line, two containers
 S('ice','the ice in the fish tub','cloth',call=False)
 def tub(o,surf='fishtub',r=.52,h=.84): # half full of ice: soft for a ball, and nobody who jumps in gets stuck
@@ -463,11 +463,12 @@ def hull(o,yaw,l=4.4,w=1.7,h=.95):
     for e in (0,n): c=[sum(q[j] for q in A[e])/m for j in range(3)]; g=T(-9 if e==0 else 9,0,0); P.poly('wood','#5f9fc4',A[e],n=tuple(g[j]-o[j] for j in range(3)))
     P.poly('matte','#2b2723',[A[i][0] for i in range(n+1)]+[A[i][m-1] for i in range(n,-1,-1)],n=(0,-1,0))
 hull((4.6,-10.2,33.3),.12)
+P.dyn.append(dict(kind='decal',name='v_colibri',o=[-3.5,-9.6,46.08],w=5.6,h=5.8,yaw=math.pi)) # on the sea wall of the headland
 def anchor(o,yaw):
     T=sk.turn(o,yaw); g=lambda x,y,z:T(x,y,z-y*.22); c='#3a4a58'; P.rod('metal',c,g(0,.18,0),g(0,1.95,0),.075,10,surf='anchor'); P.rod('metal',c,g(-.62,1.62,0),g(.62,1.62,0),.055,10,surf='anchor'); sk.ring(P,'metal',c,g(0,2.12,0),.16,.035,'anchor','z',yaw,14)
     pt=[(.72*math.cos(a),.80+.66*math.sin(a)) for a in [math.pi*(1.02+.96*i/8) for i in range(9)]]; sk.tube(P,'metal',c,[g(a,b,0) for a,b in pt],[.05,.065,.075,.085,.09,.085,.075,.065,.05],'anchor',9,2)
     for q in (-1,1): sk.egg(P,'metal',c,g(q*.72,.92,.02),(.11,.20,.05),yaw,'anchor',10,6); sk.egg(P,'metal',c,g(q*.62,1.62,0),(.08,.08,.08),yaw,'anchor',9,6)
-anchor((4.85,-10.2,28.75),0)
+anchor((4.85,-10.2,28.95),0)
 def derrick(o):
     x,y,z=o; P.box('conc','#bdb6a8',(x,y+.2,z),(.8,.4,.8),surf='quay'); P.rod('metal','#c5473c',(x,y+.4,z),(x,y+4.4,z),.075,10,surf='pole'); P.rod('metal','#c5473c',(x,y+2.7,z),(x-1.9,y+4.3,z),.05,9,surf='pole'); P.rod('metal','#55606a',(x,y+4.35,z),(x-1.9,y+4.3,z),.018,6)
     P.rod('metal','#55606a',(x-1.9,y+4.3,z),(x-1.9,y+3.05,z),.016,6); sphere(P,(x-1.9,y+2.45,z),.52,['#c5302a','#f4e9d0','#c5302a','#f4e9d0'],'buoy',18,12,swirl=0); P.cyl('metal','#55606a',(x-1.9,y+3.0,z),.09,.14,'buoy',10)

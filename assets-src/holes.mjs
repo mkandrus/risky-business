@@ -13,6 +13,7 @@
 //   GAPS      looking at or below the horizon and seeing nothing: sky, or sea under the town
 //   OPEN      directions with nothing at all standing up from the horizon, where the town should be closed (see OPEN_SEA)
 //   BLANK     big walls (3.6 x 3.6 m and more) with nothing on them, close enough to notice
+//   BURIED    windows and shutters with a wall drawn in front of them: facade() needs 17 cm of nothing behind it
 //   DULL      standing places with fewer than two things to throw at within 9 m
 import fs from 'node:fs';
 import { town } from './parts.mjs';
@@ -220,7 +221,7 @@ const T0 = performance.now(),
 for (const [x, y, z] of start) arrive(new V3(x, phys.ground(x, y + 1, z, 0, 'crew'), z), null, 1);
 const jumped = new Set();
 let told = T0;
-while (todo.length && seen.size < 60000) {
+while (todo.length && seen.size < (+process.env.MOST || 60000)) {
   if (process.env.TELL && performance.now() - told > 5000) {
     told = performance.now();
     console.error(`${((told - T0) / 1000).toFixed(0)} s: ${seen.size} places, ${todo.length} to try`);
@@ -484,6 +485,20 @@ for (const s of at) {
     }
   });
 }
+/* windows that somebody walled up */
+const buried = [];
+for (let i = 0; i < N; i++) {
+  if (M[i] !== 'glass' && M[i] !== 'shutter') continue;
+  const j = i * 9,
+    e = [0, 1, 2].map((x) => P[j + 3 + x] - P[j + x]),
+    f = [0, 1, 2].map((x) => P[j + 6 + x] - P[j + x]),
+    n = [e[1] * f[2] - e[2] * f[1], e[2] * f[0] - e[0] * f[2], e[0] * f[1] - e[1] * f[0]],
+    l = Math.hypot(...n);
+  if (l < 0.3 || Math.abs(n[1]) > l * 0.3) continue;
+  const p = [0, 1, 2].map((x) => C[i * 3 + x]),
+    h = cast(p.map((v, x) => v + (n[x] / l) * 0.4), n.map((v) => -v / l), 0.37); // prettier-ignore
+  if (h && ['plaster', 'corr', 'damaged', 'brick', 'rubble', 'conc'].includes(M[h.id])) buried.push({ p, what: M[h.id] });
+}
 /* things to throw at */
 const dull = [];
 for (const s of at) {
@@ -547,5 +562,6 @@ for (const [k, title, unit, gap] of kinds) {
   const L = [...cells[k].values()];
   show(title, L.length, unit, clump(L, gap), (c) => `${c.length}  ${most(c.map((q) => q.what))}  ${span(c)}  ${see(c.sort((a, b) => b.n - a.n)[0])}`);
 }
+show('BURIED windows', buried.length, 'halves', clump(buried, 1.2), (c) => `${c.length}  behind ${most(c.map((q) => q.what))}  ${span(c)}`);
 show('DULL standing places', `${dull.length} of ${at.length}`, 'lookouts', clump(dull.map((q) => ({ p: [q.s.x, q.s.y, q.s.z], q })), 5), (c) => `${c.length}  ${span(c)}  only: ${[...new Set(c.flatMap((q) => q.q.ids))].join(', ') || 'nothing'}`);
-console.log(`\nSUM ${name}: falls ${falls.length}, traps ${traps.length}, stops ${(seenStop.size * 0.5).toFixed(0)} m, backs ${cells.BACKS.size} m2, gaps ${cells.GAPS.size}, open ${cells.OPEN.size}, blank ${cells.BLANK.size}, dull ${dull.length}/${at.length}`);
+console.log(`\nSUM ${name}: falls ${falls.length}, traps ${traps.length}, stops ${(seenStop.size * 0.5).toFixed(0)} m, backs ${cells.BACKS.size} m2, gaps ${cells.GAPS.size}, open ${cells.OPEN.size}, blank ${cells.BLANK.size}, buried ${buried.length}, dull ${dull.length}/${at.length}`);
