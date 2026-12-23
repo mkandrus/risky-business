@@ -1,5 +1,6 @@
 // Everything that makes a hit feel like a hit.
 import { THREE } from './render.js';
+import { buzz } from './pads.js';
 import { clamp, TAU, hex01, pick } from './util.js';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z),
   col = (h, k = 1) => new THREE.Color().setRGB(...hex01(h), THREE.SRGBColorSpace).multiplyScalar(k);
@@ -119,6 +120,7 @@ export class FX {
     this.stop = Math.max(this.stop, s);
   }
   rumble(a, b, ms) {
+    buzz(Math.max(a, b));
     try {
       for (const p of navigator.getGamepads?.() || [])
         p?.vibrationActuator?.playEffect?.('dual-rumble', { duration: ms, strongMagnitude: a, weakMagnitude: b });

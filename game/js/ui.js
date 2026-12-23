@@ -1,5 +1,6 @@
 // Interface: stickers and tape. All plain DOM over the canvas.
 import { sentence, risk, riskWord, FLAIR } from './shots.js';
+import { inked } from './pads.js';
 const $ = (s) => document.querySelector(s);
 export const esc = (s) =>
   String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -47,10 +48,26 @@ export class UI {
     e.className = 'on ' + kind;
     this.stampT = s;
   }
+  get el() {
+    return $('#sheet');
+  }
+  /** show controller buttons in the hints, or keys, whichever was touched last */
+  usePad(on) {
+    if (this.pad === on) return;
+    this.pad = on;
+    document.body.classList.toggle('pad', on);
+    if (this.ch0) this.chase(this.ch0);
+  }
+  ink(h, call) {
+    return this.pad && h ? inked(h, call) : h;
+  }
   hint(h) {
+    h = this.ink(h);
     if (this.hh !== h) $('#hint').innerHTML = this.hh = h;
   }
   chase(h) {
+    this.ch0 = h;
+    h = this.ink(h);
     if (this.ch !== h) {
       $('#chase').innerHTML = this.ch = h;
       $('#chase').className = h ? 'on' : '';
@@ -244,7 +261,8 @@ export class UI {
       r = risk(c, surf);
     e.className = 'on' + (o.edit ? ' edit' : '') + (o.done ? ' ok' : '');
     const s = empty ? (o.edit ? 'Point at something and tap Space' : '') : sentence(c, surf);
-    e.innerHTML = `<p>${o.who ? `<em>${esc(o.who)}</em> ` : ''}${esc(s.charAt(0).toUpperCase() + s.slice(1))}</p>${empty ? '' : `<span class="risk r${Math.min(4, r < 3 ? 0 : r < 5 ? 1 : r < 8 ? 2 : r < 12 ? 3 : 4)}">${riskWord(r)}</span>`}${o.edit ? `<div class="keys"><span><kbd>1</kbd>${c.back ? '✓ ' : ''}Behind the back</span><span><kbd>2</kbd>${c.spin ? '✓ ' : ''}Spin</span><span><kbd>3</kbd>${c.air ? '✓ ' : ''}Catch in the air</span><span><kbd>4</kbd>${c.jump ? '✓ ' : ''}Jump to catch</span><span><kbd>5</kbd>${c.sac ? '✓ ' : ''}No catch (let it go)</span>${o.match ? `<span><kbd>6</kbd>${c.free ? '✓ ' : ''}Nobody else has to try this</span>` : ''}<span><kbd>X</kbd>Part or whole</span><span><kbd>⌫</kbd>Undo</span><span class="go"><kbd>C</kbd>That's the shot</span></div>` : ''}`;
+    const html = `<p>${o.who ? `<em>${esc(o.who)}</em> ` : ''}${esc(s.charAt(0).toUpperCase() + s.slice(1))}</p>${empty ? '' : `<span class="risk r${Math.min(4, r < 3 ? 0 : r < 5 ? 1 : r < 8 ? 2 : r < 12 ? 3 : 4)}">${riskWord(r)}</span>`}${o.edit ? `<div class="keys"><span><kbd>1</kbd>${c.back ? '✓ ' : ''}Behind the back</span><span><kbd>2</kbd>${c.spin ? '✓ ' : ''}Spin</span><span><kbd>3</kbd>${c.air ? '✓ ' : ''}Catch in the air</span><span><kbd>4</kbd>${c.jump ? '✓ ' : ''}Jump to catch</span><span><kbd>5</kbd>${c.sac ? '✓ ' : ''}No catch (let it go)</span>${o.match ? `<span><kbd>6</kbd>${c.free ? '✓ ' : ''}Nobody else has to try this</span>` : ''}<span><kbd>X</kbd>Part or whole</span><span><kbd>⌫</kbd>Undo</span><span class="go"><kbd>C</kbd>That's the shot</span></div>` : ''}`;
+    e.innerHTML = this.ink(html, true);
   }
   labels(l) {
     const e = $('#labels');
@@ -289,7 +307,8 @@ export class UI {
   get open() {
     return !$('#sheet').hidden;
   }
-  task(h) {
+  task(h, call) {
+    h = this.ink(h, call);
     if (this.th !== h) {
       $('#task').innerHTML = this.th = h;
       $('#task').className = h ? 'on' : '';

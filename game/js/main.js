@@ -4,6 +4,7 @@ import { Game } from './game.js';
 import { UI } from './ui.js';
 import * as Snd from './audio.js';
 import { PLACES } from './places.js';
+import { connect, held, canConnect, poll } from './pads.js';
 const ui = new UI(),
   R = new Renderer(document.getElementById('c'));
 R.u.uExpo.value = 1.75;
@@ -161,7 +162,8 @@ try {
     lx = null,
     ly = null;
   const lock = () => {
-    if (locked || ui.open || g.mode !== 'play') return;
+    /* a controller doesn't need the cursor, and a refused capture would open the bag */
+    if (locked || ui.pad || ui.open || g.mode !== 'play') return;
     try {
       const p = cv.requestPointerLock?.();
       p?.catch?.(() => {});
@@ -267,37 +269,42 @@ try {
   document.addEventListener('pointerlockchange', () => {
     for (const c of ['KeyW', 'KeyA', 'KeyS', 'KeyD']) g.keys[c] = 0;
   });
-  // a game controller works too, and rumbles
-  const was = {};
-  const pad = (dt) => {
-    const p = [...(navigator.getGamepads?.() || [])].find((q) => q?.connected && q.axes.length >= 2);
-    if (!p || ui.open) {
-      g.pad = null;
-      return;
+  // B or + on a controller: leave a sheet, if it has a way out
+  const back = () => ui.el.querySelector('[data-a="close"]')?.click();
+  // Connecting asks for one controller at a time, and only from a click
+  const link = async () => {
+    const b = [...document.querySelectorAll('[data-pad]')],
+      say = (t) => document.querySelectorAll('.padsay').forEach((q) => (q.textContent = t));
+    b.forEach((q) => (q.disabled = true));
+    say('Hold the small sync button until the lights run, then pick it from the list.');
+    try {
+      const kind = await connect((k) =>
+        ui.say('Teo', `Your ${k} dropped out. You can connect it again in the bag.`, 5),
+      );
+      ui.usePad(true);
+      const other = { 'Joy-Con (L)': 'Joy-Con (R)', 'Joy-Con (R)': 'Joy-Con (L)' }[kind];
+      say(
+        `${kind} connected.${other && !held.some((q) => q.kind === other) ? ` Now add the ${other} the same way.` : ''}`,
+      );
+    } catch (e) {
+      console.warn('controller:', e);
+      const off = /adapter|globally/i.test(e.message);
+      say(
+        /gesture/i.test(e.message)
+          ? 'The browser wants a real click for this one. Use the mouse or trackpad.'
+          : e.name === 'NotFoundError' && !off
+            ? 'Nothing picked. Hold the sync button until the lights run, and try again.'
+            : off || e.name === 'SecurityError' || e.name === 'NotAllowedError'
+              ? 'Bluetooth is off or blocked. Turn it on, and allow it for this browser in System Settings, under Privacy & Security.'
+              : 'That did not connect. Turn the Switch 2 off or move it away, hold the sync button, and try again.',
+      );
     }
-    const z = (v) => (Math.abs(v) < 0.16 ? 0 : v),
-      b = (i) => p.buttons[i]?.pressed || p.buttons[i]?.value > 0.4;
-    g.pad = { x: z(p.axes[0]), z: -z(p.axes[1]) };
-    const ax = z(p.axes[2] || 0),
-      ay = z(p.axes[3] || 0);
-    if (ax || ay) g.turnCam(ax * Math.abs(ax) * 900 * dt, ay * Math.abs(ay) * 620 * dt);
-    const ev = (n, on, code, up) => {
-      if (on && !was[n]) {
-        Snd.start();
-        g.press({ code });
-      }
-      if (!on && was[n] && up) g.unpress({ code });
-      was[n] = on;
-    };
-    ev('a', b(0) || b(7), 'Act', 1);
-    ev('b', b(1), g.editing ? 'Backspace' : 'KeyX');
-    ev('x', b(2), 'KeyC');
-    ev('y', b(3), 'KeyG');
-    ev('lb', b(4), 'KeyQ');
-    ev('rb', b(5) || b(6), 'KeyV');
-    ev('dn', b(13), 'KeyE');
-    g.keys.mouse = b(0) || b(7) ? 1 : g.keys.mouse;
+    b.forEach((q) => (q.disabled = false));
   };
+  addEventListener('click', (e) => {
+    if (e.target.closest?.('[data-pad]')) link();
+  });
+  for (const n of ['keydown', 'mousedown']) addEventListener(n, () => ui.usePad(false), true);
   const arrows = (dt) => {
     const K = g.keys,
       x = (K.ArrowRight ? 1 : 0) - (K.ArrowLeft ? 1 : 0),
@@ -332,7 +339,7 @@ try {
   };
   const touch = matchMedia('(pointer:coarse)').matches;
   const e = ui.sheet(
-    `<div><h1>Risky<br>Business</h1><p>Find a bouncy ball. Give it a name. Then say something ridiculous out loud, like "off the mural, off the lamp post, and I catch it behind my back", and actually do it.</p>${touch ? '<p>This one needs a keyboard, or a game controller.</p>' : ''}<div class="row"><button class="hot" id="go">${save.balls.length ? 'Back to the street' : 'Hit the street'}</button></div><p>Best with sound on.</p></div>`,
+    `<div><h1>Risky<br>Business</h1><p>Find a bouncy ball. Give it a name. Then say something ridiculous out loud, like "off the mural, off the lamp post, and I catch it behind my back", and actually do it.</p>${touch ? '<p>This one needs a keyboard, or a game controller.</p>' : ''}<div class="row"><button class="hot" id="go">${save.balls.length ? 'Back to the street' : 'Hit the street'}</button>${canConnect() ? '<button data-pad>Connect a Switch 2 controller</button>' : ''}</div><p class="padsay" role="status"></p><p>Best with sound on.</p></div>`,
   );
   e.querySelector('#go').onclick = go;
   let last = performance.now();
@@ -343,8 +350,8 @@ try {
     if (trip) return;
     if (g.mode === 'play') {
       arrows(dt);
-      pad(dt);
     }
+    poll(g, ui, dt, back);
     g.frame(dt);
     R.render(dt, g.focusBall);
   };

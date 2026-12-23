@@ -15,6 +15,8 @@ and open http://localhost:5188. Best on a laptop, in Chrome, with sound.
 ## How it plays
 Hold Space (or click) to wind up, let go in the green, tap Space to catch. C calls a shot, G starts a dare run, E plays Juno or Teo for letters. WASD runs; the mouse, trackpad or arrow keys aim.
 
+**Controllers.** Ordinary ones just work. Switch 2 Joy-Cons and the Pro Controller 2 connect over Bluetooth from the title screen or the bag (J), in Chrome or Edge: press Connect, hold the small sync button until the lights run, and pick it from the list. Joy-Cons connect one at a time. Don't pair them in the Mac's Bluetooth settings. Reloading the page disconnects them. Left stick runs, right stick aims, A or ZR throws and catches, + opens the bag
+
 - **Be exact.** While calling, point at the bulb, a window sill or the cat's eye to call just that. X switches to the whole thing. Smaller pays more, and hitting the cheek doesn't count
 - **Loss is real.** A ball that goes into the water has a few seconds. After that it's gone.
 - **Luck grows with love.** The closer you are to a ball, the more often the world gives it back: a bird, a fisherman, a driver, or a puddle in an alley days later. Odds are at the top of `game/js/luck.js`
@@ -28,6 +30,7 @@ Hold Space (or click) to wind up, let go in the green, tap Space to catch. C cal
   - `main.js` start-up, keys, travel · `game.js` a place, its kids, throwing, input, the frame loop · `loop.js` aiming, winding up and dare runs
   - `catching.js` catches, results and attachment · `machine.js` buying and naming a ball · `match.js` calling, matches and how the kids think · `luck.js` lost balls coming back
   - `camera.js` camera and replay · `hud.js` hints, sheets and the bag · `ui.js` the stickers and tape on screen · `lines.js` things the kids say, dreams and dares
+  - `pads.js` game controllers, and Switch 2 ones over Bluetooth
   - `parts.js` exact parts you can call · `shots.js` judging and finding shots · `scouts.js` kids who find hard shots · `physics.js` the bounce
   - `places.js` what makes each place itself · `world.js` street life · `chapel.js` and `art.js` the Sistine Chapel
   - `people.js` and `face.js` characters · `cloth.js` and `refine.js` the clothes · `ball.js` the balls
