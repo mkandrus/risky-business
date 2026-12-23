@@ -36,6 +36,50 @@ The photos were only looked at. I found no source on how a shipped game closes t
 | Quay | A proper place, with a jetty out to the water. A chain marks the rest of the edge |
 | The south tunnel | It now goes into a headland |
 
+### New places
+| Place | Where | To throw at | How a ball gets lost | Dares |
+|---|---|---|---|---|
+| Lower street | x -17..-9.5, z 8..35, level with the square | hoop, concrete gull, cobbler's boot, frying pans, washtub, striped awnings | the laundry chute (z 29.6..32.4), over the sea wall, the 802 | d15, d16 |
+| Quay and jetty | x -4.6..24.7, z 27..42, y -10.2 | fish tub, harbour bell, upturned boat, anchor, big buoy, drying fish, two containers | the sea | d17, d18, d19 |
+| Back lane | x 22..25, z -16.6..27, y 5.4 down to -10.2 | goat bell, whale wall and its eye, stack of tyres, washing, gas bottles | it rolls down to the quay | d20 |
+
+The kids walk to all of them except the lane's upper landings (`HILL_ROOMS` and `HILL_DOORS` in `places.js`). Matches were played on the square, the lower street and the quay.
+
+### Measured
+- In 80 throws nobody catches, from each spot: the square loses 1 to 6%, the deck 15%, the lower street 4 to 11%, the quay 16 to 34% (the sea is right there), the lane 0%
+- Frame time: the same as before, within what I could measure (about 23 ms against 24 ms at 2048 x 1536 with other programs running)
+
+### The 802
+It has its own clock (`busStep` in `world.js`). Somebody in its lane slows that clock to a stop; it honks, waits, and goes on when they leave. Where it will be still depends only on time, so shots can be tried ahead. Step out 40 cm in front of it at full speed and it moves you 9 cm.
+
+### The rippling walls
+Corrugated iron is an even stripe every 8 cm. A few metres away a stripe is as wide as a pixel, and the picture is then bent like a lens and sharpened, so stripes beat against pixels and draw rings. `RIBS` in `render.js` fades stripes to their own average before they get that thin. It holds for every town. Small copies of a screenshot can still ripple a little: that is the shrinking.
+
+### Time log, second round
+| Step | Minutes | Notes |
+|---|---|---|
+| Reading, research | 15 | |
+| `holes.mjs` | 15 | it found the judge's faults, and many he had no time for |
+| Rebuilding everything in one go | 25 | `whole()` first, then the layout |
+| Bakes | 45 | nine, 4 to 8 minutes each. `./build.sh valparaiso col` (15 s) is enough for falls, stops, toys and matches: use it between them |
+| Looking and fixing | 25 | four rounds, all the way round from every place, small pictures |
+| Tests and notes | 15 | |
+
+### What should have been written down, second round
+- **`facade()` cuts 16 cm into the wall.** Anything drawn less than 17 cm behind its front walls its windows up. It looks like a painted door. `holes.mjs` lists these as BURIED
+- **Fill what you close.** A house that is only a shell lets climbers slip into the walls, and then they fall for ever. `whole()`, `arcade()` and `roof()` put solid boxes inside
+- **A ball that must stay in something needs a soft bottom.** The hoop, the washtub and the fish tub have a `cloth` floor (net, suds, ice). It also lets a player who jumps in get out
+- **A room list is read from the top.** The steps must come before the square, or the kids walk to and fro at the first step
+- **A pot over a stair floats.** Work out where the landing ends before placing things: `z1 - steps x run`
+- Rods thicker than 9 cm now get end caps in `place.py`. Before, you could look into them
+
+### Weakest things left
+- With your back against a wall the view fills with the inside of the shirt. That is the camera, not the town
+- The lane is in the shade most of the day. Lamps help, but it is still the darkest place
+- The headland's sea wall is one big stone face with one painting
+- The top of the containers stops you 20 cm before their edge
+- `luck.js` has no line of its own for a ball that comes back from the laundry
+
 ## First round: what was added
 - **The mirador** (new spot): a plank deck over the roofs, level with the square, through a 5 m opening in the railing. x -0.6..6, z 7..13.4
 - **The landing** half-way down the sea steps: a fish wall, gas bottles, a bench, a lamp. y -5.1
@@ -91,7 +135,7 @@ Redone: two bakes were wasted because the light map silently shrank to mush (see
 3. Write all the dressing, then do one cheap bake (`LM=2048 SPP=8`, about 1 minute), look, fix, and only then a good one
 4. Draw signs and murals in `world.js`: they cost no triangles or light map, and fill a blank wall best
 
-## Still unfinished
+## Still unfinished after the first round (most of it is done now)
 - The top of the painted stairs is narrow and dark
 - The big far hill to the north and east is smooth green with simple boxes on it
 - The street south of z 13 has fronts but no toys. The quay has things on it, but nothing named except crates and drums
