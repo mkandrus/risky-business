@@ -91,7 +91,7 @@ export const Climb = {
   /** Maximum climb height for the current place so players stay inside room/scene bounds. */
   maxClimbY() {
     const name = this.place?.name || this.cf?.name;
-    return PLACE_MAX_Y[name] ?? 9.5;
+    return PLACE_MAX_Y[name] ?? this.cf?.maxClimb ?? 9.5;
   },
 
   /** True if `p` stays inside playable horizontal bounds (cf.walk won't snap it away). */

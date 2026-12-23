@@ -1,6 +1,7 @@
 // The people who live in a town: a handful, each in their own place, busy with their own thing until a ball comes by. They look at it, duck,
 // clap for a great shot and grumble when it hits them. Nobody gets hurt. Who lives where is one list, LOCALS, at the bottom. How to add
 // somebody: docs/levels/README.md. Their bodies are sewn in sew.js, their movements come from data/moves_locals.json and data/moves.json.
+import { LOCAL } from './local.js';
 import { THREE } from './render.js';
 import { Actor } from './people.js';
 import { Clips } from './moves.js';
@@ -457,6 +458,7 @@ class Local {
 export class Locals {
   /** once per visit, before the game is made: fetch what they are made of, if anybody lives here */
   static async load(id) {
+    if (LOCAL[id]?.locals) LOCALS[id] ??= LOCAL[id].locals;
     if (kit || !LOCALS[id]) return;
     const get = async (u) => {
       const r = await fetch(u);

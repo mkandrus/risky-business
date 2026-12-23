@@ -64,6 +64,7 @@ try {
       loadPlace(R, id, PLACES[id].looks?.some((q) => q[0] === save.looks?.[id]) ? save.looks[id] : '').then(
         step(
           { chapel: 'Dusting the ceiling', bangkok: 'Turning on the neon', perugia: 'Laying the cobblestones' }[id] ||
+            PLACES[id].loading ||
             'Painting the houses',
         ),
       ),
@@ -118,7 +119,7 @@ try {
                   ? 'Kevin says it smells incredible here. Mind the canal.'
                   : to === 'perugia'
                     ? 'Via Scura. Mind the stair behind you. And the cat.'
-                    : 'Back on the hill. Mind the steps.',
+                    : PLACES[to].arrive || 'Back on the hill. Mind the steps.',
                 5,
               ),
             900,
@@ -162,7 +163,7 @@ try {
   }
   ui.progress(0.02, 'Mixing concrete');
   await loadTextures();
-  await enter(['bangkok', 'perugia'].includes(save.at) ? save.at : 'valparaiso');
+  await enter(['bangkok', 'perugia'].includes(save.at) || PLACES[save.at]?.own ? save.at : 'valparaiso');
   const cv = document.getElementById('c');
   let locked = false,
     lx = null,

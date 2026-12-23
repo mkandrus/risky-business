@@ -1,5 +1,6 @@
 // Sometimes the world gives a ball back. The better you know each other, the more often it does.
 import { THREE } from './render.js';
+import { LOCAL } from './local.js';
 import { BallMesh, traitOf } from './ball.js';
 import * as Snd from './audio.js';
 import { esc, level } from './ui.js';
@@ -72,6 +73,7 @@ const SAID = {
     },
   },
 };
+for (const [id, p] of Object.entries(LOCAL)) if (p.said) SAID[id] = p.said;
 function bird(kind) {
   // a pelican for the harbour, an egret for the canal
   const g = new THREE.Group(),

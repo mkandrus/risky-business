@@ -1,4 +1,5 @@
 // Cats and gulls. A cat watches your ball like it is a pigeon. A gull sits on its post until you come too close. Who is where: ANIMALS below.
+import { LOCAL } from './local.js';
 import { THREE, G } from './render.js';
 import { Sew } from './sew.js';
 import { clamp, smooth, angleDiff, TAU } from './util.js';
@@ -304,7 +305,7 @@ function flock(g, { n = 9, at = [8, 6, 70], r = 16 }) {
 }
 export class Animals {
   constructor(g) {
-    const A = ANIMALS[g.place.name];
+    const A = ANIMALS[g.place.name] || LOCAL[g.place.name]?.animals;
     this.all = [];
     if (!A) return;
     for (const d of A.cats || []) this.all.push(new Cat(g, d));

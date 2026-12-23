@@ -1,4 +1,5 @@
 // Rendering: PBR street with baked sky light, live sun, a fisheye "filmer" lens and tape-style replays.
+import { filesOf } from './local.js';
 import * as THREE from 'three';
 export { THREE };
 const LIN = new Uint16Array(256);
@@ -432,6 +433,7 @@ const FLAT = {
   matte: [0.9, 0],
   chrome: [0.18, 1],
   leaf: [0.8, 0],
+  snow: [0.82, 0],
   glow: [1, 0],
   linen: [0.92, 0],
   vault: [0.9, 0],
@@ -549,6 +551,26 @@ export function streetMat(name, lm, lmRange, clean = false, box = null, panes = 
         '#include <roughnessmap_fragment>',
         `#include <roughnessmap_fragment>\n ${ph || clean || FLAT[name] ? '' : 'roughnessFactor*=mix(.80,1.08,texture2D(uNz,vWp.xz*.09+vWp.y*.05).g);'}`,
       );
+    if (name === 'snow')
+      /* soft lumps, a fine crust, bluer in the hollows, and here and there a glint */
+      s.fragmentShader = s.fragmentShader
+        .replace(
+          '#include <common>',
+          `#include <common>
+          float lumps(vec2 p){ return texture2D(uNz,p*.043).r*.5+texture2D(uNz,p*.21+.3).g*.10+texture2D(uNz,p*1.3).r*.022; }`,
+        )
+        .replace(
+          '#include <normal_fragment_maps>',
+          `#include <normal_fragment_maps>
+          { float up=smoothstep(.35,.8,abs((vec4(normal,0.)*viewMatrix).y)), e=.02; vec2 p=vWp.xz; float a=lumps(p), k=up*4.2*(1.-.7*smoothstep(8.,60.,length(cameraPosition-vWp)));
+            normal=normalize(normal+(viewMatrix*vec4((a-lumps(p+vec2(e,0.)))*k,0.,(a-lumps(p+vec2(0.,e)))*k,0.)).xyz); }`,
+        )
+        .replace(
+          '#include <roughnessmap_fragment>',
+          `#include <roughnessmap_fragment>
+          { float l=lumps(vWp.xz); diffuseColor.rgb*=mix(vec3(.86,.91,1.),vec3(1.),smoothstep(.2,.42,l)); vec2 g=floor(vWp.xz*90.); float d=length(cameraPosition-vWp);
+            float r=fract(sin(dot(g+floor(cameraPosition.xz*3.),vec2(12.99,78.23)))*43758.5); if(r>.9985&&d<9.) roughnessFactor=.12; }`,
+        );
     if (RIBS[name])
       /* Corrugated iron and shutters are fine even stripes. Once a stripe is only a few pixels wide it beats against the pixels, and again when the
          finished picture is bent like a lens and sharpened: that drew the false rings. So stripes fade to their own average before they get that thin */
@@ -616,15 +638,15 @@ export async function loadPlace(R, id, look = '', onProgress = () => {}) {
     onProgress(k);
     return j;
   };
-  const d = await get(`data/${file}.json`, 0.3);
+  const d = await get(`${filesOf(id)}${file}.json`, 0.3);
   const g = new THREE.Group();
-  const lm = new THREE.Texture(await loadImage(`data/lm_${file}.jpg`));
+  const lm = new THREE.Texture(await loadImage(`${filesOf(id)}lm_${file}.jpg`));
   lm.colorSpace = THREE.SRGBColorSpace;
   lm.flipY = true;
   lm.anisotropy = 4;
   lm.needsUpdate = true;
   onProgress(0.5);
-  await R.sky(`data/sky_${d.sky || id}.jpg`, d.skyRange || 8, d.sun, d.sunPower, d.sunColor);
+  await R.sky(`${d.sky ? 'data/' : filesOf(id)}sky_${d.sky || id}.jpg`, d.skyRange || 8, d.sun, d.sunPower, d.sunColor);
   onProgress(0.65);
   for (const [k, m] of Object.entries(d.mesh)) {
     const far = k.startsWith('far:'),

@@ -28,6 +28,10 @@ export const MATS = {
   cloth: { e: 0.42, mu: 0.9, grain: 3, tone: 'cloth', label: 'cloth' },
   body: { e: 0.4, mu: 0.8, grain: 2, tone: 'cloth', label: 'somebody' },
   snow: { e: 0.3, mu: 0.4, grain: 3, tone: 'cloth', label: 'snow' },
+  /* packed snow and tyre tracks: a fair bounce and next to no grip, so a ball skids on and its spin does nothing */
+  ice: { e: 0.9, mu: 0.06, grain: 0.7, tone: 'snow', label: 'packed snow' },
+  /* deep and loose: a ball goes in and stays in */
+  powder: { e: 0.04, mu: 0.9, grain: 2, tone: 'snow', label: 'deep snow' },
   bell: { e: 0.85, mu: 0.5, grain: 0, tone: 'bell', label: 'the bell' },
   gong: { e: 0.72, mu: 0.5, grain: 0, tone: 'gong', label: 'the gong' },
 };

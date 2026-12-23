@@ -6,3 +6,5 @@ previews/
 .claude/settings.local.json
 Inspo/
 .claude/worktrees/
+game/local/
+private
