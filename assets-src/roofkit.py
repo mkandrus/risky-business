@@ -9,7 +9,8 @@ from streetkit import turn, lathe, ring, disc
 from lifekit import hang
 R=random.Random(77)
 CLOTH=['#e8e2d6','#d1473c','#3f7fb0','#e0b33a','#4f9a5a','#d97fae','#f2ece0','#7a4a8a']
-def deck(P,x0,x1,z0,z1,Y,surf,tint='#b5aea2',walls='nesw',h=.40,pc='#cfc6b4',gaps={},drain=True):
+def deck(P,x0,x1,z0,z1,Y,surf,tint='#b5aea2',walls='nesw',h=.24,pc='#cfc6b4',gaps={}):
+    # h: the climbing rules want less than 34 cm from the top of the wall down to the roof. Higher, and people hang from it and never get up
     X,Z=(x0+x1)/2,(z0+z1)/2; P.poly('conc',tint,[(x0,Y,z1),(x1,Y,z1),(x1,Y,z0),(x0,Y,z0)]); P.solid(surf,(X,Y-.3,Z),((x1-x0)/2,.3,(z1-z0)/2)); t=.16
     for k in walls:
         a,b=(x0,x1) if k in 'ns' else (z0,z1); cut=sorted(gaps.get(k,[])); cur=a; run=[]
@@ -21,7 +22,8 @@ def deck(P,x0,x1,z0,z1,Y,surf,tint='#b5aea2',walls='nesw',h=.40,pc='#cfc6b4',gap
             P.box('plaster',pc,(c[0],Y+h/2,c[1]),(s[0],h,s[1]),surf=surf,faces='+x-x+z-z'); P.box('conc','#c9c2b4',(c[0],Y+h+.03,c[1]),(s[0]+(.08 if k in 'we' else 0),.06,s[1]+(.08 if k in 'ns' else 0)),surf=surf)
 def tank(P,x,y,z,s='tank',r=.72,h=1.45,tint='#c2cad0',legs=.7):
     """a steel water tank on legs. It booms"""
-    lathe(P,'metal',tint,(x,y+legs,z),[(r*.96,0),(r,.08),(r,.08+h*.33),(r*1.025,.10+h*.35),(r,.12+h*.37),(r,.08+h*.68),(r*1.025,.10+h*.70),(r,.12+h*.72),(r,h),(r*.72,h+.22),(.16,h+.32)],s,20); lathe(P,'metal','#8a9298',(x,y+legs+h+.30,z),[(.2,0),(.2,.09),(.02,.12)],s,12)
+    keep=P.far; P.far=True # smooth metal shows every dot of a light map: it is lit by the street's photograph instead
+    lathe(P,'metal',tint,(x,y+legs,z),[(r*.96,0),(r,.08),(r,.08+h*.33),(r*1.025,.10+h*.35),(r,.12+h*.37),(r,.08+h*.68),(r*1.025,.10+h*.70),(r,.12+h*.72),(r,h),(r*.72,h+.22),(.16,h+.32)],s,20); lathe(P,'metal','#8a9298',(x,y+legs+h+.30,z),[(.2,0),(.2,.09),(.02,.12)],s,12); P.far=keep
     P.poly('metal','#7c848a',[(x+r*.96*math.cos(2*math.pi*i/14),y+legs,z+r*.96*math.sin(2*math.pi*i/14)) for i in range(14)],n=(0,-1,0))
     if legs>.1:
         for a in range(4): q=a*math.pi/2+.785; P.rod('metal','#5a6066',(x+r*.8*math.cos(q),y,z+r*.8*math.sin(q)),(x+r*.8*math.cos(q),y+legs+.05,z+r*.8*math.sin(q)),.045,6,surf='misc')

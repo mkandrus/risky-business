@@ -502,7 +502,7 @@ const glassy = (s, night) => {
         ${
           night
             ? `/* after dark: somebody at home, against the light. They shift from foot to foot */
-        if(lamp>.5&&k>4.&&fract(a*37.)<.55){ float sx=w.x-(.25+.5*fract(c*13.))-.035*sin(uT*.6+id), hd=length(vec2(sx,(w.y-.56)*1.25))-.075, bd=max(abs(sx)-.17+.10*smoothstep(.30,.46,w.y),w.y-.46); float who=smoothstep(px,-px,min(hd,bd)); m=mix(m,dye(fract(c*5.))*.10,who); on=max(on,who); bulb*=1.-who; }
+        if(lamp>.5&&k>4.&&fract(a*37.)<.55){ float sx=w.x-(.25+.5*fract(c*13.))-.035*sin(uT*.6+id), hd=length(vec2(sx,(w.y-.56)*1.3))-.082, bd=min(max(abs(sx)-.21+.13*smoothstep(.36,.47,w.y)+.05*smoothstep(.30,.0,w.y),w.y-.475),max(abs(sx)-.035,abs(w.y-.48)-.05)); float who=smoothstep(px,-px,min(hd,bd)); m=mix(m,dye(fract(c*5.))*.10,who); on=max(on,who); bulb*=1.-who; }
         totalEmissiveRadiance+=lamp*m*bulb*on*.42;`
             : ''
         }

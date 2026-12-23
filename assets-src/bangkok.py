@@ -24,9 +24,10 @@ P.tag('lamp.bulb','the street lamp bulb','glass'); P.tag('umbrella.bulb','the bu
 P.poly('wet','#8d8a88',[(-15,0,4.6),(13.4,0,4.6),(13.4,0,-3.7),(-15,0,-3.7)]); P.poly('pave','#a39c94',[(-15,.10,-3.7),(13.4,.10,-3.7),(13.4,.10,-5.4),(-15,.10,-5.4)]); P.box('conc','#a9a49a',(-.8,.05,-3.66),(28.4,.11,.16)); P.solid('ground',(-.8,-1,.45),(14.2,1,4.15)); P.solid('ground',(-.8,-.9,-4.55),(14.2,1,.87))
 for i in range(5): P.poly('metal','#3c3d40',[(-10+i*5.2,.004,3.1),(-9.2+i*5.2,.004,3.1),(-9.2+i*5.2,.004,2.7),(-10+i*5.2,.004,2.7)])
 P.box('paint','#c9a227',(-.8,.004,4.2),(28,.004,.10),faces='+y')
+for i in range(9): P.box('paint','#cfcabc',(-14.6,.006,-3.1+i*.86),(1.9,.006,.46),faces='+y') # a zebra crossing where the lane meets the street
 # crossing street on the west side
 Y=lambda z:-.06+(.96*math.cos(math.pi*(z-8.5)/9.8)**2 if abs(z-8.5)<4.9 else 0) # the same sum is in world.js, for the tuk-tuk
-P.poly('wet2','#77757a',[(-23,-.06,3.6),(-15,-.06,3.6),(-15,-.06,-34),(-23,-.06,-34)]); P.solid('road',(-19,-1.06,-15.2),(4,1,18.8)); P.poly('wet2','#77757a',[(-23,-.06,34),(-15,-.06,34),(-15,-.06,13.4),(-23,-.06,13.4)]); P.solid('road',(-19,-1.06,23.7),(4,1,10.3)); K.slope(P,'asphalt','#e6e0d6',-23,-15,3.6,13.4,Y,18,'road'); P.box('conc','#a9a49a',(-15.05,-.02,-19),(.2,.12,28))
+P.poly('wet2','#77757a',[(-23,-.06,3.6),(-15,-.06,3.6),(-15,-.06,-34),(-23,-.06,-34)]); P.solid('road',(-19,-1.06,-15.2),(4,1,18.8)); P.poly('wet2','#77757a',[(-23,-.06,34),(-15,-.06,34),(-15,-.06,13.4),(-23,-.06,13.4)]); P.solid('road',(-19,-1.06,23.7),(4,1,10.3)); K.slope(P,'asphalt','#ffffff',-23,-15,3.6,13.4,Y,18,'road'); P.box('conc','#a9a49a',(-15.05,-.02,-19),(.2,.12,28))
 for i in range(-9,10):
     if abs(i*3.6-8.5)>5.4: P.box('paint','#cfcabc',(-19,-.055,i*3.6),(.12,.004,1.7),faces='+y')
 # canal edge: a chunky ledge, a gap with steps down to the water, and railing
@@ -86,7 +87,9 @@ P.box('paint','#c4d4d8',(-2.2,.62,-4.75),(1.15,1.04,.62),surf='fridge'); P.box('
 P.box('paint','#c23b3b',(4.75,1.05,-4.75),(.95,1.9,.72),surf='vend'); P.box('neon','#b8c8c8',(4.75,1.35,-4.385),(.78,1.05,.02)); light((4.75,1.4,-3.9),16,(.8,.95,1),.3); light((2.3,2.5,-2.5),30,(1,.55,.7),.8,1.8); light((8.3,2.6,-2.5),34,(.9,1,.95),.8,1.6); light((-5.0,2.8,-2.4),30,(.6,.8,1),.6,1.6); light((21.6,2.6,3.2),30,(1,.7,.55),.4,1.6); light((15.3,2.6,3.4),30,(1,.75,.5),.4,1.6)
 for i in range(4):
     for j in range(3): P.box('paint',R.choice(['#d1473c','#e0b33a','#3f7fb0','#4f9a5a','#d97fae']),(4.47+i*.19,1.02+j*.34,-4.37),(.11,.24,.03))
-P.col.append(dict(t='cup',s='trash',c=[7.93,.50,-4.32],r=.235,h=.40)); P.far=True; P.put('metal_trash_can',(8.35,.10,-4.5),.4,.9,obj=['metal_trash_can_rust'],ratio=.35,center=(0,0,0),surf='trash',solid='rest'); P.far=False
+P.col.append(dict(t='cup',s='trash',c=[7.93,.50,-4.32],r=.235,h=.40)); K.lathe(P,'paint','#3f8f7a',(7.93,.10,-4.32),[(.235,0),(.255,.04),(.262,.38),(.272,.40),(.262,.42),(.268,.78),(.285,.80),(.285,.83)],None,20,solid=False); K.disc(P,'matte','#15161a',(7.93,.14,-4.32),.24,flat=True)
+for i in range(16): a,b=2*math.pi*i/16,2*math.pi*(i+1)/16; q=lambda t,v:(7.93+.25*math.cos(t),.10+v,-4.32+.25*math.sin(t)); P.mute+=1; P.poly('matte','#1c2a28',[q(a,.03),q(b,.03),q(b,.82),q(a,.82)],n=(-math.cos(a),0,-math.sin(a))); P.mute-=1
+K.lathe(P,'paint','#3f8f7a',(8.55,.10,-4.6),[(.29,0),(.29,.03),(.16,.08),(.03,.10)],'trash',18)
 P.prop('bike',(10.6,.0,3.75),.15,1.0,surf='bike')
 P.box('wood','#2b2320',(1.9,.52,-4.6),(.62,.84,.5),surf='speaker'); P.cyl('matte','#15131a',(1.9,.40,-4.34),.19,.02); P.put('boombox',(2.9,.10,-4.55),-.15,.8,ratio=.35,surf='boombox',bits=dict(speaker=lambda p,c:c['t']=='rod' and c['r']>.05))
 P.put('exterior_aircon_unit',(-6.6,3.3,-5.22),0,.8,obj='exterior_aircon_unit_rusted',ratio=.2,surf='ac',exact=True,center=(0,0,0),solid='box'); P.put('exterior_aircon_unit',(-12.0,6.0,-5.2),0,.8,obj='exterior_aircon_unit_rusted',ratio=.2,surf='ac',exact=True,center=(0,0,0),solid='box')
@@ -152,6 +155,7 @@ for i in range(5):
     c=[22.9,2.24,.20+i*.70]; P.dyn.append(dict(kind='chime',pos=c)); k=.92
     for q in P.pieces('bell'): 
         if q['t']=='mesh': P.col.append(solids.move(solids.grow(q,k),(c[0],c[1]-.64*k,c[2]),0,'chime'))
+P.dyn.append(dict(kind='decal',name='lotus',o=[14.0,.62,-.35],w=4.9,h=1.95,yaw=math.pi/2,d=0)) # a painted pond along the west wall
 # the drum, up in the corner and turned to face the yard
 K.drum(P,(22.7,1.12,-3.2),-math.pi*.30,'drum',.55,1.0,'drum.skin')
 K.elephant(P,15.5,0,-3.35,.75,'elephant','elephant.trunk',1.0)
@@ -256,8 +260,8 @@ for x in (-23.1,-14.95):
     for z in zs: P.box('plaster','#d8cfbc',(x,Y(z)+.36,z),(.3,1.1,.3),surf='parapet'); K.lathe(P,'plaster','#e0d6c2',(x,Y(z)+.91,z),[(.12,0),(.16,.08),(.11,.2),(.01,.32)],'parapet',9)
 for z in (4.4,8.5): P.rod('metal','#3a3f45',(-23.1,Y(z)+.9,z),(-23.1,Y(z)+2.6,z),.035,8,surf='lamp'); K.lantern(P,-23.1,Y(z)+2.75,z,'#c8a050','lantern'); light((-22.7,Y(z)+2.5,z),60,(1,.75,.42),.2,2.6)
 # ---------- more for the lane: upper floors, washing, the fruit boat ----------
-W=turn((-1.4,0,-5.4),0); K.balcony(P,W,4.55,4.02,1.55,'balcony',.9); K.laundry(P,(-7.7,6.35,-4.75),(-1.7,6.35,-4.75),'washing',['#e8e2d6','#d1473c','#e8e2d6','#3f7fb0','#e0b33a','#4f9a5a','#d97fae'],.1,.6)
-for x in (-7.7,-1.7): P.rod('metal','#6a6e74',(x,6.35,-5.4),(x,6.35,-4.7),.02,6)
+W=turn((-1.4,0,-5.4),0); K.balcony(P,W,4.55,4.02,1.55,'balcony',.9); K.laundry(P,(-7.7,6.35,-4.75),(-2.9,6.35,-4.75),'washing',['#e8e2d6','#d1473c','#e8e2d6','#3f7fb0','#e0b33a','#4f9a5a','#d97fae'],.1,.6)
+for x in (-7.7,-2.9): P.rod('metal','#6a6e74',(x,6.35,-5.4),(x,6.35,-4.7),.02,6)
 K.dish(P,(8.6,5.3,-4.85),'dish',-.35,.46); P.rod('metal','#4a4e54',(8.6,5.0,-5.4),(8.65,4.95,-5.05),.03,6,surf='dish')
 # a sampan tied up under the ledge, selling fruit off its deck
 for SX,SZ,SF,PX_,PC in ((5.6,6.15,'sampan',0,'#d97fae'),(-.9,7.5,'boatseller',-.55,'#e0b33a')):
@@ -330,7 +334,7 @@ P.poly('plaster','#7fae9f',[(-30,-.4,4.2),(-24,-.4,4.2),(-24,6.8,4.2),(-30,6.8,4
 P.box('plaster','#efe6d2',(24.2,2.7,-9.1),(1.5,5.4,.12),surf='hall'); P.box('plaster','#efe6d2',(13.95,2.7,-9.1),(1.1,5.4,.12),surf='hall')
 # --- noodle shop, y 7.0: the kitchen hatch, the garden, a water tank
 F.deck(P,-15,-8,-12.4,-5.4,7.0,'noodle',walls='sw',tint='#c0b6a4'); P.box('plaster','#c9b48c',(-8.08,6.62,-8.9),(.16,.76,7.0),surf='noodle')
-F.soup(P,-9.9,7.0,-7.5); light((-9.9,7.75,-7.5),46,(1,.62,.25),.5); F.tank(P,-13.7,7.0,-11.0); F.planter(P,-13.2,7.0,-6.0,2.6,flowers=['#f28ab0','#ffd23f']); F.planter(P,-10.6,7.0,-6.0,1.2,k=.9); F.banana(P,-14.4,7.0,-8.6); F.banana(P,-14.3,7.0,-7.4,h=1.4); F.spirit(P,-8.75,7.0,-11.6); light((-8.75,8.6,-10.9),16,(1,.7,.35),.1)
+F.soup(P,-9.9,7.0,-7.5); light((-9.9,7.75,-7.5),46,(1,.62,.25),.5); F.tank(P,-13.1,7.0,-11.2); F.planter(P,-13.2,7.0,-6.0,2.6,flowers=['#f28ab0','#ffd23f']); F.planter(P,-10.6,7.0,-6.0,1.2,k=.9); F.banana(P,-14.4,7.0,-8.6); F.banana(P,-14.3,7.0,-7.4,h=1.4); F.spirit(P,-8.75,7.0,-11.6); light((-8.75,8.6,-10.9),16,(1,.7,.35),.1)
 P.rod('metal','#6a6e74',(-12.2,7.0,-9.6),(-12.2,9.0,-9.6),.03,6,surf='misc'); P.rod('metal','#6a6e74',(-8.9,7.0,-9.6),(-8.9,9.0,-9.6),.03,6,surf='misc'); linen(P,(-12.2,8.95,-9.6),(-8.9,8.95,-9.6),[('shirt','#f2ece0','#d1473c'),('towel','#3f7fb0','#f2ece0'),('trousers','#4a4a6a'),('shirt','#e0b33a'),('towel','#d97fae','#f2ece0')],surf='washing')
 bulb(-12.2,9.05,-9.6,70); bulb(-14.6,8.7,-5.9,60,post=7.0)
 # --- the crumbling shophouse, y 6.3: a takraw court under the gecko

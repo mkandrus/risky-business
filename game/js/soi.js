@@ -190,6 +190,107 @@ export const soiSigns = ({ TH, tubeBox }) => {
   };
 };
 export const soiPaint = {
+  /** the temple's own painting: a pond at night, lotus, a gold line of waves and two herons. Calm */
+  lotus(x, W, H) {
+    const r = rng(17),
+      P = (c, f) => {
+        x.fillStyle = c;
+        x.beginPath();
+        f();
+        x.fill();
+      },
+      gold = '#d9a53a',
+      sky = x.createLinearGradient(0, 0, 0, H);
+    sky.addColorStop(0, '#1f3f63');
+    sky.addColorStop(0.55, '#3f7a8a');
+    sky.addColorStop(1, '#1d5a5e');
+    x.fillStyle = sky;
+    x.fillRect(0, 0, W, H);
+    P('#f6e6b8', () => x.arc(W * 0.72, H * 0.27, H * 0.14, 0, TAU));
+    for (let i = 0; i < 40; i++) P('#f6e6b8', () => x.arc(r() * W, r() * H * 0.45, 1 + r() * 3, 0, TAU));
+    x.strokeStyle = gold;
+    x.lineWidth = H * 0.008;
+    for (let j = 0; j < 7; j++)
+      for (let i = -1; i < 26; i++) {
+        x.globalAlpha = 0.75 - j * 0.06;
+        for (const q of [1, 0.62, 0.3]) {
+          x.beginPath();
+          x.arc(W * ((i + (j % 2) * 0.5) / 24), H * (0.62 + j * 0.065), W * 0.021 * q, Math.PI, TAU);
+          x.stroke();
+        }
+      }
+    x.globalAlpha = 1;
+    for (let i = 0; i < 9; i++) {
+      const X = W * (0.06 + i * 0.112 + r() * 0.03),
+        Y = H * (0.62 + (i % 3) * 0.11),
+        k = H * (0.11 + r() * 0.05);
+      P('#2f7a4a', () => x.ellipse(X + k, Y + k * 0.5, k * 1.25, k * 0.36, 0, 0.25, TAU - 0.1));
+      P('#1f5a38', () => x.ellipse(X - k * 0.8, Y + k * 0.62, k * 0.9, k * 0.26, 0, 0, TAU));
+      for (const a of [-1.1, 1.1, -0.75, 0.75, -0.38, 0.38, 0]) {
+        x.save();
+        x.translate(X, Y + k * 0.35);
+        x.rotate(a);
+        P(['#f7c6d8', '#f0a0bf', '#fbe3ec'][Math.abs(Math.round(a * 3)) % 3], () => {
+          x.moveTo(0, 0);
+          x.quadraticCurveTo(-k * 0.34, -k * 0.6, 0, -k * 1.1);
+          x.quadraticCurveTo(k * 0.34, -k * 0.6, 0, 0);
+        });
+        x.strokeStyle = gold;
+        x.lineWidth = H * 0.004;
+        x.stroke();
+        x.restore();
+      }
+    }
+    for (const [X, Y, k, s] of [
+      [0.3, 0.6, 0.42, 1],
+      [0.47, 0.62, 0.36, -1],
+    ]) {
+      x.save();
+      x.translate(W * X, H * Y);
+      x.scale(s * H * k, H * k);
+      P('#fbf6ea', () => {
+        x.ellipse(0, -0.42, 0.3, 0.15, 0.25, 0, TAU);
+        x.moveTo(-0.2, -0.48);
+        x.lineTo(-0.52, -0.28);
+        x.lineTo(-0.16, -0.32);
+      });
+      x.strokeStyle = '#fbf6ea';
+      x.lineCap = 'round';
+      x.lineWidth = 0.075;
+      x.beginPath();
+      x.moveTo(0.22, -0.5);
+      x.bezierCurveTo(0.5, -0.7, 0.1, -0.95, 0.32, -1.16);
+      x.stroke();
+      P('#fbf6ea', () => x.ellipse(0.36, -1.16, 0.09, 0.06, 0, 0, TAU));
+      P(gold, () => {
+        x.moveTo(0.42, -1.19);
+        x.lineTo(0.72, -1.12);
+        x.lineTo(0.42, -1.11);
+      });
+      P('#1b2440', () => x.arc(0.38, -1.17, 0.014, 0, TAU));
+      x.strokeStyle = '#2b2a30';
+      x.lineWidth = 0.024;
+      for (const q of [-0.04, 0.08]) {
+        x.beginPath();
+        x.moveTo(q, -0.3);
+        x.lineTo(q + 0.02, 0.12);
+        x.stroke();
+      }
+      x.restore();
+    }
+    x.strokeStyle = gold;
+    x.lineWidth = H * 0.03;
+    x.strokeRect(H * 0.015, H * 0.015, W - H * 0.03, H * 0.97);
+    x.globalCompositeOperation = 'destination-out';
+    for (let i = 0; i < 260; i++) {
+      x.globalAlpha = r() * 0.45;
+      x.beginPath();
+      x.ellipse(r() * W, r() * H, 2 + r() ** 6 * 30, 1 + r() ** 6 * 18, r() * 3, 0, TAU);
+      x.fill();
+    }
+    x.globalAlpha = 1;
+    x.globalCompositeOperation = 'source-over';
+  },
   /** a tokay gecko over the takraw court, about to jump at a ball */
   tokay(x, W, H) {
     const r = rng(31),
