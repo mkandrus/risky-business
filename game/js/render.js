@@ -294,6 +294,23 @@ export class Renderer {
   }
   /** Photograph the finished street once, and light people and puddles with it. */
   captureEnv(p, hide = []) {
+    const e = this.photo(p, hide);
+    this.env?.dispose();
+    this.env = e;
+    this.scene.environment = e.texture;
+    /* streets round the corner have a photograph of their own for their puddles: see NOOKS */
+    this.nookEnv?.forEach((q) => q.dispose());
+    this.nookEnv = [];
+    this.scene.traverse((o) => {
+      const at = o.isMesh && o.name.includes('wet') && NOOKS[o.name]?.[2];
+      if (!at) return;
+      const q = this.photo(at, hide);
+      this.nookEnv.push(q);
+      o.material.envMap = q.texture;
+      o.material.needsUpdate = true;
+    });
+  }
+  photo(p, hide) {
     const v = hide.map((o) => o.visible);
     hide.forEach((o) => (o.visible = false));
     const rt = new THREE.WebGLCubeRenderTarget(512, {
@@ -309,11 +326,9 @@ export class Renderer {
     cc.update(this.r, this.scene);
     this.scene.remove(cc);
     const e = this.pmrem.fromCubemap(rt.texture);
-    this.env?.dispose();
-    this.env = e;
-    this.scene.environment = e.texture;
     rt.dispose();
     hide.forEach((o, i) => (o.visible = v[i]));
+    return e;
   }
   setLens(fov, fish) {
     this.lens.fov = fov;
@@ -442,7 +457,7 @@ const RIBS = { corr: ['x', 28], wcorr: ['x', 16], shutter: ['y', 30], roof: ['x'
 const METALLIC = new Set(['rust', 'corr', 'wcorr', 'shutter']);
 /** What is behind the windows, drawn per pixel: a dark room you can see into, and in front of it curtains, a blind, plants or a cat. No two in a row
  *  are the same, and it costs no triangles. Panes carry their number in uv.x: 1000 + number + how far across. See pane() in assets-src/place.py */
-const glassy = (s) => {
+const glassy = (s, night) => {
   s.vertexShader = s.vertexShader
     .replace('#include <common>', '#include <common>\nvarying vec2 vPu;')
     .replace('#include <begin_vertex>', '#include <begin_vertex>\nvPu=uv;');
@@ -450,7 +465,7 @@ const glassy = (s) => {
     .replace(
       '#include <common>',
       `#include <common>
-      varying vec2 vPu;
+      varying vec2 vPu; ${night ? 'uniform float uT;' : ''}
       float ph(float n){ return fract(sin(n*12.9898)*43758.5453); }
       vec3 dye(float h){ return h<.2?vec3(.62,.16,.09):h<.4?vec3(.75,.50,.13):h<.6?vec3(.13,.38,.36):h<.8?vec3(.72,.66,.54):vec3(.42,.20,.33); }`,
     )
@@ -467,7 +482,12 @@ const glassy = (s) => {
         float t=min(r.x,min(r.y,r.z)); vec3 q=vec3(w,0.)+d*t, wall=mix(dye(b),vec3(.55,.5,.42),.55), col;
         if(t==r.z){ col=wall; vec2 f=abs(q.xy-vec2(.2+.6*c,.62)); if(f.x<.2&&f.y<.14) col=f.x<.17&&f.y<.115?dye(fract(c*7.)):vec3(.3,.2,.12); if(a>.6&&abs(q.x-1.25)<.24&&q.y<.75) col=vec3(.9,.75,.5); }
         else if(t==r.x) col=wall*.75; else col=q.y<.3?vec3(.20,.13,.09):vec3(.62,.6,.55);
-        float lamp=step(.80,b); col*=mix(.13,.42,lamp)*(1.-.35*q.z/1.5); vec3 glow=lamp*col*vec3(1.,.72,.38)*1.1;
+        float lamp=step(${night ? '.40' : '.80'},b); col*=mix(${night ? '.05' : '.13'},.42,lamp)*(1.-.35*q.z/1.5); vec3 glow=lamp*col*vec3(1.,.72,.38)*1.1;
+        ${
+          night
+            ? `vec3 bulb=c<.55?vec3(1.,.66,.32):c<.78?vec3(.70,.95,1.):c<.9?vec3(1.,.38,.62):vec3(.45,.6,1.)*(.7+.3*sin(uT*7.+id)*sin(uT*3.1)); glow=lamp*col*bulb*2.4;`
+            : ''
+        }
         /* what hangs or stands right behind the glass */
         float k=floor(a*12.), on=0.; vec3 m=vec3(0.); float fold=.82+.18*sin(w.x*62.+3.*sin(w.y*3.+id))*smoothstep(.05,.015,px);
         if(k<3.){ float e=.17+.13*c+.02*sin(w.y*9.+id); on=max(smoothstep(e+px,e-px,w.x),smoothstep(e+px,e-px,1.-w.x)); m=dye(c)*fold; }
@@ -479,9 +499,24 @@ const glassy = (s) => {
             float l=atan(g.x,g.y+.02), rr=length(g*vec2(1.,1.4)); if(g.y>-.02&&rr<(.14+.16*h)*(.55+.45*abs(sin(l*6.+h*9.)))){ on=1.; m=mix(vec3(.10,.22,.06),vec3(.24,.38,.12),h); if(h>.55&&rr>.12+.1*h) m=vec3(.72,.16,.24); } } }
         else { vec2 g=(w-vec2(.3+.4*c,.0))*vec2(1.,1.5); float cat=min(length((g-vec2(0.,.15))*vec2(1.25,.85))-.13,length(g-vec2(.0,.34))-.085); cat=min(cat,max(abs(abs(g.x)-.052)-.03+(g.y-.40)*.55,abs(g.y-.415)-.045)); cat=min(cat,length(vec2(max(abs(g.x-.16)-.10,0.),g.y-.03))-.028);
           on=smoothstep(px,-px,cat); m=b<.5?vec3(.045,.04,.05):vec3(.62,.32,.11); if(length(vec2(abs(g.x)-.034,g.y-.35))<.013) m=vec3(.75,.75,.25); }
+        ${
+          night
+            ? `/* after dark: somebody at home, against the light. They shift from foot to foot */
+        if(lamp>.5&&k>4.&&fract(a*37.)<.55){ float sx=w.x-(.25+.5*fract(c*13.))-.035*sin(uT*.6+id), hd=length(vec2(sx,(w.y-.56)*1.25))-.075, bd=max(abs(sx)-.17+.10*smoothstep(.30,.46,w.y),w.y-.46); float who=smoothstep(px,-px,min(hd,bd)); m=mix(m,dye(fract(c*5.))*.10,who); on=max(on,who); bulb*=1.-who; }
+        totalEmissiveRadiance+=lamp*m*bulb*on*.42;`
+            : ''
+        }
         diffuseColor.rgb=mix(col,m*.62,on); totalEmissiveRadiance+=glow*(1.-on);
       }`,
     );
+};
+/** wet ground round a corner: the box it reflects, two corners and where its photograph is taken. 'wet2' is Bangkok's crossing */
+const NOOKS = {
+  wet2: [
+    [-24, 0, -33],
+    [-15, 9, 33],
+    [-19.4, 2, -5],
+  ],
 };
 /** Street materials: tiled PBR + vertex tint + baked light, with large-scale staining so tiling never shows. */
 export function streetMat(name, lm, lmRange, clean = false, box = null, panes = 0) {
@@ -507,7 +542,7 @@ export function streetMat(name, lm, lmRange, clean = false, box = null, panes = 
   } else if (FLAT[name]) {
     [o.roughness, o.metalness] = FLAT[name];
   } else {
-    const p = `data/tex/${{ marble: 'plaster', wet: 'asphalt' }[name] || name}`;
+    const p = `data/tex/${{ marble: 'plaster', wet: 'asphalt', wet2: 'asphalt' }[name] || name}`;
     Object.assign(o, {
       map: tex(p + '_c.jpg', true),
       normalMap: tex(p + '_n.jpg'),
@@ -569,7 +604,10 @@ export function streetMat(name, lm, lmRange, clean = false, box = null, panes = 
       '#include <lights_fragment_begin>',
       THREE.ShaderChunk.lights_fragment_begin.replace(/#if \( NUM_POINT_LIGHTS > 0 \)[^\n]*/, '#if 0'),
     ); // lamps are already baked in
-    if (name === 'glass' && panes) glassy(s);
+    if (name === 'glass' && panes) {
+      s.uniforms.uT = G.time;
+      glassy(s, panes > 1);
+    }
     if (name === 'linen') {
       /* washing: it moves in the wind, more the further it hangs down (uv.y, in metres), and the sun shines through it */
       s.uniforms.uT = G.time;
@@ -583,7 +621,7 @@ export function streetMat(name, lm, lmRange, clean = false, box = null, panes = 
         '#include <emissivemap_fragment>\n totalEmissiveRadiance+=diffuseColor.rgb*.24;',
       );
     }
-    if (name === 'wet')
+    if (name === 'wet' || name === 'wet2')
       s.fragmentShader = s.fragmentShader.replace(
         '#include <normal_fragment_maps>',
         '#include <normal_fragment_maps>\n { float w=texture2D(uNz,vWp.xz*.085).r*.7+texture2D(uNz,vWp.xz*.31+.2).g*.3; float pud=smoothstep(.50,.60,w); roughnessFactor=mix(.46,.045,pud); diffuseColor.rgb*=mix(.62,.34,pud); normal=normalize(mix(normal,normalize((viewMatrix*vec4(0.,1.,0.,0.)).xyz),mix(.35,.97,pud))); }',
@@ -600,10 +638,10 @@ export function streetMat(name, lm, lmRange, clean = false, box = null, panes = 
       s.fragmentShader = s.fragmentShader.replace(
         '#include <lights_fragment_maps>',
         THREE.ShaderChunk.lights_fragment_maps.replace(/iblIrradiance \+= getIBLIrradiance\([^)]*\);/, '') +
-          `\n { float occ=clamp(dot(texture2D(lightMap,vLightMapUv).rgb*lightMapIntensity,vec3(.33))*1.5,0.,1.); radiance*=${name === 'wet' ? 'mix(1.,occ,.25)' : 'occ'}; }`,
+          `\n { float occ=clamp(dot(texture2D(lightMap,vLightMapUv).rgb*lightMapIntensity,vec3(.33))*1.5,0.,1.); radiance*=${name.startsWith('wet') ? 'mix(1.,occ,.25)' : 'occ'}; }`,
       );
   };
-  m.customProgramCacheKey = () => name + (lm ? 1 : 0) + clean + (box ? 'b' : '') + (panes ? 'p' : '');
+  m.customProgramCacheKey = () => name + (lm ? 1 : 0) + clean + (box ? 'b' : '') + (panes ? 'p' + panes : '');
   return m;
 }
 /** look: another set of files for the same place, such as data/perugia_blocks.json. The sky is shared */
@@ -637,7 +675,9 @@ export async function loadPlace(R, id, look = '', onProgress = () => {}) {
         far || !m.uv1 ? null : lm,
         d.lm,
         id === 'chapel',
-        d.lights
+        NOOKS[name] && d.lights
+          ? NOOKS[name]
+          : d.lights
           ? [
               [-15.2, 0, -5.4],
               [13.6, 13, 12.9],

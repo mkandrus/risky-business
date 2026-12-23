@@ -7,6 +7,7 @@ import { FRESCO } from './art.js';
 import { Patience, ding } from './patience.js';
 import { MURALS } from './murals.js';
 import { PLACES } from './places.js';
+import { soiSigns, soiPaint, takraw } from './soi.js';
 import { BOUNCES, BOWL, CAT, FISH, PEZ, STICKS, WHALE, covers, hangSign, neonSize, size, spots } from './parts.js';
 /** the solid shapes of one of our own models (assets-src/solids.py makes them), named and put where the model stands. */
 const solids = (prop, s, at = [0, 0, 0], yaw = 0, k = 1) => {
@@ -744,6 +745,8 @@ Object.assign(ART, {
     wear(x, W, H, 5);
   },
 });
+Object.assign(ART, soiPaint);
+Object.assign(NEON, soiSigns({ TH, tubeBox }));
 /* Bangkok, on the blank end wall of the noodle shop: the giant catfish of the canal, going for a ball. Its eye, mouth and whiskers are in parts.js */
 ART.catfish = (x, W, H) => {
   const r = rng(12),
@@ -1499,13 +1502,15 @@ export class World {
     hl.position.set(0, 0.8, 1.9);
     tk.add(hl);
     const T1 = 15,
-      s1 = 7.2;
+      s1 = 7.2,
+      wait = (this.tukRope = new Patience(this));
+    this.tuk = tk;
     this.poses.tuk = Object.assign(
       (t) => {
-        const k = t % T1,
-          z = 34 - s1 * k,
+        const k = ((wait.at(t) % T1) + T1) % T1,
+          z = 37.5 - s1 * k,
           h = z - 8.5; /* the hump bridge: the same sum is in assets-src/bangkok.py */
-        return z < -34
+        return z < -37.5
           ? null
           : {
               x: -18.3,
@@ -1514,7 +1519,7 @@ export class World {
               yaw: Math.PI,
               vx: 0,
               vy: 0,
-              vz: -s1,
+              vz: -s1 * (t >= this.t ? wait.go : 1),
             };
       },
       { h: 1.1, box: [0.6, 0.9, 1.2] },
@@ -1534,7 +1539,26 @@ export class World {
     tk.pose = this.poses.tuk;
     tk.loud = 1;
     this.riders.push(tk);
-    const bo = makeProp(props.longtail, { rough: 0.55 });
+    /* somebody in its lane? It brakes, honks, and goes on when they step aside */
+    let was = 0;
+    this.riders.push({
+      pose: (t) => {
+        const dt = clamp(t - was, 0, 0.05),
+          p = this.poses.tuk(t);
+        was = t;
+        const near = (globalThis.game?.kids || []).some(({ a: { pos: q } }) => {
+          const d = p ? p.z - q.z : 99;
+          return Math.abs(q.x + 18.3) < 1.15 && q.y < 3 && d > -1.6 && d < 3.9;
+        });
+        if (dt) wait.step(dt, near, 5);
+        if (near && !wait.bellT) {
+          honk(3);
+          wait.bellT = 2.6;
+        }
+        return null;
+      },
+    });
+    const bo = (this.longtail = makeProp(props.longtail, { rough: 0.55 }));
     g.add(bo);
     const lp = new THREE.PointLight(0xffb060, 6, 9, 2);
     lp.position.set(0, 1.7, 1);
@@ -1544,10 +1568,10 @@ export class World {
     this.poses.boat = Object.assign(
       (t) => {
         const k = (t + 9) % T2,
-          x = -36 + s2 * k;
-        return x > 36
+          x = -51 + s2 * k;
+        return x > 51
           ? null
-          : { x, y: -1.75 + Math.sin(t * 1.3) * 0.03, z: 8.3, yaw: Math.PI / 2, vx: s2, vy: 0, vz: 0 };
+          : { x, y: -1.75 + Math.sin(t * 1.3) * 0.03, z: 9.1, yaw: Math.PI / 2, vx: s2, vy: 0, vz: 0 };
       },
       { h: 1.6, box: [2, 0.3, 0.6] },
     );
@@ -1622,6 +1646,7 @@ export class World {
         });
       this.riders.push(m);
     }
+    takraw(this, [-6.35, 7.15, -9.2], [-3.05, 7.15, -8.8]);
     /* the row of temple bells. Their solid shapes come with the town; the one that is struck swings by itself */
     const row = place.dyn
       .filter((d) => d.kind === 'chime')

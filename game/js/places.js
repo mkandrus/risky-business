@@ -185,26 +185,27 @@ export const PLACES = {
     expo: 2.1,
     seaY: -1.55,
     night: 1,
-    play: [-14.6, 23.6, -5.3, 4.5, -0.3],
-    deepY: -1.4,
-    bounds: [36, 32],
-    safe: [-14, 22, -3, 4],
-    /* the crossing between its two barriers, the hump bridge, the lane, the footbridge up to its gate, the temple yard and its porch */
-    walk: (p) => {
-      const shop = p.z > -8.7 && p.z < -2.7; /* the tyre shop is open: you can walk in */
-      p.x = clamp(p.x, shop ? -26.4 : -23.7, 23.9);
-      if (p.x < -14.7) {
-        p.z = clamp(p.z, -14.3, 12.9);
-        if (p.z > 4.75 || p.z < -5.15) p.x = Math.min(p.x, -15);
-      } else if (p.x > 13.75) p.z = clamp(p.z, -7.7, 4.75);
-      else if (p.z > 4.75 && p.x > 9) {
-        p.x = clamp(p.x, 11.75, 13.0);
-        p.z = Math.min(p.z, 11.3);
-      } else if (p.z > 4.75 && p.x > -3.7 && p.x < 1.9) {
-        p.x = clamp(p.x, -3.4, 1.6);
-        p.z = Math.min(p.z, 7);
-      } else p.z = clamp(p.z, -5.15, 4.75);
+    /* on the roofs a ball comes back to you on the roof you are on; everywhere else the lane, the crossing and the yard count */
+    get play() {
+      return loft()?.play || [-14.6, 23.6, -5.3, 4.5, -0.3];
     },
+    get safe() {
+      return loft()?.safe || [-14, 22, -3, 4];
+    },
+    deepY: -1.4,
+    bounds: [38, 32],
+    walk: (p) => stay(p, p.y > 4.1 ? SOI_HIGH : SOI),
+    /** the roofs, for tests: x, z, floor */
+    posts: [
+      [-11.6, -8.6, 7],
+      [-3, -9, 6.3],
+      [1.6, -6.8, 6.55],
+      [8.6, -8.2, 6.8],
+      [-11.6, -16.5, 6.6],
+      [-26.6, -12, 7],
+      [-26.6, -5, 6.2],
+      [-27, 1.4, 6.8],
+    ],
     respawn: [0, 0, 0],
     start: [
       [1.3, 0.8, 0.1],
@@ -254,6 +255,13 @@ export const PLACES = {
         14,
         (s) => Math.hypot(s.vx, s.vy, s.vz) < 1.2,
       ],
+      soup: [
+        'is in the noodle soup',
+        'Down the kitchen hatch, past the fish balls. Somebody downstairs is about to order the special.',
+        'y',
+        6.5,
+        (s) => Math.abs(s.x + 9.9) < 0.75 && Math.abs(s.z + 7.5) < 0.75 && s.y < 7.5,
+      ],
     },
     moving: ['tuk', 'boat'],
     sea: 'the canal',
@@ -287,6 +295,10 @@ export const PLACES = {
       ['b15', 'Feed the catfish: into the takraw hoop', { hits: [], into: 'hoop' }, 3],
       ['b16', "Off the catfish's eye", { hits: ['catfish.eye'] }, 2],
       ['b17', "Off the fruit boat's parasol", { hits: ['sampan.parasol'] }, 4],
+      ['b18', 'Up on the roofs: boom the water tank', { hits: ['tank'] }, 2],
+      ['b19', 'From behind it: off the neon bottle', { hits: ['bigsign'] }, 3],
+      ['b20', 'Into the paddling pool on the hotel roof', { hits: [], into: 'pool' }, 3],
+      ['b21', "Off the giant gecko's eye", { hits: ['tokay.eye'] }, 3],
     ],
   },
   perugia: {
@@ -527,6 +539,52 @@ const ROOMS = {
   bend: { at: [-9, 1.4, 20.5, 24, -4.4, 0.4], safe: [-5.6, 0.8, 21.8, 23.4] },
   steep: { at: [-21, -11.6, 12, 14, -4.4, 9], safe: [-20, -12.4, 14.4, 15] },
   terrace: { at: [-21, -9, 14, 24, -4.4, 0.8], safe: [-20, -10, 14.6, 23.2] },
+};
+// Bangkok: where you can walk, as boxes [x0, x1, z0, z1] that touch. Down in the street: the crossing, the tyre shop, the hump bridge, the lane, the
+// water steps, the footbridge up to its gate, the temple yard and its porch. From 4 m up also the roofs and the footbridge between them
+const SOI = [
+    [-23.7, -15, -14.3, 4.45],
+    [-26.4, -23.7, -8.7, -2.7],
+    [-22.72, -15.3, 4.45, 12.9],
+    [-15, 13.8, -5.15, 4.8],
+    [-3.4, 1.6, 4.8, 6.75],
+    [11.8, 13, 4.8, 11.3],
+    [13.4, 24.02, -7.7, 4.8],
+  ],
+  SOI_HIGH = [
+    ...SOI,
+    [-14.95, 13.4, -12.2, -5.15],
+    [-14.95, -8.65, -18.8, -12.2],
+    [-29.75, -23.7, -15.2, 4.05],
+    [-24, -14.9, -14.5, -13.2],
+    [13.4, 24.02, -8.85, -7.7],
+  ];
+function stay(p, L) {
+  let best = 1e9,
+    x = p.x,
+    z = p.z;
+  for (const [x0, x1, z0, z1] of L) {
+    const a = clamp(p.x, x0, x1),
+      b = clamp(p.z, z0, z1),
+      d = (a - p.x) ** 2 + (b - p.z) ** 2;
+    if (d >= best) continue;
+    best = d;
+    x = a;
+    z = b;
+    if (!d) return;
+  }
+  p.x = x;
+  p.z = z;
+}
+/** the roofs the player is on, east or west of the crossing: where a loose ball is handed back, and where that ball starts from */
+const LOFTS = [
+  { play: [-14.8, 13.2, -12.3, -5.5, 6.1], safe: [-13, 12, -9.5, -6.5] },
+  { play: [-14.8, -8.6, -18.8, -12.3, 6.1], safe: [-13, -10, -17, -14] },
+  { play: [-29.8, -24.1, -15.2, 4, 5.9], safe: [-28, -25.5, -13, 2.5] },
+];
+const loft = () => {
+  const p = globalThis.game?.me?.a?.pos;
+  return p?.y > 5.6 ? LOFTS.find(({ play: [a, b, c, d] }) => p.x > a - 0.5 && p.x < b + 0.5 && p.z > c && p.z < d + 0.4) : null;
 };
 // Valparaiso: the square, and what can be reached from it. The first box that fits counts, so the steps come before the square. The way down to the quay is the long steps, left of their handrail
 const HILL_ROOMS = {

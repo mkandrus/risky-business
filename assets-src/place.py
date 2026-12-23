@@ -8,7 +8,7 @@ from kit import *
 import solids
 import random, time
 PH=os.environ['PH']; TEX=os.environ['TEXOUT']
-TILE=dict(floor=3.2,pave=2.6,conc=3,crack=2.6,asphalt=3,plaster=3.2,damaged=2.8,corr=2.3,wcorr=2.6,shutter=2.2,cobble=2.8,roof=3.0,brick=2.4,block=2.6,wood=2.0,rust=2.4,tiles=1.6,marble=2.4,wet=3,chain=.085)
+TILE=dict(floor=3.2,pave=2.6,conc=3,crack=2.6,asphalt=3,plaster=3.2,damaged=2.8,corr=2.3,wcorr=2.6,shutter=2.2,cobble=2.8,roof=3.0,brick=2.4,block=2.6,wood=2.0,rust=2.4,tiles=1.6,marble=2.4,wet=3,wet2=3,chain=.085)
 FLAT=dict(neon=(1,0),vault=(.9,0),metal=(.45,.85),paint=(.55,0),glass=(.08,0),plastic=(.42,0),matte=(.9,0),chrome=(.2,1),leaf=(.75,0),glow=(1,0),linen=(.9,0))
 def B3(p): return (p[0],-p[2],p[1])
 class Place:
@@ -354,7 +354,7 @@ class Place:
         if tex in bpy.data.materials: return bpy.data.materials[tex]
         m=bpy.data.materials.new(tex); m.use_nodes=True; nt=m.node_tree; b=nt.nodes['Principled BSDF']; vc=nt.nodes.new('ShaderNodeVertexColor'); vc.layer_name='Col'
         f=None
-        if tex in TILE and tex!='chain': f=f'{TEX}/{dict(marble="plaster",wet="asphalt").get(tex,tex)}_c.jpg'
+        if tex in TILE and tex!='chain': f=f'{TEX}/{dict(marble="plaster",wet="asphalt",wet2="asphalt").get(tex,tex)}_c.jpg'
         elif tex.startswith('ph:'):
             a=tex[3:].split('/')[0]; import glob; g=[x for x in glob.glob(f'{PH}/{a}/textures/*diff*')]; mt=tex.split('/')[1]; g2=[x for x in g if mt in x]; f=(g2 or g or [None])[0]
         if f:
@@ -464,7 +464,7 @@ class Place:
             u,first,inv=np.unique(np.concatenate(cols,1),axis=0,return_index=True,return_inverse=True); idx=inv.reshape(-1)[tl]; wide=len(u)>65535
             G[k]=dict(n=len(u),min=lo.tolist(),ext=ext.tolist(),p=b64(Pq[first]),nr=b64(Nq[first]),c=b64(Cq[first]),**({} if flat else dict(uv=b64(U[first].astype('f4')))),i=b64(idx.astype('u4' if wide else 'u2')),wide=wide)
             if L is not None: G[k]['uv1']=b64(L[first])
-        if s.panes: extra=dict(extra,panes=1)
+        if s.panes: extra=dict(extra,panes=2 if getattr(s,'night',0) else 1) # 2: after dark, most rooms have their lamps on
         d=dict(name=s.name,surf=s.surf,col=s.col,more=s.more,dyn=s.dyn,lm=getattr(s,'lmrange',1),mesh=G,**extra)
         with open(path,'w') as f: json.dump(d,f,separators=(',',':'))
         print('PLACE',path,os.path.getsize(path)//1024,'KB','tris',sum(len(o.data.loop_triangles) for o in objs.values()),'colliders',len(s.col),'+',len(s.more))
