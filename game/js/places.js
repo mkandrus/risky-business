@@ -110,28 +110,40 @@ export const PLACES = {
   bangkok: {
     title: 'Bangkok',
     skins: { shutter: 'slats', ground: 'wet', road: 'wet', bridge: 'planks', far: 'planks', ledge: 'stone' },
-    patches: { ground: [[-15.1, -5.5, 13.5, -3.6, 'pave']] },
+    patches: {
+      ground: [
+        [-15.1, -5.5, 13.5, -3.6, 'pave'],
+        [13.5, -5.5, 24.5, 5.2, 'pave'],
+        [-27, -35, -22.9, 4.5, 'pave'],
+      ],
+    },
     scout: 'teo',
     from: 'Bangkok, Thailand',
     trip: 'Night flight to Bangkok',
-    blurb: 'A wet lane beside a canal, just after dark. Neon, noodles, and black water one bad bounce away.',
+    blurb:
+      'A wet lane beside a canal, just after dark. Neon, noodles, a temple yard full of bells, and black water one bad bounce away.',
     expo: 2.1,
     seaY: -1.55,
     night: 1,
-    play: [-14.6, 13.2, -5.3, 4.5, -0.3],
+    play: [-14.6, 23.6, -5.3, 4.5, -0.3],
     deepY: -1.4,
     bounds: [36, 32],
-    safe: [-14, 12, -3, 4],
+    safe: [-14, 22, -3, 4],
+    /* the crossing between its two barriers, the hump bridge, the lane, the footbridge up to its gate, the temple yard and its porch */
     walk: (p) => {
-      p.x = clamp(p.x, -22.5, 12.9);
-      p.z = clamp(p.z, -30, 30);
-      if (p.z > 4.75 || p.z < -5.15) {
-        if (p.x < -14.7) p.x = Math.min(p.x, -15);
-        else if (p.z > 4.75 && p.x > -3.7 && p.x < 1.9) {
-          p.x = clamp(p.x, -3.4, 1.6);
-          p.z = Math.min(p.z, 7);
-        } else p.z = clamp(p.z, -5.15, 4.75);
-      }
+      const shop = p.z > -8.7 && p.z < -2.7; /* the tyre shop is open: you can walk in */
+      p.x = clamp(p.x, shop ? -26.4 : -23.7, 23.9);
+      if (p.x < -14.7) {
+        p.z = clamp(p.z, -14.3, 12.9);
+        if (p.z > 4.75 || p.z < -5.15) p.x = Math.min(p.x, -15);
+      } else if (p.x > 13.75) p.z = clamp(p.z, -7.7, 4.75);
+      else if (p.z > 4.75 && p.x > 9) {
+        p.x = clamp(p.x, 11.75, 13.0);
+        p.z = Math.min(p.z, 11.3);
+      } else if (p.z > 4.75 && p.x > -3.7 && p.x < 1.9) {
+        p.x = clamp(p.x, -3.4, 1.6);
+        p.z = Math.min(p.z, 7);
+      } else p.z = clamp(p.z, -5.15, 4.75);
     },
     respawn: [0, 0, 0],
     start: [
@@ -154,6 +166,8 @@ export const PLACES = {
       [-5.6, 1.4],
       [6.4, 0],
       [-8.4, 0.6],
+      [17, 1.6] /* in the temple yard: a straight walk through the gate */,
+      [-20.5, -4] /* the crossing */,
     ],
     disp: [0.75, 0.1, -4.82, 0],
     tunes: [2.9, 0.5, -4.5],
@@ -172,6 +186,13 @@ export const PLACES = {
         'It sat down in the boat like it had a ticket. Off down the canal, all the way to the river.',
         'x',
         27,
+      ],
+      pond: [
+        'belongs to the temple turtles',
+        'It sank between the lily pads and a turtle sat on it. She looks comfortable. She looks like she has always had it.',
+        'x',
+        14,
+        (s) => Math.hypot(s.vx, s.vy, s.vz) < 1.2,
       ],
     },
     moving: ['tuk', 'boat'],
@@ -200,6 +221,12 @@ export const PLACES = {
       ['b9', 'Off an exclamation mark', { hits: ['shutter.bang'] }, 2],
       ['b10', 'Off the L in HOTEL', { hits: ['hsign.l'] }, 3],
       ['b11', 'Into the neon noodle bowl and out again', { hits: ['sign.bowl'] }, 4],
+      ['b12', 'Ring a temple bell', { hits: ['chime'] }, 2],
+      ['b13', "Off the elephant's trunk", { hits: ['elephant.trunk'] }, 3],
+      ['b14', 'Into the open dragon jar', { hits: [], into: 'bigjar' }, 2],
+      ['b15', 'Feed the catfish: into the takraw hoop', { hits: [], into: 'hoop' }, 3],
+      ['b16', "Off the catfish's eye", { hits: ['catfish.eye'] }, 2],
+      ['b17', "Off the fruit boat's parasol", { hits: ['sampan.parasol'] }, 4],
     ],
   },
   perugia: {

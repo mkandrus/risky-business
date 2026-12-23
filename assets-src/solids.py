@@ -51,6 +51,9 @@ def move(c,pos,yaw,surf=None):
     d['c']=W(c['c'])
     if c['t']=='box': d['r']=R4(euler(M@rot(c['r'])))
     return d
+def grow(c,k):
+    """the same shape, k times as big, measured from the model's own origin"""
+    return dict(c,**{q:(np.array(c[q],float)*k).tolist() for q in ('c','h','a','b','v','r') if q in c and not (q=='r' and c['t']=='box')})
 def apart(T,gap=.1):
     """split triangles into groups that stand apart, like the two globes of one lamp"""
     G=[]
