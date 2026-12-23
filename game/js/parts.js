@@ -39,6 +39,16 @@ export const STICKS = [
 ];
 /** the three neon balls, from the sign's height over its width in pixels */
 export const BOUNCES = [0, 1, 2].map((i) => [0.7 + i * 0.1, 0.62 - Math.abs(Math.sin(i * 1.4 + 0.5)) * 0.3]);
+/** Bangkok's catfish */
+export const FISH = {
+  mouth: [0.79, 0.545, 0.04, 0.09],
+  eye: [0.68, 0.38, 0.044, 0.044],
+  whiskers: [
+    [0.8, 0.4, 0.95, 0.24],
+    [0.8, 0.69, 0.96, 0.8],
+    [0.72, 0.72, 0.8, 0.95],
+  ],
+};
 const half = Array.from({ length: 13 }, (_, i) => (i / 12) * Math.PI);
 /* the two hands on the ceiling: a finger from w * .14 to w * .062 either side of the middle of the fifth scene */
 const VW = 0.52,
@@ -91,6 +101,14 @@ export const PICTURES = {
         label: 'an exclamation mark on the big shutter',
         at: [{ r: [0.4525, 0.4655, 0.034, 0.075] }, { r: [0.872, 0.417, 0.034, 0.075] }],
       },
+    ],
+  },
+  catfish: {
+    s: 'catfish',
+    parts: [
+      { id: 'eye', label: "the catfish's eye", at: [{ o: FISH.eye }] },
+      { id: 'mouth', label: "the catfish's mouth", at: [{ o: FISH.mouth }] },
+      { id: 'whisker', label: 'a whisker of the catfish', at: FISH.whiskers.map((q) => ({ c: [...q, 0.014] })) },
     ],
   },
   n_noodle: {

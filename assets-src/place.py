@@ -216,14 +216,17 @@ class Place:
         """place a scanned model. solid: 'fit' follows its shape, 'box' is one plain box, 'tub' is an open box a ball can land in, 'rest' follows only what no collider covers yet.
         bits: {name: test(point, shape)} names parts, point measured from the model's own origin"""
         T=s.model(asset,obj,ratio,exact); cy,sy=math.cos(yaw),math.sin(yaw); c=[v/255 for v in hexrgb(tint)]; lo=[9e9]*3; hi=[-9e9]*3
-        off=Vector(center) if center else Vector((0,0,0))
+        off=Vector(center) if center else Vector((0,0,0)); seen={}
         for tex,P,N,U in T:
             m=s.mesh('ph:'+tex); b=len(m['p'])
+            f=[]
             for p,n,u in zip(P,N,U):
-                g=Vector((p[0],p[2],-p[1]))-off; g*=scale
+                key=(tex,tuple(round(v,5) for v in (*p,*n,*u))) # corners that are the same are shared, so the light map can keep neighbours together
+                if key in seen: f.append(seen[key]); continue
+                seen[key]=len(m['p']); f.append(len(m['p'])); g=Vector((p[0],p[2],-p[1]))-off; g*=scale
                 for i in range(3): lo[i]=min(lo[i],g[i]); hi[i]=max(hi[i],g[i])
                 m['p'].append((pos[0]+g.x*cy+g.z*sy,pos[1]+g.y,pos[2]-g.x*sy+g.z*cy)); q=(n[0],n[2],-n[1]); m['n'].append((q[0]*cy+q[2]*sy,q[1],-q[0]*sy+q[2]*cy)); m['uv'].append(u); m['c'].append(tuple(c))
-            m['f'].append((b,b+1,b+2))
+            m['f'].append(tuple(f))
         l=[(a+b)/2 for a,b in zip(lo,hi)]; h=[(b-a)/2*shrink for a,b in zip(lo,hi)]
         if solid=='box': F=[dict(t='box',c=l,h=h,r=[0,0,0])]
         elif solid=='tub': w=.012; F=[dict(t='box',c=[l[0],lo[1]+w,l[2]],h=[h[0],w,h[2]],r=[0,0,0])]+[dict(t='box',c=[l[0]+q*(h[0]-w),l[1],l[2]],h=[w,h[1],h[2]],r=[0,0,0]) for q in (-1,1)]+[dict(t='box',c=[l[0],l[1],l[2]+q*(h[2]-w)],h=[h[0],h[1],w],r=[0,0,0]) for q in (-1,1)]
@@ -263,6 +266,30 @@ class Place:
                     f.append(mp[v])
                 m['f'].append(tuple(f))
         s.shapes([dict(c,**{k:(np.array(c[k])*scale).tolist() for k in ('c','h','a','b','v','r') if k in c and not (k=='r' and c['t']=='box')}) for c in Place._props[asset]['solid']],pos,yaw,surf,bits)
+    def budget(s,size=2048,margin=3.2):
+        """how sharp the baked light will be, without baking. Every loose piece of surface needs a border in the light map, so many tiny pieces make ALL walls blurry.
+        Aim for 14 or more dots a metre; under 8 looks like camouflage. Cure: fewer small things, or shared corners (streetkit.grid)"""
+        A=[]; T={}
+        for k,m in s.M.items():
+            if k.startswith('far:') or k in('glow','chain','neon'): continue
+            r=list(range(len(m['p'])))
+            def root(i):
+                while r[i]!=i: r[i]=r[r[i]]; i=r[i]
+                return i
+            for f in m['f']:
+                for v in f[1:]: r[root(v)]=root(f[0])
+            P=np.array(m['p'],float); a={}
+            for f in m['f']:
+                q=sum(np.linalg.norm(np.cross(P[f[i]]-P[f[0]],P[f[i+1]]-P[f[0]])) for i in range(1,len(f)-1))/2; i=root(f[0]); a[i]=a.get(i,0)+q
+            A+=a.values(); T[k]=(len(a),sum(a.values()))
+        A=np.sqrt(np.array(A)); lo,hi=0,400
+        for _ in range(40):
+            d=(lo+hi)/2; lo,hi=(d,hi) if ((A*d+margin)**2).sum()*1.25<size*size else (lo,d)
+        print('LM budget:',len(A),'pieces,',round(float((A**2).sum())),'m2, about',round(d,1),'dots a metre at',size); print('LM most pieces:',', '.join(f'{k.split("/")[-1]} {n} ({a:.0f} m2)' for k,(n,a) in sorted(T.items(),key=lambda q:-q[1][0])[:9])); return d
+    def pieces(s,asset):
+        """the solid shapes of one of our own props, for something the game draws itself (a bell that swings)"""
+        if not hasattr(Place,'_props'): Place._props={a['name']:a for a in json.load(open(os.path.join(os.path.dirname(__file__),'..','game','data','props.json')))}
+        return Place._props[asset]['solid']
     def seal(s,tol=.015):
         """make everything drawn solid: any part that sticks out of the colliders so far gets its own shape"""
         t0=time.time(); X,Z,Y=s.reach; plain={k for k,v in s.surf.items() if not v['call'] or v.get('risk')==0}|{'road','wire'}

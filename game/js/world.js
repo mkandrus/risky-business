@@ -4,7 +4,7 @@ import { makeProp } from './people.js';
 import { TAU, rng, clamp, hex01 } from './util.js';
 import { FRESCO } from './art.js';
 import { PLACES } from './places.js';
-import { BOUNCES, BOWL, CAT, STICKS, covers, hangSign, neonSize, size, spots } from './parts.js';
+import { BOUNCES, BOWL, CAT, FISH, STICKS, covers, hangSign, neonSize, size, spots } from './parts.js';
 /** the solid shapes of one of our own models (assets-src/solids.py makes them), named and put where the model stands. */
 const solids = (prop, s, at = [0, 0, 0], yaw = 0, k = 1) => {
   const c = Math.cos(yaw),
@@ -337,6 +337,10 @@ const NEON = {
     TH(x, 'ผัดไทย', H * 0.62, W * 0.3, H * 0.52, '#ffb020');
     TH(x, 'อร่อยมาก', H * 0.42, W * 0.76, H * 0.54, '#ff4a3a');
   },
+  n_karaoke(x, W, H) {
+    TH(x, 'คาราโอเกะ', H * 0.56, W * 0.42, H * 0.52, '#ff3d9a');
+    TH(x, '♪', H * 0.7, W * 0.88, H * 0.5, '#43e0ff');
+  },
   n_24(x, W, H) {
     TH(x, 'เปิด', H * 0.32, W * 0.2, H * 0.55, '#38e08a');
     TH(x, '24 ชม.', H * 0.5, W * 0.62, H * 0.52, '#ff8a2e');
@@ -358,6 +362,104 @@ const NEON = {
       x.restore();
     }
   },
+};
+/* Bangkok, on the blank end wall of the noodle shop: the giant catfish of the canal, going for a ball. Its eye, mouth and whiskers are in parts.js */
+ART.catfish = (x, W, H) => {
+  const r = rng(12),
+    P = (c, w, f) => {
+      x.beginPath();
+      f();
+      if (w) {
+        x.strokeStyle = c;
+        x.lineWidth = W * w;
+        x.stroke();
+      } else {
+        x.fillStyle = c;
+        x.fill();
+      }
+    };
+  x.lineCap = x.lineJoin = 'round';
+  x.fillStyle = '#0f6b7a';
+  x.fillRect(0, 0, W, H);
+  ['#148a94', '#1ba6a6', '#4cc4b4'].forEach((c, i) =>
+    P(c, 0, () => {
+      x.moveTo(0, H * (0.3 - i * 0.1));
+      for (let k = 0; k <= 40; k++) x.lineTo((W * k) / 40, H * (0.3 - i * 0.1 + Math.sin(k * 0.55 + i) * 0.022));
+      x.lineTo(W, 0);
+      x.lineTo(0, 0);
+    }),
+  );
+  /* Thai waves along the bottom */
+  for (let q = 0; q < 3; q++)
+    for (let i = -1; i < 11; i++)
+      for (let k = 3; k > 0; k--)
+        P(['#f6ead0', '#1ba6a6', '#0b4a5c'][k - 1], 0, () =>
+          x.arc(W * (i * 0.1 + (q % 2) * 0.05), H * (0.86 + q * 0.09), W * 0.02 * k, Math.PI, TAU),
+        );
+  const body = () => {
+    x.moveTo(W * 0.03, H * 0.3);
+    x.quadraticCurveTo(W * 0.1, H * 0.52, W * 0.05, H * 0.8);
+    x.quadraticCurveTo(W * 0.17, H * 0.7, W * 0.24, H * 0.62);
+    x.bezierCurveTo(W * 0.4, H * 0.86, W * 0.62, H * 0.86, W * 0.78, H * 0.7);
+    x.quadraticCurveTo(W * 0.7, H * 0.6, W * 0.8, H * 0.4);
+    x.bezierCurveTo(W * 0.66, H * 0.16, W * 0.4, H * 0.24, W * 0.24, H * 0.52);
+    x.quadraticCurveTo(W * 0.14, H * 0.44, W * 0.03, H * 0.3);
+  };
+  P('#f6ead0', 0.028, body);
+  P('#f2a33a', 0, body);
+  x.save();
+  x.beginPath();
+  body();
+  x.clip();
+  P('#f6d98a', 0, () => x.ellipse(W * 0.56, H * 0.84, W * 0.34, H * 0.17, 0, 0, TAU));
+  for (let i = 0; i < 46; i++)
+    P('#c4543a', 0, () => {
+      const a = 0.12 + r() * 0.5;
+      x.ellipse(W * a, H * (0.3 + r() * 0.32), W * (0.008 + r() * 0.016), H * 0.018, r() * 3, 0, TAU);
+    });
+  x.restore();
+  P('#1b2440', 0.009, body);
+  for (const [a, b, c, d, e, f] of [
+    [0.42, 0.25, 0.46, 0.06, 0.6, 0.24],
+    [0.46, 0.74, 0.42, 0.95, 0.58, 0.77],
+  ]) {
+    const fin = () => {
+      x.moveTo(W * a, H * b);
+      x.quadraticCurveTo(W * c, H * d, W * e, H * f);
+    };
+    P('#d1473c', 0, fin);
+    P('#1b2440', 0.008, fin);
+  }
+  const oval = ([a, b, rx, ry], c, w) => P(c, w, () => x.ellipse(W * a, H * b, W * rx, W * ry, 0, 0, TAU));
+  oval(FISH.mouth, '#8c1f3a');
+  oval(FISH.mouth, '#1b2440', 0.012);
+  P('#f59ab5', 0, () =>
+    x.ellipse(W * (FISH.mouth[0] - 0.012), H * (FISH.mouth[1] + 0.07), W * 0.035, W * 0.026, 0, 0, TAU),
+  );
+  oval(FISH.eye, '#fffbe8');
+  oval(FISH.eye, '#1b2440', 0.008);
+  oval([FISH.eye[0] + 0.012, FISH.eye[1] - 0.01, 0.022, 0.022], '#1b2440');
+  oval([FISH.eye[0] + 0.02, FISH.eye[1] - 0.026, 0.007, 0.007], '#fff');
+  for (const [a, b, c, d] of FISH.whiskers) {
+    P('#1b2440', 0.022, () => {
+      x.moveTo(W * a, H * b);
+      x.lineTo(W * c, H * d);
+    });
+    P('#f6ead0', 0.011, () => {
+      x.moveTo(W * a, H * b);
+      x.lineTo(W * c, H * d);
+    });
+  }
+  TH(x, 'หม่ำ!', H * 0.13, W * 0.2, H * 0.14, '#1b2440', { f: '#ffd23f' });
+  x.globalCompositeOperation = 'destination-out';
+  for (let i = 0; i < 380; i++) {
+    x.globalAlpha = r() * 0.6;
+    x.beginPath();
+    x.ellipse(r() * W, r() * H, 2 + r() ** 6 * 40, 1 + r() ** 6 * 26, r() * 3, 0, TAU);
+    x.fill();
+  }
+  x.globalAlpha = 1;
+  x.globalCompositeOperation = 'source-over';
 };
 ART.deng = (x, W, H) => {
   x.save();
@@ -787,8 +889,19 @@ export class World {
     this.poses.tuk = Object.assign(
       (t) => {
         const k = t % T1,
-          z = 32 - s1 * k;
-        return z < -32 ? null : { x: -18.3, y: -0.06, z, yaw: Math.PI, vx: 0, vy: 0, vz: -s1 };
+          z = 34 - s1 * k,
+          h = z - 8.5; /* the hump bridge: the same sum is in assets-src/bangkok.py */
+        return z < -34
+          ? null
+          : {
+              x: -18.3,
+              y: -0.06 + (Math.abs(h) < 4.9 ? 0.96 * Math.cos((Math.PI * h) / 9.8) ** 2 : 0),
+              z,
+              yaw: Math.PI,
+              vx: 0,
+              vy: 0,
+              vz: -s1,
+            };
       },
       { h: 1.1, box: [0.6, 0.9, 1.2] },
     );
@@ -854,11 +967,102 @@ export class World {
     });
     this.water(-1.55, 0, 38, 260, 66, 0x050f0e);
     R.scene.fog = new THREE.FogExp2(new THREE.Color(0.05, 0.04, 0.075), 0.01);
-    for (const l of (place.lights || []).sort((a, b) => b.e - a.e).slice(0, 7)) {
-      const q = new THREE.PointLight(new THREE.Color(...l.c), l.e * 0.085, 13, 1.9);
-      q.position.set(...l.p);
-      g.add(q);
+    /* the barrier arms swing out of the tuk-tuk's way, one at each end of the crossing */
+    const stripes = ['#d1473c', '#f2ece0'].map((c) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.5 }));
+    phys.surf.arm = { label: 'the swinging barrier', mat: 'metal', call: true, risk: 4 };
+    for (const d of place.dyn.filter((q) => q.kind === 'arm')) {
+      const m = new THREE.Group(),
+        [x, y, z] = d.pos;
+      for (let i = 0; i < 8; i++) {
+        const c = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, d.l / 8, 10), stripes[i % 2]);
+        c.rotation.z = Math.PI / 2;
+        c.position.x = (-d.l * (i + 0.5)) / 8;
+        c.castShadow = true;
+        m.add(c);
+      }
+      g.add(m);
+      m.pose = (t) => {
+        const p = this.poses.tuk(t),
+          k = p ? clamp((9 - Math.abs(p.z - z)) / 4.5) : 0;
+        return { x, y, z, yaw: d.out * Math.PI * 0.47 * k * k * (3 - 2 * k), vx: 0, vy: 0, vz: 0 };
+      };
+      phys.addMover({
+        id: 'arm',
+        pose: m.pose,
+        col: [
+          {
+            t: 'rod',
+            s: 'arm',
+            c: [-d.l / 2, 0, 0],
+            h: [d.l / 2, 0.045, 0.045],
+            a: [-d.l, 0, 0],
+            b: [0, 0, 0],
+            r: 0.045,
+          },
+        ],
+      });
+      if (d.out < 0)
+        this.poses.arm = Object.assign(() => ({ x: x - d.l / 2, y: y, z, yaw: 0 }), {
+          h: 0.001,
+          box: [d.l / 2, 0.04, 0.04],
+        });
+      this.riders.push(m);
     }
+    /* the row of temple bells. Their solid shapes come with the town; the one that is struck swings by itself */
+    const row = place.dyn
+      .filter((d) => d.kind === 'chime')
+      .map((d) => {
+        const b = makeProp(props.bell, { rough: 0.28, metal: 0.85 });
+        b.parts.body.position.set(0, 0, 0);
+        b.position.set(...d.pos);
+        b.scale.setScalar(0.92);
+        b.a = b.v = 0;
+        g.add(b);
+        return b;
+      });
+    let last = 0;
+    const paint = this.mark;
+    this.mark = (e, c, r) => {
+      if (e.s === 'chime') {
+        const n = row.reduce((p, q) => (Math.abs(q.position.z - e.z) < Math.abs(p.position.z - e.z) ? q : p));
+        n.v += e.v * 0.3;
+      } else if (e.s !== 'pond') paint.call(this, e, c, r);
+    };
+    this.riders.push({
+      pose: (t) => {
+        const dt = clamp(t - last, 0, 0.05);
+        last = t;
+        for (const b of row) {
+          b.v = (b.v - b.a * 30 * dt) * Math.exp(-0.7 * dt);
+          b.a += b.v * dt;
+          b.rotation.z = b.a;
+        }
+        return null;
+      },
+    });
+    /* only seven lamps can shine on people and balls at once. They go to the ones around you, and fade as you walk away */
+    const lamps = (place.lights || []).map((l) => ({ ...l, w: 0 })),
+      pool = lamps.slice(0, 7).map(() => {
+        const q = new THREE.PointLight(0xffffff, 0, 13, 1.9);
+        g.add(q);
+        return q;
+      });
+    this.riders.push({
+      pose: () => {
+        const p = R.cam.position;
+        for (const l of lamps)
+          l.w = l.e * clamp((19 - Math.hypot(l.p[0] - p.x, l.p[2] - p.z)) / 7) * (l.e < 60 ? 0.6 : 1);
+        lamps.sort((a, b) => b.w - a.w);
+        const cut = lamps[pool.length]?.w || 0; /* the first one left out: fading by it means a swap is never seen */
+        pool.forEach((q, i) => {
+          const l = lamps[i];
+          q.position.set(...l.p);
+          q.color.setRGB(...l.c);
+          q.intensity = Math.max(0, l.w - cut * 0.85) * 0.085;
+        });
+        return null;
+      },
+    });
   }
   valparaiso() {
     const { phys, props, g } = this;
