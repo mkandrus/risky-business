@@ -69,7 +69,7 @@ window.toss1 = (call, bad) => {
   g.release(k, !!c?.back);
   return q.r;
 };
-window.playMatch = (turns = 9, badAt = [3]) => {
+window.playMatch = (turns = 9, badAt = [3], calls = [{ hits: ['mural'] }, { hits: ['ledge', 'mural'] }, { hits: ['blue'] }]) => {
   const log = [],
     S = (c) =>
       c ? c.hits.join('>') + (c.into ? '>[' + c.into + ']' : '') + (c.back ? ' B' : '') + (c.spin ? ' S' : '') : null;
@@ -82,7 +82,7 @@ window.playMatch = (turns = 9, badAt = [3]) => {
         g.you.a.pos.set(m.spot.x, 0, m.spot.z);
         run(0.1);
       }
-      const c = ph === 'set' ? [{ hits: ['mural'] }, { hits: ['ledge', 'mural'] }, { hits: ['blue'] }][t % 3] : m.call,
+      const c = ph === 'set' ? calls[t % calls.length] : m.call,
         r = toss1(c, badAt.includes(t));
       fly(8);
       log.push([who, ph, S(m.call), 'risk ' + r, document.querySelector('#stamp').innerText.replace('\n', ' / ')]);

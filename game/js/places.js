@@ -238,16 +238,24 @@ export const PLACES = {
     from: 'Perugia, Italy',
     trip: 'Train to Perugia',
     blurb:
-      'A stone landing inside Via Scura. The arch above, the long stair below, and a cat who keeps what it catches.',
+      'A stone landing inside Via Scura. A square above, a terrace over the valley below, and a cat who keeps what it catches.',
     expo: 1.8,
-    seaY: -60 /* no water here. A ball leaves by the stair, the drain or the cat: see ride */,
-    play: [-3.95, 3.95, -9.1, 5.6, -0.4],
-    deepY: -0.4,
-    bounds: [14, 30],
-    safe: [-3, 3, -5, 4.5],
+    seaY: -60 /* no water here. How a ball gets lost: see ride */,
+    /* three heights and walls between them, so what counts as "near you" depends on the room you are in: see ROOMS at the end */
+    get play() {
+      return room()?.play || [-20.9, 14.4, -28.6, 23.9, -4.4];
+    },
+    get safe() {
+      return room()?.safe || [-3, 3, -5, 4.5];
+    },
+    deepY: -4.6,
+    bounds: [30, 66],
+    /* for the kids: the box of the room a point is in, and the next corner on the way somewhere. Ready for scouts.js and match.js to use */
+    playAt: (p) => ROOMS[roomOf(p)]?.play,
+    path: (p, to) => path(p, to),
     walk: (p) => {
-      p.z = clamp(p.z, -15.6, 21.2);
-      p.x = clamp(p.x, -8.6, 8.6);
+      p.x = clamp(p.x, -20.7, 14.1);
+      p.z = clamp(p.z, -28.4, 23.7);
     },
     respawn: [0, 0.2, 2.5],
     start: [
@@ -271,6 +279,23 @@ export const PLACES = {
       [0.4, 3.2],
       [0, -4.2],
     ],
+    /* good places to throw from in the other rooms, [x, z, floor]. The tests stand here too */
+    posts: [
+      [6, -18, 1.2],
+      [11, -18, 1.2],
+      [8.5, -24, 1.2],
+      [6, -14.5, 1.2],
+      [-10.3, -8, 1.2],
+      [-10.3, 2, 1.2],
+      [-10.3, 14.4, 1.2],
+      [-2.2, 11.2, 1.2],
+      [-0.6, 12.2, -1.857],
+      [-0.6, 17.2, -3.286],
+      [-13, 20, -4],
+      [-15, 21.5, -4],
+      [-17, 16.5, -4],
+      [-12.5, 16, -4],
+    ],
     disp: [3.6, 0, 4.7, -Math.PI / 2],
     tunes: [0, 6.6, -9],
     look: Math.PI,
@@ -278,17 +303,38 @@ export const PLACES = {
       [1.3, 1.1, 4.9],
       [-0.3, 2.6, -6],
     ],
-    sunBox: [-4, 4, -13, 16],
+    sunBox: [-19, 13, -26, 22],
     where: 'The machine is on the landing, by the corner house.',
     help: ['Somebody upstairs', 'Attento! Here you go.'],
     /* how a ball leaves for good: [title, what happened, axis, how far along it, and (optional) one more thing that must be true] */
     ride: {
       steps: [
-        'went down the long stair',
-        'Twenty-eight steps, round the bend, and off into the dark part of Perugia. You could hear it for quite a while.',
-        'z',
-        21.5,
-        (s) => s.z > 0,
+        'went down to the valley',
+        'Under the little gate and on down the steps, one at a time, all the way to the olive trees. You could hear it for quite a while.',
+        'x',
+        22.4,
+        (s) => s.x < 0 && s.y < -4,
+      ],
+      cellar: [
+        'went into the cellar',
+        'Twenty-eight steps and straight through the hatch. It is down among the wine barrels now, rolling slowly, in the dark, quite happy.',
+        'y',
+        5,
+        (s) => s.y < 0,
+      ],
+      valley: [
+        'went over the wall',
+        'Off the terrace and into the valley. It is lying in a field now, looking up at Perugia. Not a bad view.',
+        'y',
+        8,
+        (s) => s.y < 0,
+      ],
+      mobile: [
+        'took the escalator',
+        'Perugia really has escalators inside the hill. It stood on the right, like a local, and rode down to the bus station.',
+        'x',
+        16.5,
+        (s) => s.x > 0,
       ],
       drain: [
         'went down the drain',
@@ -306,13 +352,14 @@ export const PLACES = {
       ],
     },
     moving: [],
-    sea: 'the bottom of the stair',
+    sea: 'the valley',
     dash: 'Run down the stair!',
     reach: () => false,
     lost: ['is gone', 'Nobody saw where it went.'],
     grab: [0, -99],
     drift: () => {},
-    danger: (s) => s.z > 5.6 && s.y < 1 && s.vz > 0.5,
+    danger: (s) =>
+      (s.z > 5.6 && s.x > -2.6 && s.x < 1.4 && s.y < 1 && s.vz > 0.5) || (s.y < -3 && s.x < -16 && s.vx < -1),
     dares: [
       ['vs1', 'Off the big arch', { hits: ['arch'] }, 1],
       ['vs2', 'Off the green shutters', { hits: ['shutter'] }, 1],
@@ -324,6 +371,12 @@ export const PLACES = {
       ['vs8', 'Ring the wall bell', { hits: ['bell'] }, 4],
       ['vs9', 'Off the glass of the lantern', { hits: ['lantern.glass'] }, 3],
       ['vs10', 'Off the keystone of the big arch', { hits: ['arch.key'] }, 2],
+      ['vs11', 'Off a column of the loggia', { hits: ['loggia.column'] }, 2],
+      ['vs12', 'Off the face of the town clock', { hits: ['clock.face'] }, 3],
+      ['vs13', 'Into the top bowl of the fountain', { hits: [], into: 'bowl' }, 2],
+      ['vs14', 'Off the low roof', { hits: ['lean'] }, 1],
+      ['vs15', 'Ring the tower bell', { hits: ['campana'] }, 3],
+      ['vs16', 'Off the high balcony, into the well below', { hits: ['belvedere'], into: 'well' }, 4],
     ],
   },
   chapel: {
@@ -372,3 +425,58 @@ export const PLACES = {
     dares: [],
   },
 };
+
+// Perugia's rooms, smallest first. at: [x0, x1, z0, z1, lowest floor, highest a head can be]. `play` is the same box; `safe` is where a ball that
+// is thrown back to you starts from, kept in the open part of the room so that no wall or ceiling is in the way.
+const ROOMS = {
+  arch: { at: [-1.6, 1.6, -12.7, -9.1, 1, 9], safe: [-1.2, 1.2, -9.2, -7] },
+  landing: { at: [-3.95, 3.95, -9.1, 5.6, -0.4, 9], safe: [-3, 3, -5, 4.5] },
+  stair: { at: [-2.6, 1.4, 5.6, 20.5, -4.2, 0.4], safe: [-2, 0.8, 7, 19] },
+  lookout: { at: [-9, -1.6, 9.9, 12.5, 0.8, 9], safe: [-2.4, -1.9, 10.4, 12] },
+  square: { at: [2.5, 14.5, -28.7, -12.6, 0.8, 9], safe: [3.2, 13.6, -25.8, -13.4] },
+  corso: { at: [-11.6, 2.5, -16, -12.6, 0.8, 9], safe: [-10.8, 2, -15.4, -13.2] },
+  lane: { at: [-11.6, -9, -12.6, 15.4, 0.8, 9], safe: [-11, -9.6, -12, 14.8] },
+  bend: { at: [-9, 1.4, 20.5, 24, -4.4, 0.4], safe: [-5.6, 0.8, 21.8, 23.4] },
+  steep: { at: [-21, -11.6, 12, 14, -4.4, 9], safe: [-20, -12.4, 14.4, 15] },
+  terrace: { at: [-21, -9, 14, 24, -4.4, 0.8], safe: [-20, -10, 14.6, 23.2] },
+};
+for (const r of Object.values(ROOMS)) r.play = r.at.slice(0, 5);
+const roomOf = (p) =>
+  Object.keys(ROOMS).find((k) => {
+    const [x0, x1, z0, z1, y0, y1] = ROOMS[k].at;
+    return p.x >= x0 && p.x <= x1 && p.z >= z0 && p.z <= z1 && p.y > y0 - 0.1 && p.y < y1;
+  });
+/** the room the player is in. Nothing in tests, where there is no game: then the whole town counts */
+const room = () => (globalThis.game?.me?.a ? ROOMS[roomOf(globalThis.game.me.a.pos)] : null);
+// Where one room opens into the next: [room, a point just inside it, the other room, a point just inside that]. In a room you walk in a straight line
+const DOORS = [
+  ['landing', [0, -8.6], 'arch', [0, -9.7]],
+  ['arch', [0, -12.2], 'corso', [0, -13.6]],
+  ['corso', [2, -14.3], 'square', [3.2, -14.3]],
+  ['corso', [-10.3, -13.4], 'lane', [-10.3, -12]],
+  ['lane', [-9.6, 11.2], 'lookout', [-8.4, 11.2]],
+  ['lane', [-10.8, 13], 'steep', [-12.2, 13]],
+  ['steep', [-20.4, 13.2], 'terrace', [-20.2, 14.8]],
+  ['terrace', [-9.7, 22.7], 'bend', [-8.3, 22.7]],
+  ['bend', [-0.6, 21], 'stair', [-0.6, 20]],
+  ['stair', [-0.6, 6.2], 'landing', [-0.6, 5]],
+];
+/** where somebody at `p` should walk next to get to `to`: through the next door on the shortest way, or `to` itself. All are {x, y, z} */
+function path(p, to) {
+  const goal = roomOf(to),
+    walk = (at, x, z, been) => {
+      if (at === goal) return { l: Math.hypot(to.x - x, to.z - z), next: to };
+      let best = null;
+      for (const [a, pa, b, pb] of DOORS) {
+        const on = at === a ? b : at === b ? a : null,
+          q = at === a ? pb : pa;
+        if (!on || been.includes(on)) continue;
+        const w = walk(on, ...q, [...been, on]),
+          l = Math.hypot(q[0] - x, q[1] - z) + (w?.l ?? 1e9);
+        if (w && !(best?.l <= l)) best = { l, next: { x: q[0], z: q[1] } };
+      }
+      return best;
+    },
+    at = roomOf(p);
+  return (at && goal && walk(at, p.x, p.z, [at])?.next) || to;
+}
