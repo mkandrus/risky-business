@@ -148,10 +148,11 @@ export const Camera = {
       const hd = Math.hypot(dx, dy, dz);
       if (hd < 0.5) {
         const push = 0.5 - hd;
-        const sideSign = dx * r.x + dz * r.z >= 0 ? 1 : -1;
-        this.cp.x += (r.x * sideSign * 0.85 + pk.nx * 0.35) * push;
+        const rDotN = r.x * pk.nx + r.z * pk.nz;
+        const sideSign = Math.abs(rDotN) > 0.12 ? (rDotN >= 0 ? 1 : -1) : dx * r.x + dz * r.z >= 0 ? 1 : -1;
+        this.cp.x += (r.x * sideSign * 0.72 + pk.nx * 0.58) * push;
         this.cp.y += 0.25 * push;
-        this.cp.z += (r.z * sideSign * 0.85 + pk.nz * 0.35) * push;
+        this.cp.z += (r.z * sideSign * 0.72 + pk.nz * 0.58) * push;
       }
     }
     const gy = this.phys.ground(this.cp.x, this.cp.y + 0.3, this.cp.z, now, 'crew');

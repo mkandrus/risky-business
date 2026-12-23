@@ -321,7 +321,6 @@ export function poll(g, ui, dt, close) {
   if (g.mode === 'title') return;
   if (g.mode === 'play' && p) {
     g.pad = { x: ax[0], z: -ax[1] };
-    g.keys.KeyV = on.r || on.zl ? 1 : 0;
     const [, , x, y] = ax;
     if (x || y) g.turnCam(x * Math.abs(x) * 900 * dt, y * Math.abs(y) * 620 * dt);
   }
@@ -335,6 +334,7 @@ export function poll(g, ui, dt, close) {
       g.keys.mouse = on[n] ? 1 : 0;
     }
     if (n === 'down') g.keys.KeyE = on[n] ? 1 : 0;
+    if (n === 'r' || n === 'zl') g.keys.KeyV = on.r || on.zl ? 1 : 0;
     if (on[n] && code) g.press({ code });
     if (!on[n] && act) g.unpress({ code: 'Act' });
   }

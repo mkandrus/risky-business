@@ -358,7 +358,7 @@ export class Chapel {
             m !== 'hand' || g.charge >= 0 ? '' : me.call ? '' : '<kbd>C</kbd>Call a shot. Dares are in the bag',
             m !== 'hand' || g.charge >= 0
               ? ''
-              : at >= 0
+              : at >= 0 && p.y < 0.5
                 ? `<kbd>E</kbd>Hold to leave ${esc(me.data.name)} here`
                 : 'Find a gold ring to leave it in',
             this.coughs ? `<kbd>Q</kbd>Teo coughs (${this.coughs})` : '',
