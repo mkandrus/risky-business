@@ -144,3 +144,39 @@ def bottles(P,x,y,z,s='bottles',n=7):
     """soda bottles hung in a row to ring in the wind"""
     P.rod('wood','#8a6a4a',(x-.8,y+.1,z),(x+.8,y+.1,z),.035,7,surf='misc')
     for i in range(n): u=x-.66+i*1.32/(n-1); l=.12+.05*math.sin(i*1.3); P.rod('matte','#c9b48c',(u,y+.08,z),(u,y-l,z),.006,4); lathe(P,'glass',['#2f8a5a','#c8842a','#d86a8a','#3f8fb0'][i%4],(u,y-l-.34,z),[(.03,0),(.058,.02),(.06,.18),(.028,.26),(.026,.34)],s,10)
+def shed(P,small=.045):
+    """Take the smallest loose pieces out of the light map: thousands of bolts, bars and leaves each want a border there, and then every wall is mush.
+    They are lit by the sky and the photographed street instead. small: square metres"""
+    n=0; tot=0
+    for k in [k for k in P.M if not k.startswith('far:') and k not in ('glow','chain','neon','glass')]:
+        m=P.M[k]; q=np.array(m['p'],float); r=list(range(len(q)))
+        def root(i):
+            while r[i]!=i: r[i]=r[r[i]]; i=r[i]
+            return i
+        for f in m['f']:
+            for v in f[1:]: r[root(v)]=root(f[0])
+        a={}
+        for f in m['f']: i=root(f[0]); a[i]=a.get(i,0)+sum(np.linalg.norm(np.cross(q[f[j]]-q[f[0]],q[f[j+1]]-q[f[0]])) for j in range(1,len(f)-1))/2
+        lim=small if not k.startswith('ph:') else small*.6; go={i for i,v in a.items() if v<lim}; tot+=len(a); n+=len(go)
+        if not go: continue
+        keep=P.far; P.far=True; d=P.mesh(k); P.far=keep; mp={}; stay=[]; new=dict(p=[],n=[],uv=[],c=[],f=[]); nm={}
+        def put(D,M,f):
+            o=[]
+            for v in f:
+                if v not in M: M[v]=len(D['p']); D['p'].append(m['p'][v]); D['n'].append(m['n'][v]); D['uv'].append(m['uv'][v]); D['c'].append(m['c'][v])
+                o.append(M[v])
+            D['f'].append(tuple(o))
+        for f in m['f']: put(d,mp,f) if root(f[0]) in go else put(new,nm,f)
+        m.update(new)
+    for k in [k for k,m in P.M.items() if not m['f']]: del P.M[k]
+    print('LM pieces',tot,'of which',n,'small ones left out')
+def biggest(P,n=24):
+    """the largest surfaces in the light map: what to leave out first when it gets too full"""
+    L=[]
+    for k,m in P.M.items():
+        if k.startswith('far:') or k in('glow','chain','neon'): continue
+        q=np.array(m['p'],float); g={}
+        for f in m['f']:
+            a=sum(np.linalg.norm(np.cross(q[f[j]]-q[f[0]],q[f[j+1]]-q[f[0]])) for j in range(1,len(f)-1))/2; c=q[list(f)].mean(0); no=m['n'][f[0]]; i=max(range(3),key=lambda t:abs(no[t])); key=('+' if no[i]>0 else '-')+'xyz'[i],round(float(q[f[0]][i]),1); e=g.setdefault(key,[0,c]); e[0]+=a
+        L+=[(v[0],k,key,[round(float(t),1) for t in v[1]]) for key,v in g.items()]
+    for v in sorted(L,key=lambda t:-t[0])[:n]: print('LM big',round(v[0]),*v[1:])

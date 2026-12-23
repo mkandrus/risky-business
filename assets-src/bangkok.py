@@ -354,7 +354,7 @@ F.flats(P,-8.4,-1.4,-19,-12.4,0,14.4,'#b8aa90',dict(s=(6.2,[(.7+i*2.1,5.7,1.3,1.
 F.flats(P,5.4,9.8,-19,-12.4,0,13.6,'#8fa0a8',dict(s=(6.6,WIN(4.4,(1.0,3.6),2)),e=(9.2,WIN(6.6,(.9,),3)),w=(12,'plain')))
 F.flats(P,9.8,13.4,-19,-12.4,0,9.7,'#c0a080',dict(s=(6.6,[(1.1,1.0,1.4,1.4,'win',dict(lintel=0))]),e=(8,'plain')))
 linen(P,(10.2,11.4,-13.6),(13.1,11.4,-13.6),[('sheet','#f2ece0','#3f7fb0'),('towel','#e0b33a'),('shirt','#d1473c'),('trousers','#4a5a6a')],surf='washing'); [P.rod('metal','#6a6e74',(q,9.7,-13.6),(q,11.45,-13.6),.03,6) for q in (10.2,13.1)]
-for x,z,w,d,h,c in ((11.7,-25.5,12,10,19,'#5a6068'),(-3.5,-26,8,10,21,'#605868'),(21,-23,10,9,16,'#686070'),(-12,-41,14,10,18,'#585a6a'),(-27,-41,14,11,22,'#645a60')): F.tower(P,x,z,w,d,h,c,'nesw' if z>-30 else 's')
+for x,z,w,d,h,c in ((11.7,-25.5,12,10,19,'#5a6068'),(-3.5,-26,8,10,21,'#605868'),(21,-23,10,9,16,'#686070'),(-12,-41,14,10,18,'#585a6a'),(-27,-41,14,11,22,'#645a60')): P.far=True; F.tower(P,x,z,w,d,h,c,'nesw' if z>-30 else 's'); P.far=False
 # --- the green shophouse, y 6.6: a washing maze and the way over the crossing
 F.deck(P,-15,-8.4,-19,-12.4,6.6,'green',walls='w',tint='#a8a89a',gaps=dict(w=[(-14.7,-13.0)])); P.box('plaster','#c9b48c',(-11.7,6.8,-12.48),(6.6,.40,.16),surf='noodle')
 for k,(z,L) in enumerate(((-17.4,[('sheet','#f2ece0','#d1473c'),('sheet','#e0b33a','#f2ece0'),('sheet','#f2ece0','#3f7fb0'),('towel','#4f9a5a')]),(-15.6,[('shirt','#3f7fb0'),('sheet','#d97fae','#f2ece0'),('shirt','#f2ece0','#d1473c'),('sheet','#f2ece0','#4f9a5a')]))):
@@ -384,7 +384,9 @@ P.rail([(-29.8,7.2,4.05),(-24.7,7.2,4.05)],1.35,'railing',tint='#2f6b7a',bars=.1
 F.flats(P,-37,-30,-22.4,-9.4,0,15.2,'#a8907a',dict(e=(6.4,WIN(13,(1.2,4.0,6.6),5))))
 F.flats(P,-37,-30,-9.4,-2.6,0,10.6,'#8f9f8a',dict(e=(5.8,WIN(6.8,(1.2,),3)),s=(10,'plain')))
 F.flats(P,-37,-30,-2.6,4.4,-.4,13.6,'#a88a9a',dict(e=(6.8,WIN(7,(1.0,3.7),3)),s=(0,WIN(7,(2.6,5.4,8.2,10.8),3)),n=(10.4,'plain')))
-F.tower(P,-44,-10,12,12,20,'#5a5a68','es')
+P.far=True; F.tower(P,-44,-10,12,12,20,'#5a5a68','es'); P.far=False
+P.prop('tuktuk',(-21.9,-.06,-12.2),0,1.12,surf='parked') # asleep outside the karaoke bar
+for x,z,k in ((.58,-.62,1),(-.58,-.62,1),(0,1.02,.9)): K.tyre(P,(-21.9+x*1.12,-.06+.27*k,-12.2+z*1.12),None,'z',E2,.28*k); K.disc(P,'metal','#b8bcc0',(-21.9+x*1.12+.05,-.06+.27*k,-12.2+z*1.12),.13,E2,seg=10); K.disc(P,'metal','#b8bcc0',(-21.9+x*1.12-.05,-.06+.27*k,-12.2+z*1.12),.13,-E2,seg=10)
 # ladders, painted yellow: the way up
 W=lambda u,v,d:(-1.55+u,v,-5.4+d); F.ladder(P,W,0,1.25,6.62,0); W=lambda u,v,d:(-24+d,v,-9.75-u); F.ladder(P,W,0,.1,7.3,E2)
 # ---------- the temple: whole from behind too ----------
@@ -436,7 +438,7 @@ P.box('conc','#6a6a72',(0,11.0,27),(220,1.1,7.5)); P.box('conc','#7a7a82',(0,12.
 for i in range(-6,7): P.cyl('conc','#5e5e66',(i*17+5,4.4,27),1.1,13,seg=12); P.box('neon','#8a6a3a',(i*17+8,12.3,23.2),(.3,.3,.1))
 P.far=False
 print('houses',sum(len(v['f']) for v in P.M.values()),{k:len(v['f']) for k,v in P.M.items() if len(v['f'])>3000})
-P.budget(int(os.environ.get('LM','3072')))
+F.shed(P); os.environ.get("BIG") and F.biggest(P,45); P.budget(int(os.environ.get('LM','3072')))
 if 'budget' in MODE: sys.exit()
 O=P.objects()
 for (p,e,c,r) in LI: l=bpy.data.lights.new('p','POINT'); l.energy=e*2.6; l.color=c; l.shadow_soft_size=r; o=bpy.data.objects.new('p',l); o.location=B3(p); bpy.context.scene.collection.objects.link(o)

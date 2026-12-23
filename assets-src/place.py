@@ -403,6 +403,7 @@ class Place:
         A=0; F=0 # how much of the picture is used. Under 20% means too many loose faces: use cheaper props, or fewer
         for o in near: me=o.data; me.calc_loop_triangles(); U=np.empty(len(me.loops)*2,'f4'); me.uv_layers['LM'].data.foreach_get('uv',U); U=U.reshape(-1,2); T=np.empty(len(me.loop_triangles)*3,'i4'); me.loop_triangles.foreach_get('loops',T); q=U[T].reshape(-1,3,2); a,b=q[:,1]-q[:,0],q[:,2]-q[:,0]; A+=np.abs(a[:,0]*b[:,1]-a[:,1]*b[:,0]).sum()/2; F+=len(me.polygons)
         print('LM used',round(float(A)*100,1),'% by',F,'faces','' if A>.2 else '<-- TOO MANY LOOSE FACES, the light will be mush')
+        if os.environ.get('UVONLY'): sys.exit() # just how the light map would be packed, 20 s
         s.cycles(spp); sc=bpy.context.scene; sc.cycles.use_denoising=False; sc.render.bake.margin=2; sc.render.bake.use_pass_color=False
         R=[]
         for tag in ('all','sun'):
