@@ -17,7 +17,7 @@ def vary(c, k=.05): t = R.uniform(-k, k); return mix(c, '#ffffff' if t > 0 else 
 at = lambda ax, face, s, u, v, d=0: (u, v, face + s * d) if ax == 'x' else (face + s * d, v, u)
 nrm = lambda ax, s: (0, 0, s) if ax == 'x' else (s, 0, 0)
 
-WOODY = lambda c: mix(c, '#ffffff', .55)   # the wood texture is dark, so its tints start paler
+WOODY = lambda c: mix(c, '#ffffff', .64)   # the wood texture is dark, so its tints start paler
 def quad(P, tex, tint, pts, n, shade=None):
     """a flat face that looks along n, whichever way round the corners were given"""
     a, b, c = (Vector(p) for p in pts[:3])
@@ -227,7 +227,7 @@ class Green:
         for u, v in pts:
             for i in range(int(n * 2.2)):
                 q = R.random() ** .75 * r; a = R.uniform(0, 6.28); c = R.choice(cols); fl = flower and R.random() < .22; m = (N + Vector((R.uniform(-.35, .35), R.uniform(-.1, .5), R.uniform(-.35, .35)))).normalized()
-                s.leaf(at(*w, u + q * math.cos(a) * 1.2, v + q * math.sin(a), R.uniform(.008, .022)), m, size * R.uniform(.6, 1.25), flower if fl else c if lit else mix(c, '#20261c', .30), lit)
+                s.leaf(at(*w, u + q * math.cos(a) * 1.2, v + q * math.sin(a), R.uniform(.006, .016)), m, size * R.uniform(.55, 1.15), flower if fl else mix(c, '#26331f', .22) if lit else mix(c, '#20261c', .30), lit)
     def ball(s, c, r, n, cols, lit=True, size=.09, flat=1, thin=.55, loose=.0):
         """leaves all over a ball"""
         for i in range(n):
@@ -235,11 +235,11 @@ class Green:
             s.leaf((c[0] + d.x * k, c[1] + d.y * k, c[2] + d.z * k), (d + Vector((R.uniform(-.4, .4), R.uniform(0, .5), R.uniform(-.4, .4)))).normalized(), size * R.uniform(.7, 1.3), R.choice(cols), lit, thin)
     def pot(s, x, y, z, k=1., flower='#d2443a', lit=True, tint='#b86f4c', n=34):
         """a terracotta pot of geraniums"""
-        lathe(s.P, 'plaster', tint, (x, y, z), [(.105 * k, 0), (.15 * k, .22 * k), (.17 * k, .222 * k), (.17 * k, .27 * k), (.13 * k, .272 * k)], None, 12); s.P.cyl('matte', '#3a2c22', (x, y + .24 * k, z), .13 * k, .02, seg=10)
+        lathe(s.P, 'plaster', tint, (x, y, z), [(.105 * k, 0), (.15 * k, .22 * k), (.17 * k, .222 * k), (.17 * k, .27 * k), (.13 * k, .272 * k), (.125 * k, .225 * k)], None, 12); s.P.cyl('matte', '#3a2c22', (x, y + .24 * k, z), .13 * k, .02, seg=10)
         s.ball((x, y + .40 * k, z), .21 * k, n, ('#5f7f45', '#4d6b3a', '#74904f'), lit, .06 * k, .8); s.ball((x, y + .44 * k, z), .22 * k, n // 3, (flower,), lit, .045 * k, .8); s.P.part(None, dict(t='cyl', c=[x, y + .42 * k, z], r=.19 * k, h=.15 * k))
 def planter(P, w, u, v, half, d, G):
     """a flower box on a window sill. G: (Green, flower colour, lit)"""
-    g, col, lit = G; plate(P, w, u - half, u + half, v, v + .15, max(0, d - .02), d + .16, 'plaster', '#b06a48'); P.part(None, dict(t='box', c=list(at(*w, u, v + .21, d + .09)), h=[half if w[0] == 'x' else .08, .06, .08 if w[0] == 'x' else half], r=[0, 0, 0]))
+    g, col, lit = G; plate(P, w, u - half, u + half, v, v + .15, max(0, d - .02), d + .16, 'plaster', '#b06a48', 'lrtb'); P.mute += 1; quad(P, 'plaster', '#b06a48', [at(*w, u + a * half, v + b, max(0, d - .02) + .001) for a, b in ((-1, 0), (1, 0), (1, .15), (-1, .15))], tuple(-q for q in nrm(w[0], w[2]))); P.mute -= 1; P.part(None, dict(t='box', c=list(at(*w, u, v + .21, d + .09)), h=[half if w[0] == 'x' else .08, .06, .08 if w[0] == 'x' else half], r=[0, 0, 0]))
     for i in range(int(half * 9)):
         a = u - half + 2 * half * (i + .5) / int(half * 9)
         for j in range(9): p = at(*w, a + R.uniform(-.09, .09), v + R.uniform(.12, .30) - (.16 if j > 6 else 0), d + R.uniform(.02, .19)); g.leaf(p, (R.uniform(-1, 1), 1, R.uniform(-1, 1)) if lit else (0, 1, 0), .05, col if j % 3 == 0 else R.choice(('#5f7f45', '#4d6b3a', '#74904f')), lit)

@@ -1120,6 +1120,7 @@ Object.assign(ART, {
     x.fillText('non cade mai lontano dalla bocca', W / 2, H * 0.89);
     wear(x, W, H, 12, 700);
   },
+  p_trovati: (x, W, H) => sign(x, W, H, 'PALLE TROVATE', '#f4e9d0', '#5b4a3a', '#5b4a3a'),
   p_convento(x, W, H) {
     x.fillStyle = '#f6ecd8';
     x.fillRect(0, 0, W, H);

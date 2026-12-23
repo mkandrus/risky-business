@@ -343,7 +343,7 @@ const ANIMALS = {
   perugia: {
     cats: [
       { at: [5.2, 7.36, 11.6], yaw: 0.4, col: ['#2a2a30', '#e8e4da'], pose: 'loaf' },
-      { at: [-20.6, -3.35, 13.6], yaw: 1.4, col: ['#8d8a86', '#d8d4cc'] },
+      { at: [-12.3, -2.98, 24.2], yaw: -2.9, col: ['#8d8a86', '#d8d4cc'] },
     ],
   },
 };

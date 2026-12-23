@@ -159,8 +159,45 @@ In `perugia_stone.py`, worth moving when a second town wants them: `lantern`, `l
 - Fixed on the way, in both looks: a ball called back in the lane hit the bridge house and never came. The lane now has three places to throw it from (`ROOMS` in `places.js`)
 
 ## Still not right in stone
-- Leaves are flat diamonds close up, and there is no wind in the washing
-- The lower walls of the lane are plain, and its brown shade is the darkest part of town
+- (Done on 23 December, see below: leaves, washing, lane, hills)
 - The square's paving looks a little grey in the shade
 - The hills are plain shapes, and olive trees in the fields are balls when you look down from the high balcony
 - Nobody has judged the feel, and the owner has not seen it
+
+# Climbing came, and the roofs with it
+
+23 December 2026, one builder. Players could now reach roofs, backs and far sides that nobody had built.
+
+## What was wrong
+`holes.mjs` found 290 ways to fall out of the world, all with one cause: the houses by the long stair were climbable, and behind them was nothing. Roofs were flat boxes, tall houses had no tops, and from above the hills ended like cut cardboard.
+
+## What changed
+Everything solid is in `perugia.py`, so it holds for both looks. The rooms on the ground, their toys and the 16 dares are where they were.
+
+- **Every house is closed.** `gabled()` puts a filled, pitched roof on a house that ended flat. The slope (.22) is the one the stone look's eaves already had, so the two meet
+- **The convent** (x 9..16, z -6..27) fills the empty side. Its wall is 5 m above the roofs: it reads as "no"
+- **`walk()`** keeps players above 8.6 m over the roofs by the long stair. Before that rule they found a way up to 12 m
+- **Broad walls** at the south edge of the roofs. Over them is the valley, and that is where a ball goes
+- **Hills all the way round,** fields wherever you can look out, a town going up the hill behind the Corso. Nothing is left open, so `holes.mjs` needs no exception for this town
+- The dressing for all of this is in `perugia_roofs.py`, next to `perugia_stone.py`
+
+## The way over the roofs
+Up from the landing beside the bar awning, or by the ladder on the high balcony. Past the washing, over the little bridge to the nun's garden. Down the ladder at the south end to the low roof, and drop to the terrace.
+
+| Thing | Where | Notes |
+|---|---|---|
+| Wash tub, dish, weathercock, washing | west roof | the weathercock is the small hard one: green 30% from the other roof |
+| Convent bell, pigeon house, chimney, tomatoes | east roof | |
+| Losing a ball | | over the south wall, off the edge and into the cellar, or down the chimney into the soup. Nobody catches: 10 to 20% |
+| Dares | | vs17 into the wash tub, vs18 ring the convent bell |
+
+The kids cannot climb, so there is no X for them up there.
+
+## Who lives here
+Gino outside his bar, Signora Pina at the window over the long stair, Nonno Ettore on his bench, Fabio and the scooter he calls Celestina, Aldo and Bruno at chess, Suor Letizia on the roof. She throws back what went down the chimney. Two more cats. The same people live in the block look; their table, stools, bench and window are in the layout.
+
+## What should have been written down
+- **`openwin()`:** a wall in this town is a solid box, so a window cannot be cut into it. A dark pane, open shutters, and somebody standing 26 cm inside the wall look like an open window
+- **`Walls` draws only what `eyes` can see.** New places to stand need new eyes, or their walls are missing
+- **A name decides what can be climbed:** only surfaces in `SLOW_CLIMB` in `climb.js`. The ladders are called `scaffold`
+- Two or three bakes at once share one graphics card: a good bake then takes ten minutes instead of three. `./build.sh perugia col` is enough for falls, toys and dares

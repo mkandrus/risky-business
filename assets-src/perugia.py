@@ -406,7 +406,7 @@ gabled('corso', LX0, 1.5, -28.7, CZ, 13, 'x', .35); gabled('loggia', QX0, QX1, -
 RW0, RE1 = 11.0, 13.0                                      # west: tiles south of this. East: tiles north of this. The rest is flat, to stand on
 gabled('corner', -9, SX0, RW0, 21.5, RY, 'z'); gabled('corner', SX1, 9, S, RE1, RY, 'z')
 # walls to look over, not to step over: beyond them is the valley, and that is where a ball goes
-block('corner', SX1, 9, RY, RY + .85, 23.95, 24.25); block('corner', -9, SX1, .5, 1.25, 24.0, 24.25)
+block('corner', SX1, 9, RY, RY + .85, 23.95, 25); block('corner', -9, SX1, .5, 1.25, 24.0, 25)
 # two ladders and a bridge
 LA0, LA1 = 14.82, 15.32; block('scaffold', -9.06, -9, Y, RY + .02, LA0, LA1); LB0, LB1 = -8.4, -7.9; block('scaffold', LB0, LB1, .5, RY + .02, 21.5, 21.56)
 PZ0, PZ1 = 16.6, 18.2; block('passerella', SX0, SX1, RY - .2, RY, PZ0, PZ1)

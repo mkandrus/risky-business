@@ -70,7 +70,7 @@ def dress(L):
         if s == 'bridge': return dict(tex='mattone', tint='#fbe9da')
         if s == 'garden': return dict(tex='rubble', tint='#fbecd4')
         if s == 'tower': return dict(tex='rubble', tint='#f4e7d2')
-        if s == 'convent': return dict(tex='plaster', tint='#f3dfb8', base=('rubble', '#fff0da', .8, .15), patch=('mattone', '#efdccc', .35))
+        if s == 'convent': return dict(tex='plaster', tint='#ffdcab', base=('rubble', '#fff0da', .8, .15), patch=('mattone', '#efdccc', .35))
         if s == 'camino': return dict(tex='mattone', tint='#f7e6d8' if abs(mx - L.KX) > .5 or abs(mz - L.KZ) > .5 else '#8a7262')
         if s == 'fumo': return dict(tex='rubble', tint='#4a3f36')
         if s == 'drain': return dict(tex='conc', tint='#4a433b')
@@ -308,7 +308,7 @@ def dress(L):
     for x in (-12.5, -14.95, -17.4, -19.85): window(P, roseS, x, 6.2, 7.6, .45, 'rose', R.choice(('open', 'half')), GREEN[1])
     window(P, roseS, -20.1, 3.1, 4.6, .4, 'rose', 'closed', GREEN[1]); course(P, roseS, TW, LX0, 5.3, .12, .05); eave(P, roseS, TW, LX0, 8.86, .4)
     K.Green.ivy(G, ('x', 14, 1), [(-9.8, -.8), (-10.4, -.4), (-10.7, -1.2), (-9.8, -2.2), (-10.6, -.2), (-10.1, -1.6)], .65, 130, True, flower='#c85a9a')
-    K.Green.ivy(G, ('x', 14, 1), [(-16.6, -3.2), (-15.9, -3.5)], .5, 60, True)
+    K.Green.ivy(G, ('x', 14, 1), [(-16.6, -3.6), (-16.2, -3.2), (-16.45, -2.7), (-15.8, -3.65), (-16.0, -2.75), (-16.3, -2.3)], .34, 60, True)
     downpipe(P, roseS, -19.0, -2.6, 8.8); lampost(P, roseS, -19.45, -.9); lamp((-19.45, -1.0, TS + .42), 22)
     door(P, roseS, -20.35, T, T + 1.95, .38, 'rose', '#5f7a68'); window(P, roseS, -18.55, -1.55, -.75, .28, 'rose', bars=True); lamp((-.6, BOT - 1.0, 24.9), 22, (1, .6, .28), .2)
     door(P, terE, 17.9, T, T + 2.0, .55, None, '#5f7a68', d=.03)
@@ -367,12 +367,13 @@ def hang(P, x, y, z, top, k=1.):
     for a in (-1, 1):
         for b in (-1, 1): P.box('paint', IRON, (x + a * .10 * k, y + .16 * k, z + b * .10 * k), (.02, .30 * k, .02))
     P.box('paint', IRON, (x, y + .32 * k, z), (.28 * k, .03, .28 * k)); P.box('paint', IRON, (x, y + .01, z), (.22 * k, .02, .22 * k)); P.mute -= 1; P.part(None, dict(t='box', c=[x, y + .17 * k, z], h=[.12 * k, .17 * k, .12 * k], r=[0, 0, 0])); P.part(None, dict(t='box', c=[x, (y + .34 * k + top) / 2, z], h=[.01, (top - y - .34 * k) / 2, .01], r=[0, 0, 0]))
+def under(P, x, y, z, r, n=18): P.poly('matte', '#2a2118', [(x + r * math.cos(6.2832 * i / n), y, z + r * math.sin(6.2832 * i / n)) for i in range(n)], n=(0, -1, 0))
 def bell(P, x, y, z, r, h):
-    P.mute += 1; lathe(P, 'chrome', '#b88f4a', (x, y - h / 2, z), [(r * 1.12, 0), (r * 1.02, .05 * h / .4), (r * .82, .15 * h / .4), (r * .74, .28 * h / .4), (r * .55, .37 * h / .4), (.03, h)], None, 20, solid=False); lathe(P, 'matte', '#2a2118', (x, y - h / 2 + .01, z), [(r * 1.05, .002), (.02, .003)], None, 16, solid=False); P.rod('paint', IRON, (x, y + h / 2 - .02, z), (x, y + h / 2 + .06, z), .03, 7); P.rod('paint', IRON, (x, y - h / 2 + .02, z), (x, y - h / 2 - .05, z), .025, 7); P.mute -= 1
+    P.mute += 1; lathe(P, 'chrome', '#b88f4a', (x, y - h / 2, z), [(r * 1.12, 0), (r * 1.02, .05 * h / .4), (r * .82, .15 * h / .4), (r * .74, .28 * h / .4), (r * .55, .37 * h / .4), (.03, h)], None, 20, solid=False); under(P, x, y - h / 2 + .004, z, r * 1.1); P.rod('paint', IRON, (x, y + h / 2 - .02, z), (x, y + h / 2 + .06, z), .03, 7); P.rod('paint', IRON, (x, y - h / 2 + .02, z), (x, y - h / 2 - .05, z), .025, 7); P.mute -= 1
 def cup(P, x, y, z, r, h, w, tex, tint, foot=None, rim=None, water=False):
     """the look of a tub the layout made solid: outside, rim, dark inside, a little water"""
     P.mute += 1; o, n, lo, hi = r + w, r - w, y - h, y + h; e = [(math.cos(2 * math.pi * i / 28), math.sin(2 * math.pi * i / 28)) for i in range(28)]; ring_ = lambda q, v: [(x + q * a, v, z + q * b) for a, b in e]; out = [(a, .0, b) for a, b in e]; inn = [(-a, 0, -b) for a, b in e]; up = [(0, 1, 0)] * 28
-    grid(P, tex, tint, [ring_(o - .02, lo), ring_(o - .005, (lo + hi) / 2), ring_(o, hi - .09)], [out] * 3, tile=round(2 * math.pi * o / 1.3)); grid(P, 'plaster', rim or tint, [ring_(o + .02, hi - .09), ring_(o + .025, hi - .01)], [out] * 2, tile=3); grid(P, 'plaster', rim or tint, [ring_(o + .025, hi), ring_(n, hi)], [up] * 2, tile=3); grid(P, 'plaster', mix(rim or tint, '#000000', .25), [ring_(n, hi), ring_(n, lo + .02)], [inn] * 2, tile=3)
+    grid(P, tex, tint, [ring_(o - .02, lo), ring_(o - .005, (lo + hi) / 2), ring_(o, hi - .08)], [out] * 3, tile=round(2 * math.pi * o / 1.3)); grid(P, 'plaster', rim or tint, [ring_(o - .02, hi - .09), ring_(o + .02, hi - .088), ring_(o + .025, hi - .01), ring_(o + .025, hi)], [out] * 4, tile=3); grid(P, 'plaster', rim or tint, [ring_(o + .025, hi), ring_(n, hi)], [up] * 2, tile=3); grid(P, 'plaster', mix(rim or tint, '#000000', .25), [ring_(n, hi), ring_(n, lo + .02)], [inn] * 2, tile=3)
     P.poly('glass' if water else 'plaster', '#4f7f86' if water else mix(tint, '#000000', .4), ring_(n, lo + .035)[::-1], n=(0, 1, 0))
     if foot: lathe(P, 'plaster', tint, (x, lo - foot[1], z), [(foot[0] * 1.02, 0), (foot[0] * 1.0, .06), (foot[0] * .72, .12), (foot[0] * .8, foot[1])], None, 20, solid=False)
     P.mute -= 1
@@ -459,7 +460,7 @@ def parasol(P, L):
         a, b = 2 * math.pi * i / n, 2 * math.pi * (i + 1) / n; c = ('#f3e8d0', '#d9a95c')[(i // 2) % 2]; q = lambda k, t: (X + pr[k][0] * math.cos(t), Y + pr[k][1], Z + pr[k][0] * math.sin(t)); m = (a + b) / 2
         for k in range(4): quad(P, 'matte', c, [q(k, a), q(k, b), q(k + 1, b), q(k + 1, a)], (math.cos(m), .02 if k == 0 else 2.2, math.sin(m)))
         
-        for k in range(1, 4): quad(P, 'matte', mix(c, '#000000', .08), [tuple(v - (.012 if h == 1 else 0) for h, v in enumerate(p)) for p in (q(k, a), q(k, b), q(k + 1, b), q(k + 1, a))], (-.3 * math.cos(m), -1, -.3 * math.sin(m)))
+        for k in range(4): quad(P, 'matte', mix(c, '#000000', .08), [tuple(v - (.012 if h == 1 else 0) for h, v in enumerate(p)) for p in (q(k, a), q(k, b), q(k + 1, b), q(k + 1, a))], (-1.5 * math.cos(m), -1 if k else -.02, -1.5 * math.sin(m)) if k == 0 else (-.3 * math.cos(m), -1, -.3 * math.sin(m)))
     lathe(P, 'paint', '#efe6d4', (X, Y + .695, Z), [(.40, 0), (.42, .01), (.42, .045), (.41, .052), (.02, .053)], None, 22, solid=False); lathe(P, 'paint', IRON, (X, Y, Z), [(.24, 0), (.24, .05), (.06, .07)], None, 16); 
     P.mute -= 1
     for x, z, c in ((.18, .1, '#f6f1e4'), (-.16, -.12, '#f6f1e4')): lathe(P, 'paint', c, (X + x, Y + .745, Z + z), [(.03, 0), (.04, .06), (.035, .061)], None, 10)
@@ -479,7 +480,7 @@ def griffin(P, L):
     tube(P, 'metal', B, [(X + .37, Y + .5, Z + .46), (X + .37, Y + .52, Z + .62), (X + .37, Y + .78, Z + .68), (X + .37, Y + .92, Z + .56)], [.035, .03, .028, .05], None, 8, 4); P.mute -= 1
 def campanile(P, L):
     T_, TW = L.T, L.TW; b = L.BOX; P.mute += 1; k = lambda x0, x1, y0, y1, z0, z1, t, c: P.box(t, c, ((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2), (x1 - x0, y1 - y0, z1 - z0))
-    lathe(P, 'chrome', '#c29a4e', (-21.75, .2, 16), [(.64, 0), (.62, .05), (.55, .16), (.48, .36), (.44, .60), (.36, .78), (.18, .88), (.03, .90)], None, 28, solid=False); lathe(P, 'matte', '#2a2118', (-21.75, .215, 16), [(.6, 0), (.03, .002)], None, 20, solid=False); P.rod('wood', WOODY('#6e5038'), (-21.75, 1.05, 16), (-21.75, 2.72, 16), .07, 8); P.rod('wood', WOODY('#6e5038'), (-21.75, 2.3, 15.05), (-21.75, 2.3, 16.95), .08, 8); P.rod('metal', IRON, (-21.75, .3, 16), (-21.75, .12, 16), .06, 9); P.mute -= 1
+    lathe(P, 'chrome', '#c29a4e', (-21.75, .2, 16), [(.64, 0), (.62, .05), (.55, .16), (.48, .36), (.44, .60), (.36, .78), (.18, .88), (.03, .90)], None, 28, solid=False); under(P, -21.75, .205, 16, .63); P.rod('wood', WOODY('#6e5038'), (-21.75, 1.05, 16), (-21.75, 2.72, 16), .07, 8); P.rod('wood', WOODY('#6e5038'), (-21.75, 2.3, 15.05), (-21.75, 2.3, 16.95), .08, 8); P.rod('metal', IRON, (-21.75, .3, 16), (-21.75, .12, 16), .06, 9); P.mute -= 1
     for z in (14.6, 17.4): 
         pass
     for z0, z1 in ((14.6, 15.05), (16.95, 17.4)):

@@ -8,7 +8,7 @@ place.TILE.update(scrub=7.0)
 CREAM, IRON = '#eadfca', '#3a403f'
 GREEN = ('#7f9583', '#8a9c85', '#74897b')
 WALLT = ('#ecd3ab', '#dca28a', '#e9b98c', '#e8bd7c', '#d9c4a2', '#cfa184')
-WALLS = dict(ochre=('plaster', '#e9b45f'), pale=('plaster', '#ecd3ab'), brick=('mattone', '#f7e6d8'), rose=('plaster', '#dca28a'), corso=('plaster', '#efe0c4'), loggia=('plaster', '#e8bd7c'), palazzo=('plaster', '#d39a80'), cafe=('plaster', '#f0d092'), convent=('plaster', '#f3dfb8'), corner=('plaster', '#efd7ae'))
+WALLS = dict(ochre=('plaster', '#e9b45f'), pale=('plaster', '#ecd3ab'), brick=('mattone', '#f7e6d8'), rose=('plaster', '#dca28a'), corso=('plaster', '#efe0c4'), loggia=('plaster', '#e8bd7c'), palazzo=('plaster', '#d39a80'), cafe=('plaster', '#f0d092'), convent=('plaster', '#ffdcab'), corner=('plaster', '#efd7ae'))
 
 def cloth(P, x0, x1, y0, y1, z, tint, tint2=None, k0=0., bands=0):
     """a sheet of washing that sways, drawn round the layout's flat one"""
@@ -26,7 +26,11 @@ def pitched(P, R_, eaves=True):
     for s in (-1, 1):
         yaw = s * math.pi / 2 if along == 'z' else (0 if s > 0 else math.pi)
         P.box('coppi', roof, at_(m + s * (half + out) / 2, y + rise - t * (half + out) / 2 + .03, (b0 + b1) / 2), (b1 - b0, .06, L), yaw, pitch=pitch)
-    for b, s in ((b0, -1), (b1, 1)): quad(P, tex, tint, [at_(a0, y, b + s * .002), at_(a1, y, b + s * .002), at_(m, y + rise, b + s * .002)], at_(0, 0, s))
+    for b, s in ((b0, -1), (b1, 1)):
+        quad(P, tex, tint, [at_(a0, y, b + s * .002), at_(a1, y, b + s * .002), at_(m, y + rise, b + s * .002)], at_(0, 0, s))
+        if half > 2.4 and surf in ('pale', 'brick', 'rose', 'convent'):
+            c = at_(m, y + rise * .06, b + s * .012); ux, uz = (1, 0) if along == 'z' else (0, 1); disc_ = lambda r_, k: [(c[0] + ux * r_ * math.cos(6.2832 * i / 18) + (0 if ux else s * k), c[1] + r_ * math.sin(6.2832 * i / 18), c[2] + uz * r_ * math.cos(6.2832 * i / 18) + (s * k if ux else 0)) for i in range(18)]; quad(P, 'plaster', STONE, disc_(.36, 0), at_(0, 0, s)); quad(P, 'glass', '#2a3238', disc_(.25, .006), at_(0, 0, s))
+            for k in (0, 1): P.box('paint', '#d8cfba', (c[0] + (0 if ux else s * .008), c[1], c[2] + (s * .008 if ux else 0)), ((.03 if k else .5) if ux else .01, .5 if k else .03, .01 if ux else (.03 if k else .5)))
     P.mute -= 1; n = max(1, round((b1 - b0) / .42))
     for i in range(n): p, q = b0 + (b1 - b0) * i / n, b0 + (b1 - b0) * (i + 1) / n; P.rod('plaster', vary('#cf8a66', .13), at_(m, y + rise + .035, p), at_(m, y + rise + .05, q + .03), .085, 7)
 
@@ -40,7 +44,7 @@ def openwin(P, w, u, v0, v1, half, green, d=.02):
 def hedge(P, G, c, r, n, cols, lit=True, k=.07): P.mute += 1; egg(P, 'matte', '#46563a', c, (r * .72,) * 3, seg=9, rows=6); P.mute -= 1; G.ball(c, r, n, cols, lit, k, 1, .5, .1)
 
 def roofs(P, L, R, G, lamp):
-    from perugia_stone import cup, lampost
+    from perugia_stone import cup, lampost, under
     Y, S, SX0, SX1, RY, CX, C = L.Y, L.S, L.SX0, L.SX1, L.RY, L.CX, L.C
     for r in L.ROOFS: pitched(P, r)
     # the bell tower gets a proper cap
@@ -52,7 +56,7 @@ def roofs(P, L, R, G, lamp):
     convW, paleS, brickS, roseE, houseS, convS = ('z', CX, -1), ('x', S, 1), ('x', S, 1), ('z', L.LX0, 1), ('x', 21.5, 1), ('x', 27, 1)
     G1 = lambda col, lit=True: (G, col, lit)
     course(P, convW, S, 27, 8.95, .13, .06); eave(P, convW, S, 27, L.CTOP - .14, .42)
-    door(P, convW, L.NZ, RY, RY + 2.05, .5, None, '#6b4632', d=.03)
+    door(P, convW, L.NZ, RY, RY + 2.05, .5, None, '#b98a5e', d=.03)
     P.box('coppi', '#ecd9cc', (CX - .30, RY + 2.52, L.NZ), (1.6, .07, .74), -math.pi / 2, pitch=.35)
     for zz in (L.NZ - .62, L.NZ + .62): P.box('wood', WOODY('#6e5038'), (CX - .22, RY + 2.36, zz), (.44, .09, .08))
     for z in (14.4, 21.4): window(P, convW, z, RY + 2.9, RY + 4.2, .45, None, 'open', GREEN[0], d=.03, box=G1('#d2443a') if z > 20 else None)
@@ -63,8 +67,8 @@ def roofs(P, L, R, G, lamp):
     for s in (-1, 1): plate(P, convW, z + s * .5 - .1, z + s * .5 + .1, L.QY - .55, top, 0, .12, 'plaster', vary(STONE))
     plate(P, convW, z - .72, z + .72, top, top + .16, 0, .2, 'plaster', vary(STONE)); plate(P, convW, z - .4, z + .4, L.QY - .55, top, 0, .012, 'plaster', '#c98f72', ''); plate(P, convW, z - .72, z + .72, L.QY - .67, L.QY - .55, 0, .2, 'plaster', vary(STONE))
     P.mute += 1; quad(P, 'plaster', '#f3e8d4', [(CX - .1, top + .16, z - .72), (CX - .1, top + .16, z + .72), (CX - .1, top + .62, z)], (-1, 0, 0)); P.mute -= 1
-    for a in (-1, 1): quad(P, 'coppi', '#ecd9cc', [(CX, top + .16, z + a * .78), (CX - .24, top + .16, z + a * .78), (CX - .24, top + .68, z), (CX, top + .68, z)], (0, 1, a * .6))
-    P.mute += 1; lathe(P, 'chrome', '#b88f4a', (L.QX, L.QY - .22, z), [(.225, 0), (.205, .03), (.165, .08), (.148, .16), (.11, .21 * 1.0), (.03, .235)], None, 20, solid=False); lathe(P, 'chrome', '#b88f4a', (L.QX, L.QY - .02, z), [(.13, 0), (.12, .10), (.07, .20), (.02, .24)], None, 18, solid=False); lathe(P, 'matte', '#2a2118', (L.QX, L.QY - .205, z), [(.21, .002), (.02, .003)], None, 16, solid=False)
+    for a in (-1, 1): P.box('coppi', '#ecd9cc', (CX - .14, top + .42, z + a * .39), (.28, .05, .95), 0, pitch=a * .588)
+    P.mute += 1; lathe(P, 'chrome', '#b88f4a', (L.QX, L.QY - .22, z), [(.225, 0), (.205, .03), (.165, .08), (.148, .16), (.11, .21 * 1.0), (.03, .235)], None, 20, solid=False); lathe(P, 'chrome', '#b88f4a', (L.QX, L.QY - .02, z), [(.13, 0), (.12, .10), (.07, .20), (.02, .24)], None, 18, solid=False); under(P, L.QX, L.QY - .216, z, .222)
     P.rod('paint', IRON, (CX, L.QY + .27, z), (L.QX - .03, L.QY + .27, z), .028, 7); P.rod('paint', IRON, (CX, L.QY - .02, z), (L.QX + .12, L.QY + .25, z), .014, 6); P.rod('paint', IRON, (L.QX, L.QY - .2, z), (L.QX, L.QY - .27, z), .03, 7); P.mute -= 1
     # the big painted advertisement on the brick house, and a sign by the convent door
     dec = lambda name, o, w, h, yaw, d=.02: P.dyn.append(dict(kind='decal', name=name, o=o, w=w, h=h, yaw=yaw, d=d))
@@ -76,8 +80,8 @@ def roofs(P, L, R, G, lamp):
     for w, u0, u1 in ((('z', -9, -1), S, L.RW0), (('z', SX0, 1), S, L.RW0), (('z', SX1, -1), L.RE1, 23.9)): P.box('plaster', vary(STONE), at(*w, (u0 + u1) / 2, RY + .035, -.10), (.2, .07, u1 - u0) if w[0] == 'z' else (u1 - u0, .07, .2))
     P.box('plaster', vary(STONE), ((-9 + SX0) / 2, RY + .035, S + .10), (6.4, .07, .2))
     P.mute += 1
-    for x0, x1, z, y in ((SX1, 9, 24.1, RY + .85), (-9, SX1, 24.125, 1.25)): P.box('coppi', '#ecd9cc', ((x0 + x1) / 2, y + .02, z), (x1 - x0, .05, .46))
-    P.mute -= 1; P.part(None, dict(t='box', c=[(SX1 + 9) / 2, RY + .87, 24.1], h=[(9 - SX1) / 2, .025, .23], r=[0, 0, 0])); P.part(None, dict(t='box', c=[(SX1 - 9) / 2, 1.27, 24.125], h=[(SX1 + 9) / 2, .025, .23], r=[0, 0, 0]))
+    for x0, x1, z, y in ((SX1, 9, 24.45, RY + .85), (-9, SX1, 24.48, 1.25)): P.box('coppi', '#ecd9cc', ((x0 + x1) / 2, y + .02, z), (x1 - x0, .05, 1.2))
+    P.mute -= 1; P.part(None, dict(t='box', c=[(SX1 + 9) / 2, RY + .87, 24.45], h=[(9 - SX1) / 2, .025, .6], r=[0, 0, 0])); P.part(None, dict(t='box', c=[(SX1 - 9) / 2, 1.27, 24.48], h=[(SX1 + 9) / 2, .025, .6], r=[0, 0, 0]))
     # bands in the paving
     P.mute += 1
     def band(x0, x1, z0, z1, y, tint='#eee0ca', d=.004): quad(P, 'plaster', vary(tint, .03), [(x0, y + d, z0), (x1, y + d, z0), (x1, y + d, z1), (x0, y + d, z1)], (0, 1, 0))
@@ -94,11 +98,11 @@ def roofs(P, L, R, G, lamp):
         for u in (u0 - .02, u1 + .02): c = at(*w, u, v1 + .45, .05); P.rod('paint', IRON, at(*w, u, v1 - .3, .05), c, .022, 7); P.rod('paint', IRON, c, at(*w, u, v1 + .45, -.35), .022, 7); P.rod('paint', IRON, at(*w, u, v1 + .45, -.35), at(*w, u, v1, -.35), .022, 7)
         P.mute += 1
     n = 14
-    for i in range(n): x = SX0 + (SX1 - SX0) * (i + .5) / n; P.box('wood', vary(WOODY('#b8946a'), .07), (x, RY - .03, (L.PZ0 + L.PZ1) / 2), ((SX1 - SX0) / n - .012, .06, L.PZ1 - L.PZ0))
+    for i in range(n): x = SX0 + (SX1 - SX0) * (i + .5) / n; P.box('wood', vary('#f3dcb8', .07), (x, RY - .03, (L.PZ0 + L.PZ1) / 2), ((SX1 - SX0) / n - .012, .06, L.PZ1 - L.PZ0))
     for z in (L.PZ0 + .16, L.PZ1 - .16): P.box('wood', WOODY('#8a6a4c'), ((SX0 + SX1) / 2, RY - .13, z), (SX1 - SX0, .14, .16))
     P.box('wood', WOODY('#7a5c42'), ((SX0 + SX1) / 2, RY - .13, (L.PZ0 + L.PZ1) / 2), (SX1 - SX0, .10, 1.3), faces='-y')
     for b in L.BOX:                                        # its rails, thinner than the solid ones
-        if b[0] == 'passerella' and b[3] >= RY - .001: x0, x1, y0, y1, z0, z1 = b[1:7]; P.box('wood', WOODY('#a9825a'), ((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2), (x1 - x0, y1 - y0, min(z1 - z0, .06)))
+        if b[0] == 'passerella' and b[3] >= RY - .001: x0, x1, y0, y1, z0, z1 = b[1:7]; P.box('paint', '#8a6648', ((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2), (x1 - x0, y1 - y0, min(z1 - z0, .06)))
     P.mute -= 1
     for s, z in ((-1, L.PZ0), (1, L.PZ1)):                 # flower boxes hang on the outside of the bridge
         w = ('x', z, s); planter(P, w, -1.5, RY + .30, .55, 0, G1('#d2443a')); planter(P, w, .3, RY + .30, .55, 0, G1('#f4eede'))
@@ -139,11 +143,11 @@ def roofs(P, L, R, G, lamp):
     for x, z, h in ((3.0, 7.0, 1.0), (3.45, 7.0, .8), (-4.4, 18.6, .95), (-7.6, 12.4, .9)):         # small chimneys with a pot on top
         g = RY + math.tan(.22) * (3.8 - abs(x - 5.2) if x > 0 else 3.2 - abs(x + 5.8)); P.box('mattone', '#f7e6d8', (x, g + h / 2 - .15, z), (.42, h + .3, .42)); P.box('plaster', vary(STONE), (x, g + h + .03, z), (.52, .07, .52)); lathe(P, 'plaster', '#c97f5c', (x, g + h + .06, z), [(.13, 0), (.11, .22), (.14, .24), (.14, .28), (.02, .29)], None, 10)
     # pigeon house: white boards, a green roof, holes with perches
-    x, z = L.HX, L.HZ; P.mute += 1; P.box('wood', WOODY('#8a6a4c'), (x, RY + .52, z), (.16, 1.05, .16)); P.box('wood', '#fffaf0', (x, RY + 1.375, z), (.90, .65, .80))
-    for s in (-1, 1): P.box('wood', WOODY(GREEN[2]), (x + s * .29, RY + 1.83, z), (1.0, .05, .72), math.pi / 2, pitch=s * .5)
+    x, z = L.HX, L.HZ; P.mute += 1; P.box('wood', WOODY('#8a6a4c'), (x, RY + .52, z), (.16, 1.05, .16)); P.box('paint', '#efe8d8', (x, RY + 1.375, z), (.90, .65, .80))
+    for s in (-1, 1): P.box('paint', '#5f8a72', (x + s * .29, RY + 1.83, z), (1.0, .05, .72), math.pi / 2, pitch=s * .5)
     P.mute -= 1
     for sz in (-1, 1):
-        quad(P, 'wood', '#fffaf0', [(x - .45, RY + 1.70, z + sz * .4), (x + .45, RY + 1.70, z + sz * .4), (x, RY + 1.95, z + sz * .4)], (0, 0, sz)); P.mute += 1
+        quad(P, 'paint', '#efe8d8', [(x - .45, RY + 1.70, z + sz * .4), (x + .45, RY + 1.70, z + sz * .4), (x, RY + 1.95, z + sz * .4)], (0, 0, sz)); P.mute += 1
         for hx, hy in ((-.24, 1.25), (0, 1.25), (.24, 1.25), (-.12, 1.52), (.12, 1.52)):
             c = (x + hx, RY + hy, z + sz * .403); q_ = [(c[0] + .055 * math.cos(t), c[1] + .02 + .055 * math.sin(t), c[2]) for t in [math.pi * i / 6 for i in range(7)]] + [(c[0] - .055, c[1] - .06, c[2]), (c[0] + .055, c[1] - .06, c[2])]; quad(P, 'matte', '#2f2721', q_, (0, 0, sz))
         P.mute -= 1
@@ -164,6 +168,10 @@ def roofs(P, L, R, G, lamp):
     # her watering can, pots along the wall, a lamp by the door, ivy that found its way up
     x, z = 8.45, 19.75; lathe(P, 'paint', '#7f9f8c', (x, RY, z), [(.13, 0), (.13, .24), (.05, .27), (.05, .28), (.02, .28)], None, 14); P.rod('paint', '#7f9f8c', (x - .12, RY + .06, z), (x - .34, RY + .29, z), .016, 6); tube(P, 'paint', '#6b8a78', [(x + .12, RY + .05, z), (x + .24, RY + .18, z), (x + .14, RY + .32, z), (x, RY + .29, z)], [.012] * 4, None, 6, 4)
     for x, z, k, col in ((8.65, 17.6, 1.4, '#d2443a'), (8.68, 20.7, 1.2, '#f0c8d0'), (8.7, 13.5, 1.5, '#e06a86'), (1.75, 23.5, 1.4, '#d2443a'), (1.7, 14.1, 1.2, '#f4eede'), (-8.6, 6.0, 1.4, '#d2443a'), (-8.55, 7.0, 1.1, '#e06a86'), (-3.0, 5.95, 1.3, '#f0c8d0'), (-3.0, 10.5, 1.2, '#d2443a')): G.pot(x, RY, z, k, col)
+    for x, z, h in ((1.95, 19.4, 1.25), (6.9, 13.6, 1.1)):     # lemon trees in big pots
+        lathe(P, 'plaster', '#c07a55', (x, RY, z), [(.20, 0), (.27, .34), (.31, .345), (.31, .42), (.25, .425), (.24, .36)], None, 16); P.cyl('matte', '#3a2c22', (x, RY + .37, z), .24, .02, seg=12); P.rod('wood', WOODY('#a39884'), (x, RY + .36, z), (x + .03, RY + h, z), .03, 7); c = (x + .03, RY + h + .28, z); hedge(P, G, c, .46, 260, ('#4f7a3c', '#5f8a45', '#3f6833', '#74994f'), True, .085); P.part(None, dict(t='ball', c=list(c), r=.42, h=[.42] * 3)); P.mute += 1
+        for i in range(11): v = 1 - 2 * (i + .5) / 11; q = math.sqrt(1 - v * v); a = i * 2.4; egg(P, 'plastic', '#f0c93a', (c[0] + q * math.cos(a) * .45, c[1] + v * .43, c[2] + q * math.sin(a) * .45), (.038, .05, .038), seg=8, rows=6)
+        P.mute -= 1
     lampost(P, convW, 17.75, RY + 1.9); lamp((CX - .42, RY + 1.8, 17.75), 22)
     K.Green.ivy(G, convW, [(23.2, RY + .5), (23.5, RY + 1.2), (23.1, RY + 1.9), (23.6, RY + 2.5), (23.4, RY + .2)], .5, 60, True); K.Green.ivy(G, paleS, [(-4.4, RY + .4), (-4.35, RY + 1.1), (-4.5, RY + 1.8)], .42, 60, True, flower='#c85a9a'); K.Green.ivy(G, brickS, [(8.8, RY + .6), (8.7, RY + 1.6), (8.75, RY + 2.4)], .4, 50, True)
     # a small bench against the parapet, for the view
@@ -185,6 +193,18 @@ def roofs(P, L, R, G, lamp):
     # more light in the lane
     lampost(P, ('z', L.LX1, -1), -3.2, 4.3); lamp((L.LX1 - .42, 4.2, -3.2), 46); lampost(P, ('z', L.LX0, 1), 6.9, 4.0); lamp((L.LX0 + .42, 3.9, 6.9), 44); lampost(P, ('z', L.LX0, 1), -8.5, 4.0); lamp((L.LX0 + .42, 3.9, -8.5), 40)
 
+    # ---- the passage through the corner house: a dado of old bricks, a niche with somebody's collection of lost balls, posters ----
+    for w in (('x', L.LK0, 1), ('x', L.LK1, -1)):
+        plate(P, w, -9, SX0, Y, Y + .95, 0, .012, 'mattone', '#fbeee2', 't'); course(P, w, -9, SX0, Y + .95, .07, .035)
+        for u in (-7.6, -4.2): plate(P, w, u - .09, u + .09, Y + 1.02, L.PASS, 0, .03, 'plaster', vary(STONE), 'lr')
+    w = ('x', L.LK0, 1); surround(P, w, -5.9, .55, Y + 1.25, Y + 2.05, STONE, .10, .09); plate(P, w, -6.45, -5.35, Y + 1.25, Y + 2.05, 0, .01, 'plaster', '#6f8fa0', '', shade=.8); plate(P, w, -6.45, -5.35, Y + 1.63, Y + 1.66, 0, .09, 'wood', WOODY('#a9825a'))
+    P.mute += 1
+    for i, (u, v, r, c) in enumerate(((-6.3, 1.25, .045, '#d2443a'), (-6.12, 1.25, .035, '#f2b134'), (-5.95, 1.25, .05, '#3f8f86'), (-5.75, 1.25, .035, '#e07a9a'), (-5.55, 1.25, .04, '#f4eede'), (-6.25, 1.66, .035, '#355c7d'), (-6.0, 1.66, .045, '#e4572e'), (-5.8, 1.66, .035, '#7fb0c8'), (-5.5, 1.66, .05, '#8fae6b'))): egg(P, 'plastic', c, (u, Y + v + r, L.LK0 + .05), (r, r, min(r, .042)), seg=12, rows=8)
+    P.mute -= 1
+    dec('p_trovati', [-6.5, Y + 2.2, L.LK0], 1.2, .3, 0); dec('p_cercasi', [-3.35, Y + 1.25, L.LK0], .42, .58, 0, .006); dec('p_jazz', [-5.6, Y + 1.2, L.LK1], .72, 1.02, math.pi, .006); dec('p_cercasi', [-6.5, Y + 1.3, L.LK1], .42, .58, math.pi, .006)
+    # the way round the bend was the darkest corner of the town
+    T = L.BOT; lampost(P, ('x', 24, -1), -3.35, T + 2.0); lamp((-3.35, T + 1.9, 23.58), 40); lampost(P, ('x', 24, -1), -7.5, T + 1.75); lamp((-7.5, T + 1.65, 23.5), 30)
+
 # ==== far away ====
 def farhouse(P, x0, x1, z0, z1, y0, top, along, tint, R, look='nsew', win=None, rise=None):
     """a simple house with every side it can be seen from, a closed roof, small dark windows with shutters"""
@@ -201,9 +221,9 @@ def farhouse(P, x0, x1, z0, z1, y0, top, along, tint, R, look='nsew', win=None, 
             if v < y0 + .5 or j > 3: break
             for i in range(n):
                 if R.random() < .12: continue
-                u = a + (b - a) * (i + .5) / n; f = lambda q, h, d=.03: at(*w, u + q, v + h, d); N = nrm(w[0], w[2])
+                u = a + (b - a) * (i + .5) / n; f = lambda q, h, d=.02: at(*w, u + q, v + h, d); N = nrm(w[0], w[2])
                 quad(P, 'matte', '#3c3a38', [f(-.4, 0), f(.4, 0), f(.4, 1.3), f(-.4, 1.3)], N)
-                for s in (-1, 1): quad(P, 'matte', gr, [f(s * .42, -.02, .04), f(s * .8, -.02, .04), f(s * .8, 1.32, .04), f(s * .42, 1.32, .04)], N)
+                for s in (-1, 1): quad(P, 'matte', gr, [f(s * .42, -.02, .03), f(s * .8, -.02, .03), f(s * .8, 1.32, .03), f(s * .42, 1.32, .03)], N)
     P.mute -= 1
 def cypress(P, x, y, z, h, R):
     k = R.uniform(0, 6); lathe(P, 'matte', vary('#4a5f42', .10), (x, y, z), [(h * .02, 0), (h * .03, h * .05), (h * .085, h * .12), (h * .098, h * .30), (h * .082, h * .52), (h * .055, h * .74), (h * .022, h * .92), (.01, h)], None, 9)
@@ -216,8 +236,8 @@ def tree(P, x, y, z, r, col, R):
         g = vary(col, .10)
         for j in (0, 1):
             for k in range(seg): p, s = V[j][k], V[j + 1][(k + 1) % seg]; quad(P, 'matte', g, [V[j][k], V[j][(k + 1) % seg], s, V[j + 1][k]], ((p[0] + s[0]) / 2 - c[0], .1 + (p[1] + s[1]) / 2 - c[1], (p[2] + s[2]) / 2 - c[2]), [.62, .62, .95, .95] if j == 0 else [.95, .95, 1.1, 1.1])
-        P.poly('matte', mix(g, '#ffffff', .08), V[2][::-1], n=(0, 1, 0))
-    P.mute -= 1; P.part('valley', dict(t='ball', c=[x, y + r * 1.15, z], r=r * .9, h=[r * .9] * 3))
+        P.poly('matte', mix(g, '#ffffff', .08), V[2][::-1], n=(0, 1, 0)); P.part('valley', dict(t='ball', c=[round(v, 3) for v in c], r=round(q * .93, 3), h=[round(q * .93, 3)] * 3))
+    P.mute -= 1; 
 def backdrop(P, L, R, G):
     P.far = True; sin, cos = math.sin, math.cos
     def h(x, z):
