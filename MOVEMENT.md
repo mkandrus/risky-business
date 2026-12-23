@@ -26,15 +26,28 @@ Climbing is posed in `people.js` (`if (pk)` in `Actor.update`), not by clips. Th
 - No catching clips exist anywhere we looked, so catches are made here. See below
 
 ## How a hand meets the ball
-The rule for what counts as a catch (`catchDist`, `catchChance`) reaches further than an arm. The button decides **whether**, at once. Then:
-1. `join` in `catching.js` runs the physics on from the ball's exact state, and `Mover.whereToMeet` picks **when, where and which hand**: soon, near the body, no sooner than arm and body can be there
+The rule for what counts as a catch (`catchDist`, `catchChance`) reaches further than an arm. The button decides **whether**, at once, but nothing says so yet. Two stages:
+- **At the press**, always, also when it is late, early or hopeless: `reachOut` plays a small swish, and `Mover.snatch` sends hands, knees and shoulders off. `grab1` is the hand that closes on air
+- **At contact**: sound, freeze, burst, words, score, streak, groan. `caught` hands `result` to `join` as `settle`. Never call `result` for a catch at the press again, and don't let the screen give it away: while `k.join` is set, `hud.js` looks the same for a catch and a fumble, and slow motion ends for both. `k.lag` takes the wait off the pauses that follow, so a turn still takes 2.0 s from the button. Keys that need a ball in hand (`C G E B T J`) wait in `join.keys`
+
+How it gets there:
+1. `join` in `catching.js` runs the physics on from the ball's exact state, and `Mover.whereToMeet` picks **when, where and which hand**: the first good moment, near the body, no sooner than arm and body can be there. After a bounce, or more than 35 cm above or below where the ball was at the press, only if nothing else works
 2. The ball flies on along that path, untouched. `shiftBody` moves the drawn body by what the arm can't cover (step, lean, squat, hop). `arms` puts the palm, not the wrist, on the ball on the last frame
-3. `joined` fires on that frame: ball in palm, burst, sound, hitstop. Score and stamp came with the button
+3. `joined` fires on that frame: ball in palm, then everything that tells you so
 4. `catchUp` then moves the person's place in the game to where the body went, so the lunge isn't taken back
 - **Before the button**, `lookAhead` asks the same question every frame, so hands and shoulders are already going there. They stop 7 cm short
 - A left-hand catch stays in the left hand (`holdL`) until both hands meet
 - Fumbles wait for the touch too. Picking a ball off the ground uses `pickUp`. Gifts set `a.meet` themselves
 - Cheers wait until the arms have given with the ball
+
+## Getting under a ball
+`footwork` in `loop.js` picks `a.heading`, the way the body points. `a.yaw` stays on the ball because the catch rule uses it: never mix them up
+- Slow, or the first 0.07 s: face the ball, shuffle or backpedal (100STYLE side and back clips, up to 2.4 times as quick, feet down as long as in a walk)
+- Fast: turn and run where you are going, opened up to 0.5 rad towards the ball, 0.85 when it is nearly there. `open` turns the shoulders, `gaze` looks back over one of them and stays with that one
+- `low`: with the ball nearly there, quicker shorter steps with less time in the air
+- Before the button the body may lean towards the ball (`slide`), but feet only leave the ground for a real catch (`hop`)
+- `eager`: braking for a ball sinks and steps, it doesn't lean back
+- `outOfLine` in `match.js`: friends step out of a throw, out of your way and out of the picture. Scouts too
 
 ## Weight
 - **`weigh`**: the drawn body lags behind every change of speed and springs back. That one thing gives the lean into a start, the overshoot and braking foot at a stop, and the plant in a turn. Feet and game position don't move for it
@@ -103,7 +116,47 @@ Done after an independent judge turned down round one, before anything was edite
 
 *What it changes:* the hang is a pendulum hanging from the hands, with long arms, knees forward and nearly together. Climbing and wall running are ladder-like: opposite hand and foot, one knee at a time.
 
+## Research for round three (23 December 2026)
+Done after the second judge, before the chasing and catching were edited. "Read", "summary" and "ours" as above.
+
+**Going back for a high ball**
+- Coaches agree: drop step on the side the ball is on, hips turn, crossover, run. Not a long backpedal, which also makes the ball seem to jump about ([TeamSnap](https://teamsnap.com/community/skills-drills/baseball/fielding/16-outfield-fly-ball-mechanics), [Dick's](https://www.dickssportinggoods.com/protips/sports-and-activities/softball/softball-outfielder-tips-catch-fly-ball), summary). For a ball overhead you run away from the thrower and turn your head to find it ([Human Kinetics](https://us.humankinetics.com/blogs/excerpt/proper-footwork-key-to-catching-fly-balls), read)
+- The glove goes up at the last moment, and the ball is taken at its highest point (Dick's and others, summary)
+- Fielders arrive at the place just as the ball does. They steer by how the angle to the ball changes, and stop doing so a few hundred milliseconds before the catch, when the hands start ([McLeod and Dienes 1996](https://users.sussex.ac.uk/~dienes/McLeod%20&%20Dienes%201996.pdf), [2006](https://users.sussex.ac.uk/~dienes/McLeod%20Reed%20&%20Dienes%202006.pdf), summary)
+- Running backwards means more and shorter steps, with the foot down longer (31% of a stride against 26%) than running forwards ([Arata](https://darkwing.uoregon.edu/~btbates/backward/alan.htm), [review](https://link.springer.com/article/10.1007%2Fs40279-018-0877-5), summary)
+- Nothing was found on how sports games choose between backpedal and turn, or on footbag and juggling. A short backpedal before the turn is ours
+
+*What it changes:* above 2.9 m/s nobody runs backwards any more. Arms wait until the last 0.15 to 0.4 s.
+
+**A press now, a result later**
+- Sound and movement should start within a frame or two of the press, before the outcome is known; about 100 ms still feels direct ([100 ms rule](https://gamejuice.pages.dev/articles/controls-responsiveness-100ms-rule), [Bloodborne](https://gamedeveloper.com/design/bloodborne-what-defines-responsive-controls), summary; practice, not measurement). Studies of delay put the noticeable point anywhere from 25 ms up, about 60 to 100 ms in fast games ([review](https://epub.uni-regensburg.de/75259/1/Diss.pdf), summary)
+
+*What it changes:* the press and the result each get their own answer. The time between them is kept short by meeting the ball sooner.
+
+**Now, or after the bounce?**
+- A catching robot picks time and pose together: hand on the ball's path, within what its joints can do in the time left, moving as little as possible, and the arm rather than the feet ([Dong 2020](https://ar5iv.labs.arxiv.org/html/2003.07489), read). No source weighs a bounce; ours: anything possible before it wins
+
+*What it changes:* `whereToMeet` pays for waiting, for a change of height and for a bounce, on top of what arms and legs can't do.
+
 ## Measured, 23 December 2026
+Round three, before and after, by the judge's own scripts unless marked:
+
+| | Before | After |
+|---|---|---|
+| No foot down near the ball, running backwards | 52% | 8% |
+| The same, sideways | 46% | 12% |
+| Spells of more than 14 pictures with no foot down, longest | 9 in 14 throws, 75 | 7 in 15 throws, 23 (all running forwards, most in slow motion) |
+| Press to first visible answer (ours, same ball with and without the button) | nothing at all if out of reach | next picture, sometimes the second |
+| Words, sound and streak against contact | 3 to 19 pictures early | the same picture |
+| Press to contact, median and longest | 8 and 25 pictures (judge) | 4 and 15 |
+| Height change, press to contact, for the balls pressed high | up to 1.4 m (judge) | up to 0.5 m |
+| Palm to ball under 6 cm, worst (`catchJob(0, 102)`) | 96%, 24 cm | 96%, 15 cm |
+| Throws at a friend that hit | Juno 5 of 5 (judge) | 0 of 20, Teo 0 of 20 |
+| Press to the next turn in a match | 2.0 s | 2.0 s |
+| Time per person per picture | 0.07 ms | 0.07 to 0.09 ms |
+
+Round two:
+
 | | Before | After |
 |---|---|---|
 | Palm to ball at contact, median | 45 cm | 0 cm |
@@ -119,8 +172,12 @@ Done after an independent judge turned down round one, before anything was edite
 | Motionless while hanging | 99% (judge) | 3% |
 
 ## Still wrong
-- Pressing very late, with the ball already past, can still leave a gap: the worst of 71 was 24 cm. The ball outruns any arm there
-- An early press is a visible wait of up to a third of a second. The score shows before the ball lands in the hand
+- Pressing very late, with the ball already past, can still leave a gap: the worst of 96 was 15 cm. The ball outruns any arm there
+- An early press is still a visible wait of up to a quarter of a second, because the ball isn't there yet
+- A low ball about to touch down, out of reach, is still taken after the bounce
+- The run between slow and normal speed still has moments of 0.1 to 0.15 s with no foot down; in slow motion they look long
+- Back against a wall, the camera is still inside or right beside the body. Lifting it over the head was tried and lost the player altogether
+- A vault still has no hand on the wall
 - A ball passing straight through the body, which the rules allow, makes the arms reach behind the back
 - After a lunge onto a ledge the shirt rides up for a few frames and shows a gap at the waist
 - A foot can graze a door frame while hanging: only two lines per foot are measured
