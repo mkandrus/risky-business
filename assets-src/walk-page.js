@@ -6,14 +6,17 @@
 //   scoutAt([[x, floor, z], ...])        does the scout find a shot while the player stands there?
 //   matchAt([x, floor, z], hits)         you set a shot at that X; can the kids get there and copy it?
 const G = window.game,
-  wait = () => new Promise((r) => setTimeout(r));
+  wait = async () => {
+    await new Promise((r) => setTimeout(r));
+    if (G.ui.open) G.closeSheet(); // the hidden test pane opens the bag by itself, and that pauses the game
+  };
 const put = (k, [x, y, z]) => {
   k.a.pos.set(x, G.phys.ground(x, y + 0.75, z), z);
   k.a.vel.set(0, 0, 0);
   k.jv = 0;
 };
 const inHand = async (k) => {
-  if (G.ui.open) G.closeSheet(); // the hidden test pane opens the bag by itself, and that pauses the game
+  await wait();
   if (!k.data) await demoBall({ name: 'Spare', bond: 32 });
   Object.assign(k, { st: 'hand', sim: null, gift: null, tossed: false });
   k.a.hold = 1;

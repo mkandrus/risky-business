@@ -100,7 +100,7 @@ P.tag('view.key', 'the keystone of the valley arch')
 P.tag('olive.leaves', 'the leaves of the olive tree', 'cloth')
 P.tag('vespa.seat', 'the seat of the scooter', 'cloth')
 P.tag('shrine.lamp', 'the lamp of the little shrine', 'glass')
-for h, n in (('corso', 'the house on the Corso'), ('brick', 'the brick house'), ('pale', 'the pale house'), ('palazzo', 'the red palace'), ('loggia', 'the loggia'), ('rose', 'the rose house'), ('cafe', 'the cafe'), ('corner', 'the corner house'), ('garden', 'the garden wall')):
+for h, n in (('corso', 'the house on the Corso'), ('brick', 'the brick house'), ('pale', 'the pale house'), ('palazzo', 'the red palace'), ('loggia', 'the loggia'), ('rose', 'the rose house'), ('cafe', 'the cafe'), ('corner', 'the corner house')):
     P.tag(h + '.window', 'a window on ' + n, 'glass')
     if h in ('palazzo', 'rose', 'cafe', 'corner'): P.tag(h + '.door', 'the door of ' + n if h in ('palazzo', 'cafe') else 'a door of ' + n, 'wood')
 

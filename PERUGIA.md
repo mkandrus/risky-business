@@ -2,6 +2,8 @@
 
 The first in-game version was rejected by the owner on 22 December 2026 ("kinda garbage"). This plan comes from a research pass. The owner has approved building it. **Steps 1 and 2 are built in grey (branch `perugia-grey`) and wait for the owner to play them.** What changed from the sizes below is in `HANDOFF.md`.
 
+**Update, later on 22 December:** the bigger town asked for below is built in colour blocks (branch `more-perugia`). What it became, with numbers: `docs/levels/perugia.md`. Steps 1 to 3 below wait for the owner to play it.
+
 ## The owner played the grey blocks (22 December)
 "Super cute", "what's there is good, it's just very small". So:
 
