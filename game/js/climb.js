@@ -124,7 +124,7 @@ export const Climb = {
   },
 
   /** Probe a static vertical wall in front of (px, py, pz) along horizontal unit dir (dx, dz). */
-  findWall(px, py, pz, dx, dz, maxDist = 0.88, h0 = 0.6, h1 = 1.48) {
+  findWall(px, py, pz, dx, dz, maxDist = 0.88, h0 = 0.6, h1 = 1.48, slowOnly = false) {
     const t = this.phys.now;
     let best = null;
     const mid = (h0 + h1) * 0.5;
@@ -142,6 +142,7 @@ export const Climb = {
         nnz = n.nz,
         nm = n.m;
       if (nm || NO_CLIMB.has(ns) || (np && NO_CLIMB.has(np)) || Math.abs(nny) > 0.36) continue;
+      if (slowOnly && !this.isSlowClimbable(ns, np)) continue;
       const hl = Math.hypot(nnx, nnz);
       if (hl < 0.5) continue;
       const nx = nnx / hl,
@@ -979,8 +980,8 @@ export const Climb = {
 
     /* 3b. Prioritize clear vertical climbables (chainlink fences, scaffolds, poles) over low curbs right below them */
     if (k.st !== 'fly' && (k.grabCd || 0) <= 0 && (k.grip ?? 1) > 0.14) {
-      const wSlow = this.findWall(p.x, p.y, p.z, dir.x, dir.z, 0.94, 0.95, 1.72);
-      if (wSlow && this.isSlowClimbable(wSlow.s, wSlow.p) && (!grounded || dir.active)) {
+      const wSlow = this.findWall(p.x, p.y, p.z, dir.x, dir.z, 0.94, 0.95, 1.72, true);
+      if (wSlow && (!grounded || dir.active)) {
         const sameWallLock =
           k.lastWallN && k.lastWallN.t > 0 && wSlow.nx * k.lastWallN.x + wSlow.nz * k.lastWallN.z > 0.78;
         if (!sameWallLock && this.startSlowClimb(k, wSlow)) return;
@@ -1672,9 +1673,27 @@ export const Climb = {
       pk.vx = 0;
     }
 
-    /* Ensure we stay on a clear slow-climbable structure (don't wander sideways onto smooth plaster!) */
-    const w = this.findWall(useX, nextY, useZ, -pk.nx, -pk.nz, 0.78, 0.78, 1.48);
-    if (!w || !this.isSlowClimbable(w.s, w.p)) {
+    /* Ensure we stay on a clear slow-climbable structure (3-ray fan keeps round poles/fence posts rock-solid!) */
+    let w = this.findWall(useX, nextY, useZ, -pk.nx, -pk.nz, 0.84, 0.82, 1.52, true);
+    if (!w) {
+      for (const ang of [0.35, -0.35]) {
+        const ca = Math.cos(ang),
+          sa = Math.sin(ang);
+        w = this.findWall(
+          useX,
+          nextY,
+          useZ,
+          -pk.nx * ca + pk.nz * sa,
+          -pk.nx * sa - pk.nz * ca,
+          0.84,
+          0.82,
+          1.52,
+          true,
+        );
+        if (w) break;
+      }
+    }
+    if (!w) {
       if (Math.abs(pk.vx) > 0.2) {
         useX = p.x;
         useZ = p.z;
@@ -1750,8 +1769,8 @@ export const Climb = {
       this.pkPrompt = 'vault';
       return;
     }
-    const wSlow = this.findWall(p.x, p.y, p.z, dir.x, dir.z, 0.94, 0.95, 1.72);
-    if (wSlow && this.isSlowClimbable(wSlow.s, wSlow.p) && dir.active) {
+    const wSlow = this.findWall(p.x, p.y, p.z, dir.x, dir.z, 0.94, 0.95, 1.72, true);
+    if (wSlow && dir.active) {
       this.pkPrompt = 'slowclimb';
       return;
     }
