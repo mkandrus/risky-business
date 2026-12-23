@@ -553,9 +553,9 @@ const SOI = [
   ],
   SOI_HIGH = [
     ...SOI,
-    [-14.95, 13.4, -12.2, -5.15],
-    [-14.95, -8.65, -18.8, -12.2],
-    [-29.75, -23.7, -15.2, 4.05],
+    [-15, 13.4, -12.2, -5.15],
+    [-15, -8.65, -18.8, -12.2],
+    [-29.75, -23.7, -15.2, 3.75],
     [-24, -14.9, -14.5, -13.2],
     [13.4, 24.02, -8.85, -7.7],
   ];
@@ -584,7 +584,9 @@ const LOFTS = [
 ];
 const loft = () => {
   const p = globalThis.game?.me?.a?.pos;
-  return p?.y > 5.6 ? LOFTS.find(({ play: [a, b, c, d] }) => p.x > a - 0.5 && p.x < b + 0.5 && p.z > c && p.z < d + 0.4) : null;
+  return p?.y > 5.6
+    ? LOFTS.find(({ play: [a, b, c, d] }) => p.x > a - 0.5 && p.x < b + 0.5 && p.z > c && p.z < d + 0.4)
+    : null;
 };
 // Valparaiso: the square, and what can be reached from it. The first box that fits counts, so the steps come before the square. The way down to the quay is the long steps, left of their handrail
 const HILL_ROOMS = {

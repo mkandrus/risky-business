@@ -49,7 +49,11 @@ const SAID = {
     ],
     driver: ['Driver', 'น้อง! You forgot your friend!'],
     back: {
-      soup: ['Noodle auntie', 'ลูกชิ้นลูกนี้ไม่ใช่ของป้า!', 'That is not one of her fish balls. Too bouncy. Out it came, smelling of star anise.'],
+      soup: [
+        'Noodle auntie',
+        'ลูกชิ้นลูกนี้ไม่ใช่ของป้า!',
+        'That is not one of her fish balls. Too bouncy. Out it came, smelling of star anise.',
+      ],
       pond: ['Monk with a broom', 'She did not want it after all.', 'The turtle rolled over. A broom did the rest.'],
     },
   },

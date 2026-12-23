@@ -1030,9 +1030,9 @@ export const LOCALS = {
     {
       id: 'noi',
       name: 'Noodle auntie',
-      at: [-11.9, 0, -3.25],
+      at: [-11.55, 0.1, -3.45],
       yaw: 0.1,
-      size: 0.93,
+      size: 1.0,
       returns: ['soup'],
       does: [
         ['hand', 2.4],
@@ -1136,7 +1136,10 @@ export const LOCALS = {
           near: ['Is that thing in or out?', 'New player! Too small, too bouncy.'],
           clap: ['โห! No hands next time.', 'Rooftop rules: that counts double.'],
           miss: ['Off the tank is easier.', 'The gecko saw nothing.'],
-          hello: ['Feet only up here. Balls like yours: anything goes.', 'Careful of the hatch next door. It eats balls.'],
+          hello: [
+            'Feet only up here. Balls like yours: anything goes.',
+            'Careful of the hatch next door. It eats balls.',
+          ],
           keep: ['Mine till we finish the point.'],
           back: ['Your serve.'],
         },
@@ -1158,7 +1161,11 @@ export const LOCALS = {
         },
         face: { iris: '#3a2416', brow: '#1a1412', lip: '#b8505a', bw: 10 },
         says: {
-          hit: ['Ow. Do you know what my knee costs?', 'Interference! Replay the point!', 'I head balls. I do not body them.'],
+          hit: [
+            'Ow. Do you know what my knee costs?',
+            'Interference! Replay the point!',
+            'I head balls. I do not body them.',
+          ],
           near: ['Ooh. Send it again, higher.', 'Ton! Focus! Not that ball!'],
           clap: ['Okay, THAT was takraw.', 'Teach me the spin.'],
           miss: ['Hips. It is all hips.'],
@@ -1224,11 +1231,18 @@ export const LOCALS = {
         ],
       },
       says: {
-        hit: ['Everything that bounces comes back.', 'No harm. The leaves hit me all day.', 'It wanted to come in. All are welcome.'],
+        hit: [
+          'Everything that bounces comes back.',
+          'No harm. The leaves hit me all day.',
+          'It wanted to come in. All are welcome.',
+        ],
         near: ['Ah. It changed its mind.', 'A small breeze. Thank you.'],
         clap: ['The bell heard you. So did I.', 'Very calm. Very good.'],
         miss: ['Let it go. Then go and get it.', 'The leaves also miss the basket.'],
-        hello: ['I sweep. The tree drops more. We are both happy.', 'The bells are for ringing. Gently is also ringing.'],
+        hello: [
+          'I sweep. The tree drops more. We are both happy.',
+          'The bells are for ringing. Gently is also ringing.',
+        ],
         keep: ['I will hold it while you breathe.'],
         back: ['There. Lighter now.'],
       },
@@ -1261,7 +1275,10 @@ export const LOCALS = {
         near: ['That nearly gave him a fringe.', 'A little off the top. Not the whole top.'],
         clap: ['Clean lines! I respect clean lines.', 'Now that is a fade.'],
         miss: ['Crooked. I can fix hair, not that.'],
-        hello: ['Same as last time? There was no last time.', 'Sit, sit. He is nearly done. He has been nearly done since six.'],
+        hello: [
+          'Same as last time? There was no last time.',
+          'Sit, sit. He is nearly done. He has been nearly done since six.',
+        ],
         keep: ['This goes in the jar with the combs.'],
         back: ['Trimmed it for you.'],
       },
@@ -1294,7 +1311,11 @@ export const LOCALS = {
         shoes: '#3a2a20',
       },
       says: {
-        hit: ['Is that included in the haircut?', 'I came for a TRIM.', 'My wife will ask what happened. I will say: progress.'],
+        hit: [
+          'Is that included in the haircut?',
+          'I came for a TRIM.',
+          'My wife will ask what happened. I will say: progress.',
+        ],
         near: ['Did you feel that? I felt that.', 'Lek. LEK. Left side.'],
         clap: ['Bravo. I would clap, but, the cape.', 'I nodded. That was a mistake.'],
         hello: ['Do I look younger? Be careful.', 'He is good. He is slow. He is good.'],
@@ -1328,7 +1349,11 @@ export const LOCALS = {
         shoes: '#b57a50',
       },
       says: {
-        hit: ['You will sink me! And the mangoes!', 'I sell round things. I do not collect them.', 'Splash me and you buy a pineapple.'],
+        hit: [
+          'You will sink me! And the mangoes!',
+          'I sell round things. I do not collect them.',
+          'Splash me and you buy a pineapple.',
+        ],
         near: ['Not in the durian!', 'If it lands in the boat, it is fruit.'],
         clap: ['One mango for you. A small one.', 'My boat rocked. In a good way.'],
         miss: ['The canal keeps what it likes.', 'It floats, luk. Go downstream.'],
@@ -1378,7 +1403,10 @@ export const LOCALS = {
         near: ['♪ เด้ง ดึ๋ง ดึ๋ง... ♪', '♪ something flew by... and it was not lo-o-ove ♪'],
         clap: ['Thank you, thank you. Oh, for YOU. Fair.', 'Encore! Do it again!'],
         miss: ['Off key.', 'We all crack on the high ones.'],
-        hello: ['One song, one hundred baht. I sing. You leave.', 'I have been number one here for nine years. It is my microphone.'],
+        hello: [
+          'One song, one hundred baht. I sing. You leave.',
+          'I have been number one here for nine years. It is my microphone.',
+        ],
         keep: ['This is my tip now.'],
         back: ['Catch! Second verse!'],
       },
@@ -1425,11 +1453,18 @@ export const LOCALS = {
         ],
       },
       says: {
-        hit: ['I am eighty-one. I have been hit by better.', 'Mind the orchids, not me.', 'Climb up here and hit an old lady. Lovely.'],
+        hit: [
+          'I am eighty-one. I have been hit by better.',
+          'Mind the orchids, not me.',
+          'Climb up here and hit an old lady. Lovely.',
+        ],
         near: ['My orchids! My ORCHIDS!', 'The basil ducked. Good basil.'],
         clap: ['Again, for the basil. It was facing the wrong way.', 'My husband climbed like you. Once.'],
         miss: ['Do not water the soup with it.', 'Try the tank. It booms. I like the boom.'],
-        hello: ['You came up the outside? Everyone is so young.', 'The tank booms. The hatch swallows. The basil bites.'],
+        hello: [
+          'You came up the outside? Everyone is so young.',
+          'The tank booms. The hatch swallows. The basil bites.',
+        ],
         keep: ['I shall plant it.'],
         back: ['It did not grow. Take it.'],
       },
@@ -1453,7 +1488,13 @@ export const LOCALS = {
         legs: { kind: 'trousers', col: '#26323c' },
         grip: { L: 0.9, R: 0.9 },
       },
-      says: { hit: ['น้อง! That is a paint job!', 'No stopping! I have a green light! Somewhere!', 'Two hundred baht to hit it again.'] },
+      says: {
+        hit: [
+          'น้อง! That is a paint job!',
+          'No stopping! I have a green light! Somewhere!',
+          'Two hundred baht to hit it again.',
+        ],
+      },
     },
     {
       id: 'captain',
@@ -1472,7 +1513,9 @@ export const LOCALS = {
         top: { col: '#e8e2d6', sleeve: 'rolled' },
         legs: { kind: 'shorts', col: '#3f6a9a' },
       },
-      says: { hit: ['Man overboard! Oh. Ball aboard!', 'This is an express boat!', 'No refunds, no returns, no brakes!'] },
+      says: {
+        hit: ['Man overboard! Oh. Ball aboard!', 'This is an express boat!', 'No refunds, no returns, no brakes!'],
+      },
     },
     ...[
       ['tuk', [-0.26, 0.2, -0.62], 1, '#f2c63f', 'long', '#d9a57c'],

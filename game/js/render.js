@@ -678,12 +678,12 @@ export async function loadPlace(R, id, look = '', onProgress = () => {}) {
         NOOKS[name] && d.lights
           ? NOOKS[name]
           : d.lights
-          ? [
-              [-15.2, 0, -5.4],
-              [13.6, 13, 12.9],
-              [-0.8, 2.0, 0.4],
-            ]
-          : null,
+            ? [
+                [-15.2, 0, -5.4],
+                [13.6, 13, 12.9],
+                [-0.8, 2.0, 0.4],
+              ]
+            : null,
         d.panes,
       ),
     );

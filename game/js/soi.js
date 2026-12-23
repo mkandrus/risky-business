@@ -358,3 +358,38 @@ export function takraw(world, a, b) {
   };
   world.riders.push(m);
 }
+/** soft white puffs over anything that cooks: [x, y, z, size] */
+export function steam(world, at) {
+  const c = document.createElement('canvas');
+  c.width = c.height = 64;
+  const x = c.getContext('2d'),
+    q = x.createRadialGradient(32, 32, 2, 32, 32, 31);
+  q.addColorStop(0, 'rgba(255,244,230,.5)');
+  q.addColorStop(0.5, 'rgba(255,240,224,.18)');
+  q.addColorStop(1, 'rgba(255,240,224,0)');
+  x.fillStyle = q;
+  x.fillRect(0, 0, 64, 64);
+  const map = new THREE.CanvasTexture(c),
+    n = 7;
+  for (const [X, Y, Z, k] of at)
+    for (let i = 0; i < n; i++) {
+      const m = new THREE.Sprite(
+        new THREE.SpriteMaterial({ map, transparent: true, depthWrite: false, opacity: 0, color: '#d8c8b8' }),
+      );
+      world.g.add(m);
+      m.raycast = () => {};
+      world.riders.push({
+        pose: (t) => {
+          const u = (((t * 0.22 + i / n) % 1) + 1) % 1;
+          m.position.set(
+            X + Math.sin(t * 0.5 + i * 2.1) * 0.16 * u * k,
+            Y + u * 1.5 * k,
+            Z + Math.cos(t * 0.4 + i) * 0.1 * u * k,
+          );
+          m.scale.setScalar(k * (0.35 + u * 0.95));
+          m.material.opacity = 0.62 * Math.sin(Math.PI * u) ** 1.3;
+          return null;
+        },
+      });
+    }
+}

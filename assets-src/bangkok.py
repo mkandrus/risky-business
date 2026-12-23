@@ -9,7 +9,10 @@ from lifekit import linen
 TILE.update(rubble=3.0)
 A=sys.argv[sys.argv.index('--')+1:]; OUT,PREV,HDR,SUNU,ELEV=A[0],A[1],A[2],float(A[3]),float(A[4]); MODE=A[5] if len(A)>5 else 'full'
 reset(); P=Place('bangkok',23); P.reach=(36,32,14.5); P.panes=1; P.night=1; R=P.r; R2=random.Random(5); S=P.surface; LI=[]
-def light(p,e,c,r=.25): LI.append((p,e,c,r))
+BOOST={}
+def light(p,e,c,r=.25,bake=1):
+    """bake: how much stronger it is on walls and floors than on people. A bulb close to a head must not be strong"""
+    LI.append((p,e,c,r)); BOOST[tuple(p)]=bake
 S('ground','the ground','stone',risk=0); S('road','the crossing','asphalt',risk=1); S('noodle','the noodle shop','plaster',risk=1); S('shutter','the big shutter','tin',risk=1); S('hotel','the pink hotel','plaster',risk=1); S('mart','the all-night shop','glass',risk=1)
 S('awning','the tarp','cloth',risk=2); S('plant','the potted plant','cloth',risk=2); S('boombox','the boombox','plastic',risk=2); S('cat','the concrete cat','stone',risk=4); S('chair','the plastic chair','plastic',risk=2); S('lantern','the lanterns','cloth',risk=3); S('cart','the pad thai cart','metal',risk=2); S('umbrella','the umbrella','cloth',risk=2); S('stool','the stools','plastic',risk=2); S('sign','the noodle sign','metal',risk=3); S('hsign','the hotel sign','metal',risk=3); S('wall','the temple wall','plaster',risk=1); S('gate','the temple gate','wood',risk=2)
 S('pole','the power pole','stone',risk=3); S('lamp','the street lamp','metal',risk=3); S('ledge','the canal ledge','stone',risk=2); S('railing','the canal railing','metal',risk=3); S('trash','the bin','metal',risk=2); S('crate','the crates','plastic',risk=1); S('vend','the drinks machine','metal',risk=1); S('ac','the A/C unit','metal',risk=3); S('bike','the bicycle','metal',risk=2); S('bridge','the footbridge','wood',risk=2); S('far','the houses across the canal','wood',risk=4); S('misc','something','stone',call=False); S('fridge','the ice box','plastic',risk=1); S('speaker','the speaker','wood',risk=2)
@@ -80,7 +83,7 @@ for i,(x,z) in enumerate(((-9.9,-1.4),(-9.3,-2.2),(-10.0,-2.9),(-13.6,-1.3))): P
 for i in range(4): P.prop('stool',(-7.4,.10+i*.13,-4.5),i*.4,1.0,surf='stool')
 for (x,z,y) in ((-6.7,-4.7,.10),(-6.7,-4.7,.40),(-6.05,-4.65,.10)): P.put('plastic_crate_02',(x,y,z),.1,1,ratio=.35,surf='crate',solid='tub')
 P.box('paint','#c4d4d8',(-2.2,.62,-4.75),(1.15,1.04,.62),surf='fridge'); P.box('paint','#3f7fb0',(-2.2,1.17,-4.75),(1.2,.08,.66),surf='fridge'); P.box('paint','#d1473c',(-2.2,.70,-4.43),(.8,.34,.02))
-P.box('paint','#c23b3b',(4.75,1.05,-4.75),(.95,1.9,.72),surf='vend'); P.box('neon','#b8c8c8',(4.75,1.35,-4.385),(.78,1.05,.02)); light((4.75,1.4,-3.9),16,(.8,.95,1),.3)
+P.box('paint','#c23b3b',(4.75,1.05,-4.75),(.95,1.9,.72),surf='vend'); P.box('neon','#b8c8c8',(4.75,1.35,-4.385),(.78,1.05,.02)); light((4.75,1.4,-3.9),16,(.8,.95,1),.3); light((2.3,2.5,-2.5),30,(1,.55,.7),.8,1.8); light((8.3,2.6,-2.5),34,(.9,1,.95),.8,1.6); light((-5.0,2.8,-2.4),30,(.6,.8,1),.6,1.6); light((21.6,2.6,3.2),30,(1,.7,.55),.4,1.6); light((15.3,2.6,3.4),30,(1,.75,.5),.4,1.6)
 for i in range(4):
     for j in range(3): P.box('paint',R.choice(['#d1473c','#e0b33a','#3f7fb0','#4f9a5a','#d97fae']),(4.47+i*.19,1.02+j*.34,-4.37),(.11,.24,.03))
 P.col.append(dict(t='cup',s='trash',c=[7.93,.50,-4.32],r=.235,h=.40)); P.put('metal_trash_can',(8.35,.10,-4.5),.4,.9,obj=['metal_trash_can_rust'],ratio=.35,center=(0,0,0),surf='trash',solid='rest')
@@ -119,11 +122,16 @@ for z in (5.05,):
 P.box('floor','#c9b8a0',(18.98,.3,-7.2),(9.96,.6,3.8),surf='hall'); P.box('paint','#c79a2e',(18.95,.56,-5.31),(9.32,.07,.05),surf='hall')
 for i in range(2): P.box('floor','#d6c6ae',(18.95,.1+.2*i,-4.7-.3*i),(2.6,.2+.0*i,.62-.0*i),surf='hall')
 W=P.facade('plaster','#efe6d2',(14.4,.6,-8.0),9.1,4.6,0,[(3.55,.02,2.0,2.9,'win',dict(glass='#4a2a10',lintel=0,trim='#c79a2e')),(1.1,.9,1.2,1.7,'win',dict(trim='#c79a2e',glass='#3a220e')),(6.8,.9,1.2,1.7,'win',dict(trim='#c79a2e',glass='#3a220e'))],3,'hall',trim='#c79a2e',side=False,top=False)
-for u,v,a,b,c in ((3.65,.12,1.8,2.7,'#8a4f1c'),(1.2,1.0,1.0,1.5,'#6a3a14'),(6.9,1.0,1.0,1.5,'#6a3a14')): lit(W,u,v,a,b,c)
+for u,v,a,b,c in ((3.65,.12,1.8,2.7,'#7a4418'),(1.2,1.0,1.0,1.5,'#6a3a14'),(6.9,1.0,1.0,1.5,'#6a3a14')): lit(W,u,v,a,b,c)
+for u in (1.2,6.9): # lattice in front of the light
+    for i in range(1,5): P.box('wood','#5a2a18',tuple(W(u+i*.2,1.75,-.075)),(.035,1.5,.03))
+    for i in range(1,6): P.box('wood','#5a2a18',tuple(W(u+.5,1.0+i*.25,-.07)),(1.0,.03,.03))
+    P.box('paint','#c79a2e',tuple(W(u+.5,1.75,-.05)),(.22,.22,.03),pitch=0)
+K.lathe(P,'paint','#d8a93a',tuple(W(4.55,.95,-.085)),[(.20,0),(.17,.10),(.24,.22),(.17,.42),(.12,.52),(.10,.70),(.03,.86),(.01,1.0)],None,12) # a small golden chedi on the altar
 for q in (-1,1):
     P.box('wood','#8c1f1a',tuple(W(4.55+q*.68,1.48,-.05)),(.52,2.7,.04))
     for y in (.6,1.2,1.8,2.4): K.disc(P,'paint','#d8a93a',tuple(W(4.55+q*.68,y,-.025)),.13,0,seg=8)
-P.box('paint','#c79a2e',tuple(W(4.55,.55,-.06)),(.7,.8,.05)); K.lathe(P,'glass','#8a5a2a',tuple(W(4.55,.95,-.04)),[(.05,0),(.12,.05),(.10,.14),(.13,.18)],None,10)
+P.box('paint','#c79a2e',tuple(W(4.55,.55,-.06)),(.7,.8,.05))
 for x in (14.95,17.35,20.55,22.95):
     P.cyl('paint','#a8281f',(x,2.45,-5.75),.19,3.7,surf='hall',seg=14)
     for y in (.75,1.0,3.75,4.1): K.lathe(P,'paint','#c79a2e',(x,y,-5.75),[(.21,0),(.24,.05),(.21,.1)],None,14)
@@ -213,22 +221,22 @@ for z,q in ((-14.95,-1),(13.75,1)):
     for x in (-22.3,-20.75): K.barrier(P,x,-.06,z,0,'gatepost',1.4)
     K.barrier(P,-15.55,-.06,z,0,'gatepost',.9); P.box('paint','#e0b33a',(-16.35,.5,z),(.3,1.12,.3),surf='gatepost'); P.dyn.append(dict(kind='arm',pos=[-16.35,1.0,z],l=3.55,out=q)); light((-16.4,1.9,z-q*.9),46,(1,.55,.2),.2); P.cyl('neon','#ff8a2a',(-16.35,1.14,z),.09,.16,seg=10,surf='gatepost')
 for (x,y,z) in ((-23.3,5.1,-9.1),(-23.3,5.1,-20)): # street lamps
-    P.cyl('metal','#3a3f45',(x,y/2,z),.055,y,surf='lamp',seg=8); P.rod('metal','#3a3f45',(x,y-.05,z),(x+1.3,y+.15,z),.04,surf='lamp'); P.box('metal','#3a3f45',(x+1.45,y+.13,z),(.55,.08,.22),surf='lamp'); P.box('neon','#c8a878',(x+1.45,y+.08,z),(.45,.03,.16),surf='lamp.bulb'); light((x+1.45,y-.05,z),300,(1,.80,.55),.18)
+    P.cyl('metal','#3a3f45',(x,y/2,z),.055,y,surf='lamp',seg=8); P.rod('metal','#3a3f45',(x,y-.05,z),(x+1.3,y+.15,z),.04,surf='lamp'); P.box('metal','#3a3f45',(x+1.45,y+.13,z),(.55,.08,.22),surf='lamp'); P.box('neon','#c8a878',(x+1.45,y+.08,z),(.45,.03,.16),surf='lamp.bulb'); light((x+1.45,y-.05,z),300,(1,.80,.55),.18,1.6)
 # beyond the barriers: nobody goes there, but you can see it, from the street and from the roofs
 P.of=None; WIN=lambda w,vs,n=3:[(.5+i*(w-1.0-1.25)/(n-1),v,1.25,1.4,'win',dict(lintel=0)) for v in vs for i in range(n)]
 SHOP=lambda w,c,c2,d=.5:[(d,.05,w-2.6,2.8,'shutter',dict(col=c)),(w-1.6,.05,1.05,2.4,'door',dict(col=c2))]
 F.flats(P,-30,-24,-22.4,-15.4,0,11.6,'#a39a7c',dict(e=(0,SHOP(7,'#5f7f8c','#7a2f3a')+WIN(7,(4.0,6.7,9.3))),s=(6.6,WIN(6,(1.0,3.3),2))))
 F.flats(P,-30,-24,-33.4,-22.4,0,9.4,'#7f8a9a',dict(e=(0,SHOP(11,'#8a6a4a','#3f6b52')+WIN(11,(4.0,6.8),4))))
-F.flats(P,-15,-8.4,-26,-19,0,12.2,'#b08a72',dict(w=(0,SHOP(7,'#6a7a5a','#2f6b7a')+WIN(7,(4.0,6.7,9.4))),s=(6.2,WIN(6.6,(1.0,3.6),3))))
+F.flats(P,-15,-8.4,-26,-19,0,12.2,'#b08a72',dict(w=(0,SHOP(7,'#6a7a5a','#2f6b7a')+WIN(7,(4.0,6.7,9.4))),s=(6.2,WIN(6.6,(1.0,3.6),3)),e=(8,'plain'),n=(8,'plain')))
 F.flats(P,-15,-8.4,-33.4,-26,0,8.8,'#7f8f7a',dict(w=(0,SHOP(7.4,'#7a5a4a','#8c5a2f')+WIN(7.4,(4.0,6.5)))))
 F.flats(P,-30,-24,13.6,20.6,-.1,7.6,'#a08c6a',dict(e=(0,SHOP(7,'#5f7f8c','#7a2f3a')+WIN(7,(4.0,))),n=(0,WIN(6,(1.4,4.2),2))))
 F.flats(P,-30,-24,20.6,33.4,-.1,9.4,'#8f7c9a',dict(e=(0,SHOP(12.8,'#8a6a4a','#3f6b52')+WIN(12.8,(4.0,6.6),4)),n=(7.2,'plain')))
-F.flats(P,-15,-8.6,17.6,33.4,-.1,8.6,'#9a7a6a',dict(w=(0,SHOP(15.8,'#6a7a5a','#2f6b7a')+WIN(15.8,(4.0,6.4),5)),n=(4.6,WIN(6.4,(1.0,),2))))
+F.flats(P,-15,-8.6,17.6,33.4,-.1,8.6,'#9a7a6a',dict(w=(0,SHOP(15.8,'#6a7a5a','#2f6b7a')+WIN(15.8,(4.0,6.4),5)),n=(4.6,WIN(6.4,(1.0,),2)),e=(1,WIN(15.8,(2.2,4.8),5))))
 for z,sg in ((-33.4,1),(33.4,-1)): # the street goes on through a passage under a house. At the back of it: a picture of the next street, painted in world.js
     x0=-25.6 if sg>0 else -12.8; yw=0 if sg>0 else math.pi; W=P.facade('damaged','#a89a92',(x0,4.2,z),12.8,8.6,yw,[(.9+i*2.35,.8+2.7*j,1.3,1.5,'win',dict(lintel=0)) for i in range(5) for j in range(3)],2.6,'flats',trim='#8a7c74',side=False,top=False); P.poly('conc','#8a8278',[(-25.6,12.8,z-2.6*sg),(-12.8,12.8,z-2.6*sg),(-12.8,12.8,z),(-25.6,12.8,z)],n=(0,1,0))
     for i,j in ((0,0),(2,1),(4,0),(3,2)): F.cage(P,W,.9+i*2.35,.8+2.7*j,1.3,1.5,yw,'flats')
     for i,j in ((1,0),(3,1),(1,2)): F.ac(P,W,1.6+i*2.35,.1+2.7*j,yw)
-    P.box('damaged','#7a7280',(-19.2,4.1,z-1.3*sg),(6.4,.2,2.8),faces='-y')
+    P.box('damaged','#7a7280',(-19.2,4.1,z-1.3*sg),(6.4,.2,2.56),faces='-y+z-z')
     for x,w in ((-23.9,3.4),(-14.6,3.6)): P.box('damaged','#a89a92',(x,2.1,z-1.3*sg),(w,4.3,2.6),faces=('+z' if sg>0 else '-z')+'+x-x')
     P.dyn.append(dict(kind='neon',name='n_street',o=[-22.3 if sg>0 else -16.3,-.06,z-2.5*sg],w=6.0,h=4.2,yaw=yw,d=0)); P.box('matte','#050508',(-19.3,2.0,z-2.62*sg),(6.4,4.3,.1),faces='+z' if sg>0 else '-z')
     for q in (-1.6,1.6): P.box('neon','#d8d8c8',(-19.2+q,3.96,z-1.0*sg),(.08,.05,1.5)); 
@@ -246,7 +254,7 @@ for x in (-23.1,-14.95):
         ya,yb=Y(a),Y(b); p=-math.atan2(yb-ya,b-a); L=math.hypot(b-a,yb-ya); m=((ya+yb)/2,(a+b)/2); P.box('plaster','#d8cfbc',(x,m[0]+.78,m[1]),(.24,.12,L),pitch=p,surf='parapet'); P.box('plaster','#c4bba8',(x,m[0]+.10,m[1]),(.2,.34,L),pitch=p,surf='parapet')
         for t in (.25,.5,.75): P.cyl('plaster','#d8cfbc',(x,Y(a+(b-a)*t)+.48,a+(b-a)*t),.05,.52,surf='parapet',seg=7)
     for z in zs: P.box('plaster','#d8cfbc',(x,Y(z)+.36,z),(.3,1.1,.3),surf='parapet'); K.lathe(P,'plaster','#e0d6c2',(x,Y(z)+.91,z),[(.12,0),(.16,.08),(.11,.2),(.01,.32)],'parapet',9)
-for z in (4.4,8.5): P.rod('metal','#3a3f45',(-23.1,Y(z)+.9,z),(-23.1,Y(z)+2.6,z),.035,8,surf='lamp'); K.lantern(P,-23.1,Y(z)+2.75,z,'#c8a050','lantern'); light((-22.7,Y(z)+2.5,z),60,(1,.75,.42),.2)
+for z in (4.4,8.5): P.rod('metal','#3a3f45',(-23.1,Y(z)+.9,z),(-23.1,Y(z)+2.6,z),.035,8,surf='lamp'); K.lantern(P,-23.1,Y(z)+2.75,z,'#c8a050','lantern'); light((-22.7,Y(z)+2.5,z),60,(1,.75,.42),.2,2.6)
 # ---------- more for the lane: upper floors, washing, the fruit boat ----------
 W=turn((-1.4,0,-5.4),0); K.balcony(P,W,4.55,4.02,1.55,'balcony',.9); K.laundry(P,(-7.7,6.35,-4.75),(-1.7,6.35,-4.75),'washing',['#e8e2d6','#d1473c','#e8e2d6','#3f7fb0','#e0b33a','#4f9a5a','#d97fae'],.1,.6)
 for x in (-7.7,-1.7): P.rod('metal','#6a6e74',(x,6.35,-5.4),(x,6.35,-4.7),.02,6)
@@ -289,7 +297,7 @@ def bank_(x,w,h,c,i,near):
     for k in range(4): R2.choice(f)(x+.7+k*(w-1.4)/3)
     for k in range(int(w/1.3)): K.tyre(P,(x+.6+k*1.3,-.62,11.33),None,'z',0,.27)
     K.laundry(P,(x+.3,2.2,11.6),(x+w-.3,2.2,11.6),'washing',[R2.choice(['#e8e2d6','#d1473c','#3f7fb0','#e0b33a','#4f9a5a','#d97fae']) for _ in range(5)],.08,.55) if i%2==0 else None
-    light((x+w/2,2.1,11.5),90,(1,.70,.38),.3); K.lantern(P,x+(w-.5 if i%2 else .5),2.25,11.75,R2.choice(['#c8842a','#c03a2a']),None,.8)
+    light((x+w/2,2.1,11.5),90,(1,.70,.38),.3,1.7); K.lantern(P,x+(w-.5 if i%2 else .5),2.25,11.75,R2.choice(['#c8842a','#c03a2a']),None,.8)
 for i,(x,w,h,c) in enumerate(((-14.6,4.4,5.2,'#5a7a72'),(-9.8,6.6,6.4,'#8a5a42'),(-2.4,6.4,4.8,'#6a6f86'),(4.8,6.4,6.8,'#7f8a5a'),(11.9,6.9,5.4,'#8a4a4a'),(19.3,6.4,6.2,'#5a6a7a'),(26.2,7.0,5.0,'#7a6a52'))): bank(x,w,h,c,i)
 for i,(x,w,h,c) in enumerate(((33.8,7,6.2,'#5a5a72'),(41.4,8,4.8,'#6a5a4a'),(-31.2,6.6,5.6,'#6a5a72'),(-38.4,6.8,6.4,'#5a6a5a'),(-46,7,5,'#7a5a4a'),(-54,7.4,6,'#5a5a6a'))): bank(x,w,h,c,i,0)
 # two boats asleep against the far bank
@@ -316,14 +324,17 @@ P.box('neon','#c8a878',(12.4,.05,4.92),(1.2,.03,.03)); light((12.4,1.5,8.4),24,(
 def bulb(x,y,z,e=60,c=(1,.78,.48),post=None):
     """a bare bulb on a post: every roof has one or two"""
     if post is not None: P.rod('metal','#4a4e54',(x,post,z),(x,y+.05,z),.03,6,surf='misc')
-    K.egg(P,'neon','#e8b060',(x,y,z),(.07,.09,.07),0,None,9,6); light((x,y+.02,z),e,c,.1)
+    K.egg(P,'neon','#e8b060',(x,y,z),(.07,.09,.07),0,None,9,6); light((x,y+.02,z),e,c,.1,2.6)
+for x,q,c in ((-15,-1,'#c9b48c'),(13.4,1,'#d6d2c8')): h=7.0 if q<0 else 6.8; P.poly('plaster',c,[(x,0,-5.4),(x,0,-12.4),(x,h,-12.4),(x,h,-5.4)],n=(q,0,0))
+P.poly('plaster','#7fae9f',[(-30,-.4,4.2),(-24,-.4,4.2),(-24,6.8,4.2),(-30,6.8,4.2)],n=(0,0,1)); [F.ac(P,lambda u,v,d:(-30+u,v,4.2+d),u,v,0,'ac') for u,v in ((1.6,2.2),(4.6,4.6))]
+P.box('plaster','#efe6d2',(24.2,2.7,-9.1),(1.5,5.4,.12),surf='hall'); P.box('plaster','#efe6d2',(13.95,2.7,-9.1),(1.1,5.4,.12),surf='hall')
 # --- noodle shop, y 7.0: the kitchen hatch, the garden, a water tank
 F.deck(P,-15,-8,-12.4,-5.4,7.0,'noodle',walls='sw',tint='#c0b6a4'); P.box('plaster','#c9b48c',(-8.08,6.62,-8.9),(.16,.76,7.0),surf='noodle')
 F.soup(P,-9.9,7.0,-7.5); light((-9.9,7.75,-7.5),46,(1,.62,.25),.5); F.tank(P,-13.7,7.0,-11.0); F.planter(P,-13.2,7.0,-6.0,2.6,flowers=['#f28ab0','#ffd23f']); F.planter(P,-10.6,7.0,-6.0,1.2,k=.9); F.banana(P,-14.4,7.0,-8.6); F.banana(P,-14.3,7.0,-7.4,h=1.4); F.spirit(P,-8.75,7.0,-11.6); light((-8.75,8.6,-10.9),16,(1,.7,.35),.1)
 P.rod('metal','#6a6e74',(-12.2,7.0,-9.6),(-12.2,9.0,-9.6),.03,6,surf='misc'); P.rod('metal','#6a6e74',(-8.9,7.0,-9.6),(-8.9,9.0,-9.6),.03,6,surf='misc'); linen(P,(-12.2,8.95,-9.6),(-8.9,8.95,-9.6),[('shirt','#f2ece0','#d1473c'),('towel','#3f7fb0','#f2ece0'),('trousers','#4a4a6a'),('shirt','#e0b33a'),('towel','#d97fae','#f2ece0')],surf='washing')
 bulb(-12.2,9.05,-9.6,70); bulb(-14.6,8.7,-5.9,60,post=7.0)
 # --- the crumbling shophouse, y 6.3: a takraw court under the gecko
-F.deck(P,-8,-1.4,-12.4,-5.4,6.3,'oldhouse',walls='s',tint='#8fa08a')
+F.deck(P,-8,-1.4,-12.4,-5.4,6.3,'oldhouse',walls='s',tint='#8fa08a',gaps=dict(s=[(-2.0,-1.4)]))
 for a,b in (((-7.5,-11.9),(-1.9,-11.9)),((-7.5,-6.1),(-1.9,-6.1)),((-7.5,-11.9),(-7.5,-6.1)),((-1.9,-11.9),(-1.9,-6.1)),((-4.7,-11.9),(-4.7,-6.1))): P.box('paint','#efe9dc',((a[0]+b[0])/2,6.305,(a[1]+b[1])/2),(max(.06,b[0]-a[0]),.006,max(.06,abs(b[1]-a[1]))),faces='+y')
 for z in (-11.5,-6.5): P.cyl('metal','#c23b3b',(-4.7,7.1,z),.035,1.6,surf='misc',seg=9); P.cyl('matte','#1d1c20',(-4.7,6.36,z),.26,.12,surf='misc',seg=14)
 for i in range(6): P.rod('plastic','#e9e2d0',(-4.7,7.12+i*.13,-11.5),(-4.7,7.12+i*.13,-6.5),.007,4)
@@ -333,7 +344,7 @@ P.dyn.append(dict(kind='decal',name='tokay',o=[-7.9,7.05,-12.4],w=6.4,h=4.2,yaw=
 for x in (-7.2,-2.2): P.box('metal','#3a3f45',(x,11.55,-11.75),(.05,.05,1.3)); P.box('neon','#d8c8a0',(x,11.45,-11.2),(.5,.05,.25)); light((x,11.2,-11.1),190,(1,.88,.66),.3)
 P.box('wood','#8a6a4a',(-7.35,6.52,-11.2),(.5,.44,1.1),surf='misc'); K.pot(P,-7.4,6.3,-6.4,R2,None,.9); light((-4.7,9.5,-6.3),50,(1,.86,.62),.3)
 # --- the pink hotel: a terrace, and three more floors behind it
-F.deck(P,-1.4,5.4,-8.5,-5.4,6.55,'hotel',walls='s',tint='#d8b8b0',pc='#e8dcc0')
+F.deck(P,-1.4,5.4,-8.5,-5.4,6.55,'hotel',gaps=dict(s=[(-1.4,-1.1)]),walls='s',tint='#d8b8b0',pc='#e8dcc0')
 B=F.H.whole(P,-1.4,5.4,-12.4,-8.4,6.55,6.0,'plaster','#c97a92','hotel',dict(n=None,s=[(.8,.1,1.2,2.3,'door',dict(col='#7a2f3a',trim='#e8dcc0')),(2.7,.5,2.6,1.8,'win',dict(trim='#e8dcc0'))]+[(.7+2.0*i,3.6,1.3,1.6,'win',dict(trim='#e8dcc0')) for i in range(3)],w=[(.9,.8,1.2,1.5,'win',{}),(.9,3.6,1.2,1.5,'win',{})],e=[(.9,.8,1.2,1.5,'win',{}),(.9,3.6,1.2,1.5,'win',{})]),trim='#e8dcc0',roof='flat'); W=B['s']; K.balcony(P,W,4.4,3.45,1.9,'balcony',.8); F.ac(P,W,3.0,2.7,0,'ac'); P.dyn.append(dict(kind='neon',name='n_roof',o=[2.0,9.35,-8.28],w=2.9,h=.75,yaw=0,d=0)); light((1.0,9.0,-7.7),46,(1,.3,.6),.4)
 F.tank(P,3.9,12.55,-10.4,'misc',.8,1.5,legs=.5); F.antenna(P,0,12.6,-10); P.rod('metal','#2b2c30',(5.15,6.5,-5.55),(5.15,9.1,-5.0),.03,6,surf='hsign'); P.rod('metal','#2b2c30',(5.15,6.5,-6.6),(5.15,8.7,-5.0),.03,6,surf='hsign')
 F.pool(P,3.75,6.55,-6.85); F.bottles(P,.35,8.55,-7.9); [P.rod('wood','#8a6a4a',(q,6.55,-7.9),(q,8.7,-7.9),.04,7,surf='misc') for q in (-.45,1.15)]; P.put('plastic_monobloc_chair_01',(1.75,6.55,-7.85),.3,1,ratio=.3,surf='chair'); K.pot(P,-1.0,6.55,-8.0,R2,None,1.1); K.pot(P,5.05,6.55,-8.05,R2,None,1.1,'#3f5a6a')
@@ -370,10 +381,10 @@ for sg,z,yw,xo in ((1,-13.0,0,-21.8),(-1,-14.7,math.pi,-17.2)):
     P.box('paint','#1f5a48',(-19.5,6.05,z),(4.8,1.05,.07),surf='soi'); P.dyn.append(dict(kind='neon',name='n_soi',o=[xo-.05*sg,5.56,z+.045*sg],w=4.7,h=.98,yaw=yw,d=0)); light((-19.5,5.6,z+.9*sg),60,(.6,1,.8),.5); [P.rod('metal','#3f6a5a',(q,6.5,z),(q,6.9,z),.03,6) for q in (-21.4,-17.6)]
 for q in (-22.4,-19.5,-16.6): bulb(q,8.35-.02*q*0,-14.62,34,post=7.0)
 # --- karaoke, y 7.0; tyre shop, y 6.2; the barber, y 6.8 with the big neon bottle on it
-F.deck(P,-30,-24,-15.4,-9.2,7.0,'karaoke',walls='e',tint='#a08aa8',pc='#b088b8',gaps=dict(e=[(-14.7,-13.0)])); P.box('plaster','#8a5a94',(-27,6.6,-9.28),(6.0,.80,.16),surf='karaoke')
+F.deck(P,-30,-24,-15.4,-9.2,7.0,'karaoke',walls='e',tint='#a08aa8',pc='#b088b8',gaps=dict(e=[(-14.7,-13.0),(-10.2,-9.3)])); P.box('plaster','#8a5a94',(-27,6.6,-9.28),(6.0,.80,.16),surf='karaoke')
 F.deck(P,-30,-24,-9.2,-2.0,6.2,'garage',walls='e',tint='#a89c8c'); F.deck(P,-30,-24,-2.0,4.2,6.8,'barber',walls='es',tint='#a8b8ae',pc='#cfd8c8'); P.box('plaster','#7fae9f',(-27,6.5,-1.92),(6.0,.60,.16),surf='barber')
 for (x,z,c) in ((-28.8,-14.4,'#c8506a'),(-28.8,-12.9,'#c8506a')): P.box('matte',c,(x,7.22,z),(.95,.44,1.45),surf='sofa'); P.box('matte',H.tone(c,-.15),(x-.38,7.62,z),(.22,.5,1.45),surf='sofa'); 
-P.box('wood','#2b2320',(-28.9,7.6,-10.2),(.7,1.2,.6),surf='speaker'); P.cyl('matte','#15131a',(-28.54,7.35,-10.2),.02,.02); [K.disc(P,'matte','#3a3640',(-28.545,y,-10.2),r,E2) for y,r in ((7.35,.22),(7.9,.13))]; F.tank(P,-25.2,7.0,-10.4,r=.62,h=1.2); light((-27.4,8.9,-12.6),90,(1,.35,.75),.5); bulb(-24.4,8.7,-12.3,46,(1,.6,.8),post=7.0)
+P.box('wood','#2b2320',(-28.9,7.6,-10.2),(.7,1.2,.6),surf='speaker'); P.cyl('matte','#15131a',(-28.54,7.35,-10.2),.02,.02); [K.disc(P,'matte','#3a3640',(-28.545,y,-10.2),r,E2) for y,r in ((7.35,.22),(7.9,.13))]; F.tank(P,-26.9,7.0,-10.3,r=.62,h=1.2); light((-27.4,8.9,-12.6),90,(1,.35,.75),.5); bulb(-24.4,8.7,-12.3,46,(1,.6,.8),post=7.0)
 P.dyn.append(dict(kind='neon',name='n_note',o=[-29.9,8.0,-12.4],w=1.6,h=1.6,yaw=E2,d=0))
 for i,(x,z) in enumerate(((-28.9,-8.2),(-28.1,-8.5),(-28.9,-7.4))): K.tyres(P,x,6.2,z,'hung',3-i%2,False); H.bush(P,x,6.2+.15*(3-i%2),z,.26,'garden',flowers=['#ffd23f','#f28ab0'],n=30)
 P.box('rust','#a86a4a',(-28.6,6.62,-4.0),(1.6,.84,1.9),surf='misc'); P.box('wcorr','#8a9aa0',(-28.6,7.08,-4.0),(1.9,.05,2.2),surf='misc',pitch=.05); bulb(-26.0,8.6,-8.9,70,post=6.2); bulb(-29.4,8.4,-5.6,60,post=6.2); K.pot(P,-24.6,6.2,-8.6,R2,None,1.0)
@@ -381,7 +392,7 @@ P.rod('metal','#6a6e74',(-29.3,6.2,-6.4),(-29.3,8.2,-6.4),.03,6); P.rod('metal',
 F.frame(P,(-24.55,-1.5),(-24.55,3.7),6.8,11.4,4,(-1,0)); P.box('metal','#2b2c30',(-24.5,9.7,1.1),(.10,3.5,5.4),surf='bigsign'); P.dyn+=[dict(kind='neon',name='n_soda',o=[-24.44,8.0,3.75],w=5.3,h=3.4,yaw=E2,d=0),dict(kind='neon',name='n_sodaback',o=[-24.56,8.0,-1.55],w=5.3,h=3.4,yaw=-E2,d=0)]; light((-23.4,9.4,1.1),150,(.35,1,.8),1.0); light((-25.8,9.0,1.1),95,(.4,1,.85),1.0)
 P.rail([(-29.8,7.2,4.05),(-24.7,7.2,4.05)],1.35,'railing',tint='#2f6b7a',bars=.15); K.pot(P,-29.4,6.8,3.4,R2,None,1.2); [P.prop('stool',(x,6.8,z),.4,1.0,surf='stool') for x,z in ((-27.6,.6),(-28.4,1.6))]; P.box('wood','#8a6a4a',(-28.6,7.05,.5),(.7,.5,.7),surf='misc'); bulb(-29.5,8.8,-1.4,56,post=6.8)
 # --- behind the west roofs
-F.flats(P,-37,-30,-22.4,-9.4,0,15.2,'#a8907a',dict(e=(6.4,WIN(13,(1.2,4.0,6.6),5))))
+F.flats(P,-37,-30,-22.4,-9.4,0,15.2,'#a8907a',dict(e=(6.4,WIN(13,(1.2,4.0,6.6),5)),s=(10.2,WIN(7,(1.6,),3)),n=(11,'plain')))
 F.flats(P,-37,-30,-9.4,-2.6,0,10.6,'#8f9f8a',dict(e=(5.8,WIN(6.8,(1.2,),3)),s=(10,'plain')))
 F.flats(P,-37,-30,-2.6,4.4,-.4,13.6,'#a88a9a',dict(e=(6.8,WIN(7,(1.0,3.7),3)),s=(0,WIN(7,(2.6,5.4,8.2,10.8),3)),n=(10.4,'plain')))
 P.far=True; F.tower(P,-44,-10,12,12,20,'#5a5a68','es'); P.far=False
@@ -405,6 +416,7 @@ for q in (-1,1):
     X=51*q; P.box('conc','#8a857c',(X,1.5,9),(4.4,.7,12),faces='+x-x-y+y'); [P.box('conc','#a09a8e',(X+e*2.1,2.35,9),(.25,1.0,12),faces='+x-x+y') for e in (-1,1)]; [P.box('conc','#7a756c',(X,-.2,z),(4.2,3.2,.7)) for z in (6.0,9.0,12.0)]
     for z in (4.6,9,13.4): P.rod('metal','#3a3f45',(X-2.1*q,2.8,z),(X-2.1*q,5.0,z),.06,5); P.box('neon','#c8a060',(X-2.1*q,5.1,z),(.35,.3,.35))
     for i,(z,w,h,c) in enumerate(((5.5,7,11,'#5a5060'),(12,7,14,'#605a58'),(-2,8,9,'#54586a'),(18.6,6.5,10,'#5a5a5a'))): F.tower(P,X+(9+i%2*2)*q,z,8,w,h,c,'w' if q>0 else 'e',.6)
+for x,z,w,d,h in ((58,22,9,10,19),(70,30,12,12,26),(-14,38,10,9,15),(-2,41,11,9,21),(11,38,10,9,17),(23,42,12,10,24),(36,38,11,9,16),(47,41,10,9,22),(59,40,10,10,17),(-28,40,11,9,20),(-43,38,11,9,16)): F.tower(P,x,z,w,d,h,['#54586a','#5a5060','#605a58','#505a60'][int(x+z)%4],'nw' if x>0 else 'ne',.5)
 for i in range(8): F.hut(P,-4.0+i*7.4,20.4,5.8+(i%3)*.5,4.6,[7.2,5.6,8.0,6.4][i%4],['#5a5a72','#7a6a52','#5a6a5a','#7a5a4a'][i%4])
 for i in range(3): F.hut(P,-41-i*7.4,20.4,6,4.6,[7.2,6,7.8][i],['#5a5a72','#7a6a52','#5a6a5a'][i])
 P.far=False
@@ -414,7 +426,7 @@ P.far=True
 for c,z in (((0,-.45,-65),(260,.6,95)),((-67,-.45,-6.6),(80,.6,23)),((75,-.45,-6.6),(100,.6,23)),((0,-.55,75.6),(260,.6,116)),((-66,-.55,15.5),(84,.6,5)),((-29,-.55,24),(12,.6,22))): P.box('conc','#2a2932',c,z,faces='+y+z-z+x-x')
 for i in range(9): # the canal's own bank going off both ways, with a light on each house
     for s1 in (-1,1):
-        x=(-41.5-i*8) if s1<0 else (41+i*8.4); h=R2.uniform(4,9); c=R2.choice(['#4a4450','#50485a','#4a5058','#5a4a44']); P.box('plaster',c,(x,h/2-.2,1.2),(7.4,h,7.2),faces='+x-x+z-z')
+        x=(-41.5-i*8) if s1<0 else (41+i*8.4); h=R2.uniform(4,9); c=R2.choice(['#4a4450','#50485a','#4a5058','#5a4a44']); P.box('plaster',c,(x,h/2-.2,1.2),(7.4,h,7.2),faces='+x-x+z-z+y')
         for k in range(3):
             if R2.random()<.75: u=x-2.4+k*2.2; P.poly('neon',R2.choice(['#8a5a24','#5a6a74','#7a3a5a']),[(u,1.4,4.83),(u+1.2,1.4,4.83),(u+1.2,2.8,4.83),(u,2.8,4.83)],n=(0,0,1))
 for i in range(70):
@@ -441,8 +453,8 @@ print('houses',sum(len(v['f']) for v in P.M.values()),{k:len(v['f']) for k,v in 
 F.shed(P); os.environ.get("BIG") and F.biggest(P,45); P.budget(int(os.environ.get('LM','3072')))
 if 'budget' in MODE: sys.exit()
 O=P.objects()
-for (p,e,c,r) in LI: l=bpy.data.lights.new('p','POINT'); l.energy=e*2.6; l.color=c; l.shadow_soft_size=r; o=bpy.data.objects.new('p',l); o.location=B3(p); bpy.context.scene.collection.objects.link(o)
-az=math.radians(205); el=math.radians(32); tb=math.atan2(-math.sin(az),math.cos(az)); ub=(SUNU-.5)*2*math.pi; db=math.atan2(math.sin(ub),-math.cos(ub)); sun=(math.cos(el)*math.cos(az),math.sin(el),math.cos(el)*math.sin(az)); so=P.sky(HDR,db-tb,sun,(.35,(.62,.68,1)),clip=2,strength=.11)
+for (p,e,c,r) in LI: l=bpy.data.lights.new('p','POINT'); l.energy=e*2.6*BOOST[tuple(p)]; l.color=c; l.shadow_soft_size=r; o=bpy.data.objects.new('p',l); o.location=B3(p); bpy.context.scene.collection.objects.link(o)
+az=math.radians(205); el=math.radians(32); tb=math.atan2(-math.sin(az),math.cos(az)); ub=(SUNU-.5)*2*math.pi; db=math.atan2(math.sin(ub),-math.cos(ub)); sun=(math.cos(el)*math.cos(az),math.sin(el),math.cos(el)*math.sin(az)); so=P.sky(HDR,db-tb,sun,(.35,(.62,.68,1)),clip=2,strength=.145)
 if 'look' in MODE: P.look(PREV+'/b1.png',(-1.5,1.6,3.6),(-6,1.8,-6),fov=80); P.look(PREV+'/b2.png',(-7,1.7,-2.4),(6,1.2,3),fov=80)
 if 'full' in MODE: P.bake(O,so,int(os.environ.get('LM','3072')),OUT+'/lm_bangkok.jpg',int(os.environ.get('SPP','96')),1,True,1.6); P.export(O,OUT+'/bangkok.json',dict(sun=sun,sunPower=.35,sunColor=[.62,.68,1],lights=[dict(p=list(p),e=e,c=list(c)) for p,e,c,r in LI if e>=40],seaY=-1.55,skyRange=.34))
 elif 'col' in MODE: P.export_col(OUT+'/bangkok.json')

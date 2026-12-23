@@ -99,7 +99,7 @@ def hut(P,x,z,w,d,h,c,y0=-.4,rc='#6f6a64',lit=.7):
             u=x-w/2+(i+.5)*w/n; v=y0+1.4+f*2.6; P.poly('neon',R.choice(['#8a5a24','#6a4a20','#4a5a6a','#7a4a3a']),[(u+.45,v,z-d/2-.02),(u-.45,v,z-d/2-.02),(u-.45,v+1,z-d/2-.02),(u+.45,v+1,z-d/2-.02)],n=(0,0,-1))
 def tower(P,x,z,w,d,h,c,faces='nesw',lit=.52,y0=-.5,cols=('#7a5426','#5a6a74','#6a3a4a','#8a6a34')):
     """a far block with windows on the sides that are seen"""
-    P.box('plaster',c,(x,y0+h/2,z),(w,h,d),faces='+x-x+z-z'); P.box('conc','#3a3842',(x,y0+h+.15,z),(w+.3,.3,d+.3),faces='+x-x+z-z+y')
+    P.box('plaster',c,(x,y0+h/2,z),(w,h,d),faces='+x-x+z-z'); P.box('conc','#3a3842',(x,y0+h+.15,z),(w+.3,.3,d+.3))
     for k in faces:
         n=dict(n=(0,0,-1),s=(0,0,1),e=(1,0,0),w=(-1,0,0))[k]; W_=w if k in 'ns' else d; m=max(1,int(W_/2.2)); D=(d if k in 'ns' else w)/2+.05
         for f in range(int((h-1)/3)):
@@ -133,7 +133,7 @@ def soup(P,x,y,z,s='soup',w=1.5,h=.62):
     """the noodle shop's kitchen hatch: a warm hole in the roof. A ball that goes in is in the soup"""
     t=.1; a=w/2
     for (c,q) in (((x,z-a),(w+t,t)),((x,z+a),(w+t,t)),((x-a,z),(t,w-t)),((x+a,z),(t,w-t))): P.box('metal','#9aa2a8',(c[0],y+h/2,c[1]),(q[0],h,q[1]),surf='hatch'); P.box('metal','#c9d0d4',(c[0],y+h+.02,c[1]),(q[0]+.06,.05,q[1]+.06),surf='hatch')
-    P.box('neon','#b8641e',(x,y+.02,z),(w-t,.04,w-t),surf=s,faces='+y'); lathe(P,'metal','#c2c8cc',(x,y+.03,z),[(.40,0),(.42,.02),(.42,.22),(.46,.24)],s,18); disc(P,'neon','#e8a040',(x,y+.22,z),.41,flat=True)
+    P.box('neon','#e08a30',(x,y+.02,z),(w-t,.04,w-t),surf=s,faces='+y'); lathe(P,'metal','#c2c8cc',(x,y+.03,z),[(.40,0),(.42,.02),(.42,.22),(.46,.24)],s,18); disc(P,'neon','#e8a040',(x,y+.22,z),.41,flat=True)
     for i in range(6): q=i*1.05; K.egg(P,'paint',['#f2ece0','#c8d08a'][i%2],(x+.22*math.cos(q),y+.24,z+.22*math.sin(q)),(.05,.03,.05),0,s,7,4)
 def frame(P,a,b,y0,y1,n,back,surf='misc',tint='#5a5f66',d=.9):
     """the steel frame that holds a rooftop sign. a, b: its two feet (x, z). back: which way the struts lean (dx, dz)"""
