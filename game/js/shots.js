@@ -199,6 +199,7 @@ export function* solve(phys, place, movers, who, hand, ball, o) {
     surfs = Object.keys(phys.surf).filter(
       (s) =>
         phys.surf[s].call &&
+        !phys.surf[s].shy /* townspeople: the player may call them, nobody proposes it */ &&
         !s.includes('.') &&
         s !== 'ground' &&
         s !== 'railing' &&
@@ -213,6 +214,7 @@ export function* solve(phys, place, movers, who, hand, ball, o) {
             s.includes('.') &&
             phys.surf[s].call &&
             phys.surf[s].risk &&
+            !phys.surf[parent(s)]?.shy &&
             !movers[parent(s)] &&
             spots(phys, place, s, phys.now || 0).some(near),
         )

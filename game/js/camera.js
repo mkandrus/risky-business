@@ -155,6 +155,16 @@ export const Camera = {
         this.cp.z += (r.z * sideSign * 0.72 + pk.nz * 0.58) * push;
       }
     }
+    /* No room behind you: look over your head instead of through your shirt */
+    this.lift = damp(this.lift || 0, onWall ? 0 : smooth(1.3, 0.55, arm), 14, rdt);
+    if (this.lift > 0.01) {
+      const top = a.pos.y + 2.02 + Math.max(0, -f.y) * 0.2,
+        up = Math.max(0, top - this.cp.y) * this.lift;
+      this.cp.y += Math.min(
+        up,
+        Math.max(0, this.phys.ray(this.cp.x, this.cp.y, this.cp.z, 0, 1, 0, up + 0.3, now, 0, 'view') - 0.24),
+      );
+    }
     const gy = this.phys.ground(this.cp.x, this.cp.y + 0.3, this.cp.z, now, 'crew');
     this.cp.y = Math.max(this.cp.y, gy + 0.16);
     /* Multi-pass SDF sphere push-out AFTER floor clamp guarantees zero wall/corner/stair-soffit clipping */
@@ -167,6 +177,10 @@ export const Camera = {
       this.cp.z += cn.nz * push;
     }
     c.position.copy(this.cp);
+    /* and where even that does not fit, under a low roof: better nobody than the inside of a shirt */
+    const by = this.cp.y - a.pos.y,
+      inside = !onWall && by > 0.2 && by < 1.8 && Math.hypot(this.cp.x - a.pos.x, this.cp.z - a.pos.z) < 0.34;
+    if (inside !== !!this.hidden) a.root.visible = !(this.hidden = inside);
     const t = this.t;
     c.position.x += Math.sin(t * 0.9) * 0.006;
     c.position.y += Math.sin(t * 1.3) * 0.005;

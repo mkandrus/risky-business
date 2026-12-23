@@ -21,6 +21,7 @@ import { Match } from './match.js';
 import { Camera } from './camera.js';
 import { Hud } from './hud.js';
 import { Climb } from './climb.js';
+import { Locals } from './locals.js';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 class Kid {
   constructor(game, id, name, data, human) {
@@ -162,6 +163,7 @@ export class Game {
     this.ct = V(0, 1.4, 0);
     R.sun.target.position.set(0, 0, 0);
     if (place.name === 'chapel') this.sneak = new Chapel(this);
+    this.locals = new Locals(this);
   }
   coins(n = 0) {
     this.save.coins = Math.max(0, this.save.coins + n);
@@ -241,6 +243,7 @@ export class Game {
     }
     if (e.s === 'steps' || e.s === 'stairs') k.steps.add(Math.round(e.z * 3));
     const r = k.judge?.feed(e);
+    this.locals.hit(k, e);
     if (k.st === 'fly' || e.v > 2) this.juiceHit(k, e, r);
     if (k.human && e.v > 5.5 && k.data && Math.random() < 0.5) {
       const q = k.ball.quaternion.clone().invert(),
@@ -566,6 +569,7 @@ export class Game {
       me = this.me;
     if (this.mode === 'replay') {
       this.replayStep(rdt);
+      this.locals.step(rdt);
       this.after(rdt);
       return;
     }
@@ -629,6 +633,7 @@ export class Game {
       }
       if (this.mode === 'play' && this.buf > 0 && this.tryCatch(me, true)) this.buf = 0;
     }
+    this.locals.step(dt);
     this.tapeStep(rdt);
     if (this.queueReplay > 0 && (this.queueReplay -= rdt) <= 0) {
       this.replay(this.queueTape);

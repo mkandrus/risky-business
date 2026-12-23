@@ -4,6 +4,7 @@ import { makeProp } from './people.js';
 import { isMuted } from './audio.js';
 import { TAU, rng, clamp, hex01 } from './util.js';
 import { FRESCO } from './art.js';
+import { Patience, ding } from './patience.js';
 import { PLACES } from './places.js';
 import { BOUNCES, BOWL, CAT, FISH, PEZ, STICKS, WHALE, covers, hangSign, neonSize, size, spots } from './parts.js';
 /** the solid shapes of one of our own models (assets-src/solids.py makes them), named and put where the model stands. */
@@ -1199,6 +1200,22 @@ function honk(dist) {
     }
 }
 
+/** the window panes of a vehicle become real glass, so you can see who is inside */
+const glaze = (v) => {
+  const m = v.parts.glass;
+  if (!m) return v;
+  m.material = new THREE.MeshStandardMaterial({
+    color: '#9fc0c8',
+    transparent: true,
+    opacity: 0.2,
+    roughness: 0.05,
+    metalness: 0.1,
+    envMapIntensity: 1.6,
+    depthWrite: false,
+  });
+  m.castShadow = m.receiveShadow = false;
+  return v;
+};
 export class World {
   constructor(R, place, phys, props) {
     Object.assign(this, { R, place, phys, props, t: 0, marks: [], bells: [], neons: [], poses: {}, riders: [] });
@@ -1664,7 +1681,7 @@ export class World {
     phys.surf['bus.wheel'] = { label: 'a wheel of the 802', call: true, risk: 5.5, size: 0.9 };
     phys.surf.bus = { label: 'the 802', mat: 'tin', call: true, risk: 4 };
     phys.surf.ascensor = { label: 'the funicular', mat: 'tin', call: true, risk: 4 };
-    const bus = (this.bus = makeProp(props.bus, { rough: 0.32 })),
+    const bus = (this.bus = glaze(makeProp(props.bus, { rough: 0.32 }))),
       wh = bus.parts.wheel;
     bus.wheels = [];
     for (const [x, z] of [
@@ -1716,13 +1733,15 @@ export class World {
         ].map(([x, z]) => wheel('bus', x, 0.42, z, 0.44, 0.16, 'bus.wheel')),
       ],
     });
-    const car = (this.car = makeProp(props.funicular, { rough: 0.5 }));
+    const car = (this.car = glaze(makeProp(props.funicular, { rough: 0.5 })));
     g.add(car);
+    this.rope = new Patience(this);
     const A = V(13.4, -10.0, 30),
       B = V(13.4, 8.3, -25.5),
       T = 46;
     this.carPose = this.poses.ascensor = (t) => {
-      const k = ((t % T) / T) * 2,
+      const k = ((((this.rope.at(t) % T) + T) % T) / T) * 2,
+        go = t >= this.t ? this.rope.go : 1,
         m = k < 1 ? k : 2 - k,
         e = clamp((m - 0.12) / 0.76),
         s = e * e * (3 - 2 * e),
@@ -1733,8 +1752,8 @@ export class World {
         z: A.z + (B.z - A.z) * s,
         yaw: 0,
         vx: 0,
-        vy: (B.y - A.y) * ds,
-        vz: (B.z - A.z) * ds,
+        vy: (B.y - A.y) * ds * go,
+        vz: (B.z - A.z) * ds * go,
       };
     };
     phys.addMover({ id: 'car', pose: this.carPose, col: solids(props.funicular, 'ascensor', [0, -0.2, 0]) });
@@ -1830,6 +1849,41 @@ export class World {
       const me = globalThis.game?.me?.a.pos;
       honk(me ? Math.hypot(p.x - me.x, p.z - me.z) : 20);
       this.honkT = 2.2 + Math.random() * 1.6;
+    }
+  }
+  /** the cable car stops and rings for anybody on the rails, and takes along whoever stands on its roof */
+  carStep(dt) {
+    const c = this.carPose(this.t),
+      was = this.carPose(this.t - dt),
+      kids = globalThis.game?.kids || [];
+    let stop = false,
+      who = null;
+    for (const { a } of kids) {
+      const q = a.pos,
+        z = q.z - c.z,
+        up = q.y - c.y;
+      if (Math.abs(q.x - c.x) > 1.5 || Math.abs(z) > 5) continue;
+      if (up > 2.75 && up < 3.6 && Math.abs(z) < 1.6 && Math.abs(q.x - c.x) < 1.25) {
+        /* on the roof */
+        q.y += c.y - was.y;
+        q.z += c.z - was.z;
+        continue;
+      }
+      const track = up + z / 3; /* how high above the rails their feet are: the slope is 1 in 3 */
+      if (track > 2.9 || track < -1.4) continue;
+      const ahead = z * Math.sign(c.vz || this.carWay || 1);
+      if (ahead > -1.75 && ahead < 3.4) {
+        stop = true;
+        who = q;
+      }
+    }
+    if (c.vz) this.carWay = Math.sign(c.vz);
+    this.rope.step(dt, stop);
+    if (who && this.rope.waited > 0.15 && !this.rope.bellT && Math.abs(c.vz) + Math.abs(this.rope.go - 1) > 0.01) {
+      this.rope.bellT = 2.6 + Math.random() * 1.6;
+      const me = globalThis.game.me.a.pos;
+      ding(Math.hypot(c.x - me.x, c.z - me.z));
+      if (this.rope.waited > 2.5) globalThis.game.locals?.speak('pilar', 'track');
     }
   }
   perugia() {
@@ -2189,7 +2243,10 @@ export class World {
     this.t += dt;
     const t = this.t;
     if (this.bus) {
-      if (dt > 0) this.busStep(dt);
+      if (dt > 0) {
+        this.busStep(dt);
+        this.carStep(dt);
+      }
       const p = this.busPose(t);
       this.bus.visible = !!p;
       if (p) {
