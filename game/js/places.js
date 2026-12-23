@@ -53,13 +53,25 @@ export const PLACES = {
       [23.5, 9, -3.7],
       [23.5, 15.5, -6],
     ],
-    bounds: [30, 46],
+    bounds: [34, 46],
     walk: (p) => {
       if (p.y < -11.3) {
         /* overboard, or through a crack nobody found: back on the nearest dry stone, not up in the square */
         p.x = p.x < 12 ? clamp(p.x, 0, 10) : clamp(p.x, 16.8, 20);
         p.y = -10.1;
         p.z = 31.5;
+        return;
+      }
+      if (p.x < -17.2 && p.y > 4.5) {
+        /* up on the roofs of the west street: a taller row behind them, a taller house at each end */
+        p.x = Math.max(p.x, -25.3);
+        p.z = clamp(p.z, -17.55, 36.15);
+        return;
+      }
+      if (p.x > 22.4 && p.y > -5.6 && p.z > 30) {
+        /* on top of the blue container: up to its very edge */
+        p.x = Math.min(p.x, 24.86);
+        p.z = Math.min(p.z, 37.3);
         return;
       }
       p.x = clamp(p.x, -17.2, 24.72);

@@ -64,11 +64,13 @@ const WHO = {
   },
 };
 export class Face {
+  /** id: one of the crew, or a whole description for somebody else (see locals.js), drawn smaller */
   constructor(id) {
-    this.w = WHO[id];
+    this.w = typeof id === 'object' ? id : WHO[id];
     const c = (this.c = document.createElement('canvas'));
-    c.width = c.height = 512;
+    c.width = c.height = typeof id === 'object' ? 256 : 512;
     this.x = c.getContext('2d');
+    this.x.scale(c.width / 512, c.width / 512);
     this.tex = new THREE.CanvasTexture(c);
     this.tex.colorSpace = THREE.SRGBColorSpace;
     this.tex.anisotropy = 4;
@@ -353,7 +355,7 @@ export class Face {
       }
     }
     if (w.stache) {
-      x.fillStyle = '#4a3b32';
+      x.fillStyle = w.stache === 1 ? '#4a3b32' : w.stache;
       x.beginPath();
       x.moveTo(256, my - 40);
       x.bezierCurveTo(300, my - 44, 336, my - 14, 344, my - 26);
@@ -361,6 +363,37 @@ export class Face {
       x.bezierCurveTo(226, my - 6, 178, my + 4, 168, my - 26);
       x.bezierCurveTo(176, my - 14, 212, my - 44, 256, my - 40);
       x.fill();
+    }
+    if (w.old) {
+      /* laughter lines, and the ones thinking leaves */
+      x.strokeStyle = `rgba(92,48,34,${0.42 * w.old})`;
+      x.lineWidth = 5;
+      for (const s of [-1, 1]) {
+        for (const [a, b, c, d] of [
+          [150, 196, 172, 188],
+          [152, 214, 176, 216],
+          [150, 232, 170, 242],
+        ]) {
+          x.beginPath();
+          x.moveTo(256 + s * a, b);
+          x.lineTo(256 + s * c, d);
+          x.stroke();
+        }
+        x.beginPath();
+        x.moveTo(256 + s * 62, 306);
+        x.quadraticCurveTo(256 + s * 100, 330, 256 + s * 100, 372);
+        x.stroke();
+        x.beginPath();
+        x.moveTo(256 + s * 66, 268);
+        x.quadraticCurveTo(256 + s * 100, 286, 256 + s * 134, 266);
+        x.stroke();
+      }
+      for (const y of [96, 116]) {
+        x.beginPath();
+        x.moveTo(190, y);
+        x.quadraticCurveTo(256, y - 10, 322, y);
+        x.stroke();
+      }
     }
     if (w.plaster) {
       x.save();

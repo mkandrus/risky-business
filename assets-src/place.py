@@ -9,11 +9,11 @@ import solids
 import random, time
 PH=os.environ['PH']; TEX=os.environ['TEXOUT']
 TILE=dict(floor=3.2,pave=2.6,conc=3,crack=2.6,asphalt=3,plaster=3.2,damaged=2.8,corr=2.3,wcorr=2.6,shutter=2.2,cobble=2.8,roof=3.0,brick=2.4,block=2.6,wood=2.0,rust=2.4,tiles=1.6,marble=2.4,wet=3,chain=.085)
-FLAT=dict(neon=(1,0),vault=(.9,0),metal=(.45,.85),paint=(.55,0),glass=(.08,0),plastic=(.42,0),matte=(.9,0),chrome=(.2,1),leaf=(.75,0),glow=(1,0))
+FLAT=dict(neon=(1,0),vault=(.9,0),metal=(.45,.85),paint=(.55,0),glass=(.08,0),plastic=(.42,0),matte=(.9,0),chrome=(.2,1),leaf=(.75,0),glow=(1,0),linen=(.9,0))
 def B3(p): return (p[0],-p[2],p[1])
 class Place:
     def __init__(s,name,seed=1):
-        s.name=name; s.M={}; s.col=[]; s.surf={}; s.far=False; s.r=random.Random(seed); s.dyn=[]; s.more=[]; s.parts=[]; s.mute=0; s.lite=False; s.of=None; s.at={}; s.used={}; s.reach=(40,40,14.5) # how far balls get: x, z, height; match `bounds` in places.js
+        s.name=name; s.M={}; s.col=[]; s.surf={}; s.far=False; s.r=random.Random(seed); s.dyn=[]; s.more=[]; s.parts=[]; s.mute=0; s.lite=False; s.of=None; s.at={}; s.used={}; s.panes=0; s.tuck=0; s.reach=(40,40,14.5) # how far balls get: x, z, height; match `bounds` in places.js
     def mesh(s,tex):
         k=('far:' if s.far else '')+tex; return s.M.setdefault(k,dict(p=[],n=[],uv=[],c=[],f=[]))
     def surface(s,id,label,mat='stone',call=True,risk=1,at=None):
@@ -45,6 +45,10 @@ class Place:
         for i,p in enumerate(P):
             m['p'].append(tuple(p)); m['n'].append(tuple(n)); m['uv'].append((uvs[i][0]/t,uvs[i][1]/t)); k=shade[i] if shade else 1; m['c'].append((c[0]*k,c[1]*k,c[2]*k))
         m['f'].append(tuple(range(b,b+len(P))))
+    def pane(s,k=None):
+        """corners for one pane of glass: set P.panes=1 and the game draws a room, curtains or plants behind it, different for every number. See glassy() in render.js"""
+        if not s.panes: return None
+        s.panes+=1; k=1000+(s.panes*7)%997 if k is None else 1000+k; return [(k+.001,0),(k+.999,0),(k+.999,1),(k+.001,1)]
     def solid(s,surf,c,h,yaw=0,pitch=0,roll=0):
         s.col.append(dict(t='box',s=surf,c=[round(v,4) for v in c],h=[round(v,4) for v in h],r=[yaw,pitch,roll]))
     def solidcyl(s,surf,c,r,h): s.col.append(dict(t='cyl',s=surf,c=list(c),r=r,h=h))
@@ -106,18 +110,19 @@ class Place:
                 if any(q[0]<um<q[0]+q[2] and q[1]<vm<q[1]+q[3] for q in openings): continue
                 q=[(u0,v0),(u1,v0),(u1,v1),(u0,v1)]; s.part(None,[[W(*q[0]),W(*q[1]),W(*q[2])],[W(*q[0]),W(*q[2]),W(*q[3])]]); m=s.mesh(tex); f=[]
                 for u_,v_ in q: # neighbours share corners: the whole wall is one piece in the light map
-                    if (u_,v_) not in shared: k=.74 if v_==0 else 1; t=TILE.get(tex,1); shared[u_,v_]=len(m['p']); m['p'].append(tuple(W(u_,v_))); m['n'].append(tuple(N)); m['uv'].append(((u_+o[0]*.37)/t,v_/t)); m['c'].append(tuple(c/255*k for c in hexrgb(tint)))
+                    if (u_,v_) not in shared: k=.74 if v_==0 else 1; t=TILE.get(tex,1); shared[u_,v_]=len(m['p']); m['p'].append(tuple(W(u_,v_-(s.tuck if v_==0 else 0)))); m['n'].append(tuple(N)); m['uv'].append(((u_+o[0]*.37)/t,v_/t)); m['c'].append(tuple(c/255*k for c in hexrgb(tint)))
                     f.append(shared[u_,v_])
                 m['f'].append(tuple(f))
         det=bool(surf and openings); Dmax=.16
         for (u,v,a,b,kind,*op) in openings:
             op=op[0] if op else {}; D=.16 if kind!='shutter' else .10; t2=op.get('trim',trim); osurf=op.get('surf',surf) if det else None; fsurf=surf if det else None
-            own=det and osurf==surf; wsurf=s.bit(surf,dict(win='window').get(kind,kind)) if own else osurf; ssurf=s.bit(fsurf,'sill' if kind=='win' else 'step') if kind!='shutter' else None
+            own=det and osurf==surf; wsurf=s.bit(surf,dict(win='window',open='window').get(kind,kind)) if own else osurf; ssurf=s.bit(fsurf,'sill' if kind=='win' else 'step') if kind!='shutter' else None
+            if kind=='open': s.nook(W,u,v,a,b,yaw,t2,op,fsurf,ssurf); continue
             for q in ([(u,v),(u,v+b)],[(u+a,v+b),(u+a,v)],[(u,v+b),(u+a,v+b)],[(u+a,v),(u,v)]):
                 (a0,b0),(a1,b1)=q; s.poly('plaster',t2,[W(a0,b0),W(a0,b0,-D),W(a1,b1,-D),W(a1,b1)],shade=[.9]*4)
             if kind=='win':
-                s.poly('glass',op.get('glass','#26323c'),[W(u,v,-D),W(u+a,v,-D),W(u+a,v+b,-D),W(u,v+b,-D)],n=N)
-                if op.get('curtain'): s.poly('matte',op['curtain'],[W(u+.04,v+b*.12,-D+.004),W(u+a*.47,v+b*.12,-D+.004),W(u+a*.42,v+b,-D+.004),W(u+.04,v+b,-D+.004)],n=N,shade=[.75]*4)
+                s.poly('glass',op.get('glass','#26323c'),[W(u,v,-D),W(u+a,v,-D),W(u+a,v+b,-D),W(u,v+b,-D)],s.pane(),n=N)
+                if op.get('curtain') and not s.panes: s.poly('matte',op['curtain'],[W(u+.04,v+b*.12,-D+.004),W(u+a*.47,v+b*.12,-D+.004),W(u+a*.42,v+b,-D+.004),W(u+.04,v+b,-D+.004)],n=N,shade=[.75]*4)
                 fr=.055; s.of=wsurf if det else None
                 for (x,y,sx,syy) in [(u+a/2,v+fr/2,a,fr),(u+a/2,v+b-fr/2,a,fr),(u+fr/2,v+b/2,fr,b),(u+a-fr/2,v+b/2,fr,b),(u+a/2,v+b/2,fr*.8,b),(u+a/2,v+b*.64,a,fr*.7)]:
                     c=W(x,y,-D+.03); s.box('paint',t2,c,(sx,syy,.05),yaw,faces=fr_)
@@ -139,30 +144,47 @@ class Place:
             s.poly(st,sc,[W(0,0,-depth),W(0,0),W(0,h),W(0,h,-depth)],[(0,0),(depth,0),(depth,h),(0,h)],-R); s.poly(st,sc,[W(w,0),W(w,0,-depth),W(w,h,-depth),W(w,h)],[(0,0),(depth,0),(depth,h),(0,h)],R)
         if top: s.poly('wcorr','#8d8a84',[W(0,h),W(w,h),W(w,h,-depth),W(0,h,-depth)],n=(0,1,0))
         if det:
-            bd=max(.04,depth-Dmax); s.solid(surf,W(w/2,h/2,-(Dmax+bd/2)),(w/2,h/2,bd/2),yaw)
-            cvs=sorted({0,round(h,4)}|{round(max(0,min(h,v)),4) for q in openings for v in (q[1],q[1]+q[3])})
-            active={}
-            for v0,v1 in zip(cvs,cvs[1:]):
-                if v1-v0<1e-4: continue
-                vm=(v0+v1)/2
-                cuts=sorted((max(0,q[0]),min(w,q[0]+q[2])) for q in openings if q[1]<vm<q[1]+q[3])
-                segs=[]; cur=0.0
-                for a0,a1 in cuts:
-                    if a0>cur+1e-4: segs.append((round(cur,4),round(a0,4)))
-                    cur=max(cur,a1)
-                if w>cur+1e-4: segs.append((round(cur,4),round(w,4)))
-                seen=set(segs)
-                for k in list(active):
-                    if k not in seen:
-                        y0_,y1_=active.pop(k); s.solid(surf,W((k[0]+k[1])/2,(y0_+y1_)/2,-Dmax/2),((k[1]-k[0])/2,(y1_-y0_)/2,Dmax/2),yaw)
-                for k in segs:
-                    if k in active and abs(active[k][1]-v0)<1e-4: active[k][1]=v1
-                    else: active[k]=[v0,v1]
-            for k,(y0_,y1_) in active.items():
-                s.solid(surf,W((k[0]+k[1])/2,(y0_+y1_)/2,-Dmax/2),((k[1]-k[0])/2,(y1_-y0_)/2,Dmax/2),yaw)
+            deep=[q for q in openings if q[4]=='open']; D1=.95 if deep else Dmax; bd=max(.04,depth-D1); s.solid(surf,W(w/2,h/2,-(D1+bd/2)),(w/2,h/2,bd/2),yaw)
+            if deep: s.strips(surf,W,w,h,yaw,deep,Dmax,D1)
+            s.strips(surf,W,w,h,yaw,openings,0,Dmax)
         elif surf:
             c=W(w/2,h/2,-depth/2); s.solid(surf,c,(w/2,h/2,depth/2),yaw)
         return W
+    def strips(s,surf,W,w,h,yaw,openings,d0,d1):
+        """solid wall between d0 and d1 metres deep, with holes where the openings are"""
+        cvs=sorted({0,round(h,4)}|{round(max(0,min(h,v)),4) for q in openings for v in (q[1],q[1]+q[3])})
+        active={}
+        for v0,v1 in zip(cvs,cvs[1:]):
+            if v1-v0<1e-4: continue
+            vm=(v0+v1)/2
+            cuts=sorted((max(0,q[0]),min(w,q[0]+q[2])) for q in openings if q[1]<vm<q[1]+q[3])
+            segs=[]; cur=0.0
+            for a0,a1 in cuts:
+                if a0>cur+1e-4: segs.append((round(cur,4),round(a0,4)))
+                cur=max(cur,a1)
+            if w>cur+1e-4: segs.append((round(cur,4),round(w,4)))
+            seen=set(segs)
+            for k in list(active):
+                if k not in seen:
+                    y0_,y1_=active.pop(k); s.solid(surf,W((k[0]+k[1])/2,(y0_+y1_)/2,-(d0+d1)/2),((k[1]-k[0])/2,(y1_-y0_)/2,(d1-d0)/2),yaw)
+            for k in segs:
+                if k in active and abs(active[k][1]-v0)<1e-4: active[k][1]=v1
+                else: active[k]=[v0,v1]
+        for k,(y0_,y1_) in active.items():
+            s.solid(surf,W((k[0]+k[1])/2,(y0_+y1_)/2,-(d0+d1)/2),((k[1]-k[0])/2,(y1_-y0_)/2,(d1-d0)/2),yaw)
+    def nook(s,W,u,v,a,b,yaw,trim,op,surf,sill,D=.95):
+        """an open window: a real hole with a bit of room behind it, shutters folded back and a flower box. Somebody can stand in it (locals.js, window: 1)"""
+        w1,w2=op.get('room','#c98f6a'),op.get('back','#8c5a4a'); F=lambda *q:[W(*p) for p in q]
+        s.poly('plaster',w2,F((u,v,-D),(u+a,v,-D),(u+a,v+b,-D),(u,v+b,-D)),shade=[.62]*4)
+        for q in ([(u,v,0),(u,v+b,0),(u,v+b,-D),(u,v,-D)],[(u+a,v+b,0),(u+a,v,0),(u+a,v,-D),(u+a,v+b,-D)],[(u,v+b,0),(u+a,v+b,0),(u+a,v+b,-D),(u,v+b,-D)],[(u+a,v,0),(u,v,0),(u,v,-D),(u+a,v,-D)]):
+            c=Vector(W(u+a/2,v+b/2,-D/2)); m=sum((Vector(W(*p)) for p in q),Vector((0,0,0)))/4; s.poly('plaster',w1,[W(*p) for p in q],n=tuple((c-m).normalized()),shade=[.95,.95,.7,.7])
+        s.box('paint','#f4e9d0',W(u+a*.5,v+b*.62,-D+.02),(a*.42,b*.26,.02),yaw); s.box('paint','#2a9d8f',W(u+a*.5,v+b*.62,-D+.035),(a*.34,b*.19,.012),yaw)
+        for (x,y,sx,sy) in [(u-.05,v+b/2,.10,b+.12),(u+a+.05,v+b/2,.10,b+.12),(u+a/2,v+b+.06,a+.22,.13)]: s.box('plaster',trim,W(x,y,.03),(sx,sy,.08),yaw,surf=surf)
+        s.box('plaster',trim,W(u+a/2,v-.04,.06),(a+.24,.08,.18),yaw,surf=sill)
+        for g in (-1,1):
+            x=u+a/2+g*(a/2+.12+a*.25); c=op.get('col','#2f5f52'); s.box('wood',c,W(x,v+b/2,.045),(a*.5,b,.05),yaw,surf=surf)
+            for i in range(9): s.box('wood',s.dim(c,.82),W(x,v+b*(i+.7)/9.6,.074),(a*.40,b*.05,.012),yaw)
+    def dim(s,c,k): return '#%02x%02x%02x'%tuple(int(v*k) for v in hexrgb(c))
     def awning(s,W,u,v,w,d,cols,surf,drop=.55):
         n=max(4,int(w/.28))
         for i in range(n):
@@ -435,12 +457,14 @@ class Place:
             me=o.data; me.calc_loop_triangles(); nl=len(me.loops); nt=len(me.loop_triangles); lv=np.empty(nl,'i4'); me.loops.foreach_get('vertex_index',lv); tl=np.empty(nt*3,'i4'); me.loop_triangles.foreach_get('loops',tl)
             m=s.M[k]; P=np.array(m['p'],'f4')[lv]; N=np.array(m['n'],'f4')[lv]; U=np.array(m['uv'],'f4')[lv]; C=np.clip(np.array(m['c'],'f4')[lv],0,1); far=k.startswith('far:')
             lo=P.min(0); ext=np.maximum(P.max(0)-lo,1e-5); Pq=np.round((P-lo)/ext*65535).astype('u2'); Nq=np.round(np.clip(N,-1,1)*127).astype('i1'); Cq=np.round(C*255).astype('u1')
+            flat=k.split(':')[-1] in FLAT and k.split(':')[-1] not in('glass','linen','chain','vault'); U=U*0 if flat else U # plain colours have no picture on them, so where on the picture is not worth a third of the file
             cols=[Pq.astype('i4'),Nq.astype('i4'),Cq.astype('i4'),np.round(U*2048).astype('i4')]; L=None
             if not far and 'LM' in me.uv_layers:
                 L=np.empty(nl*2,'f4'); me.uv_layers['LM'].data.foreach_get('uv',L); L=np.clip(L.reshape(-1,2),0,1); L=np.round(L*65535).astype('u2'); cols.append(L.astype('i4'))
             u,first,inv=np.unique(np.concatenate(cols,1),axis=0,return_index=True,return_inverse=True); idx=inv.reshape(-1)[tl]; wide=len(u)>65535
-            G[k]=dict(n=len(u),min=lo.tolist(),ext=ext.tolist(),p=b64(Pq[first]),nr=b64(Nq[first]),c=b64(Cq[first]),uv=b64(U[first].astype('f4')),i=b64(idx.astype('u4' if wide else 'u2')),wide=wide)
+            G[k]=dict(n=len(u),min=lo.tolist(),ext=ext.tolist(),p=b64(Pq[first]),nr=b64(Nq[first]),c=b64(Cq[first]),**({} if flat else dict(uv=b64(U[first].astype('f4')))),i=b64(idx.astype('u4' if wide else 'u2')),wide=wide)
             if L is not None: G[k]['uv1']=b64(L[first])
+        if s.panes: extra=dict(extra,panes=1)
         d=dict(name=s.name,surf=s.surf,col=s.col,more=s.more,dyn=s.dyn,lm=getattr(s,'lmrange',1),mesh=G,**extra)
         with open(path,'w') as f: json.dump(d,f,separators=(',',':'))
         print('PLACE',path,os.path.getsize(path)//1024,'KB','tris',sum(len(o.data.loop_triangles) for o in objs.values()),'colliders',len(s.col),'+',len(s.more))

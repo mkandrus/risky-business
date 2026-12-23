@@ -264,7 +264,7 @@ const traps = floor.filter((s) => !home.has(s.id));
 const tWalk = performance.now() - T0;
 
 // ---------- 2. what is drawn, in a tree that rays can search ----------
-const BOTH = new Set(['leaf', 'chain']),
+const BOTH = new Set(['leaf', 'chain', 'linen']),
   T = [],
   M = [];
 for (const [k, m] of Object.entries(place.mesh)) for (const q of triangles(m)) T.push(q), M.push(k);
@@ -402,7 +402,7 @@ const cells = { BACKS: new Map(), GAPS: new Map(), OPEN: new Map(), BLANK: new M
     if (c) c.n++;
     else m.set(k, { p, eye, deg, what, n: 1 });
   },
-  PLAIN = new Set(['plaster', 'corr', 'wcorr', 'conc', 'damaged', 'block', 'brick', 'paint', 'matte', 'leaf']),
+  PLAIN = new Set(['plaster', 'corr', 'wcorr', 'conc', 'damaged', 'block', 'brick', 'paint', 'matte', 'leaf', 'linen']),
   decals = place.dyn.filter((d) => d.kind === 'decal' || d.kind === 'neon'),
   tested = new Set();
 function blank(o, d, h, eye, deg) {

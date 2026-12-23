@@ -2,6 +2,77 @@
 
 22 December 2026, one builder. About 35 minutes from the first command to the last test.
 
+## Third round, 23 December 2026: somebody lives here
+
+A second independent judge gave completeness 8, surface 8, believability 7, play 7. The town was whole, but empty, and a few things in it worked against the player.
+
+### What the research said, and what it changed
+Done before anything was edited. "Read" means the page itself was read, "summary" only a search summary of it, "ours" a conclusion of our own.
+
+| Found | So here |
+|---|---|
+| Untitled Goose Game: villagers have a loop with their own things and live "a very normal day" until the goose turns up; they put right most of what it does ([interview](https://gamedeveloper.com/design/behind-the-honk-an-i-untitled-goose-game-i-q-a), read) | Nine people, each with a place, something to do and something in their hands. They go back to it after a ball. Nobody shares a round |
+| The same game: people and goose turning their **heads** to each other within some distance carries much of the feeling. The villagers are likeable people at work, the pranks are harmless ([interview](https://www.vice.com/en/article/honks-vs-quacks-a-long-chat-with-the-developers-of-untitled-goose-game/), read) | Heads, necks and chests follow a ball before anything else happens. A hit costs dignity, never health |
+| People react after 0.2 to 0.4 s; never on the same frame, never all alike ([reactions in game AI](https://gamedeveloper.com/design/you-had-me-at-aaaahhh-on-the-importance-of-reactions-in-game-ai), read) | A random wait of that length before a look, and claps start one after the other |
+| Particular lines wear out faster than general ones (same page). Leave 12 to 20 s between remarks and don't repeat the last few ([bark timing](https://pulsegeek.com/articles/dialogue-barks-timing-and-cooldown-best-practices/), read, no evidence given there) | 13 s between remarks, one speaker at a time, and none of a person's last lines again |
+| Alba: how densely a place is filled mattered more than its size ([interview](https://filmstories.co.uk/features/how-we-made-alba-a-wildlife-adventure/), read) | One or two people in every part of the town, none in a crowd |
+| Rooms behind windows can be drawn per pixel, for the price of a few sums ([interior mapping](https://joostdevblog.blogspot.com/2018/09/interior-mapping-real-rooms-without.html), read) | `glassy()` in `render.js`: a room, curtains, a blind, plants or a cat, different for every pane, no triangles |
+| Nothing found: how A Short Hike, Lil Gator Game, Jet Set Radio or Skate place their people, or how small games draw ships | Those parts are ours |
+
+**Risk (ours):** hit somebody three times in a minute and your ball goes into their pocket for three seconds. It always comes back. Never in a match or a dare run.
+
+### Who lives here
+The list is `LOCALS` in `game/js/locals.js`; how to add somebody is in `README.md` next to this file.
+
+| Who | Where | Does |
+|---|---|---|
+| Rosa | in the snack stand | talks, serves. When luck brings back a ball that went through her hatch, she throws it herself |
+| Abuela Inés | on a chair by the yellow house | supervises |
+| Nico | at the bus stop | phones his mother, paces. The 802 has never stopped |
+| Marta | in the open window above the shop | leans out, calls down |
+| Don Lucho | at the end of the jetty | fishes |
+| Don Tito | the hardware shop, lower street | walks between his door and his pans |
+| Carmen | the back lane | hangs up washing |
+| The driver, Señora Pilar | the 802, the cable car | behind real glass. They mind when you hit what they drive |
+
+Also three cats, four gulls that leave when you come close, and a flock far out (`animals.js`).
+
+### What else changed
+- **The cable car waits** (`patience.js`, `carStep` in `world.js`). It stops about 1.5 m from you, rings, and goes on when you leave. Boards round its underframe keep you from walking in underneath. On its roof you ride along
+- **The west street's roofs.** The fault was in neither the climbing nor the shape: `walk()` in `places.js` did not allow anybody past the front of those houses, so no ledge there counted as a place to stand. Now it does. A taller row stands behind them and a taller house at each end, and bands on the walls give the hands something
+- **The camera** looks over your head when there is no room behind you, and hides you only where a low roof prevents even that. It helps every town
+- Ships with bows, bridges and uneven loads; small fishing boats; a promenade under the houses that stood in the sea; hill houses with five kinds of roof, gaps and gardens
+- Washing is cloth: it sways, and the sun comes through (`linen` in `render.js`, `lifekit.py`)
+- Walls go 6 cm into the ground. That ended the bright line under them
+- High fences at the road works, where there was a barrier you expected to vault
+
+### Measured, third round
+| | Before | After |
+|---|---|---|
+| The town's files (with the people's bodies and clips) | 18.4 MB | 18.0 MB |
+| A whole frame, six views at 2048 x 1536 | 16 to 17 ms | 16 to 18 ms, with other programs running |
+| Residents and animals, of that | | 0.1 to 0.2 ms, 0.06 ms of it their own sums |
+| `holes.mjs`: falls, traps, open horizon | 0, 0, 0 | 0, 0, 0 |
+| Stops at nothing, backs, gaps, blank | 50 m, 486 m2, 62, 12 | 56 m, 515 m2, 38, 15 |
+| Buried windows, dull places | 0, 30 of 494 | 0, 36 of 574 |
+| West street roofs reached with keys only | 0 of 7 (the judge) | 10 of 12 spots, 3 to 9 s |
+
+All twenty dares landed. d7 (the 802) needs the bus in sight: put it there with `before` in `dares()`. Matches on the square and the lower street, scouts on both, a dare run, the walk from the square to the lane, every resident hit once, and the other three towns loaded without errors.
+
+### Weakest things left, third round
+- With your back to a wall you see the view but not yourself, so you can't watch your own throw there
+- The residents' clothes are simpler than the kids' up close: no loose cloth, stiff hands. A skirt keeps its shape when somebody sits
+- They never leave their part of town, and only Nico and Don Tito walk
+- The cable car's operator stands behind a floor at the height of the windows. From a roof you can see that it is a floor
+- Two spots on the tallest house of the west street, under its door frame, are still hard to climb from
+- The lower half of the back lane is as dark as it was
+- The browser counts a WebGL warning every frame ("feedback loop"). It was there before this round, in the ball's or the lens drawing in `render.js`, and shows nothing wrong on screen
+
+### What should have been written down, third round
+- **Colours without a picture don't need picture coordinates.** Leaving them out saved more than a megabyte, which paid for everything new
+- **A clip that sits or leans works for the arms too:** reactions are laid over the upper body only, so nobody gets up to clap
+- A person needs about 0.01 ms a frame. Their number is limited by charm, not by speed
+
 ## Second round, 23 December 2026: why this town kept having holes
 
 An independent judge listed 30 faults. An earlier round had patched the ones visible from the square, and they grew back, because of three habits:
