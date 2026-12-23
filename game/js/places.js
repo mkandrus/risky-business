@@ -319,6 +319,11 @@ export const PLACES = {
     walk: (p) => {
       p.x = clamp(p.x, -20.7, 14.1);
       p.z = clamp(p.z, -28.4, 23.7);
+      if (p.y > 8.6) {
+        /* the roofs over the long stair are for climbing. The taller houses round them are not */
+        p.x = clamp(p.x, -9.3, 8.73);
+        p.z = clamp(p.z, 5.77, 23.7);
+      }
     },
     respawn: [0, 0.2, 2.5],
     start: [
@@ -358,6 +363,10 @@ export const PLACES = {
       [-15, 21.5, -4],
       [-17, 16.5, -4],
       [-12.5, 16, -4],
+      /* up on the roofs, west and east of the long stair */
+      [-6, 7.2, 6.5],
+      [4.6, 15.4, 6.5],
+      [6.4, 20.4, 6.5],
     ],
     disp: [3.6, 0, 4.7, -Math.PI / 2],
     tunes: [0, 6.6, -9],
@@ -398,6 +407,13 @@ export const PLACES = {
         'x',
         16.5,
         (s) => s.x > 0,
+      ],
+      fumo: [
+        'is in the soup',
+        'Down the chimney and into the convent kitchen. Thursday is bean soup. Today the beans are very round.',
+        'y',
+        6.6,
+        (s) => s.y < 7.4 && s.x > 0,
       ],
       drain: [
         'went down the drain',
@@ -440,6 +456,8 @@ export const PLACES = {
       ['vs14', 'Off the low roof', { hits: ['lean'] }, 1],
       ['vs15', 'Ring the tower bell', { hits: ['campana'] }, 3],
       ['vs16', 'Off the high balcony, into the well below', { hits: ['belvedere'], into: 'well' }, 4],
+      ['vs17', 'Into the wash tub up on the roofs', { hits: [], into: 'tinozza' }, 2],
+      ['vs18', 'Ring the convent bell, up on the roofs', { hits: ['squilla'] }, 3],
     ],
   },
   chapel: {
@@ -510,6 +528,13 @@ export const PLACES = {
 // Perugia's rooms, smallest first. at: [x0, x1, z0, z1, lowest floor, highest a head can be]. `play` is the same box; `safe` is where a ball that
 // is thrown back to you starts from, kept in the open part of the room so that no wall or ceiling is in the way.
 const ROOMS = {
+  /* over the houses on both sides of the long stair, and the little bridge between them. Nobody but you gets up here */
+  roofs: {
+    at: [-9.4, 9, 5.2, 24, 6, 14],
+    get safe() {
+      return (globalThis.game?.me?.a?.pos.x ?? 5) < -0.6 ? [-8.2, -3.4, 6.4, 8.6] : [2.4, 8, 13.6, 20];
+    },
+  },
   arch: { at: [-1.6, 1.6, -12.7, -9.1, 1, 9], safe: [-1.2, 1.2, -9.2, -7] },
   landing: { at: [-3.95, 3.95, -9.1, 5.6, -0.4, 9], safe: [-3, 3, -5, 4.5] },
   stair: { at: [-2.6, 1.4, 5.6, 20.5, -4.2, 0.4], safe: [-2, 0.8, 7, 19] },

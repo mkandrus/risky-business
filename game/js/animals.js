@@ -339,4 +339,11 @@ const ANIMALS = {
     ],
     flocks: [{ n: 10, at: [10, 5, 66], r: 15 }],
   },
+  /* the big ginger one on the balcony is part of the town. These two only visit */
+  perugia: {
+    cats: [
+      { at: [5.2, 7.36, 11.6], yaw: 0.4, col: ['#2a2a30', '#e8e4da'], pose: 'loaf' },
+      { at: [-20.6, -3.35, 13.6], yaw: 1.4, col: ['#8d8a86', '#d8d4cc'] },
+    ],
+  },
 };

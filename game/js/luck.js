@@ -67,6 +67,11 @@ const SAID = {
       cellar: ['The wine man', 'Allora! Whose is this?', 'It came up out of the cellar hatch smelling of Sagrantino.'],
       valley: ['A farmer', 'Oh! Lassù! Catch!', 'It came back up out of the valley with a bit of olive leaf on it.'],
       mobile: ['A commuter', 'Scusi! You dropped somebody.', 'It rode the escalator back up. On the left, even.'],
+      fumo: [
+        'Suor Letizia',
+        'It is not a bean. I counted them.',
+        'Up out of the chimney, warm, and smelling of rosemary.',
+      ],
       drain: ['A voice below', 'Oh! Ce n’è un’altra!', 'Something down there threw it back. Better not to ask.'],
       cat: ['The cat', '...', 'One paw. One push. It was boring, apparently.'],
     },

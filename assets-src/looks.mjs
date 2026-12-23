@@ -5,7 +5,7 @@ import fs from 'node:fs';
 const at = (p) => JSON.parse(fs.readFileSync(p)),
   dir = decodeURIComponent(new URL('../game/data/', import.meta.url).pathname),
   [a, b] = [process.argv[2] || dir + 'perugia.json', process.argv[3] || dir + 'perugia_blocks.json'].map(at),
-  AWAY = (c) => Math.abs(c.c[2]) > 26 && c.s !== 'loggia' && c.s !== 'corso' && c.s !== 'palazzo' && c.s !== 'ground' && c.s !== 'mobile',
+  AWAY = (c) => (Math.abs(c.c[2]) > 26 || Math.abs(c.c[0]) > 26) && c.s !== 'loggia' && c.s !== 'corso' && c.s !== 'palazzo' && c.s !== 'ground' && c.s !== 'mobile',
   R = (v) => (Array.isArray(v) ? v.map((q) => Math.round(q * 1000) / 1000) : typeof v === 'number' ? Math.round(v * 1000) / 1000 : v),
   key = (c) => JSON.stringify(Object.keys(c).sort().map((k) => [k, R(c[k])])),
   A = a.col.filter((c) => !AWAY(c)).map(key),

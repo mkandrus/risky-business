@@ -1080,6 +1080,168 @@ Object.assign(ART, {
     x.font = `${W * 0.065}px Georgia, serif`;
     x.fillText('(non risponde)', W / 2, H * 0.92);
   },
+  /** the town is famous for chocolate. A big old advertisement, seen from the roofs */
+  p_ciocco(x, W, H) {
+    x.beginPath();
+    x.roundRect(W * 0.01, H * 0.02, W * 0.98, H * 0.96, W * 0.02);
+    x.fillStyle = '#f2ddb0';
+    x.fill();
+    x.lineWidth = W * 0.012;
+    x.strokeStyle = '#7c3a32';
+    x.stroke();
+    for (let i = 0; i < 3; i++) {
+      /* three chocolates in foil. The middle one is a ball, and has noticed you */
+      const X = W * (0.24 + i * 0.26),
+        Y = H * (0.36 - (i === 1 ? 0.05 : 0)),
+        r = H * (i === 1 ? 0.21 : 0.17);
+      blob(x, 'rgba(90,40,30,.25)', X + r * 0.1, Y + r * 1.05, r * 1.1, r * 0.2);
+      blob(x, ['#4f7f9a', '#c5473c', '#d9a53a'][i], X, Y, r);
+      x.strokeStyle = 'rgba(255,245,220,.65)';
+      x.lineWidth = r * 0.07;
+      for (let k = 0; k < 7; k++) {
+        const a = (k / 7) * TAU + i;
+        x.beginPath();
+        x.moveTo(X + Math.cos(a) * r * 0.35, Y + Math.sin(a) * r * 0.35);
+        x.lineTo(X + Math.cos(a + 0.35) * r * 0.9, Y + Math.sin(a + 0.35) * r * 0.9);
+        x.stroke();
+      }
+      if (i === 1)
+        for (const q of [-1, 1]) {
+          blob(x, '#fff8ea', X + q * r * 0.33, Y - r * 0.12, r * 0.2, r * 0.25);
+          blob(x, '#33211b', X + q * r * 0.33 + r * 0.06, Y - r * 0.06, r * 0.1, r * 0.13);
+        }
+    }
+    x.save();
+    x.translate(0, H * 0.56);
+    faded(x, W, H * 0.3, 'CIOCCOLATO RIMBALZO', '#7c3a32', 21);
+    x.restore();
+    x.fillStyle = '#7c3a32';
+    x.font = `italic ${H * 0.085}px Georgia, serif`;
+    x.fillText('non cade mai lontano dalla bocca', W / 2, H * 0.89);
+    wear(x, W, H, 12, 700);
+  },
+  p_convento(x, W, H) {
+    x.fillStyle = '#f6ecd8';
+    x.fillRect(0, 0, W, H);
+    x.strokeStyle = '#5f86a8';
+    x.lineWidth = H * 0.05;
+    x.strokeRect(H * 0.08, H * 0.08, W - H * 0.16, H * 0.84);
+    x.fillStyle = '#33485c';
+    x.textAlign = 'center';
+    x.textBaseline = 'middle';
+    x.font = `${H * 0.17}px Georgia, serif`;
+    x.fillText('SANTA PALLA', W / 2, H * 0.32);
+    x.font = `italic ${H * 0.125}px Georgia, serif`;
+    x.fillText('Silenzio, per favore.', W / 2, H * 0.55);
+    x.fillText('I pomodori dormono.', W / 2, H * 0.74);
+  },
+  /** in the lane: a snail that has all the time in the world, with a ball for a house */
+  p_muro(x, W, H) {
+    const g = H * 0.84;
+    x.beginPath();
+    x.roundRect(0, 0, W, H, W * 0.03);
+    x.fillStyle = '#bcd6cf';
+    x.fill();
+    x.save();
+    x.clip();
+    blob(x, '#f7e3a6', W * 0.8, H * 0.2, W * 0.1);
+    x.fillStyle = '#d98d63';
+    [0.02, 0.17, 0.3, 0.52, 0.68, 0.86].forEach((q, i) => {
+      const h = H * [0.24, 0.34, 0.2, 0.28, 0.4, 0.22][i],
+        w = W * 0.15,
+        X = W * q;
+      x.fillStyle = ['#e8b98c', '#d98f78', '#efd09a'][i % 3];
+      x.fillRect(X, g - h, w, h);
+      x.fillStyle = '#b8593f';
+      x.beginPath();
+      x.moveTo(X - w * 0.1, g - h);
+      x.lineTo(X + w / 2, g - h - w * 0.32);
+      x.lineTo(X + w * 1.1, g - h);
+      x.fill();
+      x.fillStyle = '#6d5a55';
+      for (const k of [0.25, 0.6]) x.fillRect(X + w * k, g - h * 0.75, w * 0.16, w * 0.24);
+    });
+    x.fillStyle = '#7f9a6a';
+    x.fillRect(0, g, W, H);
+    /* body, shell, eyes on stalks */
+    x.fillStyle = '#f4e3c4';
+    x.beginPath();
+    x.moveTo(W * 0.12, H * 0.92);
+    x.quadraticCurveTo(W * 0.3, H * 0.76, W * 0.56, H * 0.8);
+    x.quadraticCurveTo(W * 0.72, H * 0.8, W * 0.72, H * 0.6);
+    x.quadraticCurveTo(W * 0.76, H * 0.5, W * 0.85, H * 0.54);
+    x.quadraticCurveTo(W * 0.93, H * 0.6, W * 0.89, H * 0.74);
+    x.quadraticCurveTo(W * 0.85, H * 0.92, W * 0.7, H * 0.93);
+    x.closePath();
+    x.fill();
+    const X = W * 0.43,
+      Y = H * 0.58,
+      r = H * 0.29;
+    blob(x, '#c8503c', X, Y, r);
+    x.strokeStyle = '#f7e6cf';
+    x.lineWidth = r * 0.15;
+    x.lineCap = 'round';
+    x.beginPath();
+    for (let i = 0; i <= 70; i++) {
+      const a = i * 0.19,
+        q = r * (0.06 + (0.78 * i) / 70);
+      x[i ? 'lineTo' : 'moveTo'](X + Math.cos(a) * q, Y + Math.sin(a) * q);
+    }
+    x.stroke();
+    x.strokeStyle = '#f4e3c4';
+    x.lineWidth = W * 0.016;
+    for (const [a, b] of [
+      [0.79, 0.36],
+      [0.89, 0.38],
+    ]) {
+      x.beginPath();
+      x.moveTo(W * (a + (a < 0.85 ? 0.02 : -0.02)), H * 0.58);
+      x.lineTo(W * a, H * b);
+      x.stroke();
+      blob(x, '#fffaf0', W * a, H * b, W * 0.028);
+      blob(x, '#33302a', W * a + W * 0.007, H * b, W * 0.013);
+    }
+    x.strokeStyle = '#8a4a3a';
+    x.lineWidth = W * 0.008;
+    x.beginPath();
+    x.arc(W * 0.86, H * 0.66, W * 0.03, 0.2, 2.2);
+    x.stroke();
+    x.restore();
+    x.fillStyle = '#4b5f56';
+    x.textAlign = 'center';
+    x.textBaseline = 'middle';
+    x.font = `${H * 0.075}px "Dela Gothic One", sans-serif`;
+    x.fillText('PIANO PIANO', W * 0.3, H * 0.1);
+    wear(x, W, H, 44, 420);
+  },
+  p_jazz(x, W, H) {
+    x.fillStyle = '#234a5e';
+    x.fillRect(0, 0, W, H);
+    blob(x, '#f2b134', W * 0.5, H * 0.52, W * 0.36);
+    x.strokeStyle = '#f4e9d0';
+    x.lineWidth = W * 0.07;
+    x.lineCap = 'round';
+    x.beginPath();
+    x.moveTo(W * 0.38, H * 0.34);
+    x.quadraticCurveTo(W * 0.52, H * 0.36, W * 0.5, H * 0.52);
+    x.quadraticCurveTo(W * 0.48, H * 0.72, W * 0.64, H * 0.68);
+    x.lineTo(W * 0.72, H * 0.54);
+    x.stroke();
+    for (const [a, b] of [
+      [0.74, 0.44],
+      [0.66, 0.34],
+      [0.8, 0.32],
+    ])
+      blob(x, '#c5473c', W * a, H * b, W * 0.045);
+    x.fillStyle = '#f4e9d0';
+    x.textAlign = 'center';
+    x.textBaseline = 'middle';
+    x.font = `${W * 0.17}px "Dela Gothic One", sans-serif`;
+    x.fillText('BOING', W / 2, H * 0.09);
+    x.fillText('JAZZ', W / 2, H * 0.2);
+    x.font = `${W * 0.075}px Georgia, serif`;
+    x.fillText('ogni sera, sulle scale', W / 2, H * 0.89);
+  },
 });
 Object.assign(ART, MURALS);
 function decal(name, w, h) {

@@ -92,6 +92,18 @@ S_('olive', 'the olive tree', 'wood', risk=2)
 S_('view', 'the valley arch', 'stone', risk=2)
 S_('vespa', 'the scooter', 'tin', risk=2)
 S_('valley', 'the valley', 'cloth', call=False)
+# the roofs
+S_('convent', 'the convent', 'plaster', risk=2)
+S_('scaffold', 'the ladder', 'wood', risk=3)               # this name is one the hands know how to climb (climb.js)
+S_('passerella', 'the rooftop bridge', 'wood', call=False)
+S_('tinozza', 'the wash tub', 'plastic', risk=3)
+S_('gallo', 'the weathercock', 'metal', risk=4)
+S_('parabola', 'the satellite dish', 'tin', risk=3)
+S_('colombaia', 'the pigeon house', 'wood', risk=2)
+S_('camino', 'the convent chimney', 'brick', risk=2)
+S_('fumo', 'the convent kitchen', 'stone', call=False)
+S_('squilla', 'the convent bell', 'bell', risk=3)
+S_('orto', "the nun's tomatoes", 'cloth', risk=2)
 
 P.tag('arch.key', 'the keystone of the big arch')
 P.tag('flying.key', 'the keystone of the flying arch')
@@ -107,15 +119,16 @@ P.tag('view.key', 'the keystone of the valley arch')
 P.tag('olive.leaves', 'the leaves of the olive tree', 'cloth')
 P.tag('vespa.seat', 'the seat of the scooter', 'cloth')
 P.tag('shrine.lamp', 'the lamp of the little shrine', 'glass')
-for h, n in (('corso', 'the house on the Corso'), ('brick', 'the brick house'), ('pale', 'the pale house'), ('palazzo', 'the red palace'), ('loggia', 'the loggia'), ('rose', 'the rose house'), ('cafe', 'the cafe'), ('corner', 'the corner house')):
+for h, n in (('corso', 'the house on the Corso'), ('brick', 'the brick house'), ('pale', 'the pale house'), ('palazzo', 'the red palace'), ('loggia', 'the loggia'), ('rose', 'the rose house'), ('cafe', 'the cafe'), ('corner', 'the corner house'), ('convent', 'the convent')):
     P.tag(h + '.window', 'a window on ' + n, 'glass')
-    if h in ('palazzo', 'rose', 'cafe', 'corner'): P.tag(h + '.door', 'the door of ' + n if h in ('palazzo', 'cafe') else 'a door of ' + n, 'wood')
+    if h in ('palazzo', 'rose', 'cafe', 'corner', 'convent'): P.tag(h + '.door', 'the door of ' + n if h in ('palazzo', 'cafe', 'convent') else 'a door of ' + n, 'wood')
 
 C = dict(ground='#cfc3b2', stairs='#ddd4c6', riser='#a89a8a', arch='#ddcfb2', ochre='#d8ad5c', flying='#ab9fc6', pale='#eedfc6', brick='#d3a088', corner='#e6c79c',
          shutter='#5fa173', awning='#4fa3b5', balcony='#d79aa8', cat='#5b5866', lantern='#e2803f', bell='#e6b52e', basin='#7fb2dc', drain='#c4604f', cellar='#c4604f', corso='#f3f0e6',
          loggia='#e9c79a', palazzo='#cf8a72', cafe='#efd9a8', fountain='#e4dccd', bowl='#7fb2dc', parasol='#e58fa3', clock='#e6b52e', griffin='#e6b52e', tenda='#4fa3b5', mobile='#c4604f', gate='#c4604f',
          rose='#dda48f', little='#ab9fc6', bridge='#d8ad5c', lane='#5fa173', shrine='#e2803f', linen='#e58fa3', lookout='#d79aa8', stairshut='#5fa173', post='#e6b52e', canopy='#4fa3b5',
-         steep='#ddd4c6', garden='#d9b48c', belvedere='#d79aa8', well='#7fb2dc', campana='#e6b52e', tower='#eedfc6', lean='#d9774a', olive='#8fae6b', view='#ab9fc6', vespa='#4fa3b5', valley='#a9bd7f')
+         steep='#ddd4c6', garden='#d9b48c', belvedere='#d79aa8', well='#7fb2dc', campana='#e6b52e', tower='#eedfc6', lean='#d9774a', olive='#8fae6b', view='#ab9fc6', vespa='#4fa3b5', valley='#a9bd7f',
+         convent='#efd9b8', scaffold='#9b7a5c', passerella='#9b7a5c', tinozza='#7fb2dc', gallo='#e6b52e', parabola='#fbf6ea', colombaia='#fbf6ea', camino='#c98a6e', fumo='#c4604f', squilla='#e6b52e', orto='#8fae6b')
 GLASS, DOOR, WHITE, WOOD = '#6d86a0', '#8f4a45', '#fbf6ea', '#9b7a5c'
 
 def block(surf, x0, x1, y0, y1, z0, z1, tint=None):
@@ -371,6 +384,59 @@ for x in (-.55, .55): P.rod('matte', '#5b5866', (MX + x, T + .22, MZ - .06), (MX
 block('vespa', MX - .75, MX - .05, T + .3, T + .72, MZ - .17, MZ + .17); block('vespa.seat', MX - .7, MX, T + .72, T + .82, MZ - .13, MZ + .13, '#5b5866'); block('vespa', MX - .1, MX + .45, T + .24, T + .32, MZ - .15, MZ + .15)
 block('vespa', MX + .4, MX + .5, T + .24, T + 1.0, MZ - .2, MZ + .2); block('vespa', MX + .36, MX + .44, T + .98, T + 1.04, MZ - .32, MZ + .32, '#5b5866'); block('vespa', MX + .44, MX + .62, T + .84, T + 1.02, MZ - .09, MZ + .09)
 
+# ==== seen from the roofs: every house is closed on top, and there is a way over them ====
+# up the ladder on the high balcony, past the washing, over the little bridge to the nun's garden; down the other ladder to the low roof and the terrace
+ROOFS = []; PITCH_ = .22; TILE_ = '#c9704f'                # every roof has the slope that the stone look gives its eaves
+def gabled(surf, x0, x1, z0, z1, y, along, out=0.):
+    """a pitched roof on a house that ends flat at y. along: the way the ridge runs. Filled, so nobody and no ball ends up inside"""
+    a0, a1, b0, b1 = (x0, x1, z0, z1) if along == 'z' else (z0, z1, x0, x1); half = (a1 - a0) / 2; m = (a0 + a1) / 2; rise = math.tan(PITCH_) * half; ROOFS.append((surf, x0, x1, z0, z1, y, along, rise, out))
+    at_ = lambda a, v, b: (a, v, b) if along == 'z' else (b, v, a); L = (half + out) / math.cos(PITCH_)
+    for s in (-1, 1):
+        yaw = s * math.pi / 2 if along == 'z' else (0 if s > 0 else math.pi)
+        P.box('matte', TILE_, at_(m + s * (half + out) / 2, y + rise - math.tan(PITCH_) * (half + out) / 2 + .03, (b0 + b1) / 2), (b1 - b0, .06, L), yaw, surf=surf, pitch=PITCH_)
+    for i in range(3): q = half * (1 - (i + 1) / 4); lo, hi = at_(m - q, y + rise * i / 4, b0 + .03), at_(m + q, y + rise * (i + 1) / 4, b1 - .03); P.box('matte', C[surf], [(p + r) / 2 for p, r in zip(lo, hi)], [r - p for p, r in zip(lo, hi)], surf=surf)
+    P.of = surf
+    for b, s in ((b0, -1), (b1, 1)): P.poly('matte', C[surf], [at_(a0, y, b), at_(a1, y, b), at_(m, y + rise, b)], n=(0, 0, s) if along == 'z' else (s, 0, 0))
+    P.of = None
+block('corso', LX0, 1.5, TOP - .4, 13, -28.7, CZ - 1)      # behind the Corso stands a whole house now, not a wall
+RY = 6.5; CX = 9.0; CTOP = 11.5
+block('convent', CX, 16, -12, CTOP, -6, 27)                # the convent: too tall to climb, wall against wall with the rest
+gabled('ochre', -W, W, AZ - DEEP, AZ, 10, 'x'); gabled('pale', -9, -W, AZ - DEEP, S, 10, 'z'); gabled('brick', W, 9, AZ - DEEP, S, 10, 'z'); gabled('rose', -21, LX0, CZ - 1, TS, 9, 'z')
+gabled('corso', LX0, 1.5, -28.7, CZ, 13, 'x', .35); gabled('loggia', QX0, QX1, -29.7, QN + .4, 10.75, 'x'); gabled('palazzo', QX1 - .4, 18, -29.7, QS, 11.75, 'z'); gabled('cafe', 9, 18, QS - .4, -6, 8.75, 'x'); gabled('convent', CX, 16, -6, 27, CTOP, 'z')
+RW0, RE1 = 11.0, 13.0                                      # west: tiles south of this. East: tiles north of this. The rest is flat, to stand on
+gabled('corner', -9, SX0, RW0, 21.5, RY, 'z'); gabled('corner', SX1, 9, S, RE1, RY, 'z')
+# walls to look over, not to step over: beyond them is the valley, and that is where a ball goes
+block('corner', SX1, 9, RY, RY + .85, 23.95, 24.25); block('corner', -9, SX1, .5, 1.25, 24.0, 24.25)
+# two ladders and a bridge
+LA0, LA1 = 14.82, 15.32; block('scaffold', -9.06, -9, Y, RY + .02, LA0, LA1); LB0, LB1 = -8.4, -7.9; block('scaffold', LB0, LB1, .5, RY + .02, 21.5, 21.56)
+PZ0, PZ1 = 16.6, 18.2; block('passerella', SX0, SX1, RY - .2, RY, PZ0, PZ1)
+for z in (PZ0, PZ1 - .07): rail('passerella', SX0, SX1, RY, z, z + .07, .85)
+# west roof: a wash tub, washing on two posts, a satellite dish on the wall behind, a weathercock on the ridge
+WX, WZ = -4.2, 7.1; cup('tinozza', WX, RY + .41, WZ, .46, .40, .05)
+WL = 9.5
+for x in (-8.5, -4.7): block('misc', x - .04, x + .04, RY, RY + 2.0, WL - .04, WL + .04, WOOD)
+block('linen', -8.46, -4.74, RY + 1.93, RY + 1.95, WL - .01, WL + .01, WHITE)
+for i in range(3): block('linen', -8.3 + i * 1.18, -7.25 + i * 1.18, RY + .72, RY + 1.93, WL - .015, WL + .015, (WHITE, C['linen'], '#7fb2dc')[i])
+DX, DY, DZ = -6.6, 8.45, S + .42; P.box('matte', C['parabola'], (DX, DY, DZ), (.86, .86, .06), surf='parabola', pitch=-.35); block('parabola', DX - .03, DX + .03, DY - .45, DY - .39, S, S + .30)
+GX, GZ_ = -5.8, 13.6; GH = RY + math.tan(PITCH_) * 3.2; block('gallo', GX - .03, GX + .03, GH, GH + 1.35, GZ_ - .03, GZ_ + .03); block('gallo', GX - .03, GX + .03, GH + 1.35, GH + 1.8, GZ_ - .34, GZ_ + .34)
+# east roof: the chimney that leads to the convent kitchen, the bell over the convent door, a pigeon house, tomatoes
+KX, KZ, KR, KH = 6.7, 9.4, .5, 8.15
+for a, b, c, d in ((-KR - .16, KR + .16, -KR - .16, -KR), (-KR - .16, KR + .16, KR, KR + .16), (-KR - .16, -KR, -KR, KR), (KR, KR + .16, -KR, KR)): block('camino', KX + a, KX + b, RY, KH, KZ + c, KZ + d)
+block('fumo', KX - KR, KX + KR, RY, RY + .3, KZ - KR, KZ + KR)
+QX, QY, QZ = 8.5, RY + 2.75, 15.9; block('squilla', QX - .03, CX, QY + .24, QY + .30, QZ - .03, QZ + .03); P.cyl('matte', C['squilla'], (QX, QY, QZ), .20, .44, surf='squilla', seg=16); P.cyl('matte', C['squilla'], (QX, QY + .25, QZ), .05, .06, surf='squilla', seg=8)
+NZ = 18.6; pane('convent.door', CX, 'z', NZ, RY, RY + 2.05, .5, -1, DOOR)
+for z in (14.4, 21.4): pane('convent.window', CX, 'z', z, RY + 2.9, RY + 4.2, .45, -1, GLASS)
+HX, HZ = 3.2, 21.3; block('colombaia', HX - .08, HX + .08, RY, RY + 1.05, HZ - .08, HZ + .08, WOOD); block('colombaia', HX - .45, HX + .45, RY + 1.05, RY + 1.7, HZ - .4, HZ + .4)
+for s in (-1, 1): slab('colombaia', (HX + s * .29, RY + 1.83, HZ), 1.0, .05, .72, s * .5, '#5fa173')
+OX0, OX1, OZ0, OZ1 = 5.0, 8.2, 22.75, 23.35; block('orto', OX0, OX1, RY, RY + .42, OZ0, OZ1, '#d9774a'); block('orto', OX0 + .08, OX1 - .08, RY + .42, RY + 1.25, OZ0 + .1, OZ1 - .1)
+# ==== where the people of the town sit (locals.js) ====
+def stool(x, z, y): P.cyl('matte', WOOD, (x, y + .43, z), .19, .05, surf='misc', seg=12); P.cyl('matte', WOOD, (x, y + .2, z), .05, .4, surf='misc', seg=8); P.cyl('matte', WOOD, (x, y + .015, z), .15, .03, surf='misc', seg=12)
+SCX, SCZ = 13.15, -24.4; P.cyl('matte', WHITE, (SCX, Y + .70, SCZ), .40, .06, surf='misc', seg=16); P.cyl('matte', WHITE, (SCX, Y + .335, SCZ), .10, .67, surf='misc', seg=10)
+for s in (-1, 1): stool(SCX, SCZ + s * .78, Y)
+BNZ0, BNZ1 = 14.45, 15.75; block('misc', TE - .50, TE - .06, T + .39, T + .45, BNZ0, BNZ1, WOOD)
+for z in (BNZ0 + .1, BNZ1 - .22): block('misc', TE - .46, TE - .10, T, T + .39, z, z + .12, WHITE)
+PNZ = 8.0; pane('corner.window', SX0, 'z', PNZ, 2.6, 4.0, .45, 1, '#5b4a52', .02)
+
 # ---- far away, in blocks: the valley under the terrace, stepped roofs behind the long stair, one tower, two lines of hills ----
 if BLOCKS:
     P.far = True; R = P.r
@@ -388,8 +454,13 @@ if BLOCKS:
             if x < -7: x += w; continue                        # leave the valley open in front of the terrace
             block('misc', x, x + w, -30, top + h, z, z + 8, R.choice((C['pale'], C['rose'], C['corner'], C['loggia']))); block('misc', x - .2, x + w + .2, top + h, top + h + .5, z - .2, z + 8.2, '#c9704f'); x += w
     block('misc', 1.5, 5, -30, 9, 90, 93.5, C['pale']); block('misc', 1.2, 5.3, 9, 9.8, 89.7, 93.8, '#c9704f')
-    for z, top, tint in ((150, 6, '#aab6c4'), (230, 14, '#b9c5d3')):
-        for i in range(-9, 10): block('misc', i * 24 - 12, i * 24 + 12, -30, top + 3.5 * math.sin(i * 1.3 + z) + 2 * math.sin(i * .5), z, z + 30, tint)
+    for r, top, tint in ((150, 7, '#aab6c4'), (230, 19, '#b9c5d3'), (330, 50, '#c8d2de')):   # hills all the way round
+        for i in range(40): a = i * math.pi / 20; w = r * math.pi / 20; h = top + top * .15 * math.sin(i * 1.3 + r); P.box('matte', tint, (r * math.sin(a), h / 2 - 15, r * math.cos(a)), (w + 2, h + 30, 20), a, surf='misc')
+    for z, top in ((-37, 15.5), (-48, 19), (-60, 23)):     # the town goes on up the hill behind the Corso
+        x = -52
+        while x < 52: w = R.uniform(5, 9); h = R.uniform(-1.3, 1.5); block('misc', x, x + w, 0, top + h, z - 8, z, R.choice((C['pale'], C['rose'], C['corner'], C['loggia']))); block('misc', x - .2, x + w + .2, top + h, top + h + .5, z - 8.2, z + .2, TILE_); x += w
+    for x, z, w, y in ((-15, -44, 3.6, 29), (11, -41, 4.2, 26)): block('misc', x, x + w, 0, y, z, z + w, C['pale']); block('misc', x - .3, x + w + .3, y, y + .8, z - .3, z + w + .3, TILE_)
+    for i in range(6): block('misc', -36 - (i % 2) * 6, -28 - (i % 2) * 6, -20, 9 - i * .9, -26 + i * 6, -20.2 + i * 6, (C['rose'], C['pale'], C['corner'])[i % 3])
 P.far = False
 
 def lift(f, floor=.34):

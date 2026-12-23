@@ -218,7 +218,9 @@ class Green:
     def leaf(s, p, n, size, c, lit, thin=.55):
         """one leaf lying across n. In the shade its normal turns away from the sun, so it only gets the sky's light"""
         P = s.P; a = Vector(n).orthogonal().normalized(); t = R.uniform(0, 6.28); b = Vector(n).cross(a); u = a * math.cos(t) + b * math.sin(t); v = b * math.cos(t) - a * math.sin(t); p = Vector(p); N = tuple(n) if lit else (-s.sun[0], .35, -s.sun[2])
-        far, P.far = P.far, True; P.mute += 1; P.poly('leaf', c, [tuple(p - u * size), tuple(p - v * size * thin), tuple(p + u * size), tuple(p + v * size * thin)], n=N); P.mute -= 1; P.far = far
+        far, P.far = P.far, True; P.mute += 1; up = Vector(n) * size * thin * .3; a, b, l, r = p - u * size, p + u * size, p + u * size * .12 + v * size * thin + up, p + u * size * .12 - v * size * thin + up   # folded along its middle, wider near the stalk
+        for q, g in (([a, l, b], -1), ([a, r, b], 1)): P.poly('leaf', c, [tuple(k) for k in q], n=tuple((Vector(N) + v * g * .55).normalized()))
+        P.mute -= 1; P.far = far
     def ivy(s, w, pts, r=.45, n=70, lit=True, cols=('#5f7a42', '#6f8a4c', '#4c6638', '#7d8f55'), flower=None, size=.10):
         """leaves flat on a wall, round each of the points (u, v)"""
         N = Vector(nrm(w[0], w[2]))

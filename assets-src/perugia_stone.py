@@ -4,6 +4,7 @@ Walls are said as (axis, face, side): see stonekit.py. Returns the lamps, for th
 import math, random
 from stonekit import *
 import stonekit as K
+from perugia_roofs import roofs, backdrop, cloth
 from toys import disc as flatdisc
 CREAM, GREY, ROSE = '#eadfca', '#cfc4b2', '#d8a48e'
 GREEN = ('#7f9583', '#8a9c85', '#74897b')
@@ -18,11 +19,12 @@ def dress(L):
     def tagged(name, f, *a, **k): P.of = name; f(*a, **k); P.of = None
 
     # ==== walls and floors ====
-    HAND = {'shutter', 'awning', 'balcony', 'cat', 'lantern', 'bell', 'basin', 'bowl', 'parasol', 'clock', 'griffin', 'tenda', 'gate', 'lane', 'shrine', 'linen', 'lookout', 'stairshut', 'post', 'canopy', 'belvedere', 'well', 'campana', 'lean', 'olive', 'vespa', 'misc', 'flying', 'little', 'view'}
+    HAND = {'shutter', 'awning', 'balcony', 'cat', 'lantern', 'bell', 'basin', 'bowl', 'parasol', 'clock', 'griffin', 'tenda', 'gate', 'lane', 'shrine', 'linen', 'lookout', 'stairshut', 'post', 'canopy', 'belvedere', 'well', 'campana', 'lean', 'olive', 'vespa', 'misc', 'flying', 'little', 'view', 'scaffold', 'passerella', 'tinozza', 'gallo', 'parabola', 'colombaia', 'squilla', 'orto'}
     mass = [b for b in L.BOX if '.' not in b[0] and b[0] not in HAND and not (b[0] == 'bridge' and b[2] - b[1] < 1.2)]
     mass += [('stairs', -W, W, L.RISE * i - .35, L.RISE * (i + 1), N - L.RUN * (i + 1), N - L.RUN * i, None) for i in range(L.UP)]
     mass += [('steps', SX0, SX1, -L.DRISE * (i + 1) - .35, -L.DRISE * i, S + L.DRUN * i, S + L.DRUN * (i + 1), None) for i in range(L.DN)]
-    ROOMS = ((-4, 4, -12.6, 5.6, 0, 9), (-2.6, 1.4, 5.6, 24, -3.9, 6), (-9, -1.6, 10, 12.4, 1.3, 3.7), (2.5, 14.5, -28.7, -12.6, 1.3, 9), (-11.6, 2.5, -16, -12.6, 1.3, 9), (-11.6, -9, -12.6, 15.4, 1.3, 9), (-9, 1.4, 21.5, 24, -3.9, 6), (-21, -9, 12, 24, -3.9, 9))
+    ROOMS = ((-4, 4, -12.6, 5.6, 0, 9), (-2.6, 1.4, 5.6, 24, -3.9, 6), (-9, -1.6, 10, 12.4, 1.3, 3.7), (2.5, 14.5, -28.7, -12.6, 1.3, 9), (-11.6, 2.5, -16, -12.6, 1.3, 9), (-11.6, -9, -12.6, 15.4, 1.3, 9), (-9, 1.4, 21.5, 24, -3.9, 6), (-21, -9, 12, 24, -3.9, 9),
+             (-9, 9, 5.6, 23.7, 6.7, 10), (-9, 9, 23.8, 26.4, .6, 9), (14.6, 20.4, -17.3, -13.9, .6, 3.2), (-24.6, -22, 12, 26, -3, 3), (-21, 1, 24.3, 26.5, -3.5, 2))   # and from the roofs, or where the camera swings out over a wall
     eyes = [(x0 + (x1 - x0) * i, y0 + (y1 - y0) * j, z0 + (z1 - z0) * k) for x0, x1, z0, z1, y0, y1 in ROOMS for i in (.04, .35, .65, .96) for j in (.02, .2, .45, .7, 1) for k in (.03, .2, .4, .6, .8, .97)]   # only where a ball or a camera can be
     walls = Walls(P, mass, eyes)
     ARCHBAND = SPRING + 2.1
@@ -39,7 +41,10 @@ def dress(L):
                 if pl < -3: return dict(tex='cobble', tint='#fff4e2')                                                       # the terrace
                 return dict(tex='slabs', tint='#ffe6c2')
             if s == 'garden': return dict(tex='ashlar', tint='#e2d3bb')
-            if s == 'fountain': return None
+            if s == 'fountain' or s in ('convent', 'fumo'): return dict(tex='rubble', tint='#4a3f36') if s == 'fumo' else None
+            if s == 'camino': return dict(tex='mattone', tint='#f7e6d8')
+            if s == 'corner' and pl > 6 and pl < 7: return dict(tex='cotto', tint='#f3e2d4')
+            if s == 'corso' and lo[0] > 1.4: return dict(tex='coppi', tint='#f0e2d6')
             return dict(tex='coppi', tint='#f0e2d6') if pl < 8.9 else None
         if a == 1: return dict(tex='wood', tint='#a88a68') if s in ('bridge',) else dict(tex='plaster', tint='#d9c4a4')
         if s in ('stairs', 'steps'): return dict(tex='ashlar' if mx < TW else 'plaster', tint='#e6d9c3') if a == 2 or mx < TW else dict(tex='rubble', tint='#e2d2ba')
@@ -61,15 +66,18 @@ def dress(L):
         if s == 'cafe': return dict(tex='plaster', tint='#f0d092', base=('plaster', '#e2d2b8', .7, .015), patch=('mattone', '#efdccc', 0 if a == 2 else .4))
         if s == 'rose':
             if a == 2: return dict(tex='plaster', tint='#dba288', base=('rubble', '#fff0da', 1.5, .2), patch=('mattone', '#efdccc', .6))
-            return dict(tex='plaster', tint='#dca28a', base=('mattone', '#f6e6d8', 1.25, .18), patch=('mattone', '#efdccc', .5))
+            return dict(tex='plaster', tint='#ecb89e', base=('mattone', '#fbeee2', 1.25, .18), patch=('mattone', '#efdccc', .5))
         if s == 'bridge': return dict(tex='mattone', tint='#fbe9da')
         if s == 'garden': return dict(tex='rubble', tint='#fbecd4')
         if s == 'tower': return dict(tex='rubble', tint='#f4e7d2')
+        if s == 'convent': return dict(tex='plaster', tint='#f3dfb8', base=('rubble', '#fff0da', .8, .15), patch=('mattone', '#efdccc', .35))
+        if s == 'camino': return dict(tex='mattone', tint='#f7e6d8' if abs(mx - L.KX) > .5 or abs(mz - L.KZ) > .5 else '#8a7262')
+        if s == 'fumo': return dict(tex='rubble', tint='#4a3f36')
         if s == 'drain': return dict(tex='conc', tint='#4a433b')
         if s == 'cellar': return dict(tex='rubble', tint='#6f5f4d')
         if s == 'mobile': return None
         return dict(tex='plaster', tint='#e6d3b2')
-    walls.paint(style, FLOORS, dict(corso=(TOP + 3.7,)))
+    walls.paint(style, FLOORS + ('corner',), dict(corso=(TOP + 3.7,)))
     print('WALLS cells drawn', walls.kept, 'never seen', walls.lost)
 
     # ---- named walls: (axis, face, side)
@@ -279,7 +287,7 @@ def dress(L):
     # ==== the long stair ====
     fall = L.fall
     for z in (13.0, 19.0): window(P, stW, z, 2.4, 3.8, .5, None, 'open', GREEN[1], d=.03, box=G1('#d2443a') if z > 14 else None)
-    window(P, stW, 8.0, 2.6, 4.0, .45, 'corner', 'half', GREEN[1]); window(P, stW, 11.2, 4.7, 5.8, .4, 'corner', 'none'); window(P, stW, 16.0, 2.5, 3.8, .42, 'corner', 'closed', GREEN[1]); window(P, stW, 18.6, -.9, .4, .42, 'corner', 'open', GREEN[1]); door(P, stW, 16.75, fall(16.6), fall(16.6) + 2.05, .46, 'corner', '#5f7a68')
+    window(P, stW, 11.2, 4.7, 5.8, .4, 'corner', 'none'); window(P, stW, 16.0, 2.5, 3.8, .42, 'corner', 'closed', GREEN[1]); window(P, stW, 18.6, -.9, .4, .42, 'corner', 'open', GREEN[1]); door(P, stW, 16.75, fall(16.6), fall(16.6) + 2.05, .46, 'corner', '#5f7a68')
     toyshut(stE, 11.2, Y + .55, Y + 2.1, .95, 'stairshut', .08)
     window(P, stE, 7.7, 2.9, 4.3, .45, 'corner', 'open', GREEN[2], box=G1('#d2443a')); window(P, stE, 14.6, 2.9, 4.3, .45, 'corner', 'half', GREEN[2]); window(P, stE, 17.6, 2.4, 3.8, .45, 'corner', 'open', GREEN[2]); window(P, stE, 20.9, .6, 1.9, .42, 'corner', 'closed', GREEN[2]); window(P, stE, 14.2, .1, .9, .26, 'corner', bars=True); window(P, stE, 21.9, -2.3, -1.3, .3, 'corner', bars=True)
     for v0, v1, u0, u1 in ((3.0, 3.0, 0, 0),): pass
@@ -319,6 +327,7 @@ def dress(L):
     quoins(P, VX0, TZ, 1, -1, T, .2); quoins(P, VX1, TZ, -1, -1, T, .2); K.Green.ivy(G, terS, [(-20.3, -.5), (-19.8, -.4), (-19.3, -.7), (-10.4, -.45), (-9.7, -.7)], .5, 90, False); K.Green.ivy(G, ('z', TW, 1), [(13.6, .3), (14.0, -.4), (20.6, -.45), (19.8, -.4)], .55, 90, False)
     for p in ((-20.6, 23.5), (-9.45, 23.45), (-9.4, 15.95), (-11.95, 14.35)): G.pot(p[0], T, p[1], 1.25, R.choice(('#d2443a', '#e06a86')), p[1] < 20)
     lampost(P, terE, 21.1, -.6); lamp((TE - .42, -.7, 21.1), 26); P.dyn.append(dict(kind='decal', name='p_cercasi', o=[TE, T + 1.05, 16.75], w=.42, h=.58, yaw=-math.pi / 2, d=.004)); P.dyn.append(dict(kind='decal', name='p_cercasi', o=[W, 1.5, 5.15 - .0], w=.42, h=.58, yaw=-math.pi / 2, d=.004)); P.dyn.append(dict(kind='decal', name='p_palio', o=[-1.75 - .95, Y + 1.0, QS], w=.01, h=.01, yaw=math.pi, d=.004)) if 0 else None
+    roofs(P, L, R, G, lamp)
     backdrop(P, L, R, G)
     P.of = None; P.far = False
     return lamps
@@ -429,17 +438,9 @@ def shrine(P, w, Y, G):
     P.mute -= 1; P.part(None, dict(t='box', c=list(f(-1.1, Y + 2.54, .15)), h=[.15, .09, .30], r=[0, 0, 0])); P.part(None, dict(t='box', c=list(f(-1.1, Y + 2.68, .15)), h=[.15, .05, .1], r=[0, 0, 0]))
     for i in range(26): G.leaf(f(-1.1 + K.R.uniform(-.38, .38), Y + 1.5 + K.R.uniform(.01, .09), .27 + K.R.uniform(0, .05)), (.6, 1, 0), .045, K.R.choice(('#e06a86', '#f4eede', '#5f7f45', '#5f7f45')), True)
 def linen(P, items, y0, y1, z, x0, x1):
-    """washing: sheets that sag and ripple a little round the flat solid. items: (left edge, width, colour, pattern)"""
-    P.mute += 1; P.rod('plastic', '#e9e2d0', (x0, y1 + .01, z), (x1, y1 + .01, z), .010, 5)
-    for x, w, c, k in items:
-        nx, ny = 11, 6; f = lambda i, j: (x + w * i / nx, y1 - (y1 - y0) * j / ny, z + .022 * math.sin(i * 1.25 + k * 2) * (j / ny) ** .5)
-        for g in (1, -1):
-            for s in range(3 if k else 1):                 # stripes are separate strips
-                a, b = (0, nx) if not k else ((0, 3), (3, 8), (8, nx))[s]; tint = c if not k or s == 1 else mix(c, '#5f86a8' if k == 2 else '#c23a4a', .55 if k == 2 else .25); rows = [[(p[0], p[1], p[2] + g * .004) for p in (f(i, j) for i in range(a, b + 1))] for j in range(ny + 1)]; N = [[(-.35 * math.cos(i * 1.25 + k * 2) * g, .05, g) for i in range(a, b + 1)] for j in range(ny + 1)]
-                if g < 0: rows = [r[::-1] for r in rows]; N = [r[::-1] for r in N]
-                grid(P, 'matte', tint, rows, N, loop=False)
-        for t in (.06, .5, .94): P.box('wood', WOODY('#d8b27a'), (x + w * t, y1 - .01, z), (.018, .09, .04))
-    P.mute -= 1
+    """washing: sheets that sag, ripple and sway round the flat solid. items: (left edge, width, colour, pattern)"""
+    P.mute += 1; P.rod('plastic', '#e9e2d0', (x0, y1 + .01, z), (x1, y1 + .01, z), .010, 5); P.mute -= 1
+    for x, w, c, k in items: cloth(P, x, x + w, y0, y1, z, c, None if not k else mix(c, '#5f86a8' if k == 2 else '#c23a4a', .6 if k == 2 else .35), k * 2., 0 if k < 2 else 3)
 def postbox(P, L):
     x, y, z0, z1 = L.SX0, L.fall(8) + 1.05, 7.75, 8.2; w = ('z', x, 1); P.mute += 1; plate(P, w, z0, z1, y, y + .55, 0, .24, 'paint', '#b23a30'); plate(P, w, z0 - .015, z1 + .015, y + .50, y + .57, 0, .265, 'paint', '#8c2c26'); plate(P, w, z0 + .07, z1 - .07, y + .37, y + .42, .24, .252, 'matte', '#1a1614'); plate(P, w, z0 + .10, z1 - .10, y + .10, y + .26, .24, .246, 'paint', '#f2e7d0'); P.mute -= 1
 def fountain(P, L, R, two):
@@ -506,62 +507,3 @@ def vespa(P, L):
     P.rod('paint', B, (X + .53, Y + .3, Z), (X + .43, Y + .95, Z), .05, 9); E('paint', B, (.44, 1.0, 0), (.10, .075, .10)); P.rod('chrome', S, (X + .40, Y + 1.02, Z - .30), (X + .40, Y + 1.02, Z + .30), .018, 7); E('chrome', S, (.545, .93, 0), (.05, .075, .075)); E('glow', '#fff0cc', (.575, .93, 0), (.03, .06, .06), 12)
     for s in (-1, 1): P.rod('matte', '#26282a', (X + .40, Y + 1.02, Z + s * .19), (X + .40, Y + 1.02, Z + s * .32), .028, 8)
     E('matte', '#7a4a34', (-.35, .785, 0), (.37, .062, .135), 16); E('paint', '#c23a30', (-.80, .52, 0), (.03, .04, .05), 10); P.box('paint', '#f2efe6', (X - .80, Y + .40, Z), (.02, .10, .15)); P.rod('metal', '#8d9498', (X - .15, Y + .28, Z - .1), (X - .22, Y + .04, Z - .2), .014, 6); P.mute -= 1
-
-# ==== far away ====
-def gable(P, x, z, w, d, base, wall, roof, tint, R, windows=True, back=False):
-    """a simple house seen from the north: walls, a pitched roof with its slope towards you, small dark windows with green shutters"""
-    P.box('plaster', tint, (x + w / 2, (base + wall) / 2, z + d / 2), (w, wall - base, d), faces='+x-x-z'); P.box('coppi', vary('#e8d4c6', .06), (x + w / 2, wall + roof / 2 - .02, z + d / 4 - .15), (w + .5, .14, math.hypot(d / 2 + .3, roof)), pitch=-math.atan2(roof, d / 2 + .3))
-    for q in (x, x + w): quad(P, 'plaster', tint, [(q, wall, z), (q, wall, z + d), (q, wall + roof, z + d / 2)], (-1 if q == x else 1, 0, 0))
-    P.mute += 1; P.box('coppi', '#dcc6b8', (x + w / 2, wall + roof / 2 - .02, z + d * .75 + .15), (w + .5, .14, math.hypot(d / 2 + .3, roof)), pitch=math.atan2(roof, d / 2 + .3)); P.mute -= 1
-    if windows:
-        P.mute += 1; n = max(1, int(w / 2.2)); g = R.choice(('#7f9583', '#74897b', '#8c7358'))
-        for j in range(max(1, int((wall - base - 1) / 2.9))):
-            y = wall - 2.1 - 2.9 * j
-            if y < base + .5: break
-            for i in range(n):
-                u = x + w * (i + .5) / n; quad(P, 'matte', '#3c3a38', [(u - .4, y, z - .02), (u + .4, y, z - .02), (u + .4, y + 1.3, z - .02), (u - .4, y + 1.3, z - .02)], (0, 0, -1))
-                for s in (-1, 1): quad(P, 'matte', g, [(u + s * .42, y - .02, z - .03), (u + s * .80, y - .02, z - .03), (u + s * .80, y + 1.32, z - .03), (u + s * .42, y + 1.32, z - .03)], (0, 0, -1))
-                quad(P, 'matte', '#eadcc4', [(u - .5, y - .14, z - .03), (u + .5, y - .14, z - .03), (u + .5, y - .03, z - .03), (u - .5, y - .03, z - .03)], (0, 0, -1))
-        P.mute -= 1
-def cypress(P, x, y, z, h, R): lathe(P, 'matte', vary('#4a5f42', .08), (x, y, z), [(h * .03, 0), (h * .085, h * .10), (h * .095, h * .30), (h * .07, h * .62), (h * .03, h * .88), (.01, h)], None, 9)
-def backdrop(P, L, R, G):
-    P.far = True; WALLT = ('#ecd3ab', '#dca28a', '#e9b98c', '#e8bd7c', '#d9c4a2', '#cfa184')
-    # fields that climb as they go away: over the garden wall you see all of them
-    def h(x, z): d = max(0, z - 34); return -11 + d * .098 + 1.3 * math.sin(x * .11 + 1) * min(1, d / 20) + .9 * math.sin(z * .09 + x * .05) * min(1, d / 15) + max(0, -x - 38) * .10
-    nx, nz = 26, 24; X = lambda i: -72 + i * 4.6; Z = lambda j: 25.3 + j * 5.0 + (j / nz) ** 2 * 25; FIELD = ('#8d9a5f', '#b3a968', '#788b52', '#c4ae6c', '#99995e', '#a78c5a'); P.of = 'valley'
-    for i in range(nx):
-        for j in range(nz):
-            x0, x1, z0, z1 = X(i), X(i + 1), Z(j), Z(j + 1); c = vary(FIELD[((i // 3) * 2 + (j // 3) * 3 + (i // 3) * (j // 3)) % 6], .03); quad(P, 'matte', c, [(x0, h(x0, z0), z0), (x1, h(x1, z0), z0), (x1, h(x1, z1), z1), (x0, h(x0, z1), z1)], (0, 1, 0))
-    for (cx, cz, a, b, col) in ((-24, 52, 6, 5, '#6d7c55'), (-13, 60, 6, 5, '#74845a'), (-33, 66, 7, 5, '#6d7c55'), (-18, 82, 8, 5, '#6b7b54'), (-42, 50, 5, 5, '#74845a')):   # olive groves in rows
-        for i in range(a):
-            for j in range(b):
-                x, z = cx + (i - a / 2) * 2.6 + (j % 2) * .6, cz + (j - b / 2) * 3.0; r = R.uniform(.6, .9); y = h(x, z) + .25; P.mute += 1; lathe(P, 'matte', vary(col, .09), (x, y, z), [(r * .25, r * .04), (r * .72, r * .32), (r, r), (r * .72, r * 1.68), (.02, r * 2)], None, 9, solid=False); P.mute -= 1; P.part('valley', dict(t='ball', c=[x, y + r, z], r=r * .96, h=[r * .96] * 3))
-    for j in range(9):                                     # vines
-        z = 41 + j * 1.5; P.mute += 1; P.box('matte', '#8a9a5a', (-31.5, h(-31.5, z) + .5, z), (10, 1.0, .5)); P.mute -= 1; P.part('valley', dict(t='box', c=[-31.5, h(-31.5, z) + .5, z], h=[5, .5, .25], r=[0, 0, 0]))
-    for x, z, q in ((-23, 34, 5), (-21.6, 36, 6), (-20, 38, 5.4), (-10.5, 40, 6), (-9, 38, 7), (-30, 44, 6), (-32, 46, 7), (-15, 74, 7), (-13.6, 74.5, 6), (-26, 90, 8), (-24, 91, 7), (-38, 72, 7), (-40, 73, 8), (-7, 58, 7)): cypress(P, x, h(x, z) - .3, z, q * 1.05, R)
-    P.of = None
-    for x, z, w, d in ((-17, 71, 5, 5), (-35, 62, 4.4, 5), (-25, 94, 6, 6), (-10, 86, 5, 5), (-46, 80, 6, 6), (-29, 78, 4, 4)): gable(P, x, z, w, d, h(x, z) - 1, h(x, z) + 3.4, 1.4, R.choice(WALLT), R)
-    # the town going down the hill behind the long stair, in three steps
-    for z, y, x0, x1, d in ((44, -2.6, -6, 30, 7), (57, -.9, -8, 40, 8), (72, 1.2, -10, 52, 9)):
-        x = x0
-        while x < x1: w = R.uniform(4, 7.5); t = y + R.uniform(-1, 1.2); gable(P, x, z + R.uniform(-1.2, 1.2), w, d, -16, t, R.uniform(1.0, 1.7), R.choice(WALLT), R); x += w + (R.choice((0, 0, 0, 1.6)))
-        for k in range(4): cypress(P, R.uniform(x0, x1), y - 5, z + d + 1.5, R.uniform(7, 9.5), R)
-    for x, z, w, y in ((2.2, 84, 3.6, 10.5),):              # one bell tower
-        P.box('rubble', '#f0e2cc', (x, y / 2 - 8, z), (w, y + 16, w), faces='+x-x-z'); P.box('plaster', '#efe3ce', (x, y + .15, z), (w + .5, .3, w + .5)); P.mute += 1
-        for u in (-.7, .7): quad(P, 'matte', '#4a3f34', [(x + u - .42, y - 3.4, z - w / 2 - .02), (x + u + .42, y - 3.4, z - w / 2 - .02), (x + u + .42, y - 1.2, z - w / 2 - .02), (x + u, y - .75, z - w / 2 - .02), (x + u - .42, y - 1.2, z - w / 2 - .02)], (0, 0, -1))
-        P.mute -= 1
-        for s in range(4): a = s * math.pi / 2; e = w / 2 + .25; p = [(x + e * (math.cos(a) - math.sin(a)), y + .3, z + e * (math.sin(a) + math.cos(a))), (x + e * (math.cos(a) + math.sin(a)), y + .3, z + e * (math.sin(a) - math.cos(a))), (x, y + 2.3, z)]; quad(P, 'coppi', '#e8d4c6', p, (math.cos(a), .7, math.sin(a)))
-    # hills: soft ridges, bluer the further they are
-    P.mute += 1
-    for z, y, amp, c, c2, x0, x1 in ((150, 5.5, 4, '#7f9468', '#a3b096', -190, 190), (210, 13, 7, '#8fa596', '#aab9b2', -270, 270), (300, 22, 11, '#a5bccb', '#b9c8cd', -390, 390)):
-        n = 60; f = lambda x: y + amp * (.55 * math.sin(x * .021 + z) + .3 * math.sin(x * .053 + z * 2) + .15 * math.sin(x * .13 + z)); q = [x0 + (x1 - x0) * i / n for i in range(n + 1)]
-        for a, b in zip(q, q[1:]): quad(P, 'matte', c, [(a, f(a), z), (b, f(b), z), (b, -30, z - 34), (a, -30, z - 34)], (0, .55, -.83), [1, 1, .9, .9])
-    for i in range(46):                                    # a small town on the first ridge, with its own tower
-        t = R.uniform(-1, 1); x = -34 + t * 19; w = R.uniform(2.2, 4.4); z = 149 - R.uniform(0, 6); g = 5.5 + 4 * (.55 * math.sin(x * .021 + 150) + .3 * math.sin(x * .053 + 300) + .15 * math.sin(x * .13 + 150)) - (149 - z) * 1.0; u = g + R.uniform(1.2, 2.6) * (1.3 - t * t) + (5 if i == 7 else 0); P.box('matte', vary(R.choice(WALLT), .05), (x, (u + g) / 2 - 1, z), (w if i != 7 else 1.6, u - g + 2, 1.6), faces='+x-x+y-z'); P.box('matte', '#b87a5c', (x, u + .15, z), ((w if i != 7 else 1.6) + .3, .5, 2), faces='+x-x+y-z')
-    # and west of the terrace, over the wall
-    for x, y, amp, c in ((-95, 4, 3, '#7f9468'), (-150, 11, 5, '#8fa596')):
-        n = 30; f = lambda z: y + amp * (.6 * math.sin(z * .035 + x) + .4 * math.sin(z * .09)); q = [-90 + 260 * i / n for i in range(n + 1)]
-        for a, b in zip(q, q[1:]): quad(P, 'matte', c, [(x, f(a), a), (x, f(b), b), (x + 25, -30, b), (x + 25, -30, a)], (.83, .55, 0), [1, 1, .9, .9])
-    P.mute -= 1
-    for x, z, q in ((-25, 13, 9), (-26.4, 19.6, 8), (-25.4, 21.5, 7.4), (-27, 24, 9)): cypress(P, x, -7, z, q, R)
-    P.far = False
