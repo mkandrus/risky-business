@@ -437,6 +437,7 @@ export const Match = {
           } else a.vel.multiplyScalar(0.8);
         } else a.vel.multiplyScalar(0.9);
         a.reach = V(s.x, s.y, s.z).distanceTo(this.reachOf(k)) < 1.7 ? V(s.x, s.y, s.z) : null;
+        a.reachV = V(s.vx, s.vy, s.vz);
         a.two = true;
         if (
           !m?.call?.into &&
@@ -471,9 +472,7 @@ export const Match = {
         run = 3.4;
         k.fT = (k.fT || 0) + dt;
         if (Math.hypot(s.x - a.pos.x, s.z - a.pos.z) < 0.5 || k.fT > 6) {
-          k.st = 'hand';
-          a.hold = 1;
-          k.sim = null;
+          this.pickUp(k);
           k.goal = null;
           k.fT = 0;
         }
@@ -489,7 +488,9 @@ export const Match = {
         if (Math.hypot(h.x - a.pos.x, h.z - a.pos.z) > 0.7) to = h;
       } else if (Math.hypot(k.home.x - a.pos.x, k.home.z - a.pos.z) > 0.8) to = k.home;
       const busy = this.me.st === 'fly' || this.charge >= 0;
-      if (busy && k.st === 'hand') {
+      /* nobody wanders off while a ball is in the air: they stand and watch it. Out of the way first, if they must */
+      if (this.me.st === 'fly' && this.me.tt < 5) to = null;
+      if (busy && k.st === 'hand' && !(this.me.st === 'fly' && this.me.tt > 0.5)) {
         const q = this.me.a.pos,
           dx = a.pos.x - q.x,
           dz = a.pos.z - q.z,

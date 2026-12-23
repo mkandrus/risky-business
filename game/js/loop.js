@@ -5,6 +5,7 @@ import { wildness, DT } from './physics.js';
 import { counts, nameAt, shout } from './parts.js';
 import * as Snd from './audio.js';
 import { esc, level } from './ui.js';
+import { RELEASE } from './moves.js';
 import { clamp, lerp, damp, smooth, pick, TAU, angleDiff } from './util.js';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 export const newCall = () => ({
@@ -79,7 +80,7 @@ export const Loop = {
         aimAt(h, q.p, v, call ? !!call.back : this.lob || this.back),
         v,
         k.spec(),
-        this.phys.now + 0.06,
+        this.phys.now + RELEASE[(call ? call.back : this.back) ? 1 : 0],
         this.spin * 55,
       ),
       p = who || k.a.pos,
@@ -235,7 +236,7 @@ export const Loop = {
   throwSoon(k, b, back) {
     k.a.back = back ? 1 : 0;
     k.a.throwNow();
-    k.pend = { t: back ? 0.088 : 0.062, b, back };
+    k.pend = { t: RELEASE[back ? 1 : 0], b, back };
   },
   pending(k, dt) {
     const p = k.pend;
@@ -324,11 +325,10 @@ export const Loop = {
   },
   juiceCatch(k, d, v) {
     const f = this.fx,
-      p = k.sim || k.ball.position,
+      p = k.ball.position,
       g = d < 0.55 ? 2 : d < 1.05 ? 1 : 0,
       at = V(p.x, p.y, p.z),
       sp = Math.hypot(v.x, v.y, v.z);
-    k.grade = g;
     f.freeze(g === 2 ? 0.085 : 0.055);
     f.shake(0.18 + sp * 0.012);
     f.punch = 0.5 + g * 0.18;
@@ -643,7 +643,7 @@ export const Loop = {
     a.wind = damp(a.wind, aim ? 0.72 + 0.28 * this.pw : 0, aim ? 17 : 24, dt);
     a.full = aim ? this.pw : 0;
     if (!k.pend && a.swing > 0.4) a.back = aim && this.back ? 1 : 0;
-    a.look = fly ? k.ball.position : aim && this.aim ? this.aim.p : null;
+    a.look = fly || k.join ? k.ball.position : aim && this.aim ? this.aim.p : null;
     if (aim) {
       this.charge += dt;
       this.pu += dt / 0.92;
@@ -670,9 +670,10 @@ export const Loop = {
         d < 2.3 &&
         (k.tt > 0.25 || k.judge?.events.length > 0) &&
         (k.judge?.ready || k.st === 'loose') &&
-        (s.x - a.pos.x) * s.vx + (s.z - a.pos.z) * s.vz < 2
+        ((s.x - a.pos.x) * s.vx + (s.z - a.pos.z) * s.vz < 2 || this.catchDist(k) < 1.2)
           ? V(s.x, s.y, s.z)
           : null;
+      a.reachV = V(s.vx, s.vy, s.vz);
       a.two = s.y - a.pos.y < 1.55;
       if (
         k.st === 'loose' &&
@@ -680,14 +681,10 @@ export const Loop = {
         Math.abs(s.y - a.pos.y) < (k.tossed ? 1.9 : 1.4) &&
         Math.hypot(s.vx, s.vy, s.vz) < (k.tossed ? 14 : 4.5)
       ) {
-        a.catchNow(V(s.vx, s.vy, s.vz));
-        k.st = 'hand';
-        k.tossed = false;
-        a.hold = 1;
-        a.reach = null;
-        k.sim = null;
-        Snd.sfx.catch();
-        this.fx.burst(k.ball.position, 0.4, '#ffffff', 0.14);
+        this.pickUp(k, () => {
+          Snd.sfx.catch();
+          this.fx.burst(k.ball.position, 0.4, '#ffffff', 0.14);
+        });
       }
     } else if (!k.gift) a.reach = null;
   },

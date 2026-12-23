@@ -43,6 +43,8 @@ class Kid {
       wait: 0,
     });
     this.a = new Actor(game.crew[id], id);
+    if (human) this.a.wallAhead = (x, y, z, dx, dz) => game.phys.ray(x, y, z, dx, 0, dz, 1, game.phys.now, 0, 'you');
+    this.a.groundAt = (x, y, z) => game.phys.ground(x, y, z, game.phys.now, 'crew');
     game.R.scene.add(this.a.root);
     this.ball = new BallMesh(game.R, data);
     game.R.scene.add(this.ball);
@@ -260,7 +262,16 @@ export class Game {
     if (k.st === 'hand') {
       /* Visually pocket the ball while climbing/vaulting/mantling so it never clips into walls */
       k.ball.visible = !!k.data && !k.pk;
+      if (k.join) {
+        this.joinBall(k, k.ball.position);
+        if (k.join.t >= k.join.T) this.joined(k);
+        k.ball.quaternion.premultiply(new THREE.Quaternion().setFromAxisAngle(V(1, 0, 0), dt * 9));
+        return;
+      }
       k.ball.position.copy(k.a.hand);
+      /* just caught: the last few centimetres into the palm take a few frames */
+      if (k.gap && (k.gapT += dt) < 0.07) k.ball.position.addScaledVector(k.gap, (1 - k.gapT / 0.07) ** 2);
+      else k.gap = null;
       k.ball.quaternion.premultiply(new THREE.Quaternion().setFromAxisAngle(V(1, 0, 0), dt * 0.5));
       return;
     }
@@ -276,6 +287,7 @@ export class Game {
     }
     const s = k.sim;
     k.ball.position.set(s.x, s.y, s.z);
+    if (k.join && k.join.t >= k.join.T) this.joined(k);
     if (k.st === 'fly' && k.tt < k.offT) {
       const q = k.tt / k.offT;
       k.ball.position.addScaledVector(k.off, 1 - q * q * (3 - 2 * q));
@@ -379,6 +391,9 @@ export class Game {
     if (isMe && this.climbWalk(k, dt)) return;
     p.x += a.vel.x * dt;
     p.z += a.vel.z * dt;
+    /* after a lunge the body is ahead of its place in the game: close the gap */
+    const n = a.mover?.catchUp(dt);
+    if (n) (p.x += n[0]), (p.z += n[1]);
     for (let i = 0; i < 2; i++)
       for (const h of [0.62, 1.2]) {
         const n = this.phys.near(p.x, p.y + h, p.z, this.phys.now, k.id);
@@ -607,6 +622,8 @@ export class Game {
       }
       for (const k of this.kids) {
         k.a.far = k === me || (m && m.cur === k) || this.R.cam.position.distanceToSquared(k.a.pos) < 4.5 ? 1 : 2;
+        this.notice(k, me);
+        this.joinStep(k, dt);
         k.a.update(dt, k.a.gy ?? 0);
         this.stepBall(k, dt);
       }
@@ -635,6 +652,18 @@ export class Game {
     this.camera(dt, rdt);
     this.feedback(rdt);
     this.after(rdt);
+  }
+  /** friends care what your ball does: they follow it on their toes, and duck when it comes too close */
+  notice(k, me) {
+    const who = (this.match && this.match.cur) || me,
+      s = who.st === 'fly' && who.sim;
+    k.a.keen = !!s && k !== who && who.tt < 6;
+    if (!s || k === who) return;
+    const p = k.a.pos,
+      dx = s.x - p.x,
+      dy = s.y - p.y - 1.2,
+      dz = s.z - p.z;
+    if (dx * dx + dy * dy * 0.6 + dz * dz < 1.2 && dx * s.vx + dy * s.vy + dz * s.vz < -2) k.a.flinch(s);
   }
   after(dt) {
     const c = this.R.cam;
