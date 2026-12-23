@@ -210,9 +210,9 @@ const P = {
     [0.268, 0.93, 0.045],
     [-0.05, -0.95, 0.3],
     [-1, 0, -0.15],
-    [-0.235, 1.12, 0.28],
-    [-0.6, 0.12, 0.8],
-    [0.1, 1, 0],
+    [-0.29, 0.92, 0.1],
+    [0.05, -0.95, 0.3],
+    [0.95, 0.1, 0.2],
     0.35,
     0.42,
   ),
@@ -445,9 +445,9 @@ P.idle_juno = POSE(
   [0.3, 0.885, -0.015],
   [0.02, -1, 0.1],
   [-1, 0, -0.2],
-  [-0.235, 1.09, 0.27],
-  [-0.66, 0.1, 0.75],
-  [0.1, 1, 0],
+  [-0.3, 0.9, 0.08],
+  [0.1, -0.95, 0.28],
+  [0.95, 0.1, 0.25],
   0.3,
   0.42,
 );
@@ -458,9 +458,9 @@ P.idle_teo = POSE(
   [0.292, 1.015, -0.035],
   [-0.5, -0.22, 0.84],
   [-0.84, -0.05, -0.5],
-  [-0.24, 1.15, 0.28],
-  [-0.62, 0.12, 0.78],
-  [0.1, 1, 0],
+  [-0.3, 0.93, 0.12],
+  [0.1, -0.93, 0.35],
+  [0.95, 0.1, 0.25],
   0.35,
   0.42,
 );
@@ -1065,7 +1065,11 @@ export class Actor {
       F = V(f[0], f[1], f[2]).normalize(),
       N = V(p[0], p[1], p[2]);
     N.addScaledVector(F, -N.dot(F));
-    if (N.lengthSq() < 0.02 || !isFinite(N.x)) return;
+    if (N.lengthSq() < 0.02 || !isFinite(N.x)) {
+      /* fingers and palm asked to point the same way: hold the last wrist, don't snap straight */
+      if (this['lq' + n]) o.quaternion.copy(this['lq' + n]);
+      return;
+    }
     N.normalize();
     q2.setFromRotationMatrix(new THREE.Matrix4().makeBasis(F, N, F.clone().cross(N))).multiply(K.inv);
     const g = (this['hq' + n] ||= q2.clone());
@@ -1126,7 +1130,11 @@ export class Actor {
     this.t += dt;
     const B = this.B,
       r = this.root,
-      sp = Math.hypot(this.vel.x, this.vel.z);
+      want = Math.hypot(this.vel.x, this.vel.z),
+      gone = Math.hypot(this.pos.x - this.lp.x, this.pos.z - this.lp.z) / dt;
+    /* how fast the body really travels: against a wall the feet must not run on the spot */
+    this.went = !this.init || gone > 25 ? want : damp(this.went ?? want, Math.min(gone, want), 22, dt);
+    const sp = Math.min(want, this.went + 0.25);
     this.speed = damp(this.speed, sp, 14, dt);
     this.swing += dt;
     this.grab += dt;
@@ -1270,7 +1278,7 @@ export class Actor {
               .addScaledVector(md, cyc * (duty * 0.5 + (1 - p) * 1))
               .add(V(C * s * wide * 0.8, 0, -S * s * wide * 0.8));
           f.p.lerpVectors(f.a, land, e);
-          f.p.y = groundY + Math.sin(Math.PI * Math.pow(q, 0.8)) * lerp(0.045, 0.26, Math.pow(run, 1.7));
+          f.p.y = groundY + Math.sin(Math.PI * Math.pow(q, 0.8)) * lerp(0.05, 0.4, Math.pow(run, 1.5));
           f.pitch = lerp(0.95 * run + 0.25, -0.25, ease(0.15, 0.95, q));
         }
         f.sw = 1;
@@ -1307,8 +1315,11 @@ export class Actor {
       }
     } // legs never pass through each other
     // ---- pose: layers from calm to loud ----
-    const bob = mov && !air ? -Math.cos(TAU * 2 * (this.phase - duty * 0.5)) * lerp(0.014, 0.045, run) : 0,
-      sw0 = Math.sin(TAU * (this.phase + 0.06));
+    /* a walker is highest over the standing foot, a runner lowest */
+    const bob =
+        mov && !air ? Math.cos(TAU * 2 * (this.phase - duty * 0.5)) * lerp(0.02, -0.045, smooth(0.2, 0.5, run)) : 0,
+      /* left foot is furthest forward at phase 0, so the left arm must be furthest back there. The lead makes up for the lag of the hand springs */
+      sw0 = Math.cos(TAU * (this.phase + lerp(0.05, 0.12, run)));
     let p = this.hold ? P['idle_' + this.id] || P.idle : P.empty;
     if (this.id === 'guard') p = P.empty;
     p = [...p];
@@ -1857,7 +1868,6 @@ export class Actor {
       p.splice(9, 9, 0.46, 1.48, 0.18, 0.3, 0.7, 0.6, -0.6, 0.4, 0.4);
       p.splice(18, 9, -0.42, 1.38, -0.1, -0.3, 0.6, 0.6, 0.6, 0.4, 0.4);
     }
-    p[1] += bob;
     const b = this.sp.body.to(p.slice(0, 9), dt);
     const clp = this.em === 'clap' && this.emT > 0.12;
     this.fR = damp(this.fR || 4.4, direct ? 16 : clp ? 13 : this.rw > 0.3 ? 7 : 4.6, direct ? 60 : 9, dt);
@@ -1867,7 +1877,7 @@ export class Actor {
     const Lh = pkLockL || [...this.sp.L.to(p.slice(9, 12), dt), ...p.slice(12, 18)],
       Rh = pkLockR || [...this.sp.R.to(p.slice(18, 21), dt), ...p.slice(21, 27)];
     for (const o of this.bones) o.quaternion.identity();
-    const up = b[1] - (this.land < 0.3 ? 0 : 0);
+    const up = b[1] + bob; /* after the spring, which is too slow to follow a run's bounce */
     B.hips.position.set(this.rest.hips.x + b[0], this.rest.hips.y + up - 0.012, this.rest.hips.z + b[2]);
     B.hips.rotation.set(b[3] + ln[0] * 0.45, b[4], b[5] + ln[1] * 0.5);
     B.spine.rotation.set(b[6] * 0.45 + ln[0] * 0.35, b[7] * 0.42, b[8] * 0.5 + ln[1] * 0.3);
@@ -1975,6 +1985,10 @@ export class Actor {
           .applyAxisAngle(UP, s * (pkWall ? 0.35 : 0.2 - 0.13 * run))
           .applyQuaternion(r.quaternion),
       );
+      /* on the ball of the foot the toes stay flat on the ground */
+      const bend = pkF || air ? 0 : clamp(f.pitch, 0, 0.75) * (f.p.y < groundY + 0.06 ? 1 : 0.25);
+      this['tb' + n] = damp(this['tb' + n] || 0, bend, 30, dt);
+      B['toe' + n].quaternion.setFromAxisAngle(tmp.set(1, 0, 0), -this['tb' + n]);
     }
     this.hh = damp(this.hh || 0, this.em === 'bail' || this.sad > 0.3 ? 1 : 0, 9, dt);
     if (this.hh > 0.01) {
