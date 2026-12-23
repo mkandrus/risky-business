@@ -46,6 +46,14 @@ The photos were only looked at. I found no source on how a shipped game closes t
 The kids walk to all of them except the lane's upper landings (`HILL_ROOMS` and `HILL_DOORS` in `places.js`). Matches were played on the square, the lower street and the quay.
 
 ### Measured
+- `holes.mjs`, before and after, with the same tool:
+
+| | Falls | Stops at nothing | Backs seen | Gaps | Open horizon | Blank | Buried windows | Dull places |
+|---|---|---|---|---|---|---|---|---|
+| Before | 4339 ways | 153 m | 2871 m2 | 1696 | 789 | 123 | 28 | 162 of 499 |
+| After | 0 | 50 m | 486 m2 | 62 | 0 | 12 | 0 | 30 of 494 |
+
+  What is left of the backs is in pieces of 10 m2 and less: washing and awnings from behind, the edges of steps. Half of the stops are the two bus gates and the boat ropes, which the tool cannot see
 - In 80 throws nobody catches, from each spot: the square loses 1 to 6%, the deck 15%, the lower street 4 to 11%, the quay 16 to 34% (the sea is right there), the lane 0%
 - Frame time: the same as before, within what I could measure (about 23 ms against 24 ms at 2048 x 1536 with other programs running)
 
