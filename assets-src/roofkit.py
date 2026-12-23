@@ -104,8 +104,7 @@ def tower(P,x,z,w,d,h,c,faces='nesw',lit=.52,y0=-.5,cols=('#7a5426','#5a6a74','#
         n=dict(n=(0,0,-1),s=(0,0,1),e=(1,0,0),w=(-1,0,0))[k]; W_=w if k in 'ns' else d; m=max(1,int(W_/2.2)); D=(d if k in 'ns' else w)/2+.05
         for f in range(int((h-1)/3)):
             for i in range(m):
-                if R.random()>lit: continue
-                u=(i+.5)*W_/m-W_/2; v=y0+1.7+f*3; a=.6; p=lambda q,y:(x+q,y,z+n[2]*D) if k in 'ns' else (x+n[0]*D,y,z+q); P.poly('neon',R.choice(cols),[p(u-a,v),p(u+a,v),p(u+a,v+1.4),p(u-a,v+1.4)],n=n)
+                on=R.random()<lit; u=(i+.5)*W_/m-W_/2; v=y0+1.7+f*3; a=.6; p=lambda q,y:(x+q,y,z+n[2]*D) if k in 'ns' else (x+n[0]*D,y,z+q); P.poly('neon' if on else 'matte',R.choice(cols) if on else '#20222c',[p(u-a,v),p(u+a,v),p(u+a,v+1.4),p(u-a,v+1.4)],n=n)
 def planter(P,x,y,z,w,s='garden',flowers=None,k=1.0):
     """a wooden trough full of green: soft"""
     P.box('wood','#8a6a4a',(x,y+.18,z),(w,.36,.44),surf='misc'); n=max(1,round(w/.5))

@@ -193,7 +193,7 @@ export const PLACES = {
       return loft()?.safe || [-14, 22, -3, 4];
     },
     deepY: -1.4,
-    bounds: [38, 32],
+    bounds: [36, 32],
     walk: (p) => stay(p, p.y > 4.1 ? SOI_HIGH : SOI),
     /** the roofs, for tests: x, z, floor */
     posts: [
