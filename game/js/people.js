@@ -1763,7 +1763,7 @@ export class Actor {
         pkWall = true;
         const lh = toLoc(pk.handL),
           rh = toLoc(pk.handR);
-        const dip = pk.struggleT > 0 ? Math.sin((pk.struggleT / 0.24) * Math.PI) * 0.1 : 0;
+        const dip = pk.struggleT > 0 ? Math.sin((pk.struggleT / 0.24) * Math.PI) * 0.05 : 0;
         const shiver = !pk.clear && (this.pkGrip ?? 1) < 0.28 ? Math.sin(this.t * 38) * 0.014 : 0;
         const h = this.dangle(dt, S, C),
           low = h.low,
@@ -1852,14 +1852,17 @@ export class Actor {
           const cu = ease(0, pk.coilT, pk.t);
           const lh = toLoc(pk.handL),
             rh = toLoc(pk.handR);
-          p[1] = -0.04 - cu * 0.14;
-          p[2] = -cu * 0.06;
-          p[3] = 0.14 * cu;
-          p[6] = 0.26 * cu;
+          /* sinks from the long hang, hips out, feet high under it */
+          p[1] = -0.3 - cu * 0.05;
+          p[2] = -0.08 - cu * 0.1;
+          p[3] = 0.1 + 0.12 * cu;
+          p[6] = 0.16 * cu;
+          kneeOut = 0.45;
+          footTip = -0.2;
           pkLockL = [...lh, 0, 0.22, 0.96, 0, -0.92, 0.38];
           pkLockR = [...rh, 0, 0.22, 0.96, 0, -0.92, 0.38];
-          pkFootL = W(0.18, 0.36 + cu * 0.12, 0.22);
-          pkFootR = W(-0.18, 0.3 + cu * 0.12, 0.22);
+          pkFootL = W(0.14, 0.04 + cu * 0.14, 0.24);
+          pkFootR = W(-0.14, -0.04 + cu * 0.14, 0.24);
           p[27] = 0.85;
           p[28] = 0.85;
         } else {
@@ -1876,8 +1879,12 @@ export class Actor {
           p[7] = ls * 0.22 * airU;
           pkLockL = [0.22 + ls * 0.14, 1.82 + (ls > 0 ? 0.08 : 0), 0.2, 0, 0.96, 0.26, 0, -0.26, 0.96];
           pkLockR = [-0.22 + ls * 0.14, 1.82 + (ls < 0 ? 0.08 : 0), 0.2, 0, 0.96, 0.26, 0, -0.26, 0.96];
-          pkFootL = W(0.14 - ls * 0.1, 0.42 * airU + (ls > 0 ? 0.16 : 0), 0.14);
-          pkFootR = W(-0.14 - ls * 0.1, 0.1 + (ls < 0 ? 0.24 : 0), -0.06);
+          /* one knee drives, the other leg trails from the push; they never fold up together */
+          const f = (d) => (d ? [0.42 * airU, 0.16] : [0.02, -0.14 * airU]),
+            fl = f(ls >= 0),
+            fr = f(ls < 0);
+          pkFootL = W(0.12 - ls * 0.1, fl[0], fl[1]);
+          pkFootR = W(-0.12 - ls * 0.1, fr[0], fr[1]);
           p[27] = 0.22;
           p[28] = 0.22;
         }
@@ -2195,7 +2202,7 @@ export class Actor {
           n: 1.2,
           wall: {},
           back: 0,
-          low: 0.1,
+          low: 0.2,
           px: this.pos.x,
           pz: this.pos.z,
           kickL: 0,
@@ -2243,7 +2250,7 @@ export class Actor {
       h.wantLow = clamp(this.pos.y - (this.gy ?? -9) + 0.1, 0.06, 0.33);
     }
     h.back = damp(h.back, h.wantBack ?? -0.05, 9, dt);
-    h.low = damp(h.low, h.wantLow ?? 0.3, 7, dt);
+    h.low = damp(h.low, h.wantLow ?? 0.3, 4, dt);
     for (const n of ['L', 'R']) h.wall[n] = damp(h.wall[n] ?? h['w' + n] ?? 1, h['w' + n] ?? 1, 12, dt);
     /* every few seconds: a better grip, or a foot tries another spot */
     if ((h.n -= dt) < 0 && !h.do) {

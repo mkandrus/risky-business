@@ -1381,7 +1381,7 @@ export class Mover {
       const low = clamp((1.05 - g[1]) * 1.15, 0, a.meet ? 1.12 : 0.6),
         hi = clamp(g[1] - 1.6, 0, 0.45);
       N[NB * 4] += clamp(g[0] * 0.2, -0.13, 0.13) * r;
-      N[NB * 4 + 1] -= (low * 0.3 - hi * 0.08) * r;
+      N[NB * 4 + 1] -= (low * 0.27 - hi * 0.08) * r;
       N[NB * 4 + 2] += clamp(g[2] * 0.12, -0.05, 0.1) * r;
       this.lift = max(this.lift, hi * 1.6 * r);
       this.twist(HIPS, low * 0.35 * r, clamp((g[0] + 0.12) * 0.3, -0.25, 0.25) * r, 0);
@@ -2290,7 +2290,7 @@ export class Mover {
         far = hypot(want[0], want[2]),
         most = a.meet ? min(1.05, M.room) : 0.42;
       if (far > most) (want[0] *= most / far), (want[2] *= most / far);
-      want[1] = clamp(want[1], a.meet ? -0.26 : -0.06, a.meet ? 0.75 : 0.11);
+      want[1] = clamp(want[1], a.meet ? -0.13 : -0.06, a.meet ? 0.75 : 0.11);
       const k = min(1, dt / (left + dt)),
         f = 1 - exp(-45 * dt);
       for (let c = 0; c < 3; c++) {
