@@ -204,3 +204,23 @@ Gino outside his bar, Signora Pina at the window over the long stair, Nonno Etto
 - **Look into the bake's log.** When the graphics card runs out of memory Blender carries on and leaves whole materials black (stone and wood, once). `build.sh` prints the error; `grep Memory` finds it
 - **Drop a ball into every hole that should eat one,** in the running game. The roof ran through the inside of the chimney, and no picture showed it
 - `peltAll()` throws from the front. Somebody with a table or a plant bed in front of them needs a throw from the side
+
+## Measured
+| | Before | After |
+|---|---|---|
+| Stone, `holes.mjs`: falls, stops at nothing, open horizon | 290 ways, 20 m, 2145 | 0, 5 m, 0 |
+| Backs seen, blank patches, dull places | 600 m2, 2, 18 of 162 | 75 m2, 15, 5 of 180 |
+| Blocks: falls, stops, backs, open | 332 ways, 12 m, 123 m2, 2192 | 0, 1 m, 15 m2, 0 |
+| Stone files (town and light map) | 9.2 MB | 12.9 MB |
+| A frame, seven views at 2048 x 1536 | 8.4 to 11.1 ms | 9 to 11 ms, with other programs running |
+
+All 18 dares in both looks, three scouts, a match on the landing and one in the square, four shots of a dare run, everybody hit once, balls called back between roofs, landing and terrace, the ladders and the bridge climbed with keys only, the other towns loaded.
+
+## Weakest things left
+- The kids never come up to the roofs: no scouts, no matches there
+- From the terrace you can come down from the roofs but not climb back up. The way up is the ladder on the high balcony or the wall by the bar
+- The residents' look is the one from Valparaiso: stiff hands, painted-on clothes. Pina's window in the block look is only a dark square
+- Big doors are still nearly black: the wood picture is dark, and a tint cannot lighten it
+- The far hills are pale in the haze, and their woods are only patches of colour
+- vs16 (off the high balcony, into the well) is still the odd one out: the script needed 3 to 11 tries
+- The east roof is easier than it looks: everything on it can be hit from everywhere
