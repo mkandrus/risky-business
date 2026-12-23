@@ -90,7 +90,7 @@ export const Camera = {
       lookAway = smooth(0.25, 0.85, into),
       d = aim ? 1.75 : onWall ? (pk.mode === 'lunge' || pk.mode === 'wallrun' ? 3.5 : 3.25) : pk ? 2.95 : 2.75,
       hh = aim ? 1.6 : onWall ? 1.52 + lookAway * 0.22 : pk ? 1.38 : 1.32,
-      side = aim ? 0.52 : onWall ? lerp(0.14, 0.64, lookAway) : pk ? 0.26 : 0.4;
+      side = aim ? 0.52 : onWall ? lerp(0.24, 0.66, lookAway) : pk ? 0.26 : 0.4;
     const o = V(a.pos.x, a.pos.y + hh, a.pos.z).addScaledVector(r, side);
     if (onWall && pk.nx !== undefined) {
       /* Keep pivot clear of wall while allowing over-the-shoulder look-away framing without landing inside the head */
@@ -146,8 +146,8 @@ export const Camera = {
         dy = this.cp.y - hy,
         dz = this.cp.z - hz;
       const hd = Math.hypot(dx, dy, dz);
-      if (hd < 0.5) {
-        const push = 0.5 - hd;
+      if (hd < 0.62) {
+        const push = 0.62 - hd;
         const rDotN = r.x * pk.nx + r.z * pk.nz;
         const sideSign = Math.abs(rDotN) > 0.12 ? (rDotN >= 0 ? 1 : -1) : dx * r.x + dz * r.z >= 0 ? 1 : -1;
         this.cp.x += (r.x * sideSign * 0.72 + pk.nx * 0.58) * push;

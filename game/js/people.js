@@ -1656,7 +1656,8 @@ export class Actor {
       pkLockR = null,
       pkFootL = null,
       pkFootR = null,
-      pkWall = false;
+      pkWall = false,
+      pkRunLeg = false;
     const toLoc = (v) => {
       const dx = v.x - this.pos.x,
         dy = v.y - this.pos.y,
@@ -1713,23 +1714,24 @@ export class Actor {
         p[28] = 0.85;
       } else if (pk.mode === 'wallrun') {
         pkWall = true;
+        pkRunLeg = true;
         const st = Math.sin(pk.stepPhase * Math.PI);
         const ct = Math.cos(pk.stepPhase * Math.PI);
-        p[0] = st * 0.04;
-        p[1] = -0.06 + Math.abs(st) * 0.04;
-        p[2] = 0.06;
-        p[3] = 0.2;
-        p[4] = st * 0.14;
-        p[5] = -st * 0.08;
-        p[6] = 0.22;
-        p[7] = -st * 0.18;
-        p[8] = st * 0.06;
+        p[0] = st * 0.03;
+        p[1] = -0.02 + Math.abs(st) * 0.04;
+        p[2] = 0.05;
+        p[3] = 0.18;
+        p[4] = st * 0.16;
+        p[5] = -st * 0.06;
+        p[6] = 0.24;
+        p[7] = -st * 0.2;
+        p[8] = st * 0.05;
         /* Both hands reach high & eagerly upward for a window sill / awning / roof edge */
-        pkLockL = [0.24, 1.72 + Math.max(0, st) * 0.09, 0.22, 0, 0.96, 0.26, 0, -0.26, 0.96];
-        pkLockR = [-0.24, 1.72 + Math.max(0, -st) * 0.09, 0.22, 0, 0.96, 0.26, 0, -0.26, 0.96];
-        /* Rapid alternating upward sneaker steps planted against the wall */
-        pkFootL = W(0.16, 0.28 + Math.max(0, ct) * 0.36, 0.22 + Math.max(0, ct) * 0.05);
-        pkFootR = W(-0.16, 0.28 + Math.max(0, -ct) * 0.36, 0.22 + Math.max(0, -ct) * 0.05);
+        pkLockL = [0.22, 1.74 + Math.max(0, st) * 0.1, 0.22, 0, 0.96, 0.26, 0, -0.26, 0.96];
+        pkLockR = [-0.22, 1.74 + Math.max(0, -st) * 0.1, 0.22, 0, 0.96, 0.26, 0, -0.26, 0.96];
+        /* Tight vertical parkour running stride: one high knee drive planted on wall, trail leg extended down */
+        pkFootL = W(0.12, 0.12 + Math.max(0, ct) * 0.5, 0.06 + Math.max(0, ct) * 0.22);
+        pkFootR = W(-0.12, 0.12 + Math.max(0, -ct) * 0.5, 0.06 + Math.max(0, -ct) * 0.22);
         p[27] = 0.3;
         p[28] = 0.3;
       } else if (pk.mode === 'lunge') {
@@ -1750,7 +1752,8 @@ export class Actor {
           p[27] = 0.85;
           p[28] = 0.85;
         } else {
-          /* Ballistic dyno stretch: reaching desperately upward/sideways for the next handhold! */
+          /* Ballistic dyno stretch: athletic high-knee launch reaching upward/sideways for the next handhold! */
+          pkRunLeg = true;
           const airU = smooth(0, 0.16, pk.t - pk.coilT);
           const ls = pk.latSign || 0;
           p[0] = ls * 0.08 * airU;
@@ -1762,8 +1765,8 @@ export class Actor {
           p[7] = ls * 0.22 * airU;
           pkLockL = [0.22 + ls * 0.14, 1.82 + (ls > 0 ? 0.08 : 0), 0.2, 0, 0.96, 0.26, 0, -0.26, 0.96];
           pkLockR = [-0.22 + ls * 0.14, 1.82 + (ls < 0 ? 0.08 : 0), 0.2, 0, 0.96, 0.26, 0, -0.26, 0.96];
-          pkFootL = W(0.16 - ls * 0.1, 0.28 + (ls > 0 ? 0.22 : -0.06), 0.12);
-          pkFootR = W(-0.16 - ls * 0.1, 0.2 + (ls < 0 ? 0.22 : -0.06), 0.06);
+          pkFootL = W(0.14 - ls * 0.1, 0.42 * airU + (ls > 0 ? 0.16 : 0), 0.14);
+          pkFootR = W(-0.14 - ls * 0.1, 0.1 + (ls < 0 ? 0.24 : 0), -0.06);
           p[27] = 0.22;
           p[28] = 0.22;
         }
@@ -1958,12 +1961,17 @@ export class Actor {
         t.y += 0.06;
         f.p.copy(pkF);
       }
-      const kneePole = pkWall
-        ? side
+      const kneePole = pkRunLeg
+        ? fwd
             .clone()
-            .multiplyScalar(s * 0.88)
-            .addScaledVector(fwd, 0.3)
-        : fwd.clone().addScaledVector(side, s * (0.24 + 0.12 * rd));
+            .multiplyScalar(0.85)
+            .addScaledVector(side, s * 0.22)
+        : pkWall
+          ? side
+              .clone()
+              .multiplyScalar(s * 0.88)
+              .addScaledVector(fwd, 0.3)
+          : fwd.clone().addScaledVector(side, s * (0.24 + 0.12 * rd));
       this.limb('leg' + n, 'shin' + n, t, kneePole);
       this.calm('leg' + n, pk ? 28 : 19, dt);
       this.calm('shin' + n, pk ? 32 : 24, dt);
