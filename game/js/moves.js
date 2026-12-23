@@ -844,9 +844,15 @@ export class Mover {
         nat = lerp(wc.speed, rc.speed, g),
         beat = lerp(wc.beat, rc.beat, g),
         run = fwd && who.kid ? smooth(2.4, 4, gs) : 0,
+        /* the ball is nearly here: quicker, shorter steps that spend less time in the air */
+        low = (this.low = damp(this.low || 0, run && (this.soon || a.meet) ? 1 : 0, 9, dt)),
         /* sideways and backwards: quick low steps, not long floating ones */
         rate = fwd
-          ? lerp(clamp((sp / nat) ** (who.kid ? 0.58 : 0.45), 0.72, 1.42), (steps(sp) * beat) / 2, run)
+          ? lerp(
+              clamp((sp / nat) ** (who.kid ? 0.58 : 0.45), 0.72, 1.42),
+              (steps(sp) * (1 + 0.28 * low) * beat) / 2,
+              run,
+            )
           : clamp((sp / nat) ** 0.85, 0.72, 2.4);
       this.warp = damp(this.warp, clamp(angleDiff(base, th), -1.05, 1.05), 16, dt);
       this.phase += (dt * rate) / beat;
@@ -861,7 +867,7 @@ export class Mover {
           D = DOWN[rc.name],
           dn = (q) => {
             const d = (((fr - q[0][0]) % rc.n) + rc.n) % rc.n;
-            return d < D[1] || d - rc.n > D[0];
+            return d < D[1] + 1.8 * low || d - rc.n > D[0] - 0.5 * low;
           };
         if (g < 0.99) blend(N, this.tmp, g);
         if (g > 0.5) feet = D ? (dn(rc.L) ? 1 : 0) | (dn(rc.R) ? 2 : 0) : f;
@@ -1264,7 +1270,7 @@ export class Mover {
       this.twist(SPINE, 0, this.open * 0.5, 0);
       this.twist(CHEST, 0, this.open * 0.5, 0);
     }
-    if (go && this.sect !== 'F') N[NB * 4 + 1] -= 0.045;
+    if (go) N[NB * 4 + 1] -= this.sect !== 'F' ? 0.045 : 0.03 * (this.low || 0);
     // weight from one leg to the other: the hip goes out and up on that side, the other knee softens, the shoulders level out
     const easy = !go && !ctx.air && a.wind < 0.05 && a.swing > 1 && rd < 0.1 && a.crouch < 0.05 ? 1 : 0;
     if ((this.shiftT = (this.shiftT ?? Math.random() * 5) - dt) < 0) {
@@ -1437,7 +1443,10 @@ export class Mover {
       if (a.meet || this.soon) {
         /* a ball beside or behind: turn after it, the shoulder of the catching hand leads */
         const at = this.meetAt(),
-          an = atan2(at[0], at[2]),
+          a0 = atan2(at[0], at[2]);
+        /* straight behind: keep turning the way you began */
+        if (abs(a0) < 2.2 || !this.wayTo) this.wayTo = Math.sign(a0) || 1;
+        const an = abs(a0) * (abs(a0) < 2.2 ? Math.sign(a0) : this.wayTo),
           more = clamp(an - clamp(an, -0.7, 0.7), -1.6, 1.6) * r * 0.55,
           lead = ((a.meet || this.soon).hand === 'L' ? -0.22 : 0.22) * r;
         this.twist(HIPS, 0, more * 0.35, 0);
@@ -1916,7 +1925,7 @@ export class Mover {
       this.ballV = [M0.v[0] * this.C - M0.v[2] * this.S, M0.v[1], M0.v[0] * this.S + M0.v[2] * this.C];
       wish =
         /* the arm goes up at the last moment, not half a second early, and not for a ball that is still out of reach */
-        (1 - smooth(0.1, 0.3, M0.left)) *
+        (1 - smooth(0.15, 0.4, M0.left)) *
         (1 - smooth(0.6, 1.1, M0.flat)) *
         (1 - smooth(0.2, 0.55, M0.tall)) *
         lerp(0.45, 1, smooth(0.25, 0.6, M0.to[1] - a.pos.y));
@@ -2387,16 +2396,19 @@ export class Mover {
       const left = a.meet ? M.left : max(M.left, 0.045),
         w = a.meet ? 1 : this.reachW;
       const at = this.meetAt(),
-        sh = this.X[ARM[M.hand]],
+        /* the legs may pull the hips down again after this: count on it */
+        sh = add(this.X[ARM[M.hand]], [0, a.meet && s[1] < 0.05 ? -this.drop : 0, 0]),
         d = sub(at, sh),
         l = len(d),
         over = max(0, l - (!a.meet ? 0.44 : left > 0.03 ? 0.56 : 0.61)) * w,
         o = l > 0 ? [(d[0] / l) * over, (d[1] / l) * over, (d[2] / l) * over] : [0, 0, 0],
         want = [s[0] + o[0] * this.C + o[2] * this.S, s[1] + o[1], s[2] - o[0] * this.S + o[2] * this.C],
         far = hypot(want[0], want[2]),
-        most = a.meet ? min(1.05, M.room) : 0.42;
+        /* before the button a runner only leans that way: further, and the legs couldn't reach the ground */
+        fast = this.moving && hypot(a.vel.x, a.vel.z) > 2.5,
+        most = a.meet ? min(1.05, M.room) : fast ? 0.33 : 0.42;
       if (far > most) (want[0] *= most / far), (want[2] *= most / far);
-      want[1] = clamp(want[1], a.meet ? -0.2 : -0.09, a.meet ? 0.75 : 0.11);
+      want[1] = clamp(want[1], a.meet ? -0.2 : -0.09, a.meet ? 0.75 : fast ? 0.04 : 0.11);
       const k = min(1, dt / (left + dt)),
         f = 1 - exp(-45 * dt);
       for (let c = 0; c < 3; c++) {
@@ -2450,9 +2462,13 @@ export class Mover {
           an = 2 * Math.acos(min(1, c)),
           mx =
             (this.shot?.kind === 'throw' || (k > HEAD && k < LEG.L && (this.a.meet || this.soon))
-              ? 48
+              ? this.a.meet && k > HEAD
+                ? 64
+                : 48
               : k < LEG.L
-                ? 24
+                ? this.a.meet
+                  ? 32
+                  : 24
                 : 32) * dt;
         if (this.net && an > mx) {
           const q = [o[k * 4], o[k * 4 + 1], o[k * 4 + 2], o[k * 4 + 3]];
