@@ -3,6 +3,7 @@
 //   in the browser, after review-boot.js go():      const s = await import('/town-survey.js'); await s.look('before')
 //     pictures from the player's own camera, 6 headings at every stop, saved to previews/review/<name>_<n>.jpg, six stops to a sheet
 //     s.look('x', { at: [[2, -3], [5, 0, 90]] })    only these spots. A third number is one heading in degrees (0 = south, 90 = east) for a big picture
+//     await s.dares()    plays every dare for real and says which ones land and pay
 const STEP = 0.4,
   key = (i, j) => i + ',' + j;
 /** everywhere a player can walk: flood fill with the game's own body size, step height and walk() limits */
@@ -190,4 +191,50 @@ if (typeof process !== 'undefined' && process.argv?.[1]?.endsWith('town-survey.j
       `  ${f(s.x)},${f(s.z)}  ` + Object.entries(t).map(([k, v]) => `${k}: ${v.length ? v.join(' ') : '--'}`).join('  |  '),
     );
   }
+}
+/** plays every dare of a place for real: walks the stops nearest to the target until it lands and pays. Needs the running game.
+ *  before(dare): put guards, buses or anything else where you want them. Gives [id, landed, tries, where]. Run a few ids at a time: a script may only take 45 s */
+export async function dares(ids, { tries = 8, before } = {}) {
+  const g = window.game,
+    keep = g.save.dares,
+    coins = g.save.coins,
+    P = stations(reachable(g.phys, g.cf), 2.5),
+    out = [];
+  g.noReplay = true;
+  g.persist = () => {};
+  g.save.dares = {};
+  for (const [id, , c] of g.cf.dares) {
+    if (ids && !ids.includes(id)) continue;
+    before?.(id);
+    run(0.1);
+    const want = c.hits[0] || c.into,
+      col = g.place.col.find((q) => q.p === want || q.s === want),
+      mv = g.phys.movers.find((m) => m.col.some((q) => q.p === want || q.s === want))?.pose(g.phys.now),
+      at = col ? [col.c[0], col.c[2]] : mv ? [mv.x, mv.z] : [0, 0],
+      far = (p) => Math.abs(Math.hypot(p.x - at[0], p.z - at[1]) - 3.5), // 3 to 4 m away is where most shots are
+      L = [...P].sort((a, b) => far(a) - far(b));
+    let n = 0;
+    const why = [];
+    for (; n < tries && !g.save.dares[id]; n++) {
+      if (g.ui.open) g.closeSheet();
+      for (let i = 0; i < 20 && g.me.st !== 'hand'; i++) run(0.5);
+      const p = L[n];
+      g.keys = {};
+      g.you.a.pos.set(p.x, g.phys.ground(p.x, 2.2, p.z, 0, 'crew'), p.z);
+      before?.(id);
+      run(0.1);
+      if (toss1(c) === 'none') {
+        why.push('no line');
+        continue;
+      }
+      fly(6);
+      run(2);
+      why.push(g.me.st === 'hand' ? 'caught' : g.me.st);
+      await new Promise((r) => setTimeout(r));
+    }
+    out.push([id, !!g.save.dares[id], n, L[n - 1].x.toFixed(1) + ', ' + L[n - 1].z.toFixed(1), why.join(' ')]);
+  }
+  g.save.dares = keep;
+  g.save.coins = coins;
+  return out;
 }
