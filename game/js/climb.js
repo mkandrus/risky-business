@@ -37,7 +37,7 @@ class V3 {
 const V = (x = 0, y = 0, z = 0) => new V3(x, y, z);
 
 const BODY_R = 0.27;
-const WALL_OFF = 0.28;
+const WALL_OFF = 0.34;
 const HANG_DROP = 1.56;
 const PLACE_MAX_Y = { perugia: 8.4, chapel: 5.5, bangkok: 7.5, valparaiso: 9.5 };
 const COYOTE_T = 0.14;
@@ -223,7 +223,7 @@ export const Climb = {
       if (down <= 0.02 || down >= 1.3) continue;
       const y = py + 1.48 - down;
       const rise = y - py;
-      if (rise < 0.34 || rise > 1.22) continue;
+      if (rise < 0.34 || rise > 1.06) continue;
       const topN = this.phys.near(midX, y + 0.02, midZ, t, 'crew');
       if (topN.m || topN.ny < 0.45) continue;
       if (topY === null || y > topY) {
@@ -250,7 +250,7 @@ export const Climb = {
     const endX = w.x + inX * (depth + 0.36),
       endZ = w.z + inZ * (depth + 0.36);
     const landG = this.phys.ground(endX, topY + 0.35, endZ, t, 'crew');
-    if (landG < (this.cf?.seaY ?? -50) + 0.4 || landG < py - 3.6) return null;
+    if (landG < (this.cf?.seaY ?? -50) + 0.4 || landG < py - 2.1) return null;
     const endY = Math.max(landG, py - 0.8);
     if (!this.inWalkBounds(endX, endY, endZ)) return null;
     /* Full body radius clearance at landing spot prevents vaulting into perpendicular rails/walls */
@@ -291,16 +291,12 @@ export const Climb = {
     return { x: Math.sin(y), z: Math.cos(y), rawX: 0, rawZ: 0, active: false };
   },
 
-  /** Snap a candidate world point onto the nearest static wall surface for locked IK holds. */
-  snapHold(p, nx, nz) {
+  /** Snap a candidate world point onto the nearest static wall surface (offset by wrist/palm clearance so hands sit ON the wall, never inside it). */
+  snapHold(p, nx, nz, off = 0.085) {
     const t = this.phys.now;
-    const n = this.phys.near(p.x - nx * 0.06, p.y, p.z - nz * 0.06, t, 'crew');
-    if (!n.m && Math.abs(n.d) < 0.45) {
-      return V(
-        p.x - nx * 0.06 - n.nx * n.d + n.nx * 0.02,
-        p.y - n.ny * n.d,
-        p.z - nz * 0.06 - n.nz * n.d + n.nz * 0.02,
-      );
+    const n = this.phys.near(p.x - nx * 0.08, p.y, p.z - nz * 0.08, t, 'crew');
+    if (!n.m && Math.abs(n.d) < 0.5) {
+      return V(p.x - nx * 0.08 - n.nx * n.d + n.nx * off, p.y - n.ny * n.d, p.z - nz * 0.08 - n.nz * n.d + n.nz * off);
     }
     return p.clone();
   },
@@ -311,19 +307,20 @@ export const Climb = {
       nz = pk.nz,
       tx = -nz,
       tz = nx;
-    const mk = (side, yOff) => {
+    const mk = (side, yOff, off) => {
       const pt = this.snapHold(
-        V(pos.x - nx * (WALL_OFF - 0.02) + tx * side, pos.y + yOff, pos.z - nz * (WALL_OFF - 0.02) + tz * side),
+        V(pos.x - nx * (WALL_OFF - 0.04) + tx * side, pos.y + yOff, pos.z - nz * (WALL_OFF - 0.04) + tz * side),
         nx,
         nz,
+        off,
       );
       return { p: pt, a: pt.clone(), b: pt.clone(), t: 1, dur: 0.14 };
     };
     pk.holds = {
-      LH: mk(0.24, 1.54),
-      RH: mk(-0.24, 1.44),
-      LF: mk(0.18, 0.34),
-      RF: mk(-0.18, 0.22),
+      LH: mk(0.24, 1.54, 0.085),
+      RH: mk(-0.24, 1.44, 0.085),
+      LF: mk(0.18, 0.34, 0.06),
+      RF: mk(-0.18, 0.22, 0.06),
     };
   },
 
@@ -337,19 +334,20 @@ export const Climb = {
       tz = nx;
     const reachUp = 0.62;
     const map = {
-      LH: [0.24, 1.54 + reachUp, 0.11],
-      RH: [-0.24, 1.46 + reachUp, 0.12],
-      LF: [0.18, 0.36 + reachUp * 0.88, 0.13],
-      RF: [-0.18, 0.26 + reachUp * 0.88, 0.14],
+      LH: [0.24, 1.54 + reachUp, 0.11, 0.085],
+      RH: [-0.24, 1.46 + reachUp, 0.12, 0.085],
+      LF: [0.18, 0.36 + reachUp * 0.88, 0.13, 0.06],
+      RF: [-0.18, 0.26 + reachUp * 0.88, 0.14, 0.06],
     };
-    for (const [id, [sx, sy, dur]] of Object.entries(map)) {
+    for (const [id, [sx, sy, dur, off]] of Object.entries(map)) {
       const h = H[id];
       h.a.copy(h.p);
       h.b.copy(
         this.snapHold(
-          V(pos.x - nx * (WALL_OFF - 0.02) + tx * sx, pos.y + sy, pos.z - nz * (WALL_OFF - 0.02) + tz * sx),
+          V(pos.x - nx * (WALL_OFF - 0.04) + tx * sx, pos.y + sy, pos.z - nz * (WALL_OFF - 0.04) + tz * sx),
           nx,
           nz,
+          off,
         ),
       );
       h.t = 0;
@@ -377,18 +375,20 @@ export const Climb = {
     const keys = ['LH', 'RF', 'RH', 'LF'];
     const trigger = (id, fast = false) => {
       const h = H[id],
-        [sx, sy] = ideals[id];
+        [sx, sy] = ideals[id],
+        off = id === 'LH' || id === 'RH' ? 0.085 : 0.06;
       h.a.copy(h.p);
       const lt = fast ? 0.06 : leadT + 0.05;
       h.b.copy(
         this.snapHold(
           V(
-            pos.x - nx * (WALL_OFF - 0.02) + tx * (sx + vx * lt),
+            pos.x - nx * (WALL_OFF - 0.04) + tx * (sx + vx * lt),
             pos.y + sy + vy * lt,
-            pos.z - nz * (WALL_OFF - 0.02) + tz * (sx + vx * lt),
+            pos.z - nz * (WALL_OFF - 0.04) + tz * (sx + vx * lt),
           ),
           nx,
           nz,
+          off,
         ),
       );
       h.t = 0;
@@ -507,8 +507,8 @@ export const Climb = {
     const low = !fromHang && rise < 1.08;
     const tx = -L.nz,
       tz = L.nx;
-    const handL = V(L.lipX + tx * 0.21, L.topY + 0.015, L.lipZ + tz * 0.21);
-    const handR = V(L.lipX - tx * 0.21, L.topY + 0.015, L.lipZ - tz * 0.21);
+    const handL = V(L.lipX + tx * 0.21 + L.nx * 0.045, L.topY + 0.035, L.lipZ + tz * 0.21 + L.nz * 0.045);
+    const handR = V(L.lipX - tx * 0.21 + L.nx * 0.045, L.topY + 0.035, L.lipZ - tz * 0.21 + L.nz * 0.045);
     const face = Math.atan2(-L.nx, -L.nz);
     k.pk = {
       mode: 'mantle',
@@ -556,8 +556,8 @@ export const Climb = {
       nx: L.nx,
       nz: L.nz,
       face,
-      handL: V(L.lipX + tx * 0.22, L.topY + 0.015, L.lipZ + tz * 0.22),
-      handR: V(L.lipX - tx * 0.22, L.topY + 0.015, L.lipZ - tz * 0.22),
+      handL: V(L.lipX + tx * 0.22 + L.nx * 0.055, L.topY + 0.02, L.lipZ + tz * 0.22 + L.nz * 0.055),
+      handR: V(L.lipX - tx * 0.22 + L.nx * 0.055, L.topY + 0.02, L.lipZ - tz * 0.22 + L.nz * 0.055),
       shimmy: 0,
       shimmyPhase: 0,
       downT: 0,
@@ -1066,8 +1066,8 @@ export const Climb = {
       ).d > 0.12;
     const lSp = lClear ? 0.22 + shOff : 0.11;
     const rSp = rClear ? 0.22 - shOff : 0.11;
-    pk.handL.set(pk.lipX + ntx * lSp, pk.topY + 0.015, pk.lipZ + ntz * lSp);
-    pk.handR.set(pk.lipX - ntx * rSp, pk.topY + 0.015, pk.lipZ - ntz * rSp);
+    pk.handL.set(pk.lipX + ntx * lSp + pk.nx * 0.055, pk.topY + 0.02, pk.lipZ + ntz * lSp + pk.nz * 0.055);
+    pk.handR.set(pk.lipX - ntx * rSp + pk.nx * 0.055, pk.topY + 0.02, pk.lipZ - ntz * rSp + pk.nz * 0.055);
     pk.wallFoot = this.phys.near(p.x - pk.nx * 0.36, p.y + 0.38, p.z - pk.nz * 0.36, t, 'crew').d < 0.22;
     return true;
   },
@@ -1166,21 +1166,43 @@ export const Climb = {
       }
     }
 
-    /* Ceiling check when climbing up */
+    /* Ceiling check when climbing up: bypass shallow decorative beams/moldings (<0.32m), stop only on real overhangs/ceilings */
+    let beamBumpX = 0,
+      beamBumpZ = 0;
     if (pk.vy > 0.05) {
       const headHit = this.phys.near(nextX, nextY + 1.66, nextZ, t, 'crew');
       if (headHit.d < 0.2 && headHit.ny < -0.45) {
-        pk.vy = 0;
-        pk.hopT = 0;
-        pk.runUpT = 0;
-        nextY = p.y;
+        const outClear =
+          this.phys.near(nextX + pk.nx * 0.28, nextY + 1.72, nextZ + pk.nz * 0.28, t, 'crew').d > 0.22 &&
+          this.phys.ray(
+            nextX + pk.nx * 0.24,
+            nextY + 1.95,
+            nextZ + pk.nz * 0.24,
+            -pk.nx,
+            0,
+            -pk.nz,
+            0.85,
+            t,
+            0.03,
+            'crew',
+          ) < 0.82;
+        if (outClear) {
+          /* Decorative trim/beam on the facade: step smoothly outward around it and keep climbing */
+          beamBumpX = pk.nx * (0.24 - headHit.d);
+          beamBumpZ = pk.nz * (0.24 - headHit.d);
+        } else {
+          pk.vy = 0;
+          pk.hopT = 0;
+          pk.runUpT = 0;
+          nextY = p.y;
+        }
       }
     }
 
     /* Check inside corner / perpendicular wall collision */
-    const sideCheck = this.phys.near(nextX, nextY + 1.05, nextZ, t, 'crew');
-    let useX = nextX,
-      useZ = nextZ;
+    const sideCheck = this.phys.near(nextX + beamBumpX, nextY + 1.05, nextZ + beamBumpZ, t, 'crew');
+    let useX = nextX + beamBumpX,
+      useZ = nextZ + beamBumpZ;
     if (sideCheck.d < 0.21 && sideCheck.nx * pk.nx + sideCheck.nz * pk.nz < 0.5) {
       useX = p.x;
       useZ = p.z;
@@ -1188,7 +1210,7 @@ export const Climb = {
     }
 
     /* Re-acquire wall normal and snap cleanly to WALL_OFF */
-    const w = this.findWall(useX, nextY, useZ, -pk.nx, -pk.nz, 0.66, 0.78, 1.38);
+    const w = this.findWall(useX, nextY, useZ, -pk.nx, -pk.nz, 0.78, 0.78, 1.48);
     if (!w) {
       const L = this.findLedge(p.x, p.y, p.z, -pk.nx, -pk.nz, 0.85, 2.1, 0.8);
       if (L && L.clear) {
@@ -1228,13 +1250,13 @@ export const Climb = {
     p.set(useX, nextY, useZ);
     this.cf.walk(p);
     /* Final post-clamp hand-wall check so climbing onto a thin prop edge never leaves hands in midair */
-    if (this.phys.ray(p.x, p.y + 1.48, p.z, -pk.nx, 0, -pk.nz, 0.68, t, 0.03, 'crew') >= 0.66) {
+    if (this.phys.ray(p.x, p.y + 1.48, p.z, -pk.nx, 0, -pk.nz, 0.76, t, 0.03, 'crew') >= 0.74) {
       p.set(prevX, prevY, prevZ);
       pk.vx = 0;
       pk.vy = Math.min(0, pk.vy);
       pk.hopT = 0;
       pk.runUpT = 0;
-      if (this.phys.ray(p.x, p.y + 1.48, p.z, -pk.nx, 0, -pk.nz, 0.72, t, 0.03, 'crew') >= 0.7) {
+      if (this.phys.ray(p.x, p.y + 1.48, p.z, -pk.nx, 0, -pk.nz, 0.8, t, 0.03, 'crew') >= 0.78) {
         this.releaseParkour(k, 0.24, 0.6);
         return false;
       }
