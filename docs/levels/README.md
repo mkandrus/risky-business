@@ -1,0 +1,58 @@
+# Making a place, fast
+
+Put together on 22 December 2026 from the notes of four builders (Valparaiso, Bangkok, Rome, Perugia). Each took 25 to 60 minutes. Their own files hold the details; this is what to do.
+
+**Two rules above all**
+1. **Play it in blocks before dressing it.** Perugia's first version was dressed first and rejected. The second was blocks, played, liked, then dressed, and that was the cheapest town of all
+2. **Judge only the running game,** from the player's camera. Offline pictures and solver numbers both flatter
+
+## The order
+| Step | Do | Check before going on | Time |
+|---|---|---|---|
+| 1. Paper | Rooms, heights and a loop first, then toys. Numbers for every wall | Every edge of the ground ends in something | 5 min |
+| 2. Blocks | All rooms as named boxes: floors, walls, toys, ways to lose a ball. `./build.sh <place> col` | `toys.mjs`: no dead toys. `losses.mjs`: 5 to 20% lost if nobody catches | 10 min |
+| 3. **The owner plays the blocks** | | At least six shots they like. Room to run. Right size | |
+| 4. Edges | Close every view with something believable. This fixes more than any toy | `survey.mjs`, then pictures from below and behind too | 5 min |
+| 5. Dress | Everything in one go, from the kits. Signs and murals drawn in code: they cost nothing and fill walls best | `./build.sh <place> budget` | 10 min |
+| 6. Cheap bake, look, fix | `LM=2048 SPP=16 ./build.sh <place>`. Same camera list each round. List the ten weakest things | Nothing black, focal point brightest | 3 to 5 rounds |
+| 7. Good bake, real play | Dares, a scout, a match, walking the loop, calling a ball back | All tests, no errors | 10 min |
+
+## Numbers that worked
+- **Room:** 8 x 11 to 12 x 14 m, middle 6 x 6 m empty, walls 5 m or more, joined by gaps 2.5 to 5 m wide. Three rooms and a loop of about 25 seconds make a town
+- **Toys:** 6 or 7 a room, 1.5 to 6 m from where people stand, one of each: a tub, something high that rings, something small, something soft, something sloping, a flat wall. Nothing to aim at above 5.5 m
+- **Tubs must be deep,** 80 cm or more, or balls hop out. Hoops 72 cm across. Holes that eat balls 2.4 m wide
+- **A sloping roof** (about 33 degrees, eaves 4.3 m) hands balls back
+- **Losing a ball,** if nobody catches: 5 to 20% in a room, 30% on a long stair
+- The solver finds nearly everything hittable. **Expect new rooms to be too easy,** and make a few toys small or awkward on purpose
+
+## Tools
+| Question | Command |
+|---|---|
+| Where can a player walk? Holes, invisible walls? | `node assets-src/survey.mjs <place>` |
+| Can these toys be hit and caught from here? | `node assets-src/toys.mjs <place> x0,z0,x1,z1[,y] toy toy` |
+| Where do balls end up? | `node assets-src/losses.mjs <place>` |
+| Is everything solid? | `node assets-src/solid.test.mjs <place>` |
+| Will the light be sharp? | `./build.sh <place> budget` |
+| Pictures at every stop, frame time, playing every dare | `town-survey.js` in the browser: `look()`, `cost()`, `dares()` |
+| Walk the loop, call balls back between rooms | `walk-page.js` in the browser: `walkTo`, `recall`, `scoutAt`, `matchAt` |
+| Do two looks play the same? | `node assets-src/looks.mjs` |
+
+`spotcheck.mjs` and `town-survey.js` overlap with `toys.mjs` and `survey.mjs`. Whoever makes the next place: fold them together.
+
+## Ready-made pieces (`assets-src/`)
+- `toys.py`: slide, kiosk with a hatch, telescope, bell frame, barrel, washing, palm, pot, crate, bunting
+- `streetkit.py`: jars, tyres, hoop, drum, elephant, tree, balcony, shelves for shop windows, lantern, barrier, hump road, and smooth shapes from points
+- `yardkit.py`: washing with basket, organ, scaffold, tub, wall fountain, orange tree, scooter, wall bell, sign board
+- `stonekit.py`: dresses plain boxes as real walls: plaster over brick, windows, doors, shops, corner stones, eaves, ivy, pots
+
+## Traps
+**Light:** tints only darken, so start from pale textures and pick tints two steps lighter. Bake with `guided=True`. Many tiny loose faces blur every wall: share corners. Things under 15 cm bake black: draw them without baked light. Props are heavy (`plant` is 5,000 triangles); use `pot`. A lamp in a list is not a lamp in the town: look
+
+**Solid:** a box with its sizes the wrong way round is drawn but not solid. `P.reach` must match `bounds`
+
+**Rules in `places.js`:** `play` is where loose balls are handed back, scouts look and tests stand. `safe` is where a returned ball starts and needs open sky. Towns with rooms give both per room, plus `path` and `playAt` so kids find their way: copy Perugia's `ROOMS`. Call floors `ground`, `road` or `steps`, or bounces on them don't count as the ground. A new way to lose a ball is one line in `ride`, plus a line in `SAID` in `luck.js` for when it comes back
+
+**Testing:** set `game.noReplay = true`, or the replay stops the script. Close the bag if it opens by itself in a hidden pane
+
+## Working with several builders
+One place each, own folder and branch, own port, one bake at a time. Two at once is comfortable. Tell them which shared files they may touch. New kits and tools in new files, so nothing clashes

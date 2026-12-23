@@ -39,7 +39,7 @@ Hold Space (or click) to wind up, let go in the green, tap Space to catch. C cal
   - `render.js` drawing · `fx.js` and `audio.js` feedback · `util.js` small helpers
   - `game.js`, `loop.js`, `catching.js`, `match.js` and the like are parts of one `Game`: each is an object mixed into it at the bottom of `game.js`
 - `assets-src/` holds the Blender and Python scripts that model and bake everything
-  - `./build.sh <place> full <sky> <sunU> <sunElev>` rebuilds a place
+  - `./build.sh <place>` rebuilds a place. How to make a new one: `docs/levels/README.md`
   - `./crew.sh` rebuilds the characters and re-fits their clothes (`reskin.py`)
   - `python3 assets-src/bundle.py` packs the textures
 - `node assets-src/physics.test.mjs` and `node assets-src/shots.test.mjs` check bounces and shot finding; `node assets-src/parts.mjs` measures how hittable every exact part is

@@ -4,6 +4,8 @@ A 3D browser game: HORSE with bouncy balls from 25-cent machines. A family proje
 
 Read when needed, not up front:
 - `HANDOFF.md`: where each piece stands, the roadmap, open questions
+- `docs/levels/README.md`: before making or changing any place. The notes on each town are next to it
+- `TINY.md`: the next place, a sketch
 - `PERUGIA.md`: before working on Perugia
 - `CLOTHES.md`: before touching cloth, garments or the character bodies
 - `assets-src/PLAYTEST.md`: driving the game from the console
