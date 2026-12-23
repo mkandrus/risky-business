@@ -37,13 +37,11 @@ export const Hud = {
   askMatch(k) {
     const o = k === this.juno ? this.teo : this.juno;
     this.openSheet(
-      `<div><h2>Play for letters?</h2><p>Call a shot and make it. Then everyone else has to make it too, from the same spot. Miss, and you take a letter. R-I-S-K-Y and you're out. Winning pays 3 coins.</p><div class="row"><button class="hot" data-a="one">Play ${k.name}</button><button data-a="both">Play Juno and Teo</button></div><h3>With real people</h3><p>Same keyboard, pass it around. Everyone throws ${esc(this.you.data.name)}.</p><div class="row"><button data-a="h2">2 people</button><button data-a="h3">3 people</button><button data-a="h4">4 people</button></div><button class="txt" data-a="close">Not now</button></div>`,
+      `<div><h2>Play for letters?</h2><p>Call a shot and make it. Then everyone else has to make it too, from the same spot. Miss, and you take a letter. R-I-S-K-Y and you're out. Winning pays 3 coins.</p><div class="row"><button class="hot" data-a="one">Play ${k.name}</button><button data-a="both">Play Juno and Teo</button></div><h3>With real people</h3><p>2 to 8 of you, passing the controls around. Your own ball, your own settings.</p><div class="row"><button data-a="people">Pick the players</button></div><button class="txt" data-a="close">Not now</button></div>`,
       {
         one: () => this.startMatch([k]),
         both: () => this.startMatch([k, o]),
-        h2: () => this.startMatch([], 2),
-        h3: () => this.startMatch([], 3),
-        h4: () => this.startMatch([], 4),
+        people: () => this.lineUp(),
       },
     );
   },
@@ -54,6 +52,7 @@ export const Hud = {
     const i = bag.indexOf(k.data),
       next = bag[(i + 1) % bag.length];
     k.equip(next);
+    if (this.match?.pl.human) this.match.pl.ball = next;
     k.a.hold = 1;
     this.zone = null;
     this.persist();
@@ -69,17 +68,7 @@ export const Hud = {
         return `<li class="${b.state === 'pocket' ? '' : 'gone'}">${b.thumb ? `<img src="${b.thumb}" alt="">` : ''}<div><b>${esc(b.name)}</b><p>${LEVELS[level(b.bond)][1]}. ${/^[aeiou]/.test(kindOf(b).name) ? 'An' : 'A'} ${kindOf(b).name}${['cloud', 'glitter', 'confetti', 'half'].includes(b.kind) ? ' ball' : ''} from ${esc(b.from)} that ${traitOf(b).label.replace(/^(big|tiny|slightly|way|a )/, 'is $1')}.</p>${D ? `<p>Dreams ${D.t}${b.dreamed ? '. It did.' : '.'}</p>` : ''}${b.found ? '<p>Once lost, and found in a puddle.</p>' : b.miracles ? '<p>The world has given it back before.</p>' : ''}${b.landed ? `<p>${b.landed} landed. Best: ${esc(b.bestT || '')}.</p>` : ''}${b.scuffs.length ? `<p>Scuffed by ${esc([...new Set(b.scuffs.map((s) => s.s))].slice(-4).join(', '))}.</p>` : ''}${b.state !== 'pocket' && b.state !== 'chapel' ? `<p>It ${b.state === 'sea' ? PLACES[b.lostAt || 'valparaiso'].lost[0] : (PLACES[b.lostAt || 'valparaiso'].ride[b.state] || ['is out there somewhere'])[0]}.</p>` : b.state === 'chapel' ? '<p>Behind a post in the Sistine Chapel. Do not tell anyone.</p>' : cur ? '<p>In your hand.</p>' : `<button data-b="${b.id}">Play with ${esc(b.name)}</button>`}${b.state === 'pocket' && b.dream === 'chapel' && !this.sneak && !this.match ? (level(b.bond) >= 2 ? `<button class="hot" data-r="${b.id}">Take ${esc(b.name)} to Rome</button>` : '<p>Rome can wait until you are travel buddies.</p>') : ''}</div></li>`;
       };
     const e = this.openSheet(
-      `<div><h2>The bag</h2><p>${S.coins} coin${S.coins === 1 ? '' : 's'}. ${S.stats.landed} shot${S.stats.landed === 1 ? '' : 's'} landed, ${S.stats.wins} match${S.stats.wins === 1 ? '' : 'es'} won.</p><div class="row"><button class="hot" data-a="close" autofocus>Back to the street</button>${this.match ? '<button data-a="quit">Leave the match</button>' : ''}${this.sneak ? '<button data-a="home">Leave the chapel</button>' : ''}</div><h3>Controls</h3><p><kbd>Space</kbd> or click: hold to wind up, let go in the green, tap to catch <kbd>Trackpad</kbd> or arrow keys: aim <kbd>W A S D</kbd>Run <kbd>G</kbd>Dare run <kbd>C</kbd>Call your own shot <kbd>X</kbd>While calling: the exact part or the whole thing <kbd>B</kbd>Switch ball <kbd>F</kbd>Behind the back <kbd>X</kbd>High or flat arc <kbd>Q</kbd>Spin yourself <kbd>Shift</kbd>Jump <kbd>T</kbd>Watch the tape <kbd>M</kbd>Mute</p><h3>Controller</h3><p>Left stick runs, right stick aims <kbd>A</kbd>or <kbd>ZR</kbd>Throw and catch <kbd>▼</kbd>Use the machine, play a kid <kbd>X</kbd>Call your own shot <kbd>Y</kbd>Dare run <kbd>B</kbd>High or flat arc <kbd>R</kbd>Jump <kbd>L</kbd>Spin yourself <kbd>◀</kbd>Behind the back <kbd>▲</kbd>Ask for the ball <kbd>▶</kbd>Watch the tape <kbd>−</kbd>Switch ball <kbd>+</kbd>The bag</p>${canConnect() ? `<div class="row"><button data-pad>Connect a Switch 2 controller</button></div><p class="padsay" role="status">${held.length ? `Connected: ${held.map((q) => q.kind).join(', ')}.` : 'Joy-Cons connect one at a time.'}</p>` : '<p>Switch 2 controllers need Chrome or Edge.</p>'}<h3>Settings</h3><ul class="sets">${[
-        ['run', 'Run to the ball for me', 'You drift under it when no keys are held.'],
-        ['cam', 'Turn the camera to the ball', 'The view follows it while it flies.'],
-      ]
-        .map(
-          ([k, t, d]) =>
-            `<li><div><b>${t}</b><p>${d}</p></div><button data-s="${k}" role="switch" aria-checked="${this.auto(k)}" aria-label="${t}">${this.auto(k) ? 'On' : 'Off'}</button></li>`,
-        )
-        .join(
-          '',
-        )}</ul><h3>Your people</h3>${S.balls.length ? `<ul class="balls">${[...S.balls].reverse().map(li).join('')}</ul>` : `<p>Empty. ${this.cf.where || ''}</p>`}${
+      `<div><h2>The bag</h2><p>${S.coins} coin${S.coins === 1 ? '' : 's'}. ${S.stats.landed} shot${S.stats.landed === 1 ? '' : 's'} landed, ${S.stats.wins} match${S.stats.wins === 1 ? '' : 'es'} won.</p><div class="row"><button class="hot" data-a="close" autofocus>Back to the street</button>${this.match ? '<button data-a="quit">Leave the match</button>' : ''}${this.sneak ? '<button data-a="home">Leave the chapel</button>' : ''}</div><h3>Controls</h3><p><kbd>Space</kbd> or click: hold to wind up, let go in the green, tap to catch <kbd>Trackpad</kbd> or arrow keys: aim <kbd>W A S D</kbd>Run <kbd>G</kbd>Dare run <kbd>C</kbd>Call your own shot <kbd>X</kbd>While calling: the exact part or the whole thing <kbd>B</kbd>Switch ball <kbd>F</kbd>Behind the back <kbd>X</kbd>High or flat arc <kbd>Shift</kbd>Jump <kbd>T</kbd>Watch the tape <kbd>M</kbd>Mute</p><p>To spin yourself, run in a full circle while the ball is in the air.</p><h3>Controller</h3><p>Left stick runs, right stick aims <kbd>A</kbd>or <kbd>ZR</kbd>Throw and catch <kbd>▼</kbd>Use the machine, play a kid <kbd>X</kbd>Call your own shot <kbd>Y</kbd>Dare run <kbd>B</kbd>High or flat arc <kbd>R</kbd>Jump <kbd>◀</kbd>Behind the back <kbd>▲</kbd>Ask for the ball <kbd>▶</kbd>Watch the tape <kbd>−</kbd>Switch ball <kbd>+</kbd>The bag</p>${canConnect() ? `<div class="row"><button data-pad>Connect a Switch 2 controller</button></div><p class="padsay" role="status">${held.length ? `Connected: ${held.map((q) => q.kind).join(', ')}.` : 'Joy-Cons connect one at a time.'}</p>` : '<p>Switch 2 controllers need Chrome or Edge.</p>'}<h3>Settings${this.match?.pl.set ? ` for ${esc(this.match.pl.name)}` : ''}</h3>${this.setRows()}<h3>Your people</h3>${S.balls.length ? `<ul class="balls">${[...S.balls].reverse().map(li).join('')}</ul>` : `<p>Empty. ${this.cf.where || ''}</p>`}${
         this.sneak
           ? ''
           : `<h3>Places</h3><ul class="trips">${['valparaiso', 'bangkok', 'perugia', 'chapel']
@@ -98,18 +87,7 @@ export const Hud = {
         .join('')}</ul></div>`,
       { home: () => this.travel(this.save.at || 'valparaiso'), quit: () => this.dropMatch() },
     );
-    e.querySelectorAll('[data-s]').forEach(
-      (b) =>
-        (b.onclick = () => {
-          const k = b.dataset.s,
-            on = !this.auto(k);
-          (this.save.auto ||= {})[k] = on;
-          b.textContent = on ? 'On' : 'Off';
-          b.setAttribute('aria-checked', on);
-          this.persist();
-          Snd.sfx.tick();
-        }),
-    );
+    this.bindRows(e);
     e.querySelectorAll('[data-t]').forEach(
       (b) =>
         (b.onclick = () => {
@@ -326,6 +304,12 @@ export const Hud = {
     if (this.flash) hl[this.flash.s] = '#ffffff';
     w.highlight(hl);
     if (q) lab.push({ t: this.hover ? this.surf(this.hover).label : 'nothing to call here', x: 0.5, y: 0.5 + 0.045 });
+    if (me.st === 'fly' && me.call?.spin && !me.did.spin) {
+      const u = P.project(V(me.a.pos.x, me.a.pos.y + 2.05, me.a.pos.z)),
+        n = Math.min(99, Math.round((Math.abs(this.turned || 0) / 5.6) * 100));
+      if (u.z > 0)
+        lab.push({ t: n < 5 ? 'Run in a full circle' : `Spin ${n}%`, x: u.x, y: clamp(u.y, 0.06, 0.94), c: 'way on' });
+    }
     if (at?.next) lab.push({ t: `X: ${this.surf(at.next).label}`, x: 0.5, y: 0.5 - 0.062, c: 'alt' });
     if (c && !this.editing)
       c.hits.forEach((s, i) => {
@@ -461,7 +445,7 @@ export const Hud = {
             `<kbd>X</kbd>${this.lob ? 'High arc' : 'Flat arc'}`,
             '<kbd>J</kbd>The bag',
           );
-      } else if (me.st === 'fly') h.push('<kbd>Space</kbd>Catch', '<kbd>Q</kbd>Spin', '<kbd>Shift</kbd>Jump');
+      } else if (me.st === 'fly') h.push('<kbd>Space</kbd>Catch', '<kbd>Shift</kbd>Jump');
       else if (me.st === 'loose' && !me.tossed) h.push('<kbd>R</kbd>Ask for it back');
     }
     ui.hint(h.map((x) => `<div>${x}</div>`).join(''));

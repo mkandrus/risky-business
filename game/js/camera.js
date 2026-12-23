@@ -6,10 +6,6 @@ import { clamp, lerp, damp, smooth, angleDiff } from './util.js';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 export const Camera = {
   // ---------- camera ----------
-  /** the two helpers that follow the ball for you. Both are off until somebody turns them on in the bag */
-  auto(k) {
-    return !!this.save.auto?.[k];
-  },
   camera(dt, rdt) {
     const c = this.R.cam,
       a = this.me.a,
@@ -68,7 +64,13 @@ export const Camera = {
         this.yaw += angleDiff(this.yaw, Math.atan2(dx, dz)) * (1 - Math.exp(-4.2 * w * rdt));
         this.pitch = damp(this.pitch, clamp(Math.atan2(q.y - a.pos.y - 1.5, D + 2.4) * 0.75, -0.42, 0.6), 3.2 * w, rdt);
       }
-    } else if (this.match && this.match.cur !== mb && this.lookT > 0.9 && mb.st === 'hand') {
+    } else if (
+      (this.match?.last || this.save.auto)?.watch &&
+      this.match &&
+      this.match.cur !== mb &&
+      this.lookT > 0.9 &&
+      mb.st === 'hand'
+    ) {
       const q = this.match.cur,
         t = q.st === 'fly' ? q.ball.position : q.a.pos,
         b = q.a.pos,

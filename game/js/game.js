@@ -9,6 +9,7 @@ import * as Snd from './audio.js';
 import { Chapel } from './chapel.js';
 import { Scouts } from './scouts.js';
 import { Loop, newCall } from './loop.js';
+import { Players } from './players.js';
 import { FX } from './fx.js';
 import { PLACES } from './places.js';
 import { Luck } from './luck.js';
@@ -199,6 +200,10 @@ export class Game {
     k.catchCd = 0;
     k.sacT = 0;
     k.did = { back, spin: false, jump: false };
+    if (k.human) {
+      this.turned = 0;
+      this.runWay = null;
+    }
     k.judge = new Judge(k.call || newCall());
     k.from = { x: k.a.pos.x, y: k.a.pos.y, z: k.a.pos.z, sim: { ...k.sim } };
     k.tt = 0;
@@ -451,7 +456,7 @@ export class Game {
     if (c === 'Act') this.act();
     if (c === 'Mouse2' || c === 'KeyX') {
       if (this.charge >= 0) this.cancel();
-      else this.lob = !this.lob;
+      else this.lob = this.prefs().lob = !this.lob;
     }
     if (c === 'KeyC') {
       if (this.run) this.ui.say('Teo', 'We call them in a dare run. G if you want to stop.', 2.6);
@@ -462,7 +467,6 @@ export class Game {
       else this.startRun();
     }
     if (c === 'KeyF' && this.charge >= 0) this.back = !this.back;
-    if (c === 'KeyQ') this.twirl();
     if (c === 'ShiftLeft' || c === 'ShiftRight' || c === 'KeyV') this.hop();
     if (c === 'KeyB') this.swapBall();
     if (c === 'KeyR' && k.st === 'loose') this.toss(k, this.inPlay(k.sim));
@@ -500,8 +504,9 @@ export class Game {
   turnCam(dx, dy) {
     this.lookT = 0;
     const s = (this.charge >= 0 ? 0.0014 : 0.0023) * (this.onTarget && this.charge >= 0 ? 0.55 : 1);
-    this.yaw -= dx * s;
-    this.pitch = clamp(this.pitch - dy * s, -1.1, 1.15);
+    const v = s * this.aimSpeed();
+    this.yaw -= dx * v;
+    this.pitch = clamp(this.pitch - dy * v, -1.1, 1.15);
   }
   // ---------- every frame ----------
   frame(rdt) {
@@ -543,6 +548,7 @@ export class Game {
       m.next = null;
       f();
     }
+    if (this.match) this.handOver();
     if (this.mode === 'title') this.you.a.look = this.R.cam.position;
     for (const k of this.kids) if (k.catchCd > 0) k.catchCd = Math.max(0, k.catchCd - rdt);
     if (this.buf > 0) this.buf = Math.max(0, this.buf - rdt);
@@ -630,5 +636,5 @@ export class Game {
   }
 }
 // Each of these holds one part of Game. The later one wins if two share a name.
-for (const o of [Catching, Machine, Match, Camera, Hud, Loop, Luck, Scouts])
+for (const o of [Catching, Machine, Match, Camera, Hud, Loop, Luck, Scouts, Players])
   Object.defineProperties(Game.prototype, Object.getOwnPropertyDescriptors(o));

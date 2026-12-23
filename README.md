@@ -21,6 +21,8 @@ Hold Space (or click) to wind up, let go in the green, tap Space to catch. C cal
 - **Loss is real.** A ball that goes into the water has a few seconds. After that it's gone.
 - **Luck grows with love.** The closer you are to a ball, the more often the world gives it back: a bird, a fisherman, a driver, or a puddle in an alley days later. Odds are at the top of `game/js/luck.js`
 - **Nothing plays itself.** Running under the ball and turning the camera to it are up to you. Both can be switched on in the bag (J), under Settings
+- **Play with people.** 2 to 8 of you on one computer, each with your own name, ball and settings. Walk up to Juno or Teo, press E, then Pick the players
+- **Spinning** is running in a full circle while the ball is in the air
 - **Scouts.** Juno in Valparaíso and Teo in Bangkok look for hard shots and wait by an X. Press E near them to try it
 - **The ground matters.** Marble barely disturbs a bounce, cobbles send it anywhere. Amber on the aiming meter means a rough landing
 - **Places:** Valparaíso, Bangkok and the Sistine Chapel, all from the bag (J). A ball left in the chapel stays there. Everything that makes a place itself is in `game/js/places.js`
@@ -31,7 +33,7 @@ Hold Space (or click) to wind up, let go in the green, tap Space to catch. C cal
   - `catching.js` catches, results and attachment · `machine.js` buying and naming a ball · `match.js` calling, matches and how the kids think · `luck.js` lost balls coming back
   - `camera.js` camera and replay · `hud.js` hints, sheets and the bag · `ui.js` the stickers and tape on screen · `lines.js` things the kids say, dreams and dares
   - `pads.js` game controllers, and Switch 2 ones over Bluetooth
-  - `parts.js` exact parts you can call · `shots.js` judging and finding shots · `scouts.js` kids who find hard shots · `physics.js` the bounce
+  - `parts.js` exact parts you can call · `shots.js` judging and finding shots · `players.js` settings and group games · `scouts.js` kids who find hard shots · `physics.js` the bounce
   - `places.js` what makes each place itself · `world.js` street life · `chapel.js` and `art.js` the Sistine Chapel
   - `people.js` and `face.js` characters · `cloth.js` and `refine.js` the clothes · `ball.js` the balls
   - `render.js` drawing · `fx.js` and `audio.js` feedback · `util.js` small helpers

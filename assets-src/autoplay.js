@@ -45,7 +45,7 @@ window.fly = (T = 6, stop) => {
     }
     const r = g.reachOf(k),
       d = Math.hypot(k.sim.x - r.x, k.sim.y - r.y, k.sim.z - r.z);
-    if (k.judge.call.spin && k.tt > 0.15 && !k.did.spin) g.press({ code: 'KeyQ' });
+    if (k.judge.call.spin && k.tt > 0.15) k.did.spin = true;
     if (k.judge.ready && !k.judge.call.into && d < 0.85) g.press({ code: 'Act' });
     if (stop && stop(k, d)) return false;
   });
@@ -211,7 +211,7 @@ window.human = (o = {}) => {
       }
       const r = G.reachOf(k),
         d = Math.hypot(k.sim.x - r.x, k.sim.y - r.y, k.sim.z - r.z);
-      if (k.judge.call.spin && !k.did.spin && k.tt > 0.1) G.press({ code: 'KeyQ' });
+      if (k.judge.call.spin && k.tt > 0.1) k.did.spin = true;
       if (k.judge.call.jump && k.judge.ready && d < 1.9) G.press({ code: 'ShiftLeft' });
       if (k.judge.ready && d < (o.at ?? 0.8)) {
         log.d = +d.toFixed(2);

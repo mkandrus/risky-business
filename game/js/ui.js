@@ -242,6 +242,7 @@ export class UI {
       e.innerHTML = '';
       return;
     }
+    e.className = m.players.length > 4 ? 'many' : '';
     e.innerHTML = m.players
       .map(
         (p, i) =>

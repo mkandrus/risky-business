@@ -613,14 +613,25 @@ export const Loop = {
         aim || this.editing || k.pend
           ? this.yaw
           : fly
-            ? inp && a.speed > 3.5 && dist > 3
-              ? a.yaw + angleDiff(a.yaw, vd) * 0.5 + angleDiff(a.yaw, bd) * 0.5
+            ? inp && a.speed > 1.5 && dist > 1.5
+              ? vd
               : bd
             : inp
               ? vd
               : null;
     if (face !== null) a.yaw += angleDiff(a.yaw, face) * Math.min(1, dt * 13);
     a.wantReady = k.st === 'fly';
+    // a spin is one full turn of the way you run, all the same way round, before the catch
+    if (k.st === 'fly' && inp && a.speed > 1.5) {
+      if (this.runWay !== null) this.turned += angleDiff(this.runWay, vd);
+      this.runWay = vd;
+      if (!k.did.spin && Math.abs(this.turned) > 5.6) {
+        k.did.spin = true;
+        Snd.sfx.throw(0.5);
+        this.fx.kick(0, 0, 0.8, 10, 0);
+        this.fx.pop(V(a.pos.x, a.pos.y + 2, a.pos.z), 'Spun!', 'mint');
+      }
+    } else this.runWay = null;
     a.wind = damp(a.wind, aim ? 0.72 + 0.28 * this.pw : 0, aim ? 17 : 24, dt);
     a.full = aim ? this.pw : 0;
     if (!k.pend && a.swing > 0.4) a.back = aim && this.back ? 1 : 0;
@@ -703,15 +714,6 @@ export const Loop = {
       k.jv = 3.9;
       Snd.sfx.step(1);
       this.fx.puff(k.a.pos, V(0, 1, 0), 2, 0.25);
-    }
-  },
-  twirl() {
-    const k = this.me;
-    if (k.a.spinT <= 0 && k.st === 'fly') {
-      k.a.spinT = 0.5;
-      k.did.spin = true;
-      Snd.sfx.throw(0.5);
-      this.fx.kick(0, 0, 0.8, 10, 0);
     }
   },
 };

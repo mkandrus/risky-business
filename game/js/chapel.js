@@ -314,7 +314,6 @@ export class Chapel {
   press(c) {
     const g = this.g;
     if (this.done || c === 'KeyT' || c === 'KeyG' || c === 'KeyE') return true;
-    if (c === 'KeyQ' && g.me.st === 'fly') return false;
     if (c === 'KeyQ' && this.coughs && !this.cough && !this.done) {
       this.coughs--;
       this.cough = 5.5;

@@ -120,18 +120,13 @@ export const Match = {
   },
 
   // ---------- matches ----------
-  startMatch(who, humans = 1) {
+  /** who: the kids who play. people: [{name, set, ball}] when several people share the controls */
+  startMatch(who, people = [{ name: 'You' }]) {
     this.closeSheet();
-    const list = [];
-    for (let i = 0; i < humans; i++)
-      list.push(i ? { ...{}, proxy: true, name: 'Player ' + (i + 1), letters: 0 } : this.you);
-    const P =
-      humans > 1
-        ? list.map((p, i) => ({ name: 'Player ' + (i + 1), kid: this.you, letters: 0, human: true }))
-        : [
-            { name: 'You', kid: this.you, letters: 0, human: true },
-            ...who.map((k) => ({ name: k.name, kid: k, letters: 0, human: false })),
-          ];
+    const P = [
+      ...people.map((p) => ({ ...p, kid: this.you, letters: 0, human: true })),
+      ...who.map((k) => ({ name: k.name, kid: k, letters: 0, human: false })),
+    ];
     this.match = { players: P, pl: P[0], cur: this.you, set: 0, phase: 'set', wait: 0, next: null, n: 0 };
     for (const p of P) Object.defineProperty(p, 'st', { get: () => p.kid.st });
     this.ui.stamp(
@@ -171,6 +166,14 @@ export const Match = {
     this.drawScore();
     if (p.human) {
       this.me.name = p.name;
+      m.last = this.prefs(); // while a kid throws, the view stays how the last person liked it
+      m.pass = true; // handOver gives them their ball
+      if (p.set) {
+        this.streak = 0; // a streak belongs to one person
+        Snd.heat(0);
+      }
+      this.keys = {};
+      this.lob = !!this.prefs().lob;
       if (m.phase === 'set') {
         this.call = k.call = null;
         this.ui.stamp(
@@ -262,7 +265,10 @@ export const Match = {
         if (this.you.data) this.you.data.bond += 8;
         this.ui.stamp('You win', '+3 coins', 'big', 4);
         this.ui.say('Teo', `${this.you.data?.name || 'That ball'} carried you. You know that, right?`, 5);
-      } else this.ui.stamp(w.name + ' wins', '', 'big', 4);
+      } else {
+        if (w.ball) w.ball.bond += 8;
+        this.ui.stamp(w.name + ' wins', w.ball ? `${w.ball.name} will not stop talking about it` : '', 'big', 4);
+      }
     } else {
       this.ui.stamp(w.name + ' wins', 'Walk up and ask for a rematch', 'bad', 4);
       this.ui.say(w.name, 'Again? Again. Again!', 4);
