@@ -30,6 +30,8 @@ const SAID = {
       'There was a buoy. There has never been a buoy there.',
     ],
     driver: ['Bus driver', '¡Oiga! ¡Se le quedó esto!'],
+    // other ways it can come back: who throws it, what they say, and how it happened
+    back: { larder: ['Rosa', '¡Esto no es una empanada!', 'Out through the hatch, slightly warm, smelling of lunch.'] },
   },
   bangkok: {
     fisher: ['Boatman', 'ลูกบอลใครเนี่ย? Catch!'],
@@ -43,6 +45,17 @@ const SAID = {
       'A turtle surfaced at exactly the right moment and has no idea.',
     ],
     driver: ['Driver', 'น้อง! You forgot your friend!'],
+  },
+  perugia: {
+    back: {
+      steps: [
+        'Signora on the stair',
+        'Ragazzi! Is this yours?',
+        'Twenty-eight steps up again, in one throw. She is eighty.',
+      ],
+      drain: ['A voice below', 'Oh! Ce n’è un’altra!', 'Something down there threw it back. Better not to ask.'],
+      cat: ['The cat', '...', 'One paw. One push. It was boring, apparently.'],
+    },
   },
 };
 function bird(kind) {
@@ -304,8 +317,12 @@ export const Luck = {
     }
     this.puddleStep(dt);
   },
-  driverSays() {
-    this.ui.say(...SAID[this.place.name].driver, 4);
+  /** whoever found it says something. Gives back how it happened */
+  driverSays(how) {
+    const q = SAID[this.place.name],
+      b = q.back?.[how] || q.driver || ['Somebody', 'Yours?'];
+    this.ui.say(b[0], b[1], 4);
+    return b[2] || 'Brakes. A hand out of the window. A perfect throw.';
   },
   // ---- the puddle ----
   hide(d) {

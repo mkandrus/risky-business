@@ -361,8 +361,7 @@ export const Catching = {
           f = this.cf.safe;
         const from = { x: clamp(s.x, f[0] - 6, f[1]), y: s.y + 1, z: clamp(s.z, f[2] - 6, f[3] > 10 ? 14 : 5) };
         this.hurl(k, from, 1.8);
-        this.driverSays();
-        this.thank(k, 'It came back!', 'Brakes. A hand out of the window. A perfect throw.');
+        this.thank(k, 'It came back!', this.driverSays(how));
         return;
       }
       if (t === 'puddle') this.hide(d);

@@ -59,7 +59,7 @@ export const Scouts = {
     return (this.save.scouted ||= {})[this.place.name] || 0;
   },
   /** somewhere open and level to stand, away from the last place */
-  scoutSpot(from) {
+  scoutSpot(from, stuck = false) {
     const p = this.cf.play,
       ph = this.phys,
       y0 = ph.ground(this.you.a.pos.x, this.you.a.pos.y + 0.75, this.you.a.pos.z, ph.now, 'crew');
@@ -72,9 +72,9 @@ export const Scouts = {
       const dx = x - from.x,
         dz = z - from.z,
         l = Math.hypot(dx, dz);
-      /* a straight walk, with nothing to get stuck on */ if (
-        ph.ray(from.x, g + 0.5, from.z, dx / l, 0, dz / l, l, ph.now, 0.2, 'crew') <
-        l - 0.1
+      /* a straight walk, with nothing to get stuck on. Leaning on something blocks every way, so then just set off */ if (
+        !stuck &&
+        ph.ray(from.x, g + 0.5, from.z, dx / l, 0, dz / l, l, ph.now, 0.2, 'crew') < l - 0.1
       )
         continue;
       return { x, y: g, z };
@@ -99,7 +99,8 @@ export const Scouts = {
         return null;
       }
       if (!S.spot) {
-        S.spot = this.scoutSpot(a.pos);
+        S.spot = this.scoutSpot(a.pos, S.fails > 3);
+        S.fails = S.spot ? 0 : (S.fails || 0) + 1;
         S.t = 0;
         S.gen = S.list = S.rate = null;
         S.res = [];
