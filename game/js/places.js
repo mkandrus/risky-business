@@ -381,20 +381,22 @@ export const PLACES = {
   },
   chapel: {
     title: 'Rome',
-    skins: { ground: 'marble', screen: 'marble', altar: 'marble' },
+    skins: { ground: 'marble', screen: 'marble', altar: 'marble', choir: 'wood' },
+    patches: { ground: [[-5.3, 18.7, 5.3, 28, 'pave']] },
     from: 'Rome, Italy',
     blurb:
       'The Sistine Chapel. Guards, gold rings, and a strict rule about throwing. A ball you leave here stays for good.',
     trip: 'Night train to Rome',
     expo: 2.6,
     seaY: -40,
-    play: [-6, 6, -19, 17, -0.5],
+    play: [-6, 6, -19, 27.4, -0.5],
     deepY: -9,
     bounds: [30, 30],
-    safe: [-5, 5, -10, 15],
+    safe: [-4.5, 4.5, -10, 26],
     walk: (p) => {
-      p.x = clamp(p.x, -6.3, 6.3);
-      p.z = clamp(p.z, -19.4, 17.4);
+      const yard = p.z > 18; /* the guards' courtyard, through the door */
+      p.x = clamp(p.x, yard ? -4.92 : -6.3, yard ? 4.92 : 6.3);
+      p.z = clamp(p.z, -19.4, 27.5);
     },
     respawn: [0, 0, 14],
     start: [
@@ -413,16 +415,32 @@ export const PLACES = {
     spots: [[0, 0]],
     tunes: [0, 0, 99],
     look: Math.PI,
-    sunBox: [-4, 4, -9, 12],
+    sunBox: [-4, 4, -9, 24],
     help: ['Juno', 'Psst. Here. Quietly.'],
-    ride: {},
+    ride: {
+      laundry: [
+        'went out with the washing',
+        'Sixty degrees, two hours, with forty pairs of striped socks. Somewhere in this city is a very clean ball.',
+        'z',
+        18.7,
+        (s) => s.y < 0.42 /* it is in the basket, not on the rim */,
+      ],
+    },
     moving: [],
     sea: 'the floor',
     lost: ['is gone', ''],
     grab: [0, -99],
     drift: () => {},
     danger: () => false,
-    dares: [],
+    /* a throw that a guard sees never counts here: see chapel.js */
+    dares: [
+      ['r1', 'Off a tapestry, without a sound', { hits: ['tapestry'] }, 1],
+      ['r2', "Into the restorer's plaster tub", { hits: [], into: 'tub' }, 2],
+      ['r3', "Off the guards' washing, before the basket gets it", { hits: ['washing'] }, 2],
+      ['r4', 'Off the NO BALLS sign', { hits: ['sign'] }, 2],
+      ['r5', 'Ring the organ pipes and get away with it', { hits: ['organ'] }, 3],
+      ['r6', "Off a guard's hat, before he sees it", { hits: ['guard.hat'] }, 5],
+    ],
   },
 };
 

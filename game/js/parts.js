@@ -151,10 +151,14 @@ export const PICTURES = {
   },
   judgment: {
     s: 'wall',
-    parts: [
-      { id: 'boss', label: 'the big fellow in the middle of the painting', at: [{ r: [0.5, 0.33, 0.05, 0.065] }] },
-    ],
+    parts: [{ id: 'boss', label: 'the big fellow in the middle of the painting', at: [{ r: [0.5, 0.38, 0.05, 0.1] }] }],
   },
+  entry: {
+    s: 'wall',
+    parts: [{ id: 'machine', label: 'the painted ball machine over the door', at: [{ o: [0.5, 0.47, 0.068, 0.068] }] }],
+  },
+  tapestry0: { s: 'tapestry', parts: [{ id: 'ball', label: 'the woven ball', at: [{ o: [0.5, 0.4, 0.15, 0.15] }] }] },
+  tapestry1: { s: 'tapestry', parts: [{ id: 'ball', label: 'the woven ball', at: [{ o: [0.5, 0.4, 0.15, 0.15] }] }] },
   /* the chapel's ceiling: one long picture, bent over the room */
   vault: {
     s: 'vault',

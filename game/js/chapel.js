@@ -3,7 +3,12 @@ import { THREE } from './render.js';
 import { Actor } from './people.js';
 import * as Snd from './audio.js';
 import { esc } from './ui.js';
-import { clamp, damp, angleDiff, pick } from './util.js';
+import { clamp, damp, smooth, angleDiff, pick } from './util.js';
+const SEEN = [
+  'He saw that. It does not count if they see it.',
+  'Lovely. Also, he watched the whole thing. Again, but sneaky.',
+  'Wait until he turns round. Then it counts.',
+];
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const PATHS = [
   [
@@ -25,6 +30,22 @@ const PATHS = [
     [-3.1, -13.8],
   ],
 ];
+/** the guard in the courtyard is asleep on his feet. A loud noise wakes him for a while */
+const NAP = { x: -4.55, z: 21.6, face: Math.PI / 2 };
+/** how far a bounce carries: metres for every metre a second it lands with. Cloth makes no noise at all */
+const CARRY = {
+  cloth: 0,
+  plastic: 0.5,
+  wood: 0.7,
+  plaster: 0.8,
+  tin: 1.2,
+  glass: 1.2,
+  stone: 1.1,
+  metal: 1.4,
+  bell: 3,
+  gong: 3,
+};
+const YARD = 1.8; /* exposure in the sun */
 export class Chapel {
   constructor(g) {
     this.g = g;
@@ -50,14 +71,15 @@ export class Chapel {
       g.world.g.add(m);
       return m;
     });
-    this.guards = PATHS.map((path, i) => {
+    this.guards = [...PATHS, null].map((path, i) => {
       const a = new Actor(g.crew.guard, 'guard');
       g.R.scene.add(a.root);
-      a.pos.set(path[0][0], 0, path[0][1]);
+      path ? a.pos.set(path[0][0], 0, path[0][1]) : a.pos.set(NAP.x, 0, NAP.z);
+      if (!path) a.yaw = a.face = NAP.face;
       a.hold = 0;
       a.skillless = 1;
       a.far = 3;
-      const o = { a, path, i: 1, wait: i * 0.7, cone: null, see: 0 };
+      const o = { a, path, i: 1, wait: i * 0.7, cone: null, see: 0, nap: !path, awake: 0, zz: 0 };
       const c = new THREE.Mesh(
         new THREE.CircleGeometry(6.2, 28, Math.PI / 2 - 0.55, 1.1),
         new THREE.MeshBasicMaterial({
@@ -88,6 +110,13 @@ export class Chapel {
       });
       return o;
     });
+    /* nothing counts for a dare if a guard saw the ball, or saw you throw it */
+    const love = g.love;
+    g.love = (k, n, did, called) => {
+      const seen = called && this.seen;
+      if (seen) setTimeout(() => this.here() && g.ui.say('Juno', pick(SEEN), 4), 1500);
+      return love.call(g, k, n, did, called && !seen);
+    };
     const u = g.you.a;
     u.pos.set(1.2, 0, 15.6);
     u.yaw = u.face = Math.PI;
@@ -104,7 +133,7 @@ export class Chapel {
       k.a.hold = 0;
     }
     const nm = g.you.data.name,
-      here = () => window.game === g && !this.done;
+      here = () => this.here();
     setTimeout(
       () =>
         here() &&
@@ -122,9 +151,50 @@ export class Chapel {
       9500,
     );
   }
+  here() {
+    return window.game === this.g && !this.done;
+  }
+  /** the ball touched something. Who heard it? */
+  hear(e) {
+    const g = this.g,
+      c = CARRY[e.tone] ?? 1,
+      far = Math.min(16, c * e.v);
+    if (e.s === 'guard') {
+      this.sus = Math.min(0.95, this.sus + 0.45); // he felt that
+      g.ui.say('Guard', pick(['Mamma mia. Who threw that?', 'Signore!', 'Hey! That was my hat!']), 2.6);
+      return;
+    }
+    if (!c && e.v > 2.5 && !this.soft) {
+      this.soft = 1;
+      g.ui.say('Juno', 'Hear that? No? Exactly. Cloth is silent. Marble tells everybody.', 5);
+    }
+    if (e.v <= 3 || far < 2) return;
+    /* a ring on the floor as wide as the noise */
+    g.fx.ring(V(e.x, 0.03, e.z), V(0, 1, 0), far, c >= 1.2 ? '#ff8a3d' : '#ffe0a0', 0.55);
+    if (this.cough) return; /* nobody hears anything over Teo */
+    if (c >= 3 && !this.told) {
+      this.told = 1;
+      setTimeout(
+        () => this.here() && g.ui.say('Teo', 'Next time you ring something, let me cough over it. Q.', 5),
+        2600,
+      );
+    }
+    const n = this.guards
+      .map((G) => [Math.hypot(G.a.pos.x - e.x, G.a.pos.z - e.z), G])
+      .filter(([d, G]) => d < far && e.z > 18.3 === G.a.pos.z > 18.3 /* a wall in between */)
+      .sort((a, b) => a[0] - b[0]);
+    for (const [d, G] of c >= 3 ? n : n.slice(0, 1)) {
+      if (G.nap && !G.awake) g.ui.say('Guard', 'Hm? What? I was not asleep.', 2.6);
+      if (G.nap) G.awake = 5;
+      G.wait = 1.8;
+      G.hear = { x: e.x, z: e.z };
+      this.sus = Math.min(0.9, this.sus + 0.12 * (1 - d / far));
+    }
+  }
   sees(G, p) {
-    const a = G.a,
-      d = V(p.x - a.pos.x, 0, p.z - a.pos.z),
+    const a = G.a;
+    if (G.nap && !G.awake) return 0;
+    const d = V(p.x - a.pos.x, 0, p.z - a.pos.z),
       l = d.length();
     if (l > 6.2) return 0;
     if (Math.abs(angleDiff(a.face, Math.atan2(d.x, d.z))) > 0.55 && l > 1.1) return 0;
@@ -148,11 +218,16 @@ export class Chapel {
       me = g.you,
       p = me.a.pos;
     let at = -1;
+    /* eyes adjust: dark room, bright courtyard */
+    const X = g.R.u.uExpo;
+    X.value = damp(X.value, p.z > 18.2 ? YARD : g.cf.expo, 2.2, dt);
+    if (!me.data && !this.done && !g.ui.open) return this.empty();
     this.spots.forEach((s, i) => {
       if (Math.hypot(s.x - p.x, s.z - p.z) < 0.85) at = i;
       this.marks[i].material.opacity = 0.45 + 0.3 * Math.sin(g.t * 3 + i);
     });
     if (!(at >= 0 && g.keys.KeyE) || this.done) me.a.crouch = damp(me.a.crouch, 0, 7, dt);
+    if (this.done < 0) return this.leave(); /* the sheet was closed without choosing */
     if (this.done) {
       this.done += dt;
       const S = this.spots[this.at];
@@ -178,25 +253,21 @@ export class Chapel {
     const B = me.sim,
       air = (me.st === 'fly' || me.st === 'loose') && B && Math.hypot(B.vx, B.vy, B.vz) > 1.5,
       play = air || g.charge >= 0;
-    /* a hard bounce makes the nearest guard turn round */ const ev = me.st === 'fly' && me.judge?.events,
+    const ev = me.st === 'fly' && me.judge?.events,
       hits = ev ? ev.length : 0;
-    if (hits > (this.hits || 0) && ev[hits - 1].v > 3) {
-      const e = ev[hits - 1],
-        n = this.guards.map((G) => [Math.hypot(G.a.pos.x - e.x, G.a.pos.z - e.z), G]).sort((a, b) => a[0] - b[0])[0];
-      if (n[0] < 7 && !this.cough) {
-        n[1].wait = 1.8;
-        n[1].hear = { x: e.x, z: e.z };
-      }
-      if (e.s === 'guard') {
-        this.sus = Math.min(0.95, this.sus + 0.45); // he felt that
-        g.ui.say('Guard', pick(['Mamma mia. Who threw that?', 'Signore!', 'Hey! That was my hat!']), 2.6);
-      }
+    if (me.judge !== this.judge) {
+      this.judge = me.judge;
+      this.seen = this.watched; /* he was looking when you let go */
+      this.hits = 0;
     }
+    for (let i = this.hits || 0; i < hits; i++) this.hear(ev[i]);
     this.hits = hits;
+    this.watched = false;
     for (const G of this.guards) {
       const a = G.a,
         T = g.teo.a.pos;
-      if (this.cough > 0) {
+      if (G.nap) this.nap(G, dt);
+      else if (this.cough > 0) {
         a.vel.set(0, 0, 0);
         a.yaw = Math.atan2(T.x - a.pos.x, T.z - a.pos.z);
       } else if (G.wait > 0) {
@@ -219,16 +290,21 @@ export class Chapel {
         }
       }
       g.walk({ a, id: G.id, human: true, jv: 0 }, dt);
-      a.look = this.sus > 0.2 ? V(p.x, 1.4, p.z) : null;
+      a.look = this.sus > 0.2 && !(G.nap && !G.awake) ? V(p.x, 1.4, p.z) : null;
       const s = this.sees(G, p);
       if (placing) eye = Math.max(eye, s * 1.5);
       else if (this.put > 0.1) eye = Math.max(eye, s);
-      if (g.charge >= 0) eye = Math.max(eye, s * 0.7);
+      if (g.charge >= 0) {
+        eye = Math.max(eye, s * 0.7);
+        if (s > 0.2) this.watched = true;
+      }
       const sb = air && this.cough <= 0 ? this.seesBall(G, B) : 0;
       eye = Math.max(eye, sb);
+      if (sb && me.st === 'fly') this.seen = true;
       a.update(dt, 0);
       G.cone.position.set(a.pos.x, 0.02, a.pos.z);
       G.cone.rotation.y = a.face;
+      G.cone.visible = !G.nap || G.awake > 0;
       G.cone.children[0].material.color.set(
         sb > 0 || (s > 0 && (placing || play || this.put > 0.05)) ? 0xff5a1f : 0xffe0a0,
       );
@@ -259,11 +335,12 @@ export class Chapel {
                   ? 'Let go in the <b class="g">green</b>'
                   : 'No line. Move your aim'
                 : '<kbd>Space</kbd>Hold to throw, if nobody is looking',
+          m !== 'hand' || g.charge >= 0 ? '' : me.call ? '' : '<kbd>C</kbd>Call a shot. Dares are in the bag',
           m !== 'hand' || g.charge >= 0
             ? ''
             : at >= 0
               ? `<kbd>E</kbd>Hold to leave ${esc(me.data.name)} here`
-              : 'Find a gold ring behind a post',
+              : 'Find a gold ring to leave it in',
           this.coughs ? `<kbd>Q</kbd>Teo coughs (${this.coughs})` : '',
         ]
           .filter(Boolean)
@@ -300,8 +377,47 @@ export class Chapel {
       for (const G of this.guards) G.cone.visible = false;
     }
   }
+  /** asleep standing up, until something rings */
+  nap(G, dt) {
+    const a = G.a,
+      g = this.g;
+    a.vel.set(0, 0, 0);
+    G.wait = Math.max(0, G.wait - dt);
+    if (G.awake > 0) {
+      a.sad = damp(a.sad, 0, 8, dt);
+      G.awake = Math.max(0, G.awake - dt);
+      if (this.cough > 0) G.hear = { x: g.teo.a.pos.x, z: g.teo.a.pos.z };
+      if (G.hear) a.yaw += angleDiff(a.yaw, Math.atan2(G.hear.x - a.pos.x, G.hear.z - a.pos.z)) * Math.min(1, dt * 4);
+      if (!G.awake) G.hear = null;
+      return;
+    }
+    a.yaw += angleDiff(a.yaw, NAP.face) * Math.min(1, dt * 2);
+    a.sad = damp(a.sad, 1, 2, dt);
+    if ((G.zz -= dt) < 0) {
+      G.zz = 1.7;
+      if (g.you.a.pos.z > 18) g.fx.pop(V(a.pos.x + 0.2, 1.95, a.pos.z), 'z z z', '', 1.5);
+    }
+  }
+  /** out of the door. Without a ball there is nothing to come back for */
+  leave(to = this.g.you.data ? 'chapel' : this.g.save.at || 'valparaiso') {
+    if (this.left) return;
+    this.left = 1;
+    this.g.travel(to);
+  }
+  /** the washing went, and the ball with it */
+  empty() {
+    const g = this.g,
+      n = g.save.balls.find((b) => b.state === 'pocket');
+    if (n) return g.you.equip(n);
+    this.done = -1;
+    g.openSheet(
+      '<div><h2>Empty hands</h2><p>Nothing left to hide, so there is nothing left to be thrown out for. Teo holds the door.</p><div class="row"><button class="hot" data-a="home">Walk out quietly</button></div></div>',
+      { home: () => this.leave() },
+    );
+  }
   /** can this guard see the ball itself? */
   seesBall(G, b) {
+    if (G.nap && !G.awake) return 0;
     const a = G.a,
       dx = b.x - a.pos.x,
       dy = b.y - 1.62,
@@ -313,6 +429,7 @@ export class Chapel {
   /** true if the key was ours. Everything else is ordinary throwing and catching */
   press(c) {
     const g = this.g;
+    if (g.editing) return false;
     if (this.done || c === 'KeyT' || c === 'KeyG' || c === 'KeyE') return true;
     if (c === 'KeyQ' && this.coughs && !this.cough && !this.done) {
       this.coughs--;
@@ -328,17 +445,19 @@ export class Chapel {
     }
     if (c === 'Act' && !this.warned) {
       this.warned = 1;
-      g.ui.say('Juno', 'Do NOT throw it in here. ...Okay, but not where they can see.', 4);
+      g.ui.say('Juno', 'Do NOT throw it in here. ...Okay, but not where they can see. And aim for something soft.', 5);
     }
     return c === 'KeyQ';
   }
-  camera(c, t) {
+  /** the last look: starts on the ball, then rises until you, the room and the ball are all in the picture */
+  camera(c) {
     const s = this.at,
-      k = Math.min(1, this.done / 4),
-      a = 0.9 + k * 0.5;
-    const sx = s.x < 0 ? 1 : -1;
-    c.position.set(s.x - sx * (0.2 + k * 0.06), 0.085 + k * 0.07, s.z + 0.19 + k * 0.05);
-    c.lookAt(s.x + sx * (0.02 + k * 0.1), 0.045 + k * 0.15, s.z - 0.25 - k * 0.15);
+      k = smooth(0, 5, this.done),
+      sx = s.x < 0 ? 1 : -1,
+      a = 1.02 - k * 0.22,
+      up = -0.16 + k * 0.3;
+    c.position.set(s.x - sx * (0.4 + k * 0.04), 0.085 + k * 0.03, s.z + 0.2 + k * 0.03);
+    c.lookAt(c.position.x + sx * Math.sin(a), c.position.y + Math.tan(up), c.position.z - Math.cos(a));
   }
   busted() {
     const g = this.g;
@@ -349,7 +468,7 @@ export class Chapel {
     g.ui.chase('');
     g.openSheet(
       `<div><h2>Thrown out of the chapel</h2><p>"Signore! No balls! NO BALLS!" The guard walks you all the way to the door. Teo is still coughing for effect.</p><p>${esc(g.you.data.name)} is safe in your sleeve, and not one bit less determined.</p><div class="row"><button class="hot" data-a="again">Sneak back in</button><button data-a="home">Give up for now</button></div></div>`,
-      { again: () => g.travel('chapel'), home: () => g.travel(g.save.at || 'valparaiso') },
+      { again: () => this.leave(), home: () => this.leave(g.save.at || 'valparaiso') },
     );
   }
 }
