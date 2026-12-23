@@ -32,6 +32,8 @@ export const CAT = {
   ],
   ball: [0.85, 0.275, 0.072, 0.072],
 };
+/** the eye of the fish on the sea steps in Valparaíso: x, y, radius */
+export const PEZ = [0.285, 0.445, 0.085];
 export const BOWL = [0.5, 0.62, 0.3];
 export const STICKS = [
   [0.6, 0.6, 0.86, 0.47],
@@ -81,6 +83,10 @@ export const PICTURES = {
       { id: 'town', label: 'the painted houses', call: false, at: [{ r: [0.5, 0.8, 0.5, 0.17] }] },
       { id: 'sky', label: 'the painted sky', call: false, at: [{ r: [0.5, 0.3, 0.5, 0.26] }] },
     ],
+  },
+  v_pez: {
+    s: 'fish',
+    parts: [{ id: 'eye', label: "the fish's eye", at: [{ o: [PEZ[0], PEZ[1], PEZ[2], PEZ[2]] }] }],
   },
   throwup: { s: 'across', parts: [{ id: 'o', label: 'the O in REBOTE', at: [{ o: [0.575, 0.525, 0.103, 0.103] }] }] },
   deng: {

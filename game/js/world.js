@@ -4,7 +4,7 @@ import { makeProp } from './people.js';
 import { TAU, rng, clamp, hex01 } from './util.js';
 import { FRESCO } from './art.js';
 import { PLACES } from './places.js';
-import { BOUNCES, BOWL, CAT, STICKS, covers, hangSign, neonSize, size, spots } from './parts.js';
+import { BOUNCES, BOWL, CAT, PEZ, STICKS, covers, hangSign, neonSize, size, spots } from './parts.js';
 /** the solid shapes of one of our own models (assets-src/solids.py makes them), named and put where the model stands. */
 const solids = (prop, s, at = [0, 0, 0], yaw = 0, k = 1) => {
   const c = Math.cos(yaw),
@@ -359,6 +359,214 @@ const NEON = {
     }
   },
 };
+/* Valparaíso: the paintings by the mirador, the sea steps and the cable car */
+const sign = (x, W, H, text, back, ink, line) => {
+  x.fillStyle = back;
+  x.fillRect(0, 0, W, H);
+  if (line) {
+    x.strokeStyle = line;
+    x.lineWidth = H * 0.06;
+    x.strokeRect(H * 0.09, H * 0.09, W - H * 0.18, H * 0.82);
+  }
+  x.fillStyle = ink;
+  x.textAlign = 'center';
+  x.textBaseline = 'middle';
+  let px = H * 0.62;
+  x.font = `${px}px "Dela Gothic One", sans-serif`;
+  px *= Math.min(1, (W * 0.88) / x.measureText(text).width);
+  x.font = `${px}px "Dela Gothic One", sans-serif`;
+  x.fillText(text, W / 2, H * 0.54);
+};
+const blob = (x, c, X, Y, rx, ry = rx) => {
+  x.fillStyle = c;
+  x.beginPath();
+  x.ellipse(X, Y, rx, ry, 0, 0, TAU);
+  x.fill();
+};
+const wear = (x, W, H, seed, n = 260) => {
+  x.save();
+  x.globalCompositeOperation = 'destination-out';
+  const q = rng(seed);
+  for (let i = 0; i < n; i++) {
+    x.globalAlpha = q() * 0.6;
+    x.beginPath();
+    x.ellipse(q() * W, q() * H, 2 + q() ** 6 * 34, 1 + q() ** 6 * 20, q() * 3, 0, TAU);
+    x.fill();
+  }
+  x.restore();
+};
+Object.assign(ART, {
+  v_empanadas: (x, W, H) => sign(x, W, H, 'EMPANADAS ROSA', '#f4e9d0', '#c5342f', '#2a9d8f'),
+  v_caleta: (x, W, H) => sign(x, W, H, 'CALETA EL REBOTE', '#f4e9d0', '#1f4f73'),
+  v_tunel: (x, W, H) => sign(x, W, H, 'TÚNEL DEL GATO', '#234a5e', '#f4e9d0', '#f2b134'),
+  v_pan: (x, W, H) => sign(x, W, H, 'PANADERÍA', '#f2b134', '#7a2b1f'),
+  v_relojes: (x, W, H) => sign(x, W, H, 'SE ARREGLAN PELOTAS', '#f4e9d0', '#1f4f73', '#e4572e'),
+  /** what the snack stand sells */
+  v_menu(x, W, H) {
+    x.fillStyle = '#22332f';
+    x.fillRect(0, 0, W, H);
+    x.strokeStyle = '#c98f52';
+    x.lineWidth = W * 0.05;
+    x.strokeRect(0, 0, W, H);
+    x.fillStyle = '#f2b134';
+    x.textAlign = 'center';
+    x.font = `${W * 0.15}px "Dela Gothic One", sans-serif`;
+    x.fillText('HOY', W / 2, H * 0.13);
+    x.font = `${W * 0.078}px "Dela Gothic One", sans-serif`;
+    ['pino', 'queso', 'marisco', 'pelota (no)'].forEach((t, i) => {
+      x.fillStyle = i === 3 ? '#e07a9a' : '#f4e9d0';
+      x.textAlign = 'left';
+      x.fillText(t, W * 0.11, H * (0.24 + i * 0.075));
+      x.textAlign = 'right';
+      x.fillText(i === 3 ? '—' : ['25', '25', '50'][i], W * 0.89, H * (0.24 + i * 0.075));
+    });
+    x.fillStyle = '#e9a850';
+    x.beginPath();
+    x.arc(W * 0.5, H * 0.8, W * 0.31, Math.PI, 0);
+    x.closePath();
+    x.fill();
+    for (let i = 0; i <= 8; i++) {
+      const a = Math.PI + (i / 8) * Math.PI;
+      blob(x, '#d18a34', W * 0.5 + Math.cos(a) * W * 0.31, H * 0.8 + Math.sin(a) * W * 0.31, W * 0.045);
+    }
+    for (const s of [-1, 1]) blob(x, '#4a2a18', W * (0.5 + s * 0.09), H * 0.75, W * 0.022);
+    x.strokeStyle = '#4a2a18';
+    x.lineWidth = W * 0.015;
+    x.beginPath();
+    x.arc(W * 0.5, H * 0.76, W * 0.05, 0.3, Math.PI - 0.3);
+    x.stroke();
+  },
+  /** a kite by the chapel stairs */
+  v_volantin(x, W, H) {
+    x.save();
+    x.translate(W / 2, H * 0.42);
+    for (const [a, b, c] of [
+      [0, -1, '#e4572e'],
+      [1, 0, '#f4e9d0'],
+      [0, 1, '#355c7d'],
+      [-1, 0, '#f2b134'],
+    ]) {
+      x.fillStyle = c;
+      x.beginPath();
+      x.moveTo(0, 0);
+      x.lineTo((a - b) * W * 0.2, (b + a) * W * 0.2);
+      x.lineTo((a + b) * W * 0.2, (b - a) * W * 0.2);
+      x.fill();
+    }
+    x.strokeStyle = '#f4e9d0';
+    x.lineWidth = W * 0.012;
+    x.beginPath();
+    x.moveTo(0, W * 0.2);
+    for (let i = 0; i < 20; i++) x.lineTo(Math.sin(i * 0.8) * W * 0.05, W * (0.2 + i * 0.018));
+    x.stroke();
+    x.restore();
+    wear(x, W, H, 8, 60);
+  },
+  /** the fish on the landing. Its eye comes from parts.js */
+  v_pez(x, W, H) {
+    x.fillStyle = '#1f6f86';
+    x.fillRect(0, 0, W, H);
+    x.lineWidth = W * 0.022;
+    x.strokeStyle = '#7fc3c8';
+    for (let r = 0; r < 14; r++)
+      for (let i = -1; i < 7; i++) {
+        x.beginPath();
+        x.arc(W * (i * 0.2 + (r % 2) * 0.1), H * (r * 0.08 + 0.02), W * 0.095, 0, Math.PI);
+        x.stroke();
+      }
+    x.save();
+    x.translate(W * 0.5, H * 0.5);
+    x.rotate(-0.12);
+    x.fillStyle = '#e4572e';
+    x.beginPath();
+    x.moveTo(W * 0.24, 0);
+    x.lineTo(W * 0.47, -W * 0.26);
+    x.quadraticCurveTo(W * 0.38, 0, W * 0.47, W * 0.26);
+    x.fill();
+    x.beginPath();
+    x.moveTo(-W * 0.12, -W * 0.2);
+    x.quadraticCurveTo(W * 0.1, -W * 0.46, W * 0.2, -W * 0.1);
+    x.fill();
+    blob(x, '#ff8a4c', -W * 0.06, 0, W * 0.38, W * 0.25);
+    x.lineWidth = W * 0.045;
+    x.strokeStyle = '#f4e9d0';
+    for (const k of [0.02, 0.14]) {
+      x.beginPath();
+      x.arc(W * (k - 0.22), 0, W * 0.24, -0.72, 0.72);
+      x.stroke();
+    }
+    x.strokeStyle = '#8c2f28';
+    x.lineWidth = W * 0.022;
+    x.beginPath();
+    x.arc(-W * 0.4, W * 0.02, W * 0.09, -0.2, 1.1);
+    x.stroke();
+    x.restore();
+    const [a, b, r] = PEZ;
+    blob(x, '#fff6e0', W * a, H * b, W * r);
+    blob(x, '#1c1b2e', W * (a - 0.018), H * b, W * r * 0.56);
+    blob(x, '#ffffff', W * (a - 0.035), H * b - W * 0.022, W * r * 0.2);
+    for (const [u, v, q] of [
+      [0.16, 0.2, 0.045],
+      [0.23, 0.11, 0.03],
+      [0.11, 0.07, 0.05],
+    ])
+      blob(x, '#bfe9ee', W * u, H * v, W * q);
+    x.fillStyle = '#f4e9d0';
+    x.textAlign = 'center';
+    x.font = `${W * 0.092}px "Dela Gothic One", sans-serif`;
+    x.fillText('no me la botes', W * 0.5, H * 0.91);
+    wear(x, W, H, 11, 160);
+  },
+  /** an octopus who has all the balls, across from the square */
+  v_pulpo(x, W, H) {
+    x.fillStyle = '#ffd9a0';
+    x.fillRect(0, 0, W, H);
+    blob(x, '#f59a5c', W * 0.5, H * 0.52, H * 0.52);
+    blob(x, '#f27a4e', W * 0.5, H * 0.52, H * 0.4);
+    x.fillStyle = '#2a9d8f';
+    x.beginPath();
+    x.moveTo(0, H);
+    for (let i = 0; i <= 40; i++) x.lineTo((W * i) / 40, H * (0.86 + 0.03 * Math.sin(i * 0.9)));
+    x.lineTo(W, H);
+    x.fill();
+    const balls = ['#e4572e', '#f2b134', '#7fc3c8', '#e07a9a', '#5fa392', '#355c7d', '#ffd23f', '#ef3e5b'];
+    x.lineCap = 'round';
+    for (let i = 0; i < 8; i++) {
+      const s = i < 4 ? -1 : 1,
+        k = i % 4,
+        X = W * (0.5 + s * (0.17 + k * 0.095)),
+        Y = H * [0.8, 0.62, 0.4, 0.17][k];
+      x.strokeStyle = '#5b3f8c';
+      for (let j = 0; j < 26; j++) {
+        const t = j / 26,
+          n = (j + 1) / 26,
+          at = (u) => [
+            W * 0.5 + s * H * 0.12 + (X - W * 0.5 - s * H * 0.12) * u,
+            H * 0.6 + (Y - H * 0.6) * u + Math.sin(u * Math.PI) * H * (0.2 - k * 0.02),
+          ];
+        x.lineWidth = H * (0.1 - 0.065 * t);
+        x.beginPath();
+        x.moveTo(...at(t));
+        x.lineTo(...at(n));
+        x.stroke();
+      }
+      blob(x, balls[i], X, Y - H * 0.075, H * 0.066);
+      blob(x, 'rgba(255,255,255,.8)', X - H * 0.02, Y - H * 0.1, H * 0.016);
+    }
+    blob(x, '#6b4aa3', W * 0.5, H * 0.4, H * 0.23, H * 0.28);
+    for (const s of [-1, 1]) {
+      blob(x, '#fff6e0', W * 0.5 + s * H * 0.085, H * 0.45, H * 0.06);
+      blob(x, '#1c1b2e', W * 0.5 + s * H * 0.075, H * 0.44, H * 0.03);
+      blob(x, '#f59ab5', W * 0.5 + s * H * 0.14, H * 0.54, H * 0.03, H * 0.018);
+    }
+    x.strokeStyle = '#1c1b2e';
+    x.lineWidth = H * 0.012;
+    x.beginPath();
+    x.arc(W * 0.5, H * 0.52, H * 0.045, 0.2, Math.PI - 0.2);
+    x.stroke();
+    wear(x, W, H, 5);
+  },
+});
 ART.deng = (x, W, H) => {
   x.save();
   x.translate(W / 2, H / 2);
@@ -926,6 +1134,45 @@ export class World {
       };
     };
     phys.addMover({ id: 'car', pose: this.carPose, col: solids(props.funicular, 'ascensor', [0, -0.2, 0]) });
+    /* a gate over the bus lane at each end of the street. It swings away from the square when the 802 comes */
+    for (const [id, z, out] of [
+      ['gate', -17.2, -1],
+      ['gate2', 36.2, 1],
+    ]) {
+      const w = 2.75,
+        g2 = new THREE.Group(),
+        add = (geo, color, x, y) => {
+          const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color, roughness: 0.5 }));
+          m.position.set(x, y, 0);
+          m.castShadow = m.receiveShadow = true;
+          g2.add(m);
+        };
+      for (let i = 0; i < 6; i++)
+        for (const y of [0.55, 1.05])
+          add(new THREE.BoxGeometry(w / 6, 0.12, 0.05), i % 2 ? '#f4e9d0' : '#d8412f', -(i + 0.5) * (w / 6), y);
+      add(new THREE.BoxGeometry(0.06, 1.0, 0.06), '#2f4858', -w + 0.03, 0.68);
+      const pose = (t) => {
+        const b = this.busPose(t),
+          d = b ? Math.abs(b.z - z) : 99,
+          k = clamp((13 - d) / 5),
+          yaw = -out * k * k * (3 - 2 * k) * 1.5;
+        return { x: -9.72, y: -0.15, z, yaw, vx: 0, vy: 0, vz: 0 };
+      };
+      g2.pose = pose;
+      g.add(g2);
+      this.riders.push(g2);
+      const bar = (y) => ({ t: 'box', s: 'gate', c: [-w / 2, y, 0], h: [w / 2, 0.06, 0.025], r: [0, 0, 0] });
+      phys.addMover({
+        id,
+        pose,
+        col: [
+          bar(0.55),
+          bar(1.05),
+          { t: 'box', s: 'gate', c: [-w + 0.03, 0.68, 0], h: [0.03, 0.5, 0.03], r: [0, 0, 0] },
+        ],
+      });
+    }
+    phys.surf.gate = { label: 'the bus gate', mat: 'metal', call: false, risk: 3 };
     this.water(-11.9, 0, 484, 1800, 900, 0x0a2a33);
     this.R.scene.fog = new THREE.FogExp2(new THREE.Color(0.42, 0.48, 0.58), 0.0021);
   }

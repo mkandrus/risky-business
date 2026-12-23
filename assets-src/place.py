@@ -333,7 +333,7 @@ class Place:
     def look(s,path,cam,at,fov=75,res=(960,540),spp=20):
         s.cycles(spp); sc=bpy.context.scene; c=bpy.data.cameras.new('c'); c.angle=math.radians(fov); o=bpy.data.objects.new('c',c); sc.collection.objects.link(o); o.location=B3(cam); o.rotation_euler=(Vector(B3(at))-Vector(B3(cam))).to_track_quat('-Z','Y').to_euler(); sc.camera=o
         sc.view_settings.view_transform='AgX'; sc.render.resolution_x,sc.render.resolution_y=res; sc.render.filepath=path; bpy.ops.render.render(write_still=True)
-    def bake(s,objs,sun,size,out,spp=96,passes=2,guided=False):
+    def bake(s,objs,sun,size,out,spp=96,passes=2,guided=False,gap=3.2):
         """Lightmap = everything except direct sunlight (that stays live, with moving shadows)."""
         near=[o for k,o in objs.items() if not k.startswith('far:') and k not in('glow','chain','neon')]
         for o in near: o.data.uv_layers.new(name='LM'); o.data.uv_layers['LM'].active=True
@@ -341,7 +341,10 @@ class Place:
         for o in near: o.select_set(True)
         bpy.context.view_layer.objects.active=near[0]; t=time.time()
         bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.uv.smart_project(angle_limit=math.radians(60),island_margin=0.0,area_weight=0,scale_to_bounds=False,correct_aspect=False)
-        bpy.ops.uv.select_all(action='SELECT'); bpy.ops.uv.average_islands_scale(); bpy.ops.uv.pack_islands(rotate=False,margin_method='FRACTION',margin=3.2/size,shape_method='AABB'); bpy.ops.object.mode_set(mode='OBJECT'); print('UNWRAP',round(time.time()-t,1),'s')
+        bpy.ops.uv.select_all(action='SELECT'); bpy.ops.uv.average_islands_scale(); bpy.ops.uv.pack_islands(rotate=False,margin_method='FRACTION',margin=gap/size,shape_method='AABB'); bpy.ops.object.mode_set(mode='OBJECT'); print('UNWRAP',round(time.time()-t,1),'s')
+        A=0; F=0 # how much of the picture is used. Under 20% means too many loose faces: use cheaper props, or fewer
+        for o in near: me=o.data; me.calc_loop_triangles(); U=np.empty(len(me.loops)*2,'f4'); me.uv_layers['LM'].data.foreach_get('uv',U); U=U.reshape(-1,2); T=np.empty(len(me.loop_triangles)*3,'i4'); me.loop_triangles.foreach_get('loops',T); q=U[T].reshape(-1,3,2); a,b=q[:,1]-q[:,0],q[:,2]-q[:,0]; A+=np.abs(a[:,0]*b[:,1]-a[:,1]*b[:,0]).sum()/2; F+=len(me.polygons)
+        print('LM used',round(float(A)*100,1),'% by',F,'faces','' if A>.2 else '<-- TOO MANY LOOSE FACES, the light will be mush')
         s.cycles(spp); sc=bpy.context.scene; sc.cycles.use_denoising=False; sc.render.bake.margin=2; sc.render.bake.use_pass_color=False
         R=[]
         for tag in ('all','sun'):
