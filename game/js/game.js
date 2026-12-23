@@ -43,6 +43,7 @@ class Kid {
       wait: 0,
     });
     this.a = new Actor(game.crew[id], id);
+    this.a.groundAt = (x, y, z) => game.phys.ground(x, y, z, game.phys.now, 'crew');
     game.R.scene.add(this.a.root);
     this.ball = new BallMesh(game.R, data);
     game.R.scene.add(this.ball);
@@ -261,6 +262,9 @@ export class Game {
       /* Visually pocket the ball while climbing/vaulting/mantling so it never clips into walls */
       k.ball.visible = !!k.data && !k.pk;
       k.ball.position.copy(k.a.hand);
+      /* just caught: the last few centimetres into the palm take a few frames */
+      if (k.gap && (k.gapT += dt) < 0.07) k.ball.position.addScaledVector(k.gap, (1 - k.gapT / 0.07) ** 2);
+      else k.gap = null;
       k.ball.quaternion.premultiply(new THREE.Quaternion().setFromAxisAngle(V(1, 0, 0), dt * 0.5));
       return;
     }

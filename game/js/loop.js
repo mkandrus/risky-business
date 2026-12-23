@@ -5,6 +5,7 @@ import { wildness, DT } from './physics.js';
 import { counts, nameAt, shout } from './parts.js';
 import * as Snd from './audio.js';
 import { esc, level } from './ui.js';
+import { RELEASE } from './moves.js';
 import { clamp, lerp, damp, smooth, pick, TAU, angleDiff } from './util.js';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 export const newCall = () => ({
@@ -79,7 +80,7 @@ export const Loop = {
         aimAt(h, q.p, v, call ? !!call.back : this.lob || this.back),
         v,
         k.spec(),
-        this.phys.now + 0.06,
+        this.phys.now + RELEASE[(call ? call.back : this.back) ? 1 : 0],
         this.spin * 55,
       ),
       p = who || k.a.pos,
@@ -235,7 +236,7 @@ export const Loop = {
   throwSoon(k, b, back) {
     k.a.back = back ? 1 : 0;
     k.a.throwNow();
-    k.pend = { t: back ? 0.088 : 0.062, b, back };
+    k.pend = { t: RELEASE[back ? 1 : 0], b, back };
   },
   pending(k, dt) {
     const p = k.pend;

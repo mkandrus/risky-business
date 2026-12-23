@@ -3,6 +3,7 @@ import { THREE, decodeGeo, tex, G } from './render.js';
 import { clamp, lerp, damp, smooth, TAU, angleDiff } from './util.js';
 import { Face, MOODS } from './face.js';
 import { Outfit, onTop, WRAP } from './cloth.js';
+import { Mover } from './moves.js';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z),
   Q = () => new THREE.Quaternion();
 const tmp = V(),
@@ -482,6 +483,8 @@ const ease = (a, b, x) => smooth(a, b, x),
   };
 
 export class Actor {
+  /** the recorded moves, set once at load. Without them people fall back to the old formulas, which climbing still uses */
+  static clips = null;
   constructor(d, id) {
     this.id = id;
     this.root = new THREE.Group();
@@ -930,6 +933,7 @@ export class Actor {
       wasAir: 0,
       init: 0,
     });
+    if (Actor.clips) this.mover = new Mover(this, Actor.clips);
   }
   limb(a, b, target, pole) {
     const A = this.B[a],
@@ -1099,6 +1103,7 @@ export class Actor {
     this.grab = 0;
     this.reach = null;
     this.rw = 0;
+    this.mover?.caught(v);
     const c = Math.cos(-this.face),
       s = Math.sin(-this.face),
       lx = v.x * c + v.z * s,
@@ -1155,7 +1160,7 @@ export class Actor {
     if (this.wasAir && !air && !this.pk) {
       this.land = 0;
       const lm = this.landMag || 0.7;
-      this.sp.body.kick([0, -1.5 * lm, 0, 0, 0, 0, 0.6 * lm, 0, 0]);
+      if (!this.mover) this.sp.body.kick([0, -1.5 * lm, 0, 0, 0, 0, 0.6 * lm, 0, 0]);
     }
     this.wasAir = air;
     // acceleration drives lean, cloth and hair
@@ -1166,7 +1171,31 @@ export class Actor {
       ls = clamp((ax * C - az * S) * 0.01, -0.22, 0.22),
       fv = (this.vel.x * S + this.vel.z * C) / 5.2,
       sv = (this.vel.x * C - this.vel.z * S) / 5.2,
-      ln = this.sp.lean.to([la + fv * 0.2, -ls - sv * 0.12], dt);
+      /* the recorded runs already lean into it; the formulas need telling */
+      ln = this.sp.lean.to([la + fv * (this.mover && !this.pk ? 0.03 : 0.2), -ls - sv * 0.12], dt);
+    if (this.mover && !this.pk) {
+      const M = this.mover;
+      if (this.wasPk) M.takeOver();
+      this.wasPk = false;
+      if (this.init && this.lp.distanceTo(this.pos) > 1.5) M.fresh = true;
+      this.init = 1;
+      this.ready = damp(this.ready, this.wantReady ? 1 : 0, 9, dt);
+      this.feel(dt);
+      const vy = clamp((this.pos.y - (this.py0 ?? this.pos.y)) / dt, -20, 20);
+      this.py0 = this.pos.y;
+      this.lp.copy(this.pos);
+      /* a landing shows in the knees; harder ones more */
+      if (this.land < 0.05 && this.landMag !== 0) {
+        this.sp.body.kick([0, -1.9 * (this.landMag || 0.75), 0, 0.5, 0, 0, 1.1 * (this.landMag || 0.75), 0, 0]);
+        this.landMag = 0;
+      } else if (this.land > 0.1) this.landMag = 0.75;
+      M.step(dt, groundY, { S, C, sp, air, lean: ln, vy });
+      r.updateMatrixWorld(true);
+      return this.finish(dt, { run, air, yaw, S, C, gx: M.gx, gy: M.gyy, cL: M.cL, cR: M.cR });
+    }
+    if (this.mover && !this.wasPk) this.grabOn();
+    this.wasPk = !!this.pk;
+    this.py0 = this.pos.y;
     // ---- feet: planted in the world, stepping when the body leaves them behind ----
     const w = this.wind,
       W0 = this.swing < 0.55,
@@ -1915,43 +1944,7 @@ export class Actor {
     );
     B.head.scale.setScalar(1.07);
     B.neck.updateWorldMatrix(false, true);
-    const mood =
-      this.mood ||
-      (pk
-        ? (this.pkGrip ?? 1) < 0.25 || (pk.mode === 'hang' && pk.struggleT > 0.05)
-          ? 'pain'
-          : pk.mode === 'vault'
-            ? 'joy'
-            : pk.mode === 'lunge' || pk.mode === 'wallrun'
-              ? 'chase'
-              : 'focus'
-        : this.pkKick > 0
-          ? 'chase'
-          : this.em === 'big' || this.em === 'pump' || this.em === 'clap'
-            ? 'joy'
-            : this.em === 'bail'
-              ? 'pain'
-              : this.sad > 0.3
-                ? 'sad'
-                : this.swing < 0.3
-                  ? 'pain'
-                  : w > 0.05
-                    ? 'focus'
-                    : this.grab < 0.5
-                      ? 'wow'
-                      : rd > 0.4
-                        ? run > 0.45
-                          ? 'chase'
-                          : 'ready'
-                        : this.id === 'guard'
-                          ? 'stern'
-                          : this.id === 'juno'
-                            ? 'smirk'
-                            : this.id === 'teo'
-                              ? 'happy'
-                              : 'calm');
-    this.face_.set(mood);
-    this.face_.update(dt, gx, gy);
+    this.show(dt, run, gx, gy);
     const fwd = V(S, 0, C),
       side = V(C, 0, -S);
     for (const [n, s] of [
@@ -2048,8 +2041,81 @@ export class Actor {
     const hk = direct ? 40 : this.rw > 0.3 ? 22 : 14;
     this.orient('R', Rh.slice(3, 6), Rh.slice(6, 9), dt, hk);
     this.orient('L', Lh.slice(3, 6), Lh.slice(6, 9), dt, hk);
-    this.cL = damp(this.cL ?? 0.3, p[27], 18, dt);
-    this.cR = damp(this.cR ?? 0.3, this.tossH > 0.03 ? 0.1 : p[28], 24, dt);
+    this.loosen(dt);
+    this.finish(dt, { run, air, yaw, S, C, cL: p[27], cR: p[28] });
+  }
+  /** the face */
+  show(dt, run, gx, gy) {
+    const pk = this.pk,
+      w = this.wind,
+      rd = this.ready;
+    const mood =
+      this.mood ||
+      (pk
+        ? (this.pkGrip ?? 1) < 0.25 || (pk.mode === 'hang' && pk.struggleT > 0.05)
+          ? 'pain'
+          : pk.mode === 'vault'
+            ? 'joy'
+            : pk.mode === 'lunge' || pk.mode === 'wallrun'
+              ? 'chase'
+              : 'focus'
+        : this.pkKick > 0
+          ? 'chase'
+          : this.em === 'big' || this.em === 'pump' || this.em === 'clap'
+            ? 'joy'
+            : this.em === 'bail'
+              ? 'pain'
+              : this.sad > 0.3
+                ? 'sad'
+                : this.swing < 0.3
+                  ? 'pain'
+                  : w > 0.05
+                    ? 'focus'
+                    : this.grab < 0.5
+                      ? 'wow'
+                      : rd > 0.4
+                        ? run > 0.45
+                          ? 'chase'
+                          : 'ready'
+                        : this.id === 'guard'
+                          ? 'stern'
+                          : this.id === 'juno'
+                            ? 'smirk'
+                            : this.id === 'teo'
+                              ? 'happy'
+                              : 'calm');
+    this.face_.set(mood);
+    this.face_.update(dt, gx, gy);
+  }
+  /** keeps count of how long a feeling has lasted */
+  feel(dt) {
+    if (this.cheer > 0 && !this.em)
+      this.emote(this.cheer > 1.7 ? 'big' : Math.random() < 0.5 ? 'pump' : 'big', Math.min(1.5, this.cheer));
+    this.cheer = 0;
+    if (this.em && (this.emT += dt) >= this.emD) this.em = null;
+  }
+  /** starting to climb: ease from the pose the clips left, so no joint jumps */
+  grabOn() {
+    this.ease = { t: 0, q: this.bones.map((o) => o.quaternion.clone()) };
+    for (const k of ['body', 'L', 'R']) this.sp[k].px = null;
+    for (const n of ['L', 'R']) this['c_arm' + n] = this['c_fore' + n] = this['lq' + n] = this['hq' + n] = null;
+  }
+  loosen(dt) {
+    const e = this.ease;
+    if (!e) return;
+    e.t += dt;
+    const k = 1 - smooth(0, 0.16, e.t);
+    if (k <= 0) this.ease = null;
+    else this.bones.forEach((o, i) => o.quaternion.slerp(e.q[i], k));
+  }
+  /** what every way of moving ends with: fingers, the ball's place in the hand, cloth */
+  finish(dt, { run, air, yaw, S, C, gx, gy, cL, cR }) {
+    const r = this.root,
+      B = this.B,
+      w = this.wind;
+    if (gx !== undefined) this.show(dt, run, gx, gy);
+    this.cL = damp(this.cL ?? 0.3, cL, 18, dt);
+    this.cR = damp(this.cR ?? 0.3, this.tossH > 0.03 ? 0.1 : cR, 24, dt);
     for (const [n, c] of [
       ['R', this.cR],
       ['L', this.cL],

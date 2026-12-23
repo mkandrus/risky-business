@@ -81,6 +81,9 @@ export const Catching = {
     k.did.jump = k.a.pos.y - gy > 0.1;
     const v_ = V(k.sim.vx, k.sim.vy, k.sim.vz);
     k.a.catchNow(v_);
+    k.gap = V(k.sim.x - k.a.hand.x, k.sim.y - k.a.hand.y, k.sim.z - k.a.hand.z);
+    if (k.gap.length() > 0.9) k.gap = null;
+    k.gapT = 0;
     if (!loose && (k.human || this.match?.cur === k)) this.juiceCatch(k, d, v_);
     k.st = 'hand';
     k.a.hold = 1;

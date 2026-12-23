@@ -2,6 +2,8 @@
 import { Renderer, loadPlace, loadTextures, texturesReady } from './render.js';
 import { Game } from './game.js';
 import { UI } from './ui.js';
+import { Actor } from './people.js';
+import { Clips } from './moves.js';
 import * as Snd from './audio.js';
 import { PLACES } from './places.js';
 import { connect, recall, looking, status, held, canConnect, poll } from './pads.js';
@@ -55,8 +57,9 @@ try {
           }
         });
       }
-    const [wear, place, pr, ...crew] = await Promise.all([
+    const [wear, moves, place, pr, ...crew] = await Promise.all([
       wearD || json('data/garments.json'),
+      Actor.clips || json('data/moves.json').catch(() => null),
       loadPlace(R, id, PLACES[id].looks?.some((q) => q[0] === save.looks?.[id]) ? save.looks[id] : '').then(
         step(
           { chapel: 'Dusting the ceiling', bangkok: 'Turning on the neon', perugia: 'Laying the cobblestones' }[id] ||
@@ -75,6 +78,7 @@ try {
       }),
     );
     wearD = wear;
+    if (moves && !Actor.clips) Actor.clips = new Clips(moves);
     await Promise.race([document.fonts?.ready, new Promise((r) => setTimeout(r, 2500))]);
     await texturesReady();
     R.cubeInit = false;
