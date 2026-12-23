@@ -1,4 +1,5 @@
-"""Perugia in flat colour blocks: the Via Scura landing the owner liked, grown into three linked rooms (steps 1 and 2 of PERUGIA.md).
+"""Perugia in two looks from one layout: three linked rooms round the Via Scura landing.
+This file is the layout: every size, every solid, every name. LOOK=blocks draws it in flat colour blocks. Otherwise perugia_stone.py dresses the same solids as a stone town.
 x east, y up, z south. North (-z) is uphill. Three heights: the Corso +1.2, the landing 0, the terrace -4.
   landing    x -4..4      z -5.5..5.5    unchanged: broad steps, the arch, its toys
   square     x 2.5..14.5  z -28.7..-12.6 through the arch and to the right: fountain, loggia, cafe, clock, escalator
@@ -7,7 +8,9 @@ x east, y up, z south. North (-z) is uphill. Three heights: the Corso +1.2, the 
 Every block is drawn and made solid by the same call, so nothing you can see lets a ball through.
 Colours say what a thing is: green shutters, teal awnings, blue things a ball can land in, yellow things that ring, pink cloth and balconies, lilac thin arches,
 orange lamps, brick red places a ball gets lost.
-usage: ./build.sh perugia full kloofendal_48d_partly_cloudy_puresky .595 35     (`col` instead of `full` updates only the colliders)"""
+usage: ./build.sh perugia full kloofendal_48d_partly_cloudy_puresky .595 35     (`col` instead of `full` updates only the colliders)
+       LOOK=blocks ./build.sh ...   writes previews/perugia_blocks.json, so the look the owner liked is safe. Add SAVE=1 to put it in the game after a layout change
+       node assets-src/looks.mjs    checks that both looks are the same to a ball"""
 import sys, os, math
 sys.path.insert(0, os.path.dirname(__file__))
 from place import *
@@ -16,6 +19,10 @@ from toys import sphere
 A = sys.argv[sys.argv.index('--') + 1:]
 OUT, PREV, HDR, SUNU, ELEV = A[0], A[1], A[2], float(A[3]), float(A[4])
 MODE = A[5] if len(A) > 5 else 'full'
+LOOK = os.environ.get('LOOK', 'stone'); BLOCKS = LOOK == 'blocks'
+if BLOCKS and not os.environ.get('SAVE'): OUT = PREV
+FILE = 'perugia_blocks' if BLOCKS else 'perugia'
+BOX = []                                 # every plain box of the layout, for the stone look to draw walls on
 reset(); P = Place('perugia', 7); S_ = P.surface
 
 # ---- sizes to play with ----
@@ -113,6 +120,7 @@ GLASS, DOOR, WHITE, WOOD = '#6d86a0', '#8f4a45', '#fbf6ea', '#9b7a5c'
 
 def block(surf, x0, x1, y0, y1, z0, z1, tint=None):
     x0, x1 = sorted((x0, x1)); y0, y1 = sorted((y0, y1)); z0, z1 = sorted((z0, z1))   # a box the wrong way round is drawn but not solid
+    if not P.far: BOX.append((surf, x0, x1, y0, y1, z0, z1, tint))
     P.box('matte', tint or C[surf.split('.')[0]], ((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2), (x1 - x0, y1 - y0, z1 - z0), surf=surf)
 def slab(surf, c, along_z, thick, across, tilt, tint=None):
     """a box leaning in the x-y plane: `across` runs along x, dropping towards +x as tilt grows"""
@@ -363,39 +371,51 @@ for x in (-.55, .55): P.rod('matte', '#5b5866', (MX + x, T + .22, MZ - .06), (MX
 block('vespa', MX - .75, MX - .05, T + .3, T + .72, MZ - .17, MZ + .17); block('vespa.seat', MX - .7, MX, T + .72, T + .82, MZ - .13, MZ + .13, '#5b5866'); block('vespa', MX - .1, MX + .45, T + .24, T + .32, MZ - .15, MZ + .15)
 block('vespa', MX + .4, MX + .5, T + .24, T + 1.0, MZ - .2, MZ + .2); block('vespa', MX + .36, MX + .44, T + .98, T + 1.04, MZ - .32, MZ + .32, '#5b5866'); block('vespa', MX + .44, MX + .62, T + .84, T + 1.02, MZ - .09, MZ + .09)
 
-# ---- far away: the valley under the terrace, stepped roofs behind the long stair, one tower, two lines of hills ----
-P.far = True; R = P.r
-FIELD = ('#a9bd7f', '#c2c980', '#8fae6b', '#d9c987', '#b5b276')
-for i in range(8):
-    for j in range(9):                                     # fields that climb as they go away, or the garden wall would hide them
-        x, z = -62 + i * 11, 24.4 + j * 11; h = -11 + max(0, j - 1) * 1.05 - .4 * ((i * 3 + j * 5) % 3); block('valley', x, x + 11, -20, h, z, z + 11, FIELD[(i * 2 + j * 3) % 5])
-for x, z in ((-23, 31), (-21.4, 33), (-19.6, 35.5), (-9, 38), (-7.5, 36), (-29, 40), (-31, 38)):
-    for k in range(3): block('valley', x - .7 + k * .2, x + .7 - k * .2, -12 + k * 1.7, -10.3 + k * 1.7, z - .7 + k * .2, z + .7 - k * .2, '#5f8a5c')
-for x, z, w, y in ((-16.4, 71, 4, -3.6), (-33, 60, 3.4, -5), (-24, 92, 5, -1.6), (-9.5, 82, 4, -2.4)): block('valley', x, x + w, -14, y, z, z + w, C['pale']); block('valley', x - .3, x + w + .3, y, y + .7, z - .3, z + w + .3, '#c9704f')
-for z, top in ((69, -1.5), (82, .8)):
-    x = -46
-    while x < 46:
-        w = R.uniform(5, 9); h = R.uniform(-1.6, 1.6)
-        if x < -7: x += w; continue                        # leave the valley open in front of the terrace
-        block('misc', x, x + w, -30, top + h, z, z + 8, R.choice((C['pale'], C['rose'], C['corner'], C['loggia']))); block('misc', x - .2, x + w + .2, top + h, top + h + .5, z - .2, z + 8.2, '#c9704f'); x += w
-block('misc', 1.5, 5, -30, 9, 90, 93.5, C['pale']); block('misc', 1.2, 5.3, 9, 9.8, 89.7, 93.8, '#c9704f')
-for z, top, tint in ((150, 6, '#aab6c4'), (230, 14, '#b9c5d3')):
-    for i in range(-9, 10): block('misc', i * 24 - 12, i * 24 + 12, -30, top + 3.5 * math.sin(i * 1.3 + z) + 2 * math.sin(i * .5), z, z + 30, tint)
+# ---- far away, in blocks: the valley under the terrace, stepped roofs behind the long stair, one tower, two lines of hills ----
+if BLOCKS:
+    P.far = True; R = P.r
+    FIELD = ('#a9bd7f', '#c2c980', '#8fae6b', '#d9c987', '#b5b276')
+    for i in range(8):
+        for j in range(9):                                     # fields that climb as they go away, or the garden wall would hide them
+            x, z = -62 + i * 11, 24.4 + j * 11; h = -11 + max(0, j - 1) * 1.05 - .4 * ((i * 3 + j * 5) % 3); block('valley', x, x + 11, -20, h, z, z + 11, FIELD[(i * 2 + j * 3) % 5])
+    for x, z in ((-23, 31), (-21.4, 33), (-19.6, 35.5), (-9, 38), (-7.5, 36), (-29, 40), (-31, 38)):
+        for k in range(3): block('valley', x - .7 + k * .2, x + .7 - k * .2, -12 + k * 1.7, -10.3 + k * 1.7, z - .7 + k * .2, z + .7 - k * .2, '#5f8a5c')
+    for x, z, w, y in ((-16.4, 71, 4, -3.6), (-33, 60, 3.4, -5), (-24, 92, 5, -1.6), (-9.5, 82, 4, -2.4)): block('valley', x, x + w, -14, y, z, z + w, C['pale']); block('valley', x - .3, x + w + .3, y, y + .7, z - .3, z + w + .3, '#c9704f')
+    for z, top in ((69, -1.5), (82, .8)):
+        x = -46
+        while x < 46:
+            w = R.uniform(5, 9); h = R.uniform(-1.6, 1.6)
+            if x < -7: x += w; continue                        # leave the valley open in front of the terrace
+            block('misc', x, x + w, -30, top + h, z, z + 8, R.choice((C['pale'], C['rose'], C['corner'], C['loggia']))); block('misc', x - .2, x + w + .2, top + h, top + h + .5, z - .2, z + 8.2, '#c9704f'); x += w
+    block('misc', 1.5, 5, -30, 9, 90, 93.5, C['pale']); block('misc', 1.2, 5.3, 9, 9.8, 89.7, 93.8, '#c9704f')
+    for z, top, tint in ((150, 6, '#aab6c4'), (230, 14, '#b9c5d3')):
+        for i in range(-9, 10): block('misc', i * 24 - 12, i * 24 + 12, -30, top + 3.5 * math.sin(i * 1.3 + z) + 2 * math.sin(i * .5), z, z + 30, tint)
 P.far = False
 
 def lift(f, floor=.34):
-    """grey-box only: raise the darkest baked light so every face reads. Take this out when the real lighting is made"""
+    """block look only: raise the darkest baked light so every face reads"""
     import subprocess
     e = f'val*{1 - floor}+{255 * floor}'; t = f[:-4] + '_t.jpg'
     subprocess.run(['/opt/homebrew/bin/ffmpeg', '-y', '-loglevel', 'error', '-i', f, '-vf', f'format=gbrp,lutrgb=r={e}:g={e}:b={e}', '-q:v', '2', '-pix_fmt', 'yuvj444p', t], check=True); os.replace(t, f)
 
+SOLIDS = len(P.col); WAY = math.radians(72 if BLOCKS else 78)   # the sun: low in the west, looking up the stair at the arch
+sun = tuple(math.cos(math.radians(ELEV)) * v for v in (math.cos(WAY), math.tan(math.radians(ELEV)), math.sin(WAY)))
+if not BLOCKS:
+    from types import SimpleNamespace
+    from perugia_stone import dress
+    LAMPS = dress(SimpleNamespace(**globals()))
+    assert len(P.col) == SOLIDS, 'the dressing changed the layout: give trim no surf='
+
 print('houses', 0, 'colliders', len(P.col))
-if 'col' in MODE: P.export_col(OUT + '/perugia.json')
+if 'budget' in MODE: P.budget(int(os.environ.get('LM', '3072')), 1.6)
+elif 'col' in MODE: P.export_col(f'{OUT}/{FILE}.json')
 else:
-    O = P.objects(); T = math.radians(72)                  # the sun: low in the west, looking up the stair at the arch
-    tb = math.atan2(-math.sin(T), math.cos(T)); ub = (SUNU - .5) * 2 * math.pi; db = math.atan2(math.sin(ub), -math.cos(ub)); el = math.radians(ELEV)
-    sun = (math.cos(el) * math.cos(T), math.sin(el), math.cos(el) * math.sin(T))
-    so = P.sky(HDR, db - tb, sun, (4.8, (1, .94, .84)), clip=8, strength=1.3)
-    P.bake(O, so, int(os.environ.get('LM', '2048')), OUT + '/lm_perugia.jpg', int(os.environ.get('SPP', '128')), gap=1.6)
-    lift(OUT + '/lm_perugia.jpg')
-    P.export(O, OUT + '/perugia.json', dict(sun=sun, seaY=-60))
+    O = P.objects(); LM, SPP = int(os.environ.get('LM', '2048' if BLOCKS else '3072')), int(os.environ.get('SPP', '128'))
+    tb = math.atan2(-math.sin(WAY), math.cos(WAY)); ub = (SUNU - .5) * 2 * math.pi; db = math.atan2(math.sin(ub), -math.cos(ub))
+    if BLOCKS:
+        so = P.sky(HDR, db - tb, sun, (4.8, (1, .94, .84)), clip=8, strength=1.3); P.bake(O, so, LM, f'{OUT}/lm_{FILE}.jpg', SPP, gap=1.6)
+        lift(f'{OUT}/lm_{FILE}.jpg'); P.export(O, f'{OUT}/{FILE}.json', dict(sun=sun, seaY=-60))
+    else:
+        so = P.sky(HDR, db - tb, sun, (6.2, (1, .86, .68)), clip=8, strength=3.0)
+        for (p, e, c, r) in LAMPS: l = bpy.data.lights.new('p', 'POINT'); l.energy = e; l.color = c; l.shadow_soft_size = r; o = bpy.data.objects.new('p', l); o.location = B3(p); bpy.context.scene.collection.objects.link(o)
+        P.bake(O, so, LM, f'{OUT}/lm_{FILE}.jpg', SPP, 1, True, 1.6); P.export(O, f'{OUT}/{FILE}.json', dict(sun=sun, seaY=-60, sunPower=5.2, sunColor=[1, .87, .70]))

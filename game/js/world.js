@@ -721,6 +721,193 @@ function neon(name, w, h) {
   m.material.color.setScalar(4.2);
   return m;
 }
+/* Perugia: painted walls and signs. All the names are made up */
+const faded = (x, W, H, text, ink, seed) => {
+  let px = H * 0.7;
+  x.textAlign = 'center';
+  x.textBaseline = 'middle';
+  x.font = `${px}px "Dela Gothic One", sans-serif`;
+  px *= Math.min(1, (W * 0.92) / x.measureText(text).width);
+  x.font = `${px}px "Dela Gothic One", sans-serif`;
+  x.fillStyle = ink;
+  x.fillText(text, W / 2, H * 0.55);
+  wear(x, W, H, seed, 420);
+};
+Object.assign(ART, {
+  p_bar(x, W, H) {
+    sign(x, W, H, 'BAR RIMBALZO', '#b3362c', '#fbeed3', '#fbeed3');
+  },
+  p_caffe: (x, W, H) => faded(x, W, H, 'CAFFÈ BOING', '#8c4a35', 5),
+  p_bottega(x, W, H) {
+    x.fillStyle = '#f8d79e';
+    x.fillRect(0, 0, W, H);
+    faded(x, W, H, 'BOTTEGA TONDA', '#4f6a5c', 9);
+  },
+  p_cantina(x, W, H) {
+    x.fillStyle = '#f8d79e';
+    x.fillRect(0, 0, W, H);
+    faded(x, W, H, 'CANTINA', '#7c3a32', 3);
+  },
+  p_scala: (x, W, H) => sign(x, W, H, 'SCALA MOBILE ↓', '#2f5f86', '#ffffff'),
+  /** a marble street name */
+  p_via(x, W, H) {
+    x.fillStyle = '#f6e8cf';
+    x.fillRect(0, 0, W, H);
+    x.strokeStyle = '#6b6258';
+    x.lineWidth = H * 0.03;
+    x.strokeRect(H * 0.07, H * 0.07, W - H * 0.14, H * 0.86);
+    x.fillStyle = '#3b3630';
+    x.textAlign = 'center';
+    x.textBaseline = 'middle';
+    x.font = `${H * 0.2}px Georgia, serif`;
+    x.fillText('VICOLO', W / 2, H * 0.34);
+    x.font = `${H * 0.23}px Georgia, serif`;
+    x.fillText('DELLA PALLA', W / 2, H * 0.64);
+  },
+  /** a sundial seen through the big arch. Its pointer throws a ball. "I fall, but I come back" */
+  p_meridiana(x, W, H) {
+    const R = W * 0.44,
+      X = W / 2,
+      Y = H * 0.38;
+    x.save();
+    x.beginPath();
+    x.roundRect(W * 0.03, H * 0.03, W * 0.94, H * 0.94, W * 0.03);
+    x.fillStyle = '#fbdfa8';
+    x.fill();
+    x.lineWidth = W * 0.012;
+    x.strokeStyle = '#9c5a3c';
+    x.stroke();
+    x.beginPath();
+    x.roundRect(W * 0.055, H * 0.055, W * 0.89, H * 0.89, W * 0.02);
+    x.stroke();
+    x.beginPath();
+    x.arc(X, Y, R, 0, Math.PI);
+    x.closePath();
+    x.fillStyle = '#e8c98c';
+    x.fill();
+    x.lineWidth = W * 0.008;
+    x.stroke();
+    x.beginPath();
+    x.arc(X, Y, R * 0.78, 0, Math.PI);
+    x.stroke();
+    x.textAlign = 'center';
+    x.textBaseline = 'middle';
+    ['VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII', 'I', 'II', 'III', 'IV', 'V', 'VI'].forEach((t, i) => {
+      const a = Math.PI - (i / 12) * Math.PI;
+      x.strokeStyle = '#9c5a3c';
+      x.beginPath();
+      x.moveTo(X + Math.cos(a) * R * 0.2, Y + Math.sin(a) * R * 0.2);
+      x.lineTo(X + Math.cos(a) * R * 0.78, Y + Math.sin(a) * R * 0.78);
+      x.stroke();
+      if (i % 12 === 0) return;
+      x.save();
+      x.translate(X + Math.cos(a) * R * 0.89, Y + Math.sin(a) * R * 0.89);
+      x.rotate(a - Math.PI / 2);
+      x.fillStyle = '#6e3526';
+      x.font = `${W * 0.045}px Georgia, serif`;
+      x.fillText(t, 0, 0);
+      x.restore();
+    });
+    /* half a sun above, and the ball on its way down */
+    x.fillStyle = '#c8603c';
+    for (let i = 0; i <= 12; i++) {
+      const a = Math.PI + (i / 12) * Math.PI,
+        l = i % 2 ? 0.27 : 0.33;
+      x.beginPath();
+      x.moveTo(X + Math.cos(a - 0.09) * W * 0.17, Y + Math.sin(a - 0.09) * W * 0.17);
+      x.lineTo(X + Math.cos(a) * W * l, Y + Math.sin(a) * W * l);
+      x.lineTo(X + Math.cos(a + 0.09) * W * 0.17, Y + Math.sin(a + 0.09) * W * 0.17);
+      x.fill();
+    }
+    x.beginPath();
+    x.arc(X, Y, W * 0.16, Math.PI, 0);
+    x.fillStyle = '#e0934c';
+    x.fill();
+    for (const s of [-1, 1]) blob(x, '#6e3526', X + s * W * 0.055, Y - W * 0.06, W * 0.013, W * 0.018);
+    x.strokeStyle = '#6e3526';
+    x.lineWidth = W * 0.008;
+    x.beginPath();
+    x.arc(X, Y - W * 0.045, W * 0.045, 0.3, Math.PI - 0.3);
+    x.stroke();
+    x.setLineDash([W * 0.016, W * 0.016]);
+    x.beginPath();
+    x.arc(X + W * 0.02, Y + W * 0.24, W * 0.2, -2.4, -0.2);
+    x.stroke();
+    x.setLineDash([]);
+    blob(x, '#c8503c', X + W * 0.215, Y + W * 0.215, W * 0.045);
+    blob(x, '#f4e3bd', X + W * 0.2, Y + W * 0.2, W * 0.012);
+    x.fillStyle = '#6e3526';
+    x.font = `${W * 0.062}px Georgia, serif`;
+    x.fillText('CADO · MA · TORNO', X, H * 0.895);
+    x.restore();
+    wear(x, W, H, 21, 420);
+  },
+  /** two old frescoes in the loggia: a griffin's ball, and a saint of lost things */
+  p_fresco(x, W, H) {
+    x.fillStyle = '#8fa9b4';
+    x.fillRect(0, 0, W, H);
+    blob(x, '#e9c46f', W * 0.5, H * 0.36, W * 0.2);
+    blob(x, '#e6bf9c', W * 0.5, H * 0.38, W * 0.115, W * 0.145);
+    x.fillStyle = '#a4503f';
+    x.beginPath();
+    x.moveTo(W * 0.16, H);
+    x.quadraticCurveTo(W * 0.22, H * 0.56, W * 0.5, H * 0.53);
+    x.quadraticCurveTo(W * 0.78, H * 0.56, W * 0.84, H);
+    x.fill();
+    blob(x, '#5b3a2c', W * 0.5, H * 0.27, W * 0.115, W * 0.07);
+    for (const s of [-1, 1]) blob(x, '#4a3024', W * (0.5 + s * 0.045), H * 0.385, W * 0.012, W * 0.009);
+    x.strokeStyle = '#4a3024';
+    x.lineWidth = W * 0.007;
+    x.beginPath();
+    x.arc(W * 0.5, H * 0.425, W * 0.03, 0.2, Math.PI - 0.2);
+    x.stroke();
+    blob(x, '#e6bf9c', W * 0.4, H * 0.77, W * 0.05);
+    blob(x, '#e6bf9c', W * 0.6, H * 0.77, W * 0.05);
+    ['#d9b04a', '#5f86a8', '#c86a4a', '#7f9a6a'].forEach((c, i) =>
+      blob(x, c, W * (0.41 + (i % 3) * 0.09), H * (i === 3 ? 0.64 : 0.715), W * 0.045),
+    );
+    wear(x, W, H, 14, 520);
+  },
+  p_fresco2(x, W, H) {
+    x.fillStyle = '#dcc79c';
+    x.fillRect(0, 0, W, H);
+    x.fillStyle = '#93a07a';
+    for (let i = 0; i < 4; i++) {
+      x.beginPath();
+      x.ellipse(W * (0.1 + i * 0.28), H * 0.98, W * 0.26, H * (0.2 + (i % 2) * 0.1), 0, Math.PI, 0);
+      x.fill();
+    }
+    ['#cf8a6c', '#e6cfa4', '#b9674e', '#e6cfa4', '#cf8a6c'].forEach((c, i) => {
+      const X = W * (0.2 + i * 0.125),
+        h = H * [0.24, 0.36, 0.5, 0.31, 0.22][i];
+      x.fillStyle = c;
+      x.fillRect(X, H * 0.8 - h, W * 0.11, h);
+      x.fillStyle = '#6e4636';
+      for (let k = 0; k < h / (H * 0.1) - 1; k++)
+        x.fillRect(X + W * 0.04, H * 0.84 - h + k * H * 0.09, W * 0.025, H * 0.04);
+    });
+    blob(x, '#c8503c', W * 0.72, H * 0.24, W * 0.085);
+    blob(x, '#f1d9a8', W * 0.7, H * 0.215, W * 0.02);
+    wear(x, W, H, 31, 520);
+  },
+  /** a lost ball */
+  p_cercasi(x, W, H) {
+    x.fillStyle = '#f5f0e2';
+    x.fillRect(0, 0, W, H);
+    x.fillStyle = '#2b2622';
+    x.textAlign = 'center';
+    x.font = `${W * 0.15}px "Dela Gothic One", sans-serif`;
+    x.fillText('CERCASI', W / 2, H * 0.16);
+    blob(x, '#e07a9a', W / 2, H * 0.45, W * 0.25);
+    blob(x, '#f7d6df', W * 0.42, H * 0.39, W * 0.05);
+    x.fillStyle = '#2b2622';
+    x.font = `${W * 0.085}px Georgia, serif`;
+    x.fillText('Risponde al nome', W / 2, H * 0.74);
+    x.fillText('di Ciambella', W / 2, H * 0.82);
+    x.font = `${W * 0.065}px Georgia, serif`;
+    x.fillText('(non risponde)', W / 2, H * 0.92);
+  },
+});
 function decal(name, w, h) {
   const c = document.createElement('canvas');
   c.width = Math.min(2048, Math.round(w * (name === 'judgment' ? 150 : /^(panel|drape)/.test(name) ? 200 : 340)));
@@ -1381,7 +1568,49 @@ export class World {
     this.R.scene.fog = new THREE.FogExp2(new THREE.Color(0.42, 0.48, 0.58), 0.0021);
   }
   perugia() {
-    this.R.scene.fog = new THREE.FogExp2(new THREE.Color(0.58, 0.54, 0.49), 0.0024);
+    const { g, R } = this;
+    R.scene.fog = new THREE.FogExp2(new THREE.Color(0.58, 0.54, 0.49), 0.0024);
+    if (!this.place.dyn.length) return; /* the block look has no signs and no birds */
+    /* swallows over the roofs, far above any throw. Two wings and a tail each, all in one draw */
+    const N = 9,
+      shape = new THREE.BufferGeometry();
+    /* prettier-ignore */
+    shape.setAttribute('position', new THREE.BufferAttribute(new Float32Array([
+      0, 0, 0.1, 0.05, 0, -0.06, 0.2, 0.05, 0.02,   0.05, 0, -0.06, 0.36, 0.02, -0.14, 0.2, 0.05, 0.02,
+      0, 0, 0.1, -0.2, 0.05, 0.02, -0.05, 0, -0.06, -0.05, 0, -0.06, -0.2, 0.05, 0.02, -0.36, 0.02, -0.14,
+      0, 0, 0.1, -0.05, 0, -0.06, 0.05, 0, -0.06,   0.03, 0, -0.06, 0, 0, -0.08, 0.06, 0, -0.24, -0.03, 0, -0.06, -0.06, 0, -0.24, 0, 0, -0.08,
+    ]), 3));
+    const m = new THREE.InstancedMesh(
+        shape,
+        new THREE.MeshBasicMaterial({ color: '#23262e', side: THREE.DoubleSide }),
+        N,
+      ),
+      o = new THREE.Object3D(),
+      at = (i, t) => {
+        const w = 0.42 + (i % 4) * 0.05,
+          a = t * w + i * 2.4,
+          r = 9 + (i % 5) * 2.6;
+        return [
+          -4 + Math.cos(a) * r * 1.3 + Math.sin(a * 2.3 + i) * 2.5,
+          17 + (i % 3) * 1.8 + Math.sin(a * 1.7 + i) * 1.6,
+          3 + Math.sin(a) * r,
+        ];
+      };
+    m.frustumCulled = false;
+    g.add(m);
+    m.onBeforeRender = () => {
+      const t = G.time.value;
+      for (let i = 0; i < N; i++) {
+        o.position.set(...at(i, t));
+        o.lookAt(...at(i, t + 0.15));
+        o.rotateZ(Math.sin(t * 0.9 + i) * 0.5);
+        const flap = Math.sin(t * 17 + i) * clamp(Math.sin(t * 0.8 + i * 2) * 2);
+        o.scale.set(1 - Math.abs(flap) * 0.25, 1 + flap * 5, 1);
+        o.updateMatrix();
+        m.setMatrixAt(i, o.matrix);
+      }
+      m.instanceMatrix.needsUpdate = true;
+    };
   }
   chapel() {
     const m = this.place.group.children.find((o) => o.name === 'vault');

@@ -3,7 +3,7 @@
 // Points are spread over the visible triangles a throw could reach, and measured against the real colliders; then the other way round.
 import fs from 'node:fs'; import { Physics, newBall, DT } from '../game/js/physics.js'; import { PLACES } from '../game/js/places.js';
 const args = process.argv.slice(2), loud = args.includes('-v'), only = args.filter(a => a[0] !== '-' && !a.endsWith('.json')), TOP = 14, GAP = .04, AIR = .06;
-const LIMIT = { valparaiso: [.1, .5], bangkok: [.1, .5], chapel: [.1, .2], perugia: [.2, 1.5] }; /* per cent of the area allowed to be wrong: [not solid, invisible]. Perugia is unfinished */
+const LIMIT = { valparaiso: [.1, .5], bangkok: [.1, .5], chapel: [.1, .2], perugia: [.2, .5], perugia_blocks: [.2, .5] }; /* per cent of the area allowed to be wrong: [not solid, invisible]. A second look of a place has its own file */
 /* invisible on purpose. railing: a net between bars, so balls do not all slip through. window: the glass of the chapel */
 const NET = { railing: 1, window: 1, fence: 1 };
 const read = p => JSON.parse(fs.readFileSync(new URL(p, import.meta.url))), raw = (b, T) => { const u = Uint8Array.from(Buffer.from(b, 'base64')); return new T(u.buffer); };
@@ -26,14 +26,14 @@ export function skin(k) {
 function clusters(bad, each) { const G = new Map(); for (const b of bad) { const key = b.what + ' ' + b.p.map(v => Math.round(v / 3) * 3).join(','); const g = G.get(key) || { what: b.what, n: 0, lo: [99, 99, 99], hi: [-99, -99, -99], d: 0 }; g.n++; g.d += b.d; b.p.forEach((v, i) => { g.lo[i] = Math.min(g.lo[i], v); g.hi[i] = Math.max(g.hi[i], v); }); G.set(key, g); } return [...G.values()].sort((a, b) => b.n - a.n).slice(0, +process.env.TOPN || 25).map(g => `    ${(g.n * each).toFixed(2)} m2  ${g.what}  x ${g.lo[0].toFixed(1)}..${g.hi[0].toFixed(1)}  y ${g.lo[1].toFixed(1)}..${g.hi[1].toFixed(1)}  z ${g.lo[2].toFixed(1)}..${g.hi[2].toFixed(1)}  about ${(g.d / g.n * 100).toFixed(0)} cm`); }
 const wrap = tris => { const v = [], i = []; for (const t of tris) for (const p of t) { i.push(v.length / 3); v.push(...p); } return { t: 'mesh', s: 'seen', v, i }; };
 export function audit(name, place, P = Physics, N = 90000) {
-  const cf = PLACES[name], ph = new P(place, cf), [bx, bz] = cf.bounds, low = Math.max(place.seaY ?? cf.seaY, name === 'chapel' ? -1 : -99), reach = p => Math.abs(p[0]) < bx && Math.abs(p[2]) < bz && p[1] < TOP && p[1] > low, T = [], K = [];
+  const cf = PLACES[name.split('_')[0]], ph = new P(place, cf), [bx, bz] = cf.bounds, low = Math.max(place.seaY ?? cf.seaY, name === 'chapel' ? -1 : -99), reach = p => Math.abs(p[0]) < bx && Math.abs(p[2]) < bz && p[1] < TOP && p[1] > low, T = [], K = [];
   for (const [k, m] of Object.entries(place.mesh)) for (const t of triangles(m)) if ([0, 1, 2].every(i => { const o = i === 1 ? [low, TOP] : i ? [-bz, bz] : [-bx, bx]; return Math.max(t[0][i], t[1][i], t[2][i]) > o[0] && Math.min(t[0][i], t[1][i], t[2][i]) < o[1]; })) { T.push(t); K.push(k); }
   const f = sprinkle(T, N, reach), miss = []; /* big walls would drown the small things, so every material also gets its own sprinkle */
   const test = (p, k) => { const h = ph.near(...p); return h.d > GAP ? { p, d: Math.min(h.d, 9), what: k } : null; };
   for (const s of f.S) { const b = test(s.p, K[s.k]); if (b) miss.push(b); }
   const each = f.each, small = {}; for (const k of new Set(K)) { const s = sprinkle(T.filter((t, i) => K[i] === k), 2500, reach), bad = s.S.map(q => test(q.p, k)).filter(b => b); if (s.S.length) small[k] = { part: bad.length / s.S.length, bad, each: s.each }; }
   const C = [], O = []; for (const k of ph.cols) if (!NET[k.s]) for (const t of skin(k)) { C.push(t); O.push(k); }
-  const g = sprinkle(C, N * .6, reach), seen = new Physics({ surf: {}, col: [wrap(T)] }), ghost = []; let open = 0; const eyes = []; for (let x = cf.play[0] + 1; x < cf.play[1]; x += 4) for (let z = cf.play[2] + 1; z < cf.play[3]; z += 4) for (const y of [1.5, 5, 9]) if (ph.near(x, y, z).d > .3) eyes.push([x, y, z]);
+  const g = sprinkle(C, N * .6, reach), seen = new Physics({ surf: {}, col: [wrap(T)] }), ghost = []; let open = 0; const eyes = [], E = cf.playAt ? 1.5 : 4; /* a town of rooms: look only from inside them, not from the empty ground between the outer walls */ for (let x = cf.play[0] + 1; x < cf.play[1]; x += E) for (let z = cf.play[2] + 1; z < cf.play[3]; z += E) for (const y of cf.playAt ? [-2.4, 1.5, 5, 8.9] : [1.5, 5, 9]) if ((!cf.playAt || cf.playAt({ x, y, z })) && ph.near(x, y, z).d > .3) eyes.push([x, y, z]);
   for (const s of g.S) {
     if (ph.near(...s.p).d < -.004) continue; open++; const d = seen.near(...s.p, 0, null, true).d; if (d <= AIR) continue; /* only if the ball could get there: someone in the play area can see the spot */
     const t = C[s.k], n = cross(sub(t[1], t[0]), sub(t[2], t[0])), l = len(n) || 1; let q = null; for (const e of [1, -1]) { const o = s.p.map((v, i) => v + n[i] / l * .05 * e); if (ph.near(...o).d > .04) { q = o; break; } } if (!q) continue;
@@ -42,7 +42,7 @@ export function audit(name, place, P = Physics, N = 90000) {
   return { miss, ghost, each, geach: g.each, notSolid: miss.length / f.S.length * 100, invisible: ghost.length / Math.max(1, open) * 100, small, ph, area: f.S.length * each };
 }
 /** how long 200 throws from the middle of town take */
-export function speed(name, ph) { const [x, , z] = PLACES[name].respawn, T = []; for (let r = 0; r < 5; r++) { const t0 = performance.now(); for (let i = 0; i < 200; i++) { const a = i * 2.39996, b = newBall({ x: (x + PLACES[name].spots[0][0]) / 2, y: 1.5, z: (z + PLACES[name].spots[0][1]) / 2, vx: Math.cos(a) * 8, vz: Math.sin(a) * 8, vy: 2 + i % 7 }); for (let t = 0; t < 3; t += DT) ph.step(b, DT); } T.push(performance.now() - t0); } return Math.min(...T); }
+export function speed(name, ph) { name = name.split('_')[0]; const [x, , z] = PLACES[name].respawn, T = []; for (let r = 0; r < 5; r++) { const t0 = performance.now(); for (let i = 0; i < 200; i++) { const a = i * 2.39996, b = newBall({ x: (x + PLACES[name].spots[0][0]) / 2, y: 1.5, z: (z + PLACES[name].spots[0][1]) / 2, vx: Math.cos(a) * 8, vz: Math.sin(a) * 8, vy: 2 + i % 7 }); for (let t = 0; t < 3; t += DT) ph.step(b, DT); } T.push(performance.now() - t0); } return Math.min(...T); }
 if (process.argv[1]?.endsWith('solid.test.mjs')) {
   let ok = true; const from = args.find(a => a.endsWith('.json')), P = process.env.PHYSICS ? (await import(process.env.PHYSICS)).Physics : Physics;
   for (const name of only.length ? only : Object.keys(LIMIT)) {

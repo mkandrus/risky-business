@@ -232,6 +232,10 @@ export const PLACES = {
   perugia: {
     wip: 1 /* unfinished: only listed when the address ends in ?wip */,
     title: 'Perugia',
+    looks: [
+      ['', 'Stone'],
+      ['blocks', 'Blocks'],
+    ],
     skins: {},
     patches: {},
     scout: 'juno',
