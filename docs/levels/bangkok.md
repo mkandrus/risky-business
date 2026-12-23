@@ -38,7 +38,31 @@ Wet ground reflects one photograph of the street. `wet2` is wet ground with a ph
 ### Build it
 `LM=3072 SPP=64 ./build.sh bangkok`, 5 to 7 minutes. Two Blenders at once run out of graphics memory (`Insufficient Memory` in the log): wait for the other one.
 
-@@NUMBERS@@
+### Measured
+`holes.mjs`, same tool before and after:
+
+| | Falls | Stops at nothing | Backs seen | Gaps | Open horizon | Blank | Dull places |
+|---|---|---|---|---|---|---|---|
+| Before | 501 ways | 127 m | 353 m2 | 0 | 467 | 105 | 3 of 178 |
+| After | 0 | 69 m | 370 m2 | 0 | 50 | 9 | 10 of 273 |
+
+- There are more roofs to look from now, so the backs did not fall in number. What is left is in pieces of about 35 m2 and less, mostly washing, awnings, goods and small things seen through a gap. I looked round from 19 roof and ground stops and saw none. Half of the stops are the two barriers' swinging arms, the boat at the water steps and the canal ropes, which the tool cannot see
+- Data: 11.7 MB before, 13.2 MB after. Triangles 142,000 before, 231,000 after
+- Frame: other builders used the graphics card all night, so whole frames jumped between 18 and 60 ms in both versions. The best frame per view was no worse than before; the script part of a frame grew by about 0.4 ms (the aiming line has more to look at)
+- If nobody catches, a ball is lost 20 to 34% of the time in the lane and yard, 3% at the crossing, 15 to 25% on the lane roofs, 1 to 4% on the roofs further west
+- Climbed with the real keys: up the shutter, the hotel, the all-night shop, both ladders, a power pole and the catfish wall
+- Played: matches in the lane and in the yard, scouts, a dare run, every resident hit, calling the ball between street and roofs, the other three towns loaded
+
+### Weakest things left
+- Juno and Teo don't climb: no matches or scouts on the roofs
+- The barber's and the noodle shop's lower fronts have no way up: the nearest pole or ladder is a few steps away
+- The canal ropes and the end of the roofs beyond the barrier still stop you if you jump over them
+- The skytrain's bridge is a plain dark bar across the view from the roofs
+- The goods in the shop windows are coloured blocks close up
+- The people in the windows are shadows: they shift their weight and do nothing else
+- Mr. Sak's cape sits stiffly on his lap. The monk's robe covers both shoulders and does not fold
+- The fruit boat's parasol (b17) takes four to six tries
+- The hump bridge's road is still the darkest ground in town
 
 ---
 
