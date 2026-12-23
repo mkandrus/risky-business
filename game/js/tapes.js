@@ -70,11 +70,11 @@ export const Tapes = {
     };
   },
   /** put the shot that is about to be replayed on the shelf */
-  async keepTape(label) {
+  async keepTape(label, pic) {
     const id = Date.now(),
-      tape = { ...label, id },
+      tape = { ...label, id, pic },
       film = { id, ...pack(this.rec) };
-    this.rp.tape = tape;
+    if (!pic && this.rp) this.rp.tape = tape;
     try {
       await run('readwrite', (L, F) => (L.put(tape), F.put(film), null));
       const all = (await run('readonly', (L) => L.getAllKeys())).sort((a, b) => a - b);
@@ -83,12 +83,42 @@ export const Tapes = {
       console.warn('could not keep the tape', e);
     }
   },
-  eraseTape: (id) => run('readwrite', (L, F) => (L.delete(id), F.delete(id), null)),
-  /** called right after a frame is drawn: takes the picture for the label when the moment comes */
-  tapePicture() {
-    const p = this.rp,
-      t = p?.tape;
-    if (this.mode !== 'replay' || !t || t.pic || p.old || p.f < p.shotAt) return;
+  /** In a match nobody waits for a replay. A great shot is kept while the game goes on: a still soon after the catch, the film a moment later */
+  tapeStep(dt) {
+    const q = this.matchTape;
+    if (!q) return;
+    q.t += dt;
+    if (q.t > 0.4 && !q.pic) q.want = true; // taken by tapePicture, once this frame is drawn
+    if (q.t < 1.1) return;
+    this.matchTape = null;
+    if (this.rec.length < 40) return;
+    const a = this.kids[q.label.k].a.pos;
+    this.keepTape(q.label, q.pic);
+    this.fx.pop({ x: a.x, y: a.y + 2.2, z: a.z }, 'On tape', 'gold');
+    Snd.sfx.tape();
+  },
+  /** a picture of right now, from where the replay camera would stand. The player never sees it */
+  still(who) {
+    const R = this.R,
+      c = R.cam,
+      f = { a: this.kids.map((k) => k.a.snapshot()), b: this.kids.map(() => 1) },
+      A = f.a[who],
+      was = [c.position.clone(), c.quaternion.clone(), R.lens.fov, R.lens.fish, R.u.uTape.value],
+      y = A[3] + this.clearSide({}, f, who, 0.35, 1.35);
+    c.position.set(A[0] + Math.sin(y) * 1.35, A[1] + 0.32, A[2] + Math.cos(y) * 1.35);
+    c.lookAt(A[0], A[1] + 1.2, A[2]);
+    R.setLens(88, 0.96);
+    R.u.uTape.value = 1;
+    R.render(0, this.focusBall);
+    const pic = this.grab();
+    c.position.copy(was[0]);
+    c.quaternion.copy(was[1]);
+    R.setLens(was[2], was[3]);
+    R.u.uTape.value = was[4];
+    R.render(0, this.focusBall);
+    return pic;
+  },
+  grab() {
     const s = this.R.r.domElement,
       c = document.createElement('canvas'),
       h = Math.min(s.height, (s.width * 9) / 16),
@@ -96,7 +126,17 @@ export const Tapes = {
     c.width = 480;
     c.height = 270;
     c.getContext('2d').drawImage(s, (s.width - w) / 2, (s.height - h) / 2, w, h, 0, 0, 480, 270);
-    t.pic = c.toDataURL('image/jpeg', 0.8);
+    return c.toDataURL('image/jpeg', 0.8);
+  },
+  eraseTape: (id) => run('readwrite', (L, F) => (L.delete(id), F.delete(id), null)),
+  /** called right after a frame is drawn: takes the picture for the label when the moment comes */
+  tapePicture() {
+    const q = this.matchTape;
+    if (q?.want && !q.pic) q.pic = this.still(q.label.k);
+    const p = this.rp,
+      t = p?.tape;
+    if (this.mode !== 'replay' || !t || t.pic || p.old || p.f < p.shotAt) return;
+    t.pic = this.grab();
     run('readwrite', (L) => (L.put(t), null)).catch(() => {});
   },
   /** the shelf itself */

@@ -171,7 +171,9 @@ export const Catching = {
           const w = pick([this.juno, this.teo]);
           setTimeout(() => this.ui.say(w.name, pick(LINES[w.id].you)), 700);
         }
-        if (called && r >= 9 && !this.noReplay && !this.run && !m) {
+        if (called && r >= 9 && !this.noReplay && !this.run && m)
+          this.matchTape = { t: 0, label: this.tapeLabel(k, r) };
+        else if (called && r >= 9 && !this.noReplay && !this.run) {
           this.queueReplay = 1.1;
           this.queueTape = this.tapeLabel(k, r);
         }

@@ -23,7 +23,7 @@ Hold Space (or click) to wind up, let go in the green, tap Space to catch. C cal
 - **Nothing plays itself.** Running under the ball and turning the camera to it are up to you. Both can be switched on in the bag (J), under Settings
 - **Play with people.** 2 to 8 of you on one computer, each with your own name, ball and settings. Walk up to Juno or Teo, press E, then Pick the players
 - **Spinning** is running in a full circle while the ball is in the air
-- **Tapes.** A shot worth a replay goes on the shelf. Watch it again from the bag: Your tapes
+- **Tapes.** A shot worth a replay goes on the shelf, from matches too. Watch it again from the bag: Your tapes
 - **Scouts.** Juno in Valparaíso and Teo in Bangkok look for hard shots and wait by an X. Press E near them to try it
 - **The ground matters.** Marble barely disturbs a bounce, cobbles send it anywhere. Amber on the aiming meter means a rough landing
 - **Places:** Valparaíso, Bangkok and the Sistine Chapel, all from the bag (J). A ball left in the chapel stays there. Everything that makes a place itself is in `game/js/places.js`

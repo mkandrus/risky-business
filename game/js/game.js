@@ -576,6 +576,7 @@ export class Game {
       }
       if (this.mode === 'play' && this.buf > 0 && this.tryCatch(me, true)) this.buf = 0;
     }
+    this.tapeStep(rdt);
     if (this.queueReplay > 0 && (this.queueReplay -= rdt) <= 0) {
       this.replay(this.queueTape);
       this.queueTape = null;
