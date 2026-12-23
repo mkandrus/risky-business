@@ -1051,7 +1051,7 @@ export class World {
       pose: () => {
         const p = R.cam.position;
         for (const l of lamps)
-          l.w = l.e * clamp((19 - Math.hypot(l.p[0] - p.x, l.p[2] - p.z)) / 7) * (l.e < 60 ? 0.6 : 1);
+          l.w = Math.min(l.e, 190) * clamp((19 - Math.hypot(l.p[0] - p.x, l.p[2] - p.z)) / 7) * (l.e < 60 ? 0.6 : 1);
         lamps.sort((a, b) => b.w - a.w);
         const cut = lamps[pool.length]?.w || 0; /* the first one left out: fading by it means a swap is never seen */
         pool.forEach((q, i) => {

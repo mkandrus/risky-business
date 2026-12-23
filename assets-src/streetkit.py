@@ -30,6 +30,22 @@ def lathe(P,tex,tint,c,prof,s=None,seg=16,solid=True):
         for i in range(n if solid else 0):
             r=r0+(r1-r0)*(i+.5)/n; sh=dict(t='cyl',c=[c[0],c[1]+y0+(y1-y0)*(i+.5)/n,c[2]],r=r,h=(y1-y0)/n/2)
             P.solidcyl(s,sh['c'],r,sh['h']) if s else P.part(None,sh)
+def tube(P,tex,tint,pts,rs,s=None,sides=10,steps=4):
+    """a smooth bending pipe through points: snakes, trunks, hoses. rs: one radius, or one per point"""
+    rs=rs if isinstance(rs,(list,tuple)) else [rs]*len(pts); n=len(pts); at=lambda i:pts[max(0,min(n-1,i))]; C=[]; Q=[]
+    for i in range(n-1):
+        for k in range(steps):
+            t=k/steps; a,b,c,d=at(i-1),at(i),at(i+1),at(i+2); C.append(tuple(.5*(2*b[q]+(c[q]-a[q])*t+(2*a[q]-5*b[q]+4*c[q]-d[q])*t*t+(3*b[q]-a[q]-3*c[q]+d[q])*t**3) for q in range(3))); Q.append(rs[i]+(rs[i+1]-rs[i])*t)
+    C.append(tuple(pts[-1])); Q.append(rs[-1]); A,B=[],[]; u=None
+    for i,p in enumerate(C):
+        a,b=C[max(0,i-1)],C[min(len(C)-1,i+1)]; d=[b[q]-a[q] for q in range(3)]; L=math.sqrt(sum(v*v for v in d)); d=[v/L for v in d]; u=u or ([0,1,0] if abs(d[1])<.8 else [1,0,0]); k=sum(u[q]*d[q] for q in range(3)); u=[u[q]-d[q]*k for q in range(3)]; L=math.sqrt(sum(v*v for v in u)); u=[v/L for v in u]; w=[d[1]*u[2]-d[2]*u[1],d[2]*u[0]-d[0]*u[2],d[0]*u[1]-d[1]*u[0]]
+        N=[[u[q]*math.cos(t)+w[q]*math.sin(t) for q in range(3)] for t in (2*math.pi*j/sides for j in range(sides))]; B.append(N); A.append([tuple(p[q]+v[q]*Q[i] for q in range(3)) for v in N])
+    grid(P,tex,tint,A[::-1],B[::-1])
+    for a,b,r in zip(C,C[1:],Q[1:]):
+        q=solids.rod('',a,b,r); P.col.append(dict(q,s=s)) if s else P.part(None,q)
+    P.of=s
+    for p,o,k in ((C[0],A[0],1),(C[-1],A[-1],-1)): P.poly(tex,tint,o[::k])
+    P.of=None; return C
 def disc(P,tex,tint,c,r,yaw=0,flat=False,seg=20):
     """a flat round face: upright and facing yaw, or lying down"""
     T=turn(c,yaw); f=(lambda a:(c[0]+r*math.cos(a),c[1],c[2]-r*math.sin(a))) if flat else (lambda a:T(r*math.cos(a),r*math.sin(a),0))
@@ -53,7 +69,7 @@ def tyres(P,x,y,z,s,n=4,cup=True):
         for i in range(12): # the dark inside, so you can see it is hollow
             a,b=2*math.pi*i/12,2*math.pi*(i+1)/12; q=lambda t,v:(x+.262*math.cos(t),y+v,z+.262*math.sin(t)); P.mute+=1; P.poly('matte','#111114',[q(a,0),q(b,0),q(b,2*h),q(a,2*h)],n=(-math.cos(a),0,-math.sin(a))); P.mute-=1
         ring(P,'matte','#1d1c20',(x,y+2*h-.01,z),.285,.028)
-def basket(P,x,y,z,s,R=.30,h=.42,arm=None):
+def basket(P,x,y,z,s,R=.36,h=.42,arm=None):
     """a rattan takraw hoop with a net: a high thing to land a ball in. y is the rim. arm: where it is held, a point on a wall"""
     ring(P,'paint','#d9932f',(x,y,z),R+.02,.022,axis='y'); P.col.append(dict(t='cup',s=s,c=[x,y-h/2,z],r=R,h=h/2,wall=.012)); q=lambda i,k:(x+R*(1-.22*k)*math.cos(2*math.pi*(i+k*.5)/12),y-h*k,z+R*(1-.22*k)*math.sin(2*math.pi*(i+k*.5)/12))
     for i in range(12):
@@ -91,9 +107,11 @@ def dish(P,c,s,yaw,R=.45,up=.5,tint='#c8ccd0'):
             a,b=2*math.pi*i/N,2*math.pi*(i+1)/N; q=[f(r0,a,r0*r0*.7),f(r1,a,r1*r1*.7),f(r1,b,r1*r1*.7),f(r0,b,r0*r0*.7)]; q=q if k else [q[0],q[1],q[2]]; P.of=s; P.poly('metal',tint,q); P.poly('metal','#8a8e94',[tuple(v) for v in q[::-1]]); P.of=None
     for a in (.6,2.5,4.7): P.rod('metal','#6a6e74',f(R*.9,a,R*R*.55),f(0,0,R*.9),.008,5)
     P.rod('metal','#4a4e54',f(0,0,-.01),T(0,-.35,-.25),.025,6); P.cyl('metal','#4a4e54',f(0,0,R*.9),.04,.08)
-def lantern(P,x,y,z,col,s=None,k=1.0):
+def lantern(P,x,y,z,col,s=None,k=1.0): # y is where the top of the paper is
     """a round paper lantern, glowing. Add a light() yourself"""
-    for q in range(4): r0,r1=[.08,.2,.2,.08][q]*k,[.2,.2,.08,.06][q]*k; P.cyl('neon',col,(x,y-q*.11*k,z),r1,.11*k,seg=12,r2=r0,surf=s)
+    lathe(P,'neon',col,(x,y-.40*k,z),[(.07*k,0),(.09*k,.02*k),(.165*k,.09*k),(.20*k,.2*k),(.165*k,.31*k),(.09*k,.38*k),(.07*k,.40*k)],s,14)
+    for q in (-.41,.02): P.cyl('paint','#c79a2e',(x,y+q*k,z),.08*k,.035*k,seg=10,surf=s)
+    P.rod('plastic','#c03a2a',(x,y-.43*k,z),(x,y-.66*k,z),.012*k,5)
 def drum(P,c,yaw,s,R=.52,L=1.0,skin=None):
     """a big barrel drum lying on a stand, one skin facing yaw. skin: the part's name"""
     T=turn(c,yaw); P.rod('wood','#8c2f28',T(0,0,-L/2),T(0,0,L/2),R,22,surf=s)
@@ -116,8 +134,8 @@ def elephant(P,x,y,z,yaw,s,trunk=None,k=1.0,tex='conc',tint='#c9c2b4'):
         for c in (-.42,.24): P.cyl(tex,tint,T(a,.26,c),.13*k,.52*k,surf=s,seg=12,r2=.12*k)
         egg(P,tex,tint,T(a*1.65,1.05,.42),(.05*k,.26*k,.2*k),yaw+a*2,s,10,6); P.rod('paint','#efe6cf',T(a*.7,.92,.70),T(a*.8,.86,.95),.028*k,7,surf=s); egg(P,'matte','#1c1a1c',T(a*.98,1.13,.66),(.03*k,.035*k,.03*k),yaw,s,8,5)
     pt=[(0,.98,.72),(0,.80,.88),(0,.80,1.04),(0,.98,1.15),(0,1.22,1.16),(0,1.40,1.06)]
-    for i,(a,b) in enumerate(zip(pt,pt[1:])): P.rod(tex,tint,T(*a),T(*b),(.115-.013*i)*k,10,surf=trunk or s)
-    for q in ((0,1.19,-.12),): P.box('paint','#b3322a',T(*q),(.52*k,.05*k,.62*k),yaw,surf=s); P.box('paint','#c79a2e',T(0,1.165,-.12),(.60*k,.04*k,.70*k),yaw,surf=s)
+    tube(P,tex,tint,[T(*a) for a in pt],[(.125-.014*i)*k for i in range(len(pt))],trunk or s,12,4)
+    egg(P,'paint','#b3322a',T(0,.86,-.12),(.395*k,.345*k,.33*k),yaw,s); ring(P,'paint','#c79a2e',T(0,.86,.12),.36*k,.018*k,s,'z',yaw,18,5); ring(P,'paint','#c79a2e',T(0,.86,-.36),.345*k,.018*k,s,'z',yaw,18,5)
 def frangipani(P,x,y,z,R,s='tree',k=1.0,n=5):
     """the temple tree: bare thick arms, leaves in stars at the tips, white flowers. R is a random.Random"""
     tips=[]
@@ -142,6 +160,12 @@ def pot(P,x,y,z,R,s=None,k=1.0,tint='#a05a3a'):
     for i in range(16):
         a=i*2.4; l=(.35+.35*R.random())*k; e=.5+.9*R.random(); w=.05*k; o=(x,y+.32*k,z); u=(math.cos(a),math.sin(a)); f=lambda t,v,h:(o[0]+u[0]*l*t-u[1]*v,o[1]+h,o[2]+u[1]*l*t+u[0]*v); q=[f(.05,0,0),f(.5,-w,l*e*.8),f(1,0,l*e*.85),f(.5,w,l*e*.8)]; c=R.choice(['#3f6a3a','#4f7a42','#2f5a38']); P.poly('leaf',c,q,n=(0,1,0)); P.poly('leaf',c,q[::-1],n=(0,-1,0))
     P.of=None
+def shelf(P,W,u,v,w,rows,R,d=-.07,cols=('#d1473c','#e0b33a','#3f7fb0','#4f9a5a','#e8e2d6','#7a4a8a')):
+    """goods on shelves standing in a lit shop window, so it is not a blank glowing sheet. d: how far in front of the wall line"""
+    for j in range(rows):
+        y=v+j*.48; a=W(u+w/2,y,d); yaw=math.atan2(-(W(1,0,0)[2]-W(0,0,0)[2]),W(1,0,0)[0]-W(0,0,0)[0]); P.box('wood','#4a3626',tuple(a),(w,.035,.05),yaw); x=u+.06
+        while x<u+w-.12:
+            b=.06+.12*R.random(); h=.12+.22*R.random(); q=W(x+b/2,y+.018+h/2,d); P.box('paint',R.choice(cols),tuple(q),(b,h,.04),yaw,faces='+z+x-x+y'); x+=b+.03+(.12 if R.random()<.15 else 0)
 def barrier(P,x,y,z,yaw,s,w=1.3,cols=('#d1473c','#efe9dc')):
     """a striped wooden road barrier"""
     T=turn((x,y,z),yaw); n=6

@@ -116,7 +116,8 @@ export const PLACES = {
     safe: [-14, 22, -3, 4],
     /* the crossing between its two barriers, the hump bridge, the lane, the footbridge up to its gate, the temple yard and its porch */
     walk: (p) => {
-      p.x = clamp(p.x, -23.7, 23.9);
+      const shop = p.z > -8.7 && p.z < -2.7; /* the tyre shop is open: you can walk in */
+      p.x = clamp(p.x, shop ? -26.4 : -23.7, 23.9);
       if (p.x < -14.7) {
         p.z = clamp(p.z, -14.3, 12.9);
         if (p.z > 4.75 || p.z < -5.15) p.x = Math.min(p.x, -15);
@@ -151,7 +152,7 @@ export const PLACES = {
       [6.4, 0],
       [-8.4, 0.6],
       [17, 1.6] /* in the temple yard: a straight walk through the gate */,
-      [-20.8, -1] /* the crossing */,
+      [-20.5, -4] /* the crossing */,
     ],
     disp: [0.75, 0.1, -4.82, 0],
     tunes: [2.9, 0.5, -4.5],
@@ -209,7 +210,7 @@ export const PLACES = {
       ['b13', "Off the elephant's trunk", { hits: ['elephant.trunk'] }, 3],
       ['b14', 'Into the open dragon jar', { hits: [], into: 'bigjar' }, 2],
       ['b15', 'Feed the catfish: into the takraw hoop', { hits: [], into: 'hoop' }, 3],
-      ['b16', "Off the catfish's eye, into the stack of tyres", { hits: ['catfish.eye'], into: 'tyres' }, 4],
+      ['b16', "Off the catfish's eye", { hits: ['catfish.eye'] }, 2],
       ['b17', "Off the fruit boat's parasol", { hits: ['sampan.parasol'] }, 4],
     ],
   },
