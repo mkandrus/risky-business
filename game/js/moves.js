@@ -210,7 +210,9 @@ const WHO = {
     big: ['w_jump'],
     bail: ['l_head', 'l_arms'],
     bounce: 1,
-    hips: 0.8,
+    loose: 1,
+    keen: 0.6,
+    hips: 1.1,
   },
   /* Juno: cool. Hand on hip, struts, cheers with a dab */
   juno: {
@@ -229,6 +231,8 @@ const WHO = {
     big: ['w_dance', 'w_dab'],
     bail: ['l_no'],
     bounce: 0.6,
+    loose: 0.5,
+    keen: 0.35,
     hips: 1.25,
   },
   /* Teo: can't keep still. Springy walk, both arms up */
@@ -248,7 +252,9 @@ const WHO = {
     big: ['w_two', 'w_groove'],
     bail: ['l_arms', 'l_head'],
     bounce: 1.6,
-    hips: 0.7,
+    loose: 0.8,
+    keen: 1,
+    hips: 1,
   },
   guard: {
     idle: ['idle_guard'],
@@ -265,6 +271,8 @@ const WHO = {
     big: ['w_one'],
     bail: ['l_no'],
     bounce: 0,
+    loose: 0,
+    keen: 0,
     hips: 0.3,
   },
 };
@@ -403,18 +411,32 @@ export class Mover {
       K = this.k,
       who = this.who,
       N = this.now,
-      { S, C, sp, air, lean } = ctx,
+      { S, C, sp } = ctx,
       lx = a.vel.x * C - a.vel.z * S,
       lz = a.vel.x * S + a.vel.z * C;
     this.S = S;
     this.C = C;
     this.gy = gy;
+    /* a kerb or a step lifts the body at once; the hips should take a moment over it */
+    if (this.y0 !== undefined && !ctx.air && !this.wasAir)
+      this.lag = clamp((this.lag || 0) - (a.pos.y - this.y0), -0.3, 0.3);
+    this.y0 = a.pos.y;
+    this.lag = damp(this.lag || 0, 0, 13, dt);
+    // stepping off something low is not a jump: the legs just reach further
+    const h = a.pos.y - gy;
+    this.up = ctx.air && (this.up || ctx.vy > 2 || h > 0.32);
+    const air = (ctx.air = this.up);
+    if (this.wasAir && !air) this.melt(0.07);
+    this.wasAir = air;
     // --- standing or going? ---
-    const go = sp > (this.moving ? 0.35 : 0.55) && !(a.spinT > 0);
+    this.slowT = sp < 0.4 ? (this.slowT || 0) + dt : 0;
+    const go = (this.moving ? this.slowT < 0.05 : sp > 0.55) && !(a.spinT > 0);
     if (go !== this.moving) {
       this.moving = go;
-      if (go) this.setOff(lx, lz);
-      else this.stopT = 0;
+      if (go) {
+        this.setOff(lx, lz);
+        this.gs = max(sp, 1.9);
+      } else this.stopT = 0;
       this.melt(go ? 0.075 : 0.11);
     }
     this.stopT = go ? 9 : (this.stopT ?? 9) + dt;
@@ -436,10 +458,11 @@ export class Mover {
         flip = this.sect === 'R',
         G = fwd ? who.gait : side ? SIDE : BACK;
       let i = 0;
-      while (i < G.length - 2 && sp > G[i + 1][1]) i++;
+      const gs = (this.gs = damp(this.gs ?? sp, sp, sp < this.gs ? 7 : 10, dt));
+      while (i < G.length - 2 && gs > G[i + 1][1]) i++;
       const wc = K.c[G[i][0]],
         rc = K.c[G[i + 1][0]],
-        g = smooth(G[i][1], G[i + 1][1], sp),
+        g = smooth(G[i][1], G[i + 1][1], gs),
         v0 = atan2(lerp(wc.v[0], rc.v[0], g), lerp(wc.v[1], rc.v[1], g)),
         base = flip ? -v0 : v0,
         nat = lerp(wc.speed, rc.speed, g),
@@ -541,7 +564,7 @@ export class Mover {
       const u = clamp(s.t / 0.36),
         sway = sin(s.t * 3.1) * 0.35 + sin(s.t * 1.3 + 1) * 0.3,
         fr = c.fps / 60;
-      s.f = c.hold * (1 - (1 - u) ** 2.2) - u * fr * (3 - 3 * (a.full || 0) + sway);
+      s.f = c.hold * (1 - (1 - u) ** 2.2) - u * fr * (4 - 4 * (s.pull || 0) + sway);
       s.pull = damp(s.pull || 0, a.full || 0, 12, dt);
     } else if (s?.kind === 'throw') {
       const c = s.c,
@@ -584,6 +607,7 @@ export class Mover {
     const calm =
       full &&
       !s &&
+      !a.keen &&
       !a.wantReady &&
       a.ready < 0.05 &&
       a.wind < 0.03 &&
@@ -608,12 +632,13 @@ export class Mover {
     } else if (s?.kind === 'fidget') {
       s.t += dt;
       s.f += dt * s.c.fps * (s.c.rate || 0.95);
-      if (!full || s.f >= s.c.n - 1 || a.wantReady || a.wind > 0.03 || a.em) {
+      if (!full || s.f >= s.c.n - 1 || a.wantReady || a.wind > 0.03 || a.em || (a.keen && s.t > 0.3)) {
         this.stop(0.18);
         s = null;
       }
     }
     this.calm = calm;
+    this.lean(dt, ctx, full);
     if (!s) return feet;
     // put it on: the whole body when standing, only from the waist up when walking
     if (s.full !== undefined && s.full !== full) this.melt(0.1);
@@ -634,6 +659,20 @@ export class Mover {
     for (const k of UPPER) for (let c = 0; c < 4; c++) N[k * 4 + c] = T[k * 4 + c];
     mul(N, SPINE * 4, slerpId(h, 0.75), 0, N, SPINE * 4);
     return feet;
+  }
+  /** pushing at a wall the player keeps running into */
+  lean(dt, ctx, full) {
+    const a = this.a,
+      try_ =
+        hypot(a.vel.x, a.vel.z) > 2 && ctx.sp < 0.6 && full && !ctx.air && a.wallAhead && !this.shot && !a.wantReady;
+    if (try_) {
+      const y = a.pos.y + 1.2,
+        d = a.wallAhead(a.pos.x, y, a.pos.z, this.S, this.C);
+      this.wall = d;
+      if (d > 0.75) this.pressT = 0;
+      else this.pressT = 0.12;
+    } else this.pressT = max(0, (this.pressT || 0) - dt);
+    this.press = damp(this.press || 0, this.pressT > 0 ? 1 : 0, 13, dt);
   }
   /** throwing backwards over your own head. No clip has this: a deep dip, then both arms swing up in an arc from the shoulder */
   overHead(s) {
@@ -713,9 +752,26 @@ export class Mover {
     if (this.leap) {
       const c = K.c.leap;
       K.at(c, u * (c.n - 1), N, this.drive !== 'L');
+      /* the clip holds one shape. Bring it alive: the knee drives up, then that leg reaches down for the ground while the other swings through */
+      const f = LEG[this.drive],
+        b = LEG[this.drive === 'L' ? 'R' : 'L'],
+        late = smooth(0.42, 1, u),
+        rise = 1 - smooth(0, 0.3, u),
+        sw = sin(PI * clamp((u - 0.25) / 0.7));
+      this.bend(f, 0.55 * late + 0.45 * rise, 0, 0);
+      this.bend(f + 1, -0.75 * late, 0, 0);
+      this.bend(b, -0.75 * late, 0, 0);
+      this.bend(b + 1, 0.75 * sw + 0.35 * late, 0, 0);
+      const o = this.drive === 'L' ? 1 : -1;
+      this.twist(o > 0 ? ARMR : ARML, -0.5 * sin(PI * u), 0, 0);
+      this.twist(o > 0 ? ARML : ARMR, 0.3 * sin(PI * u) - 0.4 * late, 0, o * 0.25 * sin(PI * u));
     } else {
-      const c = K.c.hop;
-      K.at(c, u * (c.n - 1), N, false);
+      /* half of the clip's tuck: this is a kid hopping for a ball, not a ninja */
+      const c = K.c.hop,
+        T = this.tm2;
+      K.at(c, u * (c.n - 1), T, false);
+      T[NB * 4 + 1] = N[NB * 4 + 1];
+      blend(N, T, 0.55 * (1 - smooth(0.75, 1, u)) + 0.12);
     }
     return 0;
   }
@@ -728,9 +784,11 @@ export class Mover {
       run = clamp(sp / 5.2),
       b = a.sp.body.to([0, 0, 0, 0, 0, 0, 0, 0, 0], dt),
       rd = a.ready * (1 - run * 0.7),
+      s0 = this.shot,
       t = a.t;
+    a.home0 ??= Math.random();
     N[NB * 4] += b[0];
-    N[NB * 4 + 1] += b[1];
+    N[NB * 4 + 1] += b[1] + this.lag;
     N[NB * 4 + 2] += b[2];
     if (this.warp) {
       /* legs go where the body goes, shoulders face where the eyes are */
@@ -750,34 +808,73 @@ export class Mover {
       (((this.side || 0) * easy - (this.shift || 0)) * 22 - (this.shiftV || 0) * 8.5) * min(dt, 0.03);
     this.shift = (this.shift || 0) + this.shiftV * min(dt, 0.03);
     const sh = this.shift * who.hips;
-    N[NB * 4] += sh * 0.055 + sin(t * 0.7) * 0.004 * easy;
+    N[NB * 4] += sh * 0.07 + sin(t * 0.7) * 0.004 * easy;
     N[NB * 4 + 1] -= abs(sh) * 0.012;
-    this.twist(HIPS, 0, sh * -0.07, sh * 0.085);
-    this.twist(SPINE, 0, sh * 0.05, sh * -0.1);
-    this.twist(CHEST, 0, sh * 0.05, sh * -0.03);
+    /* nobody stands like a post: the trunk drifts, the arms hang a little bent and swing late */
+    const z = easy * (1 - (this.press || 0)),
+      d1 = sin(t * 0.83 + a.home0 * 9) * 0.5 + sin(t * 1.37 + 2) * 0.5,
+      d2 = sin(t * 0.61 + 1 + a.home0 * 4) * 0.6 + sin(t * 1.13) * 0.4;
+    this.twist(SPINE, d1 * 0.022 * z, d2 * 0.035 * z, 0);
+    this.twist(CHEST, d2 * 0.014 * z, d1 * 0.03 * z, 0);
+    if (!s0) {
+      this.bend(ARML, -0.05 * z + d2 * 0.035 * z, 0, 0.03 * z);
+      this.bend(ARMR, -0.08 * z + d1 * 0.035 * z, 0, -0.03 * z);
+      this.bend(FOREL, (-0.16 + d1 * 0.04) * z * who.loose, 0, 0);
+      this.bend(FORER, (-0.26 + d2 * 0.05) * z * who.loose, 0, 0);
+    }
+    this.twist(HIPS, 0, sh * -0.1, sh * 0.11);
+    this.twist(SPINE, 0, sh * 0.06, sh * -0.13);
+    this.twist(CHEST, 0, sh * 0.06, sh * -0.045);
     // stopping hard: sit back against it, then come up
     const br = (this.brake = damp(this.brake || 0, go ? 0 : clamp((a.speed - sp) / 3), 14, dt));
     this.twist(HIPS, b[3] + lean[0] * 0.5 - br * 0.12, b[4], b[5] + lean[1] * 0.55);
     /* the recorded sprinters run bent double; ours want to see where they're going */
-    const tall = go && this.sect === 'F' ? smooth(2.5, 5, sp) * (who.tall || 0) : 0;
+    const tall =
+      go && !ctx.air && this.sect === 'F' ? smooth(2.5, 5, sp) * (who.tall || 0) : ctx.air && this.leap ? 0.5 : 0;
     this.twist(HIPS, -tall * 0.25, 0, 0);
     this.twist(SPINE, -tall * 0.35, 0, 0);
     this.twist(CHEST, -tall * 0.4, 0, 0);
     this.bend(SPINE, b[6] * 0.45 + lean[0] * 0.3 + who.slouch, b[7] * 0.4, b[8] * 0.5 + lean[1] * 0.2);
     this.bend(CHEST, b[6] * 0.55 + lean[0] * 0.15 + sin(t * 1.9) * 0.012, b[7] * 0.6, b[8] * 0.5);
     N[NB * 4 + 1] -= br * 0.07;
+    if (this.press > 0.01) {
+      const p = this.press;
+      N[NB * 4 + 1] -= 0.05 * p;
+      N[NB * 4 + 2] -= 0.05 * p;
+      this.bend(HIPS, 0.2 * p, 0, 0);
+      this.bend(SPINE, 0.06 * p + sin(t * 2.6) * 0.02 * p, 0, 0);
+    }
     // waiting for the ball: knees soft, weight on the toes, a little bounce that never quite repeats
-    const on = rd > 0.01 && !go ? rd : rd * 0.4;
+    const tip = this.goal ? clamp((this.goal[1] - 1.45) * 2.2) * this.reachW : 0,
+      on = (rd > 0.01 && !go ? rd : rd * 0.4) * (1 - 0.85 * tip);
     if (on > 0.01) {
       const beat = sin(t * 11 + sin(t * 2.3) * 1.3);
       this.lift = on * (0.1 + 0.16 * max(0, beat)) * (go ? 0 : 1);
       N[NB * 4 + 1] -= on * (0.085 - 0.018 * beat * who.bounce);
       N[NB * 4] += on * sin(t * 2.9) * 0.035;
-      N[NB * 4 + 2] -= on * 0.03;
-      this.bend(HIPS, on * 0.14, 0, on * sin(t * 2.9) * 0.03);
-      this.bend(SPINE, on * 0.1, 0, 0);
-      this.bend(CHEST, on * 0.06, 0, 0);
+      N[NB * 4 + 2] -= on * 0.075;
+      this.bend(HIPS, on * 0.12, 0, on * sin(t * 2.9) * 0.03);
+      this.bend(SPINE, on * 0.06, 0, 0);
+      this.bend(CHEST, on * 0.03, 0, 0);
     } else this.lift = 0;
+    if (s0?.kind === 'wind' && !s0.back) {
+      /* the further back the meter, the more the body coils over the back leg */
+      const u = smooth(0, 0.4, s0.t) * (go ? 0.4 : 1),
+        p = u * (0.35 + 0.65 * (s0.pull || 0));
+      N[NB * 4 + 1] -= 0.045 * p;
+      N[NB * 4 + 2] -= 0.035 * p;
+      this.twist(SPINE, -0.05 * p, -0.1 * p, 0);
+      this.twist(CHEST, -0.05 * p, -0.12 * p, 0);
+    }
+    // watching somebody else's ball: up on the toes, arms half ready
+    const keen = (this.keen = damp(this.keen || 0, a.keen && !go && !this.shot && !a.ready ? who.keen : 0, 5, dt));
+    if (keen > 0.01) {
+      const q = sin(t * 9 + a.home0 * 5) * 0.5 + 0.5;
+      N[NB * 4 + 1] += (q * 0.02 - 0.03) * keen;
+      this.lift = max(this.lift, q * 0.16 * keen);
+      this.bend(SPINE, 0.05 * keen, 0, 0);
+      this.bend(CHEST, 0.05 * keen, 0, 0);
+    }
     if (a.crouch > 0.02) {
       N[NB * 4 + 1] -= a.crouch;
       N[NB * 4 + 2] -= a.crouch * 0.25;
@@ -972,9 +1069,19 @@ export class Mover {
         o = s === 'L' ? 1 : -1,
         h = min(1, abs(this.side)) * this.who.hips;
       if (!this.shot && a.ready < 0.1) {
-        T[s].p[0] += o * 0.05 * h;
-        T[s].p[2] += 0.07 * h;
+        T[s].p[0] += o * 0.075 * h;
+        T[s].p[2] += 0.09 * h;
         T[s].yaw += o * 0.22 * h;
+      }
+    }
+    if (this.press > 0.05) (T.R.p[2] -= 0.3 * this.press), (T.L.p[2] -= 0.02 * this.press);
+    if (!go && !air && a.ready > 0.02 && !this.shot) {
+      /* ready for the bounce: feet apart, one a little ahead */
+      for (const s of ['L', 'R']) {
+        const o = s === 'L' ? 1 : -1;
+        T[s].p[0] += o * 0.075 * a.ready;
+        T[s].p[2] += (o * 0.07 + 0.05) * a.ready;
+        T[s].yaw += o * 0.18 * a.ready;
       }
     }
     const spin = a.spinT > 0;
@@ -1016,6 +1123,8 @@ export class Mover {
         /* touching down */
         F.o = [F.p[0] - w[0], 0, F.p[2] - w[2]];
         if (go) (F.st = 'swing'), (F.oy = angleDiff(face, F.yaw));
+        else if (F.p[1] - this.floor(G, F.p) > 0.015)
+          Object.assign(F, { st: 'step', t: 0, a: [...F.p], ay: F.yaw, d: 0.1, h: 0 });
         else Object.assign(F, { st: 'plant', t: 0, p: [F.p[0], this.floor(G, F.p), F.p[2]] });
       }
       if (F.st === 'plant') {
@@ -1056,14 +1165,15 @@ export class Mover {
         }
       } else if (F.st === 'swing') {
         const k = exp(-dt / 0.05),
-          fl = this.floor(G, w);
+          fl = (F.fl = damp(F.t < dt * 1.5 ? F.p[1] : (F.fl ?? F.p[1]), this.floor(G, w), 22, dt));
         F.o[0] *= k;
         F.o[1] *= k;
         F.o[2] *= k;
         F.oy *= k;
         F.p = [w[0] + F.o[0], fl + max(0, t.p[1] + F.o[1] * 0.5), w[2] + F.o[2]];
         F.yaw = face + F.oy;
-        if (on && F.t > 0.05) {
+        if (!go) Object.assign(F, { st: 'step', t: 0, a: [...F.p], ay: F.yaw, d: 0.15, h: 0.02 });
+        else if (on && F.t > 0.05) {
           F.st = 'plant';
           F.t = 0;
           F.p[1] = this.floor(G, F.p);
@@ -1296,6 +1406,27 @@ export class Mover {
         ];
         palW = max(palW, this.flipW);
       }
+      if (this.press > 0.01) {
+        /* up against a wall: both palms on it, shoulders behind them */
+        t = mix3(t, [side * 0.21, 1.3 + (s === 'L' ? 0.05 : -0.02), max(0.2, this.wall - 0.03)], this.press);
+        w = max(w, this.press);
+        pole = mix3(pole, [side * 0.9, -0.7, -0.4], this.press);
+        pal = [
+          [-side * 0.1, 0.95, 0.25],
+          [0, 0.1, 1],
+        ];
+        palW = max(palW, this.press);
+      }
+      if (this.keen > 0.01) {
+        const q = this.keen * 0.7;
+        t = mix3(t, [side * 0.2, 1.12 + sin(a.t * 9 + a.home0 * 5) * 0.02 + 0.1, 0.31], q);
+        w = max(w, q);
+        pal = [
+          [-side * 0.5, 0.6, 0.6],
+          [-side * 0.9, -0.2, 0.2],
+        ];
+        palW = max(palW, q);
+      }
       const kick = len(k);
       if (kick > 0.004) t = add(t, k, 1);
       w = max(w, clamp(kick * 20));
@@ -1324,8 +1455,23 @@ export class Mover {
           l = limit(qmul(inv(W, (i + 1) * 4), q), 1.25),
           m = [...this.now.slice((i + 2) * 4, (i + 2) * 4 + 4)];
         slerpTo(m, 0, l, smooth(0, 1, palW));
-        mul(W, (i + 2) * 4, W, (i + 1) * 4, m, 0);
+        this['p' + s] = m;
+      } else this['p' + s] = this.now.slice((i + 2) * 4, (i + 2) * 4 + 4);
+      /* a wrist rolls over in about a tenth of a second, not in one frame */
+      const h0 = this['h_' + s],
+        h1 = this['p' + s];
+      if (h0) {
+        const g = qmul(inv(h0), h1),
+          an = 2 * Math.acos(min(1, abs(g[3]))),
+          mx = (this.shot?.kind === 'throw' ? 60 : 17) * dt;
+        if (an > mx) {
+          const m = [...h0];
+          slerpTo(m, 0, h1, mx / an);
+          this['p' + s] = m;
+        }
       }
+      this['h_' + s] = this['p' + s];
+      mul(W, (i + 2) * 4, W, (i + 1) * 4, this['p' + s], 0);
     }
   }
   /** as near to p as an arm can comfortably get */

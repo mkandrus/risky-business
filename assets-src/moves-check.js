@@ -52,6 +52,8 @@ const go = (id, from, to) => {
   k.home = { x: to[0], z: to[1] };
 };
 const W = { KeyW: 1 };
+/** the longest open stretch in Valparaiso, so nobody trips on a kerb while being filmed */
+export const LANE = [-9, -0.5];
 /** a fake ball coming at the player: where it should be when it arrives, and the speed it has there */
 const incoming = (at, v, T = 0.55) => () => {
   const g = G(),
@@ -85,13 +87,13 @@ const wind = (t) => () => {
 };
 /** every scene: what to set up, what happens each frame, how many frames apart the pictures are */
 export const SCENES = {
-  run: { kid: 'you', cam: 'side', dt: 2, n: 16, set: () => (quiet(), step(0.6, () => (G().keys = W))), each: () => (G().keys = W) },
-  runBack: { kid: 'you', cam: 'game', dt: 2, n: 16, set: () => (quiet(), step(0.6, () => (G().keys = W))), each: () => (G().keys = W) },
-  start: { kid: 'you', cam: 'side', dt: 3, n: 16, set: () => quiet(), each: () => (G().keys = W) },
-  stop: { kid: 'you', cam: 'side', dt: 3, n: 16, set: () => (quiet(), step(0.8, () => (G().keys = W))), each: () => (G().keys = {}) },
+  run: { kid: 'you', cam: 'side', dt: 2, n: 16, set: () => (quiet(LANE, Math.PI / 2), step(0.6, () => (G().keys = W))), each: () => (G().keys = W) },
+  runBack: { kid: 'you', cam: 'game', dt: 2, n: 16, set: () => (quiet(LANE, Math.PI / 2), step(0.6, () => (G().keys = W))), each: () => (G().keys = W) },
+  start: { kid: 'you', cam: 'side', dt: 3, n: 16, set: () => quiet(LANE, Math.PI / 2), each: () => (G().keys = W) },
+  stop: { kid: 'you', cam: 'side', dt: 3, n: 16, set: () => (quiet(LANE, Math.PI / 2), step(0.8, () => (G().keys = W))), each: () => (G().keys = {}) },
   reverse: {
     kid: 'you', cam: 'side', dt: 3, n: 16, fixed: 1,
-    set: () => (quiet(), step(0.8, () => (G().keys = W))), each: () => (G().keys = { KeyS: 1 }),
+    set: () => (quiet(LANE, Math.PI / 2), step(0.8, () => (G().keys = W))), each: () => (G().keys = { KeyS: 1 }),
   },
   walkTeo: { kid: 'teo', cam: 'side', dt: 5, n: 16, set: () => (quiet(), go('teo', [-7, 0, 1], [6, 1]), step(1)) },
   walkJuno: { kid: 'juno', cam: 'side', dt: 5, n: 16, set: () => (quiet(), go('juno', [-7, 0, 1], [6, 1]), step(1)) },
@@ -114,10 +116,10 @@ export const SCENES = {
   catchHigh: { kid: 'you', cam: 'side', dt: 3, n: 16, set: () => (quiet(), incoming([-0.15, 1.95, 0.25], [0, -1, -5])()), each: tapWhenNear },
   catchLow: { kid: 'you', cam: 'side', dt: 3, n: 16, set: () => (quiet(), incoming([-0.1, 0.6, 0.45], [0, -2, -4])()), each: tapWhenNear },
   catchSide: { kid: 'you', cam: 'front', dt: 3, n: 16, set: () => (quiet(), incoming([0.55, 1.2, 0.2], [1, -1, -5])()), each: tapWhenNear },
-  jumpStand: { kid: 'you', cam: 'side', dt: 3, n: 16, set: () => quiet(), each: (i) => i === 2 && G().press({ code: 'ShiftLeft' }) },
+  jumpStand: { kid: 'you', cam: 'side', dt: 3, n: 16, set: () => quiet(LANE, Math.PI / 2), each: (i) => i === 2 && G().press({ code: 'ShiftLeft' }) },
   jumpRun: {
     kid: 'you', cam: 'side', dt: 3, n: 16,
-    set: () => (quiet(), step(0.8, () => (G().keys = W))),
+    set: () => (quiet(LANE, Math.PI / 2), step(0.8, () => (G().keys = W))),
     each: (i) => ((G().keys = W), i === 2 && G().press({ code: 'ShiftLeft' })),
   },
   cheerYou: { kid: 'you', cam: 'front', dt: 6, n: 16, set: () => (quiet(), G().you.a.emote('pump', 1.4)) },
@@ -133,6 +135,7 @@ export const SCENES = {
   },
   wall: { kid: 'you', cam: 'game', dt: 5, n: 16, set: () => (quiet(WALL.at, WALL.yaw), step(0.5, () => (G().keys = W))), each: () => (G().keys = W) },
 };
+// open ground for the long runs: no kerbs in the way
 export const WALL = { at: [0, -7], yaw: Math.PI };
 const ANG = { front: 0.5, side: Math.PI / 2, left: -Math.PI / 2, back: Math.PI - 0.5, game: Math.PI + 0.22 };
 function shot(x, X, Y, w, h, a, cam, dist, yaw, fov = 40) {
@@ -279,4 +282,30 @@ export function watch(n, sec = 3) {
     longestStill: +(longest / 60).toFixed(2),
     ms: +(ms / N).toFixed(3),
   };
+}
+/** every joint that turns more than `deg` in one frame, and what was going on at the time */
+export function pops(n, sec = 1.5, deg = 32) {
+  const s = SCENES[n],
+    out = [];
+  s.set();
+  const a = kid(s.kid).a,
+    M = a.mover,
+    was = {};
+  for (let i = 0; i < sec * 60; i++) {
+    s.each?.(i);
+    G().frame(1 / 60);
+    for (const b in a.B) {
+      const q = a.B[b].quaternion;
+      if (was[b]) {
+        const d = (was[b].angleTo(q) * 180) / Math.PI;
+        if (d > deg)
+          out.push(
+            `${i} ${b} ${d | 0} ${a.pk ? "PK" + a.pk.mode : ""} y${a.pos.y.toFixed(2)} ph${M.phase.toFixed(2)} sp${a.speed.toFixed(1)} ${M.moving ? M.sect : '-'} g${(M.gait || 0).toFixed(2)} ${M.shot ? M.shot.kind + ':' + M.shot.name + '@' + M.shot.f.toFixed(1) : ''} air${(M.airT || 0).toFixed(2)} rw${M.reachW.toFixed(2)} grab${a.grab.toFixed(2)} ${M.foot.L.st}/${M.foot.R.st}`,
+          );
+      }
+      was[b] = q.clone();
+    }
+  }
+  G().keys = {};
+  return out;
 }

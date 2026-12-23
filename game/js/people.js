@@ -1113,6 +1113,30 @@ export class Actor {
     this.sp.L.kick([lx * 0.15 * m, v.y * 0.14 * m, lz * 0.15 * m]);
     this.sp.body.kick([lx * 0.05, -0.5, lz * 0.06, lz * -0.1, 0, 0, lz * -0.16, lx * 0.1, 0]);
   }
+  /** a ball comes past too close: pull away, hands up. from: where it is */
+  flinch(from) {
+    if (this.pk || this.wind > 0.05 || (this.flT || 0) > this.t) return;
+    this.flT = this.t + 1.2;
+    const C = Math.cos(this.face),
+      S = Math.sin(this.face),
+      x = (from.x - this.pos.x) * C - (from.z - this.pos.z) * S,
+      z = (from.x - this.pos.x) * S + (from.z - this.pos.z) * C,
+      l = Math.hypot(x, z) || 1,
+      k = 1 / l;
+    this.sp.body.kick([
+      -x * k * 0.9,
+      -0.8,
+      -z * k * 0.8,
+      z * k * 0.5,
+      0,
+      x * k * 0.9,
+      z * k * -1.4,
+      x * k * -2.2,
+      x * k * 1.6,
+    ]);
+    this.sp.L.kick([0.4, 5.5, 3.2]);
+    this.sp.R.kick([-0.4, 5, 3]);
+  }
   emote(n, t) {
     if (this.em && this.emT < 0.25) return;
     this.em = n;

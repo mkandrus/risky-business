@@ -338,6 +338,9 @@ def loop(name, strides=3, way='F', least=0, show=False):
     vv = [float(vel[0]), float(vel[2])]; name = None
     if way == 'S' and vv[0] < 0: L, P_ = mirror(L, P_); vv[0] *= -1; C = dict(L=C['R'], R=C['L'])
     return begin(dict(L=L, p=onground(L, P_), loop=True, v=vv, C=C, tags={}))
+def armfrom(c, d, side):
+    """one arm of c taken from clip d of the same length"""
+    n = min(len(c['p']), len(d['p'])); return {**c, 'L': {k: (d if k in [b + side for b in ('clav', 'arm', 'fore', 'hand')] else c)['L'][k][:n] for k in BN}, 'p': c['p'][:n], 'C': {k: v[:n] for k, v in c['C'].items()}}
 def flipped(c):
     L, p = mirror(c['L'], c['p']); return {**c, 'L': L, 'p': p, 'C': dict(L=c['C']['R'], R=c['C']['L'])}
 def begin(c):
@@ -387,7 +390,7 @@ def build():
     C['run_you'] = stride('sprint'); C['run_juno'] = stride('run-female', 4.9); C['run_teo'] = stride('jog')
     C['side_walk'] = loop('Neutral_SW', 2, 'S'); C['side_run'] = loop('Neutral_SR', 3, 'S'); C['back_walk'] = loop('Neutral_BW', 2, 'B'); C['back_run'] = loop('Neutral_BR', 3, 'B')
     # standing about
-    C['idle_you'] = stand('Neutral_ID', 10); C['idle_you2'] = stand('Rushed_ID', 7); C['idle_juno'] = stand('Strutting_ID', 9); C['idle_teo'] = stand('Elated_ID', 7); C['idle_teo2'] = stand('BouncyLeft_ID', 4); C['idle_guard'] = stand('ArmsBehindBack_ID', 9)
+    C['idle_you'] = stand('Neutral_ID', 10); C['idle_you2'] = armfrom(stand('HandsInPockets_ID', 9), stand('Neutral_ID', 9), 'R'); C['idle_juno'] = stand('Strutting_ID', 9); C['idle_teo'] = stand('Elated_ID', 7); C['idle_teo2'] = stand('BouncyLeft_ID', 4); C['idle_guard'] = stand('ArmsBehindBack_ID', 9)
     C['idle_juno2'] = flipped(still('idle-listening', loop=True)); C['sulk'] = stand('Depressed_ID', 7)
     return C
 CLIPS = build

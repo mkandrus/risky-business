@@ -43,6 +43,7 @@ class Kid {
       wait: 0,
     });
     this.a = new Actor(game.crew[id], id);
+    if (human) this.a.wallAhead = (x, y, z, dx, dz) => game.phys.ray(x, y, z, dx, 0, dz, 1, game.phys.now, 0, 'you');
     this.a.groundAt = (x, y, z) => game.phys.ground(x, y, z, game.phys.now, 'crew');
     game.R.scene.add(this.a.root);
     this.ball = new BallMesh(game.R, data);
@@ -611,6 +612,7 @@ export class Game {
       }
       for (const k of this.kids) {
         k.a.far = k === me || (m && m.cur === k) || this.R.cam.position.distanceToSquared(k.a.pos) < 4.5 ? 1 : 2;
+        this.notice(k, me);
         k.a.update(dt, k.a.gy ?? 0);
         this.stepBall(k, dt);
       }
@@ -639,6 +641,18 @@ export class Game {
     this.camera(dt, rdt);
     this.feedback(rdt);
     this.after(rdt);
+  }
+  /** friends care what your ball does: they follow it on their toes, and duck when it comes too close */
+  notice(k, me) {
+    const who = (this.match && this.match.cur) || me,
+      s = who.st === 'fly' && who.sim;
+    k.a.keen = !!s && k !== who && who.tt < 6;
+    if (!s || k === who) return;
+    const p = k.a.pos,
+      dx = s.x - p.x,
+      dy = s.y - p.y - 1.2,
+      dz = s.z - p.z;
+    if (dx * dx + dy * dy * 0.6 + dz * dz < 1.2 && dx * s.vx + dy * s.vy + dz * s.vz < -2) k.a.flinch(s);
   }
   after(dt) {
     const c = this.R.cam;

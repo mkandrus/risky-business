@@ -128,6 +128,7 @@ export const Catching = {
       if (good) {
         const lifted = this.love(k, (called ? 1 : 0.4) * r, did, called),
           pts = this.score(k, r, !!called);
+        if (r < 7) this.murmur(true);
         if (called || r >= 3) k.a.emote(r >= 7 || (called && this.streak >= 4) ? 'big' : 'pump', r >= 7 ? 1.7 : 1.05);
         Snd.sfx.land(r);
         const word = !called
@@ -190,6 +191,7 @@ export const Catching = {
         if (k.data) k.data.dropped++;
         Snd.sfx.bail();
         k.a.emote('bail', 1.25);
+        this.murmur(false);
         const L = (s) => this.surf(s).label,
           /* hit the right thing but not the part: say which bit it was, from the closest try */
           near = j.nears
@@ -269,6 +271,18 @@ export const Catching = {
       m.wait = good && k.human && r >= 6 ? 3.4 : 2.0;
       m.next = () => this.turnOver(k, ok, did);
     }
+  },
+  /** a small shot still gets a small answer from whoever is standing about */
+  murmur(good) {
+    for (const k of [this.juno, this.teo])
+      if ((k.st === 'hand' || k.st === 'loose') && !k.goal && Math.random() < (k === this.teo ? 0.75 : 0.45))
+        setTimeout(
+          () =>
+            this.kids.includes(k) &&
+            !k.a.em &&
+            k.a.emote(good ? pick(['clap', 'pump']) : 'bail', 1 + Math.random() * 0.4),
+          150 + Math.random() * 350,
+        );
   },
   crowd() {
     for (const k of [this.juno, this.teo])
