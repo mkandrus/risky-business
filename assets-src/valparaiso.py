@@ -284,6 +284,10 @@ def lanedoor(z,y,col,w=1.05,h=2.15): # a garden door in the long wall
     for q in (-.25,.25): P.box('wood',tone(col,-.25),(24.855,y+h/2,z+q*w),(.02,h-.2,.03),faces='-x+z-z')
     P.box('chrome','#c9b27a',(24.84,y+1.0,z+w*.36),(.05,.14,.04))
 for z,y,col in ((-18.6,5.4,'#7fae9f'),(-11.4,3.4,'#c5473c'),(12.0-3.0,-3.7,'#3f7fb0'),(21.6,-8.2,'#e4b13c')): lanedoor(z,y,col)
+# lamps on the backs of the houses: the lane is in the shade most of the day
+for z,y in ((-11.4,3.4),(-5.4,1.0),(1.8,-1.3),(8.6,-3.7),(14.2,-6.0),(21.9,-8.2)):
+    P.box('metal','#2f3a40',(22.10,y+2.95,z),(.12,.10,.10),surf='hill'); P.rod('metal','#2f3a40',(22.1,y+2.97,z),(22.42,y+2.97,z),.016,6,surf='hill'); P.cyl('metal','#2f3a40',(22.42,y+2.90,z),.13,.09,'hill',12,r2=.05); sphere(P,(22.42,y+2.80,z),.075,['#ffe2ac'],'hill',10,6,tex='glow'); LAMPS.append(((22.55,y+2.55,z),50,(1,.80,.52),.15))
+P.dyn.append(dict(kind='decal',name='tagA',o=[24.992,-9.6,30.9],w=2.9,h=1.85,yaw=-math.pi/2))
 # a little shrine in the wall, the kind drivers leave flowers at
 P.box('plaster','#f4e9d0',(24.96,-4.65,14.7),(.16,1.5,1.1),surf='garden'); P.box('plaster','#3f7fb0',(24.90,-4.6,14.7),(.06,1.1,.74),faces='-x+y-y+z-z'); P.box('conc','#d8d2c6',(24.78,-5.2,14.7),(.42,.10,1.2),surf='garden'); sk.lathe(P,'paint','#2a6f97',(24.78,-5.15,14.7),[(.15,0),(.14,.12),(.10,.32),(.085,.42),(.04,.48)],'garden',12); sk.egg(P,'paint','#c98f6a',(24.77,-4.62,14.7),(.062,.075,.062),0,'garden',10,6); sk.egg(P,'paint','#f4e9d0',(24.795,-4.60,14.7),(.066,.092,.082),0,'garden',10,6); sk.ring(P,'chrome','#e0b04a',(24.84,-4.58,14.7),.14,.012,'garden','z',-math.pi/2,18,5); slab(P,'roof','#ffffff',[(24.52,-3.86,14.05),(24.52,-3.86,15.35),(25.0,-3.66,15.35),(25.0,-3.66,14.05)],.05)
 for q in (-.42,.42): pot(P,(24.72,-5.15,14.7+q),.55,flowers='#e4572e')
@@ -505,7 +509,7 @@ def H(x,z):
     S=lambda t:max(0,min(1,t))**2*(3-2*max(0,min(1,t)))
     zz=z-52*S((x-36)/36) # the next hill along: the shore swings out to the south beyond the quay
     east=max(0,x-18)*.42*smoothz(zz,75,10); west=max(0,-x-27)*.52*smoothz(z,125,40)
-    south=58*S((1-x)/62)*S((z-43)/20)*(1-S((z-104)/40)) # the headland the street goes into
+    south=58*S((1-x)/62)*S((z-43)/42)*(1-S((z-112)/40)) # the headland the street goes into
     b=-10.6+10.4*smoothz(zz,30,6)-6*S((zz-31)/14)*(1 if x>0 else S((x+16)/14)); h=b+max(north,west,east,south); return min(h+(n if h>2 else n*max(0,h+10)/14),64+n*.8)
 def smoothz(z,a,b): t=max(0,min(1,(a-z)/(a-b))); return t*t*(3-2*t)
 green=lambda v:.92+.42*noise.noise(Vector((v[0]*.06,v[2]*.06,5)))+.22*noise.noise(Vector((v[0]*.21,v[2]*.21,1)))
@@ -583,11 +587,11 @@ for i in range(16): bush(P,-3.7+R.uniform(-.4,.2),6.9,46.6+i*1.05,R.uniform(.6,1
 for i in range(9): bush(P,-9+i*.7,6.9,46.4,R.uniform(.5,.9),surf='city',far=True)
 for i in range(9): ivy(P,lambda u,v,d:(-3.38+d,v,u),46.4+i*1.8,48.4+i*1.8,7.2,R.uniform(5,12),surf='city',k=3)
 for i in range(3): ivy(P,lambda u,v,d:(u,v,46.0-d),-9+i*1.8,-7+i*1.8,7.2,R.uniform(4,9),surf='city',k=2.6)
-P.box('ashlar','#e4dac8',(-8.45,-6.6,44.8),(1.8,12.9,2.6),faces='+x-x+z-z')
+P.box('rubble','#efe6d4',(-8.45,-6.6,44.8),(1.8,12.9,2.6),faces='+x-x+z-z'); P.box('conc','#d8d2c6',(-8.45,-.12,44.8),(2.0,.22,2.8))
 for x,z,w,d,h,y in ((-6.8,50.4,6,6.4,9,6.9),(-14.5,51,8,7,11,6.9),(-20.8,51.5,4.4,8,9,6.9),(-6.8,58.6,6,7,11,6.9),(-15.2,59.4,8,6.6,14,6.9)): placed.append((x,w,z)); house(x,z,math.pi,w,d,h,y)
 for i in range(620): # bushes and little trees on the hill, thicker near the town
     x,z=(R.uniform(-90,100),R.uniform(-110,90)) if i%3==0 else (R.uniform(-62,66),R.uniform(-52,62)) if i%3==1 else (R.uniform(31,70),R.uniform(4,78)); y=H(x,z)-.7
-    if (-30<x<35 and -26<z<42) or (-22<x<-2 and z>-50) or y<-9 or any(abs(x-a)<b*.62 and abs(z-c)<4.6 for a,b,c in placed): continue
+    if (-30<x<35 and -26<z<42) or (-22<x<-2 and z>-50) or y<-9 or max(abs(H(x+2,z)-H(x-2,z)),abs(H(x,z+2)-H(x,z-2)))>3.4 or any(abs(x-a)<b*.62 and abs(z-c)<4.6 for a,b,c in placed): continue
     bush(P,x,y,z,R.uniform(.9,1.9),surf='city',far=True)
 # port: cranes and containers on the east side of the bay
 for i in range(5):

@@ -437,7 +437,7 @@ const FLAT = {
   chain: [0.45, 0.7],
 };
 /* materials with stripes: which way they are counted, and how many there are in one picture */
-const RIBS = { corr: ['x', 28], wcorr: ['x', 16], shutter: ['y', 30] };
+const RIBS = { corr: ['x', 28], wcorr: ['x', 16], shutter: ['y', 30], roof: ['x', 23] };
 const METALLIC = new Set(['rust', 'corr', 'wcorr', 'shutter']);
 /** Street materials: tiled PBR + vertex tint + baked light, with large-scale staining so tiling never shows. */
 export function streetMat(name, lm, lmRange, clean = false, box = null) {
@@ -511,7 +511,7 @@ export function streetMat(name, lm, lmRange, clean = false, box = null) {
       s.fragmentShader = s.fragmentShader
         .replace(
           '#include <map_fragment>',
-          `float ribs=1.-smoothstep(.09,.21,length(vec2(dFdx(vMapUv.${RIBS[name][0]}),dFdy(vMapUv.${RIBS[name][0]})))*${RIBS[name][1].toFixed(1)});
+          `float ribs=1.-.9*smoothstep(.06,.16,length(vec2(dFdx(vMapUv.${RIBS[name][0]}),dFdy(vMapUv.${RIBS[name][0]})))*${RIBS[name][1].toFixed(1)});
           { vec4 fine=texture2D(map,vMapUv), flat_=textureLod(map,vMapUv,6.5); diffuseColor*=mix(flat_,fine,ribs); }`,
         )
         .replace(

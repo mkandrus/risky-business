@@ -112,7 +112,7 @@ function step() {
   const off = Math.hypot(p.x - x, p.z - z);
   if (off > 3) {
     /* a town may put you back by itself when you fall. It is still a hole */
-    falls.push([from.x, from.y, from.z, x, z]);
+    falls.push([from.x, from.y, from.z, x, z, from]);
     return 'out';
   }
   if (off > 0.02 && p.y <= (a.gy ?? 0) + 0.1) {
@@ -137,7 +137,7 @@ function step() {
       return 'ground';
     }
     if (p.y < sea - 2 || p.y < -14) {
-      if (!cf.swim?.(p)) falls.push([from.x, from.y, from.z, p.x, p.z]);
+      if (!cf.swim?.(p)) falls.push([from.x, from.y, from.z, p.x, p.z, from]);
       return 'out';
     }
     return true;
@@ -526,7 +526,13 @@ console.log(
 );
 const P3 = (L, k = 0) => L.map((q) => ({ p: q.slice(0, 3), q }));
 const F = clump(P3(falls), 2.5);
-show('FALLS out of the world', falls.length, 'ways', F, (c) => `${c.length}x from ${span(c)}`);
+/* how somebody got there, the last few steps */
+const way = (s) => {
+  const L = [];
+  for (let q = s; q && L.length < 9; q = q.by) L.unshift(`${q.pk ? q.pk.mode + ' ' : ''}${[q.x, q.y, q.z].map(r1).join(',')}`);
+  return L.join(' > ');
+};
+show('FALLS out of the world', falls.length, 'ways', F, (c) => `${c.length}x from ${span(c)}   for example ${way(c[0].q[5])}`);
 const TR = clump(traps.map((s) => ({ p: [s.x, s.y, s.z] })), 1.6);
 show('TRAPS', traps.length, 'places with no way back', TR, (c) => `${c.length}  ${span(c)}`);
 const seenStop = new Map(stops.map((q) => [q.slice(0, 3).map((v) => Math.round(v / 0.5)).join(), q]));
