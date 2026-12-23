@@ -417,11 +417,12 @@ export const Catching = {
     d.state = 'chapel';
     if (dream) d.dreamed = true;
     d.left = Date.now();
+    d.yard = this.sneak?.at?.z > 17.5; // the ring in the courtyard, not one behind a post
     k.data = null;
     this.persist();
     Snd.sfx.land(12);
     this.openSheet(
-      `<div><h2>${esc(d.name)} lives here now</h2><div class="row">${d.thumb ? `<img src="${d.thumb}" width="150" height="150" alt="${esc(d.name)}">` : ''}</div><p>Behind a post, under all of that. Nobody will ever look down.</p><p>${d.landed ? `${d.landed} shot${d.landed === 1 ? '' : 's'} together${d.bestT ? `, and the best was ${esc(d.bestT)}` : ''}.` : 'You had only just met.'} It came all the way from a 25-cent machine${d.from ? ` in ${esc(d.from.split(',')[0])}` : ''}.</p><p>${dream ? 'That was the dream. You kept your promise.' : 'It never asked for this. It has the best ceiling in the world now.'}</p><div class="row"><button class="hot" data-a="go">Walk out quietly</button></div></div>`,
+      `<div><h2>${esc(d.name)} lives here now</h2><div class="row">${d.thumb ? `<img src="${d.thumb}" width="150" height="150" alt="${esc(d.name)}">` : ''}</div><p>${d.yard ? 'In the courtyard, with the oranges and the washing. The guard is asleep. He will never know.' : 'Behind a post, under all of that. Nobody will ever look down.'}</p><p>${d.landed ? `${d.landed} shot${d.landed === 1 ? '' : 's'} together${d.bestT ? `, and the best was ${esc(d.bestT)}` : ''}.` : 'You had only just met.'} It came all the way from a 25-cent machine${d.from ? ` in ${esc(d.from.split(',')[0])}` : ''}.</p><p>${dream ? 'That was the dream. You kept your promise.' : 'It never asked for this. It has the best ceiling in the world now.'}</p><div class="row"><button class="hot" data-a="go">Walk out quietly</button></div></div>`,
       {
         go: () => {
           if (!this.save.balls.some((b) => b.state === 'pocket') && this.save.coins < 1) this.save.coins = 1;
