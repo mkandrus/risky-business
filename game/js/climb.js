@@ -37,6 +37,7 @@ class V3 {
 const V = (x = 0, y = 0, z = 0) => new V3(x, y, z);
 
 const BODY_R = 0.27;
+const NO_CLIMB = new Set(['wires', 'washing']);
 const WALL_OFF = 0.34;
 const HANG_DROP = 1.56;
 const PLACE_MAX_Y = { perugia: 8.4, chapel: 5.5, bangkok: 7.5, valparaiso: 9.5 };
@@ -100,7 +101,7 @@ export const Climb = {
         hy = py + h,
         hz = pz + dz * (d + 0.03);
       const n = this.phys.near(hx, hy, hz, t, 'crew');
-      if (n.m || Math.abs(n.ny) > 0.36) continue;
+      if (n.m || NO_CLIMB.has(n.s) || Math.abs(n.ny) > 0.36) continue;
       const hl = Math.hypot(n.nx, n.nz);
       if (hl < 0.5) continue;
       const nx = n.nx / hl,
@@ -135,7 +136,7 @@ export const Climb = {
         const hx = px + rdx * (d + 0.03),
           hz = pz + rdz * (d + 0.03);
         const n = this.phys.near(hx, py + h, hz, t, 'crew');
-        if (n.m || Math.abs(n.ny) > 0.45) continue;
+        if (n.m || NO_CLIMB.has(n.s) || Math.abs(n.ny) > 0.45) continue;
         const hl = Math.hypot(n.nx, n.nz);
         if (hl < 0.5) continue;
         const nx = n.nx / hl,
