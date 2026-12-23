@@ -49,7 +49,13 @@ const NO_CLIMB = new Set([
   'tree',
   'tree.crown',
   'palm.leaves',
+  'olive',
   'olive.leaves',
+  'dustsheet',
+  'tapestry',
+  'rope',
+  'chime',
+  'hoop',
 ]);
 const WALL_OFF = 0.34;
 const HANG_DROP = 1.56;
@@ -177,7 +183,8 @@ export const Climb = {
         const rise = topY - py;
         if (rise < minRise || rise > maxRise) continue;
         const sn = this.phys.near(sx, topY + 0.02, sz, t, 'crew');
-        if (sn.m || NO_CLIMB.has(sn.s) || sn.ny < 0.52) continue;
+        const topS = sn.s;
+        if (sn.m || NO_CLIMB.has(topS) || sn.ny < 0.52) continue;
         const standX = w.x + inX * Math.max(inset, 0.36),
           standZ = w.z + inZ * Math.max(inset, 0.36);
         const standG = this.phys.ground(standX, topY + 0.25, standZ, t, 'crew');
@@ -202,7 +209,7 @@ export const Climb = {
           inBounds: inBounds || this.inWalkBounds(w.x + w.nx * WALL_OFF, topY - HANG_DROP, w.z + w.nz * WALL_OFF),
           thin: !solidTop,
           dist: w.dist,
-          s: sn.s || w.s,
+          s: topS || w.s,
         };
         if (clear) break;
       }
@@ -863,9 +870,12 @@ export const Climb = {
               this.startMantle(k, L, false);
               return true;
             }
+            const hx = L.lipX + L.nx * WALL_OFF,
+              hz = L.lipZ + L.nz * WALL_OFF;
             const wallEndsAbove =
               L.clear ||
-              this.phys.ray(p.x, L.topY + 0.35, p.z, -L.nx, 0, -L.nz, 0.92, this.phys.now, 0.03, 'crew') >= 0.82;
+              (this.phys.ray(hx, L.topY + 0.35, hz, -L.nx, 0, -L.nz, 1.05, this.phys.now, 0.03, 'crew') >= 0.98 &&
+                this.phys.ray(hx, L.topY + 0.78, hz, -L.nx, 0, -L.nz, 1.05, this.phys.now, 0.03, 'crew') >= 0.98);
             if (wallEndsAbove && this.startHang(k, L)) return true;
           }
         }
@@ -1170,8 +1180,15 @@ export const Climb = {
             return true;
           }
         }
-        /* 3. Only hang on a non-standable edge if the wall ACTUALLY ends above (never snag on window sills/shutters!) */
-        if (!L.clear && approachingTop && L.inBounds && this.startHang(k, L)) return true;
+        /* 3. Only hang on a non-standable edge if the wall ACTUALLY ends above L.topY (never snag on window sills/recessed stories!) */
+        if (!L.clear && approachingTop && L.inBounds) {
+          const hx = L.lipX + L.nx * WALL_OFF,
+            hz = L.lipZ + L.nz * WALL_OFF;
+          const wallEnds =
+            this.phys.ray(hx, L.topY + 0.35, hz, -L.nx, 0, -L.nz, 1.05, t, 0.03, 'crew') >= 0.98 &&
+            this.phys.ray(hx, L.topY + 0.78, hz, -L.nx, 0, -L.nz, 1.05, t, 0.03, 'crew') >= 0.98;
+          if (wallEnds && this.startHang(k, L)) return true;
+        }
       }
       /* Never climb hands into empty air above any wall or fence top */
       if (reachedTop && pk.vy > 0) {
@@ -1203,7 +1220,9 @@ export const Climb = {
       beamBumpZ = 0;
     if (pk.vy > 0.05) {
       const headHit = this.phys.near(nextX, nextY + 1.66, nextZ, t, 'crew');
-      if (headHit.d < 0.2 && headHit.ny < -0.45) {
+      const headD = headHit.d,
+        headNy = headHit.ny;
+      if (headD < 0.2 && headNy < -0.45) {
         const outClear =
           this.phys.near(nextX + pk.nx * 0.28, nextY + 1.72, nextZ + pk.nz * 0.28, t, 'crew').d > 0.22 &&
           this.phys.ray(
@@ -1220,8 +1239,8 @@ export const Climb = {
           ) < 0.82;
         if (outClear) {
           /* Decorative trim/beam on the facade: step smoothly outward around it and keep climbing */
-          beamBumpX = pk.nx * (0.24 - headHit.d);
-          beamBumpZ = pk.nz * (0.24 - headHit.d);
+          beamBumpX = pk.nx * (0.24 - headD);
+          beamBumpZ = pk.nz * (0.24 - headD);
         } else {
           pk.vy = 0;
           pk.hopT = 0;

@@ -83,17 +83,18 @@ export const Camera = {
     const aim = this.charge >= 0 || this.editing,
       pk = mb.pk,
       onWall = pk && (pk.mode === 'climb' || pk.mode === 'hang'),
-      d = aim ? 1.75 : onWall ? 3.25 : pk ? 2.95 : 2.75,
-      hh = aim ? 1.6 : onWall ? 1.46 : pk ? 1.38 : 1.32,
-      side = aim ? 0.52 : onWall ? 0.14 : pk ? 0.26 : 0.4,
       f = V(Math.sin(this.yaw) * Math.cos(this.pitch), Math.sin(this.pitch), Math.cos(this.yaw) * Math.cos(this.pitch)),
       r = V(-Math.cos(this.yaw), 0, Math.sin(this.yaw)),
-      up = V().crossVectors(r, f).normalize();
+      up = V().crossVectors(r, f).normalize(),
+      into = onWall && pk.nx !== undefined ? clamp(f.x * pk.nx + f.z * pk.nz, 0, 1) : 0,
+      lookAway = smooth(0.25, 0.85, into),
+      d = aim ? 1.75 : onWall ? 3.25 : pk ? 2.95 : 2.75,
+      hh = aim ? 1.6 : onWall ? 1.46 + lookAway * 0.24 : pk ? 1.38 : 1.32,
+      side = aim ? 0.52 : onWall ? lerp(0.14, 0.64, lookAway) : pk ? 0.26 : 0.4;
     const o = V(a.pos.x, a.pos.y + hh, a.pos.z).addScaledVector(r, side);
     if (onWall && pk.nx !== undefined) {
-      /* Shift pivot off the wall; push further out when player orbits to look away from the climbed wall */
-      const into = clamp(f.x * pk.nx + f.z * pk.nz, 0, 1);
-      const off = 0.26 + into * 0.42;
+      /* Keep pivot clear of wall while allowing over-the-shoulder look-away framing without landing inside the head */
+      const off = 0.26 + lookAway * 0.14;
       o.x += pk.nx * off;
       o.z += pk.nz * off;
     }
@@ -136,6 +137,23 @@ export const Camera = {
           : damp(this.cArm, safeArm, 9, rdt);
     const arm = Math.min(this.cArm, safeArm);
     this.cp.copy(this.ct).addScaledVector(f, -arm);
+    /* Enforce head-sphere clearance during wall-orbit look-away so camera never nests inside character's head */
+    if (onWall) {
+      const hx = a.pos.x,
+        hy = a.pos.y + 1.54,
+        hz = a.pos.z;
+      const dx = this.cp.x - hx,
+        dy = this.cp.y - hy,
+        dz = this.cp.z - hz;
+      const hd = Math.hypot(dx, dy, dz);
+      if (hd < 0.5) {
+        const push = 0.5 - hd;
+        const sideSign = dx * r.x + dz * r.z >= 0 ? 1 : -1;
+        this.cp.x += (r.x * sideSign * 0.85 + pk.nx * 0.35) * push;
+        this.cp.y += 0.25 * push;
+        this.cp.z += (r.z * sideSign * 0.85 + pk.nz * 0.35) * push;
+      }
+    }
     const gy = this.phys.ground(this.cp.x, this.cp.y + 0.3, this.cp.z, now, 'crew');
     this.cp.y = Math.max(this.cp.y, gy + 0.16);
     /* Multi-pass SDF sphere push-out AFTER floor clamp guarantees zero wall/corner/stair-soffit clipping */

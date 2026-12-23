@@ -1681,12 +1681,12 @@ export class Actor {
         p[6] = 0.14;
         p[7] = -reachDiff * 0.65;
         p[8] = -reachDiff * 0.25;
-        pkLockL = [...lh, 0, 0.72, 0.68, 0, 0.4, -0.92];
-        pkLockR = [...rh, 0, 0.72, 0.68, 0, 0.4, -0.92];
+        pkLockL = [...lh, 0, 0.94, 0.34, 0, -0.34, 0.94];
+        pkLockR = [...rh, 0, 0.94, 0.34, 0, -0.34, 0.94];
         pkFootL = pk.holds.LF.p;
         pkFootR = pk.holds.RF.p;
-        p[27] = 0.72;
-        p[28] = 0.72;
+        p[27] = 0.62;
+        p[28] = 0.62;
       } else if (pk.mode === 'hang') {
         pkWall = true;
         const lh = toLoc(pk.handL),

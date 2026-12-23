@@ -20,6 +20,7 @@ export const Hud = {
     this.keys = {};
     this.charge = -1;
     Snd.tension(-1);
+    this.ui.grip(-1);
     const e = this.ui.sheet(html);
     e.className = cls;
     for (const [k, f] of Object.entries({ close: null, ...acts }))
@@ -209,6 +210,7 @@ export const Hud = {
   feedback(dt) {
     if (this.sneak && (this.sneak.done || this.mode !== 'play')) {
       this.ui.meter(null);
+      this.ui.grip(-1);
       this.world.setDots([]);
       this.ui.labels([]);
       this.ui.arrow(null);
@@ -423,7 +425,6 @@ export const Hud = {
       );
     }
     if (this.sneak && !this.editing) {
-      if (!play || this.sneak.done) ui.grip(-1);
       this.sneak.hud?.();
       return;
     }

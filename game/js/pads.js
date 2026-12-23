@@ -293,7 +293,10 @@ const words = (map) =>
       .filter(([n]) => INK[n])
       .map(([n, k]) => [KEY[k] || k.replace(/Key|Digit/, ''), INK[n]]),
   );
-const SAY = { play: { ...words(PLAY), 'W A S D': 'Left stick' }, call: words(CALL) };
+const SAY = {
+  play: { ...words(PLAY), 'W A S D': 'Left stick', 'A D': 'Left stick', W: 'Left stick' },
+  call: words(CALL),
+};
 /** Turns the keys in a hint into controller buttons. */
 export const inked = (html, call) =>
   html
@@ -318,6 +321,7 @@ export function poll(g, ui, dt, close) {
   if (g.mode === 'title') return;
   if (g.mode === 'play' && p) {
     g.pad = { x: ax[0], z: -ax[1] };
+    g.keys.KeyV = on.r || on.zl ? 1 : 0;
     const [, , x, y] = ax;
     if (x || y) g.turnCam(x * Math.abs(x) * 900 * dt, y * Math.abs(y) * 620 * dt);
   }
