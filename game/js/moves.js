@@ -406,33 +406,33 @@ const HOP = {
     hip: [
       [
         [0, 0.95],
-        [0.2, 1.4],
-        [0.5, 1.15],
-        [0.8, 0.8],
-        [1, 0.58],
+        [0.2, 1.35],
+        [0.5, 0.92],
+        [0.8, 0.66],
+        [1, 0.52],
       ],
       [
         [0, -0.5],
-        [0.2, -0.45],
-        [0.5, 0.0],
-        [0.8, 0.25],
-        [1, 0.4],
+        [0.18, -0.3],
+        [0.45, 0.35],
+        [0.75, 0.5],
+        [1, 0.38],
       ],
     ],
     knee: [
       [
         [0, 1.3],
-        [0.2, 1.55],
-        [0.5, 1.2],
-        [0.8, 0.5],
+        [0.2, 1.5],
+        [0.5, 1.4],
+        [0.8, 0.6],
         [1, 0.3],
       ],
       [
         [0, 0.15],
-        [0.2, 0.75],
-        [0.5, 1.4],
-        [0.8, 1.3],
-        [1, 1.15],
+        [0.18, 0.9],
+        [0.45, 1.6],
+        [0.8, 1.15],
+        [1, 0.8],
       ],
     ],
     foot: [
@@ -956,7 +956,7 @@ export class Mover {
       s.t += dt;
       s.back = back;
       const u = clamp(s.t / 0.36),
-        sway = sin(s.t * 3.1) * 0.35 + sin(s.t * 1.3 + 1) * 0.3,
+        sway = sin(s.t * 3.7) * 1.1 + sin(s.t * 1.9 + 1) * 0.7,
         fr = c.fps / 60;
       s.f = c.hold * (1 - (1 - u) ** 2.2) - u * fr * (4 - 4 * (s.pull || 0) + sway);
       s.pull = damp(s.pull || 0, a.full || 0, 12, dt);
@@ -994,6 +994,8 @@ export class Mover {
     if (s?.kind === 'mood') {
       s.t += dt;
       s.f += dt * s.c.fps * (s.c.rate || 1);
+      /* your ball is in the air again: no more cheering */
+      if (a.wantReady && s.t > 0.1) a.em = null;
       if (!a.em || (!s.c.loop && s.f >= s.c.n - 1)) {
         a.em && !s.c.loop && (a.em = null);
         this.em0 = null;
@@ -1278,13 +1280,16 @@ export class Mover {
     N[NB * 4 + 1] -= abs(sh) * 0.012;
     /* nobody stands like a post: the trunk drifts, the arms hang a little bent and swing late */
     const z = easy * (1 - (this.press || 0)) * (who.drift || 1),
-      d1 = sin(t * 1.1 + a.home0 * 9) * 0.65 + sin(t * 1.9 + 2) * 0.5,
-      d2 = sin(t * 0.85 + 1 + a.home0 * 4) * 0.75 + sin(t * 1.55) * 0.5;
+      d1 = sin(t * 1.25 + a.home0 * 9) * 0.65 + sin(t * 2.3 + 2) * 0.5,
+      d2 = sin(t * 0.95 + 1 + a.home0 * 4) * 0.75 + sin(t * 1.85) * 0.5;
     this.twist(SPINE, d1 * 0.03 * z, d2 * 0.055 * z, d1 * 0.02 * z);
     this.twist(CHEST, d2 * 0.02 * z, d1 * 0.045 * z, 0);
     if (!s0) {
       this.bend(ARML, -0.05 * z + d2 * 0.06 * z, 0, 0.03 * z);
       this.bend(ARMR, -0.08 * z + d1 * 0.06 * z, 0, -0.03 * z);
+      /* arms hang down, not out */
+      this.twist(ARML, 0, 0, -0.07 * z);
+      this.twist(ARMR, 0, 0, 0.07 * z);
       this.bend(FOREL, (-0.16 + d1 * 0.04) * z * who.loose, 0, 0);
       this.bend(FORER, (-0.26 + d2 * 0.05) * z * who.loose, 0, 0);
     }
@@ -1332,7 +1337,9 @@ export class Mover {
       /* the further back the meter, the more the body coils over the back leg */
       const u = smooth(0, 0.4, s0.t) * (go ? 0.4 : 1),
         p = u * (0.35 + 0.65 * (s0.pull || 0));
-      N[NB * 4 + 1] -= 0.045 * p;
+      /* waiting for the right moment is not standing still */
+      N[NB * 4] += sin(s0.t * 3.3) * 0.014 * u;
+      N[NB * 4 + 1] -= 0.045 * p + (0.5 - 0.5 * cos(s0.t * 4.6)) * 0.02 * u;
       N[NB * 4 + 2] -= 0.035 * p;
       this.twist(SPINE, -0.05 * p, -0.1 * p, 0);
       this.twist(CHEST, -0.05 * p, -0.12 * p, 0);
