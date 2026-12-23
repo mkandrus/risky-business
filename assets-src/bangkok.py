@@ -36,7 +36,7 @@ for (a,b) in ((-14.7,-3.85),(2.05,8.35)): # little posts and two ropes along the
     n=round((b-a)/2.1)
     for i in range(n+1):
         x=a+(b-a)*i/n; P.cyl('conc','#d8cfbc',(x,.82,5.03),.065,.78,surf='misc',seg=8); K.egg(P,'paint','#c79a2e',(x,1.23,5.03),(.08,.08,.08),0,None,7,5)
-        if i<n:
+        if i<n and not 3.9<x+(b-a)/n/2<7.0:
             for y in (.80,1.12): P.cable((x,y,5.03),(x+(b-a)/n,y,5.03),.07,.017,5,'#c8b08a','rope')
 for x in (-3.66,1.86): P.rail([(x,.0,5.0),(x,-1.36,7.4)],.95,'railing',tint='#7a2f3a',bars=.22)
 for x in (-2.9,-.9,1.1): P.cyl('wood','#8a7a4a',(x,-.9,6.98),.05,2.6,surf='misc',seg=7)
@@ -359,7 +359,8 @@ for x in (7.7,9.2): # the shop's own cooling: fans you can stand on
     for i in range(5): P.box('metal','#8a8e88',(x,7.05+i*.16,-10.64),(1.05,.05,.02))
 P.rod('metal','#b9bcb8',(8.35,7.2,-11.2),(8.55,7.2,-11.2),.08,8,surf='misc'); P.rod('metal','#b9bcb8',(9.85,7.3,-11.5),(10.6,7.3,-12.3),.09,8,surf='misc')
 for (x,y,z) in ((6.1,6.8,-6.3),(6.1,7.12,-6.3),(6.75,6.8,-6.25)): P.put('plastic_crate_02',(x,y,z),.1,1,ratio=.35,surf='crate',solid='tub')
-F.planter(P,12.2,6.8,-5.95,1.6,flowers=['#e8604a','#ffd23f']); bulb(8.45,9.0,-10.4,80,post=6.8); bulb(12.9,8.6,-6.0,56,post=6.8)
+F.planter(P,12.2,6.8,-5.95,1.6,flowers=['#e8604a','#ffd23f']); for r_,c_ in ((1.75,'#e8e2d6'),(1.6,'#b0aca2'),(1.0,'#d1473c'),(.86,'#b0aca2'),(.3,'#e8e2d6')): K.disc(P,'paint',c_,(9.0,6.803+.002*(1.75-r_)*4,-7.9),r_,flat=True,seg=26) # a landing circle, for small round things
+bulb(8.45,9.0,-10.4,80,post=6.8); bulb(12.9,8.6,-6.0,56,post=6.8)
 # --- behind them: flats wall against wall, too tall to climb
 F.flats(P,-8.4,-1.4,-19,-12.4,0,14.4,'#b8aa90',dict(s=(6.2,[(.7+i*2.1,5.7,1.3,1.4,'win',dict(lintel=0)) for i in range(3)]),w=(6.4,WIN(6.6,(1.0,3.6,6.0),3)),e=(12,'plain')))
 F.flats(P,5.4,9.8,-19,-12.4,0,13.6,'#8fa0a8',dict(s=(6.6,WIN(4.4,(1.0,3.6),2)),e=(9.2,WIN(6.6,(.9,),3)),w=(12,'plain')))
@@ -384,7 +385,7 @@ for q in (-22.4,-19.5,-16.6): bulb(q,8.35-.02*q*0,-14.62,34,post=7.0)
 F.deck(P,-30,-24,-15.4,-9.2,7.0,'karaoke',walls='e',tint='#a08aa8',pc='#b088b8',gaps=dict(e=[(-14.7,-13.0),(-10.2,-9.3)])); P.box('plaster','#8a5a94',(-27,6.6,-9.28),(6.0,.80,.16),surf='karaoke')
 F.deck(P,-30,-24,-9.2,-2.0,6.2,'garage',walls='e',tint='#a89c8c'); F.deck(P,-30,-24,-2.0,4.2,6.8,'barber',walls='es',tint='#a8b8ae',pc='#cfd8c8'); P.box('plaster','#7fae9f',(-27,6.5,-1.92),(6.0,.60,.16),surf='barber')
 for (x,z,c) in ((-28.8,-14.4,'#c8506a'),(-28.8,-12.9,'#c8506a')): P.box('matte',c,(x,7.22,z),(.95,.44,1.45),surf='sofa'); P.box('matte',H.tone(c,-.15),(x-.38,7.62,z),(.22,.5,1.45),surf='sofa'); 
-P.box('wood','#2b2320',(-28.9,7.6,-10.2),(.7,1.2,.6),surf='speaker'); P.cyl('matte','#15131a',(-28.54,7.35,-10.2),.02,.02); [K.disc(P,'matte','#3a3640',(-28.545,y,-10.2),r,E2) for y,r in ((7.35,.22),(7.9,.13))]; F.tank(P,-26.9,7.0,-10.3,r=.62,h=1.2); light((-27.4,8.9,-12.6),90,(1,.35,.75),.5); bulb(-24.4,8.7,-12.3,46,(1,.6,.8),post=7.0)
+P.box('wood','#2b2320',(-28.9,7.6,-11.6),(.7,1.2,.6),surf='speaker'); P.cyl('matte','#15131a',(-28.54,7.35,-11.6),.02,.02); [K.disc(P,'matte','#3a3640',(-28.545,y,-11.6),r,E2) for y,r in ((7.35,.22),(7.9,.13))]; F.tank(P,-29.2,7.0,-10.0,r=.6,h=1.2); light((-27.4,8.9,-12.6),90,(1,.35,.75),.5); bulb(-24.4,8.7,-12.3,46,(1,.6,.8),post=7.0)
 P.dyn.append(dict(kind='neon',name='n_note',o=[-29.9,8.0,-12.4],w=1.6,h=1.6,yaw=E2,d=0))
 for i,(x,z) in enumerate(((-28.9,-8.2),(-28.1,-8.5),(-28.9,-7.4))): K.tyres(P,x,6.2,z,'hung',3-i%2,False); H.bush(P,x,6.2+.15*(3-i%2),z,.26,'garden',flowers=['#ffd23f','#f28ab0'],n=30)
 P.box('rust','#a86a4a',(-28.6,6.62,-4.0),(1.6,.84,1.9),surf='misc'); P.box('wcorr','#8a9aa0',(-28.6,7.08,-4.0),(1.9,.05,2.2),surf='misc',pitch=.05); bulb(-26.0,8.6,-8.9,70,post=6.2); bulb(-29.4,8.4,-5.6,60,post=6.2); K.pot(P,-24.6,6.2,-8.6,R2,None,1.0)
@@ -405,7 +406,7 @@ for q in (-1,1):
     for (w,z0,y0,z1,y1) in ((10.2,-4.98,4.35,-7.75,6.15),(8.2,-6.78,6.0,-8.9,7.9)): x=18.95+q*(w/2-.12); P.poly('paint','#a8281f',[(x,y0-.02,z0),(x,y1-.02,z1),(x,y0-.02,z1)],n=(q,0,0)); P.poly('paint','#8c2f28',[(x-q*.02,y0-.02,z0),(x-q*.02,y1-.02,z1),(x-q*.02,y0-.02,z1)],n=(-q,0,0)); P.poly('paint','#c79a2e',[(x+q*.01,y0+.12,z0-.9),(x+q*.01,y1-.45,z1+.12),(x+q*.01,y0+.12,z1+.12)],n=(q,0,0))
     P.box('plaster','#efe6d2',(18.95+q*4.5,2.9,-8.6),(.2,4.6,1.2),surf='hall')
 P.box('plaster','#efe6d2',(18.95,5.6,-8.0),(9.0,1.4,.2),surf='hall')
-F.H.whole(P,13.4,24.9,-14.2,-9.05,0,10.3,'wood','#b8794a','kuti',dict(s=(5.4,[(.9+i*2.2,1.9,1.1,1.5,'win',dict(trim='#c79a2e')) for i in range(5)]),w=(6.6,'plain'),e=(0,WIN(5.1,(3.4,6.2),2)),n=None),trim='#8c2f28',roof='x',rise=2.3,rc='tile',out=.45)
+F.H.whole(P,13.4,24.9,-14.2,-9.05,0,10.3,'wood','#b8794a','kuti',dict(s=(5.4,[(.9+i*2.2,1.9,1.1,1.5,'win',dict(trim='#c79a2e')) for i in range(5)]),w=(6.6,[(.9,1.0,1.1,1.6,'win',dict(trim='#c79a2e')),(3.1,1.0,1.1,1.6,'win',dict(trim='#c79a2e'))]),e=(0,WIN(5.1,(3.4,6.2),2)),n=None),trim='#8c2f28',roof='x',rise=2.3,rc='tile',out=.45)
 F.H.whole(P,24.62,29.6,-13.6,-9.0,-.2,4.2,'plaster','#efe6d2','kuti',dict(s=[(.6,.9,1.1,1.5,'win',dict(trim='#c79a2e')),(2.9,.1,1.1,2.2,'door',dict(col='#8c2f28'))],e='auto',w=None,n=None),trim='#c79a2e',roof='x',rise=1.7,rc='tile')
 for x,z,h,r,c in ((27.0,-6.6,6.4,2.2,'#4f6a34'),(26.6,3.6,5.6,1.9,'#5a7338'),(35.4,-5.5,7.5,2.6,'#4a6432'),(34.8,3.8,6.5,2.2,'#567038')): F.tree(P,x,-.2,z,h,r,c)
 P.box('conc','#8a857c',(31.5,-.35,-2.0),(13.4,.4,14.4),faces='+y+z+x'); P.box('plaster','#e6e0d2',(37.6,1.2,-2.4),(.5,3.0,14),faces='+x-x+y+z'); P.box('roof','#d88a4a',(37.6,2.8,-2.4),(.9,.24,14.2)); P.box('plaster','#e6e0d2',(31,.3,4.7),(13,1.4,.3)); P.box('roof','#d88a4a',(31,1.05,4.7),(13,.16,.6))

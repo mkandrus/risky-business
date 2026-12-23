@@ -387,7 +387,7 @@ export function steam(world, at) {
             Z + Math.cos(t * 0.4 + i) * 0.1 * u * k,
           );
           m.scale.setScalar(k * (0.35 + u * 0.95));
-          m.material.opacity = 0.62 * Math.sin(Math.PI * u) ** 1.3;
+          m.material.opacity = 0.42 * Math.sin(Math.PI * u) ** 1.3;
           return null;
         },
       });
