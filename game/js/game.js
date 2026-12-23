@@ -485,10 +485,11 @@ export class Game {
         this.ui.stamp('Got it!', `Soaked to the elbow. ${d.name} will remember this.`, 'big', 3);
         return;
       }
-      if (this.nearDisp() && !m) return this.buy();
-      const r = this.near;
+      const r = this.near,
+        offer = r && this.found?.k === r && !this.taken; // a kid waiting with a shot comes before the ball machine
+      if (this.nearDisp() && !m && !offer) return this.buy();
       if (r && !m && k.data && k.st === 'hand' && !k.pend && this.charge < 0 && !this.run) {
-        if (this.found?.k === r && !this.taken) this.scoutTake();
+        if (offer) this.scoutTake();
         else this.askMatch(r);
       }
     }

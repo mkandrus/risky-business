@@ -431,7 +431,7 @@ export const Hud = {
     const h = [];
     if (play && !this.editing) {
       if (m && m.cur !== me) h.push(`${esc(m.cur.name)}'s turn. Watch this`);
-      else if (this.nearDisp() && !m && me.st !== 'fly')
+      else if (this.nearDisp() && !m && me.st !== 'fly' && !(this.near && this.near === this.found?.k && !this.taken))
         h.push(`<kbd>E</kbd>${this.save.coins > 0 ? 'Get a ball (1 coin)' : 'Ball machine (needs a coin)'}`);
       else if (this.near && me.data && me.st === 'hand' && this.charge < 0 && !this.run)
         h.push(
