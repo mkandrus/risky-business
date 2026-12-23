@@ -40,11 +40,6 @@ function sheet(n, cols, w, h, shoot) {
   r.setLens(keep[2], keep[3]);
   return c;
 }
-const sun = (x, z) => {
-  const g = window.game;
-  for (const k of g.kids) k.a.pos.y = -60; /* kids out of the pictures */
-  g.R.sun.target.position.set(x, 0, z);
-};
 window.pano = (name, pts, { dirs = 6, w = 300, h = 200, fov = 62 } = {}) =>
   send(
     sheet(pts.length * dirs, dirs, w, h, (i, r) => {
