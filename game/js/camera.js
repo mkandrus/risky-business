@@ -98,32 +98,52 @@ export const Camera = {
       o.x += pk.nx * off;
       o.z += pk.nz * off;
     }
-    /* Keep camera pivot itself outside solid geometry so rays never originate inside a wall/prop */
-    const on = this.phys.near(o.x, o.y, o.z, this.phys.now, 'view');
-    if (on.d < 0.2) {
-      o.x += on.nx * (0.2 - on.d);
-      o.y += on.ny * (0.2 - on.d);
-      o.z += on.nz * (0.2 - on.d);
+    /* Keep camera pivot well outside solid geometry (>=0.28m) so r=0.20 sphere-casts never start overlapping a wall */
+    const now = this.phys.now;
+    const on = this.phys.near(o.x, o.y, o.z, now, 'view');
+    if (on.d < 0.28) {
+      const push = 0.28 - on.d;
+      o.x += on.nx * push;
+      o.y += on.ny * push;
+      o.z += on.nz * push;
     }
     this.ct.x = damp(this.ct.x, o.x, 16, rdt);
     this.ct.z = damp(this.ct.z, o.z, 16, rdt);
     this.ct.y = damp(this.ct.y, o.y, pk ? 13 : 9, rdt);
+    /* Also keep the damped pivot outside walls before sphere-casting (eliminates bStartPenetrating=0 collapses) */
+    const cn0 = this.phys.near(this.ct.x, this.ct.y, this.ct.z, now, 'view');
+    if (cn0.d < 0.26) {
+      const push = 0.26 - cn0.d;
+      this.ct.x += cn0.nx * push;
+      this.ct.y += cn0.ny * push;
+      this.ct.z += cn0.nz * push;
+    }
     this.cd = damp(this.cd ?? d, d, 9, rdt);
     /* Primary sphere-cast + 4 frustum whiskers (GDC third-person camera collision) */
-    const now = this.phys.now,
-      maxArm = this.cd + 0.22;
-    let bestHit = this.phys.ray(this.ct.x, this.ct.y, this.ct.z, -f.x, -f.y, -f.z, maxArm, now, 0.2, 'view');
+    const maxArm = this.cd + 0.22;
+    let castX = this.ct.x,
+      castY = this.ct.y,
+      castZ = this.ct.z,
+      castLead = 0;
+    const cn1 = this.phys.near(castX, castY, castZ, now, 'view');
+    if (cn1.d < 0.24 && cn1.nx * -f.x + cn1.ny * -f.y + cn1.nz * -f.z > 0.05) {
+      castLead = 0.08;
+      castX -= f.x * castLead;
+      castY -= f.y * castLead;
+      castZ -= f.z * castLead;
+    }
+    let bestHit = castLead + this.phys.ray(castX, castY, castZ, -f.x, -f.y, -f.z, maxArm - castLead, now, 0.2, 'view');
     for (const [rx, uy] of [
       [0.22, 0],
       [-0.22, 0],
       [0, 0.16],
       [0, -0.14],
     ]) {
-      const wx = this.ct.x + r.x * rx + up.x * uy,
-        wy = this.ct.y + r.y * rx + up.y * uy,
-        wz = this.ct.z + r.z * rx + up.z * uy;
-      if (this.phys.near(wx, wy, wz, now, 'view').d < 0.12) continue;
-      const wh = this.phys.ray(wx, wy, wz, -f.x, -f.y, -f.z, bestHit, now, 0.12, 'view');
+      const wx = castX + r.x * rx + up.x * uy,
+        wy = castY + r.y * rx + up.y * uy,
+        wz = castZ + r.z * rx + up.z * uy;
+      if (this.phys.near(wx, wy, wz, now, 'view').d < 0.16) continue;
+      const wh = castLead + this.phys.ray(wx, wy, wz, -f.x, -f.y, -f.z, bestHit - castLead, now, 0.12, 'view');
       if (wh < bestHit) bestHit = wh;
     }
     /* Never clamp above actual ray hit (prevents punching through masonry when orbiting on walls) */

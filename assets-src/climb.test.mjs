@@ -500,4 +500,173 @@ function makeHarness(phys, cf, placeName = 'gym') {
   console.log(`✓ Perugia east brick wall handhold dyno climbed ${pH1.toFixed(2)}m -> ${pH2.toFixed(2)}m`);
 }
 
+// 5. Stationary chainlink fence grab & Valparaíso west street climb bands + speed vault plant geometry
+{
+  const vp = JSON.parse(fs.readFileSync(new URL('../game/data/valparaiso.json', import.meta.url)));
+  const phys = new Physics(vp, PLACES.valparaiso);
+  const g = makeHarness(phys, PLACES.valparaiso, 'valparaiso');
+
+  // 5a. Stationary Shift right in front of the plaza chainlink fence latches into slow climb
+  const gyF = phys.ground(8.5, 1.5, 2.5, 0, 'crew');
+  g.me.a.pos.set(8.5, gyF, 2.5);
+  g.me.a.gy = gyF;
+  g.me.a.vel.set(0, 0, 0);
+  g.me.a.speed = 0;
+  g.yaw = Math.PI / 2;
+  g.me.a.yaw = Math.PI / 2;
+  g.keys = {};
+  g.parkourPress();
+  assert.equal(g.me.pk?.mode, 'climb', 'stationary Shift close to a chainlink fence should latch into slow climb');
+  g.releaseParkour(g.me, 0);
+  console.log('✓ Stationary Shift near chainlink fence latches directly into slow climb');
+
+  // 5b. Speed vault over Valparaíso concrete plaza bench has flush plant + low apex
+  let vFound = null;
+  for (let x = -4; x <= 4 && !vFound; x += 0.5) {
+    for (let z = -2; z <= 8 && !vFound; z += 0.5) {
+      const gy = phys.ground(x, 1.5, z, 0, 'crew');
+      for (const [dx, dz] of [
+        [0, 1],
+        [0, -1],
+        [1, 0],
+        [-1, 0],
+      ]) {
+        const v = g.findVault(x, gy, z, dx, dz, 1.15);
+        if (v) {
+          vFound = { x, gy, z, dx, dz, v };
+          break;
+        }
+      }
+    }
+  }
+  assert(vFound, 'should find a speed-vaultable obstacle in Valparaíso plaza');
+  assert(vFound.v.apex.y <= vFound.v.topY + 0.12, 'vault apex should stay close to topY for flush palm plant');
+  console.log(`✓ Speed vault geometry verified (topY=${vFound.v.topY.toFixed(2)}m, apex=${vFound.v.apex.y.toFixed(2)}m)`);
+
+  // 5c. Valparaíso west street climb bands (overnight 6bd659f) are reachable via dyno lunge
+  const band1 = g.findHandhold(-16.9, 2.3, 1.5, -1, 0, 3.2, 4.2, 1.0);
+  assert(band1 && band1.topY > 3.6 && band1.topY < 4.0, 'should detect west street lower climb band (~3.80m)');
+  g.me.a.pos.set(-16.9, 2.3, 1.5);
+  g.me.a.gy = phys.ground(-16.9, 3.0, 1.5, 0, 'crew');
+  g.me.grip = 1;
+  g.me.grabCd = 0;
+  g.yaw = -Math.PI / 2;
+  g.me.a.yaw = -Math.PI / 2;
+  assert(g.startHang(g.me, band1, false), 'should hang on west street lower band');
+  g.keys = { KeyW: 1 };
+  g.parkourPress();
+  assert.equal(g.me.pk?.mode, 'lunge', 'W+Shift on west street band should launch dyno lunge');
+  let reachedBand2 = 0;
+  for (let i = 0; i < 65; i++) {
+    g.step(1 / 60);
+    if (g.me.pk?.mode === 'hang' && g.me.pk.topY > 5.4) {
+      reachedBand2 = g.me.pk.topY;
+      break;
+    }
+  }
+  assert(reachedBand2 > 5.5, `west street band dyno should snatch upper band (~5.74m), got ${reachedBand2.toFixed(2)}m`);
+  console.log(`✓ Valparaíso west street climb bands chained ${band1.topY.toFixed(2)}m -> ${reachedBand2.toFixed(2)}m`);
+
+  // 5d. Zero glass part handhold grabs across Valparaíso (blue.window, scope.lens, etc.) + lamp.bulb rejected from slow climb
+  assert.equal(g.isSlowClimbable('lamp', 'lamp.bulb'), false, 'lamp.bulb (glass) must not be slow-climbable');
+  assert.equal(g.isSlowClimbable('lamp', null), true, 'lamp pole should remain slow-climbable');
+  let glassGrabs = 0;
+  for (let x = -18; x <= 14; x += 1.0) {
+    for (let z = -12; z <= 12; z += 1.0) {
+      const gy = phys.ground(x, 2.0, z, 0, 'crew');
+      if (gy < -3 || gy > 4) continue;
+      for (const [dx, dz] of [
+        [0, 1],
+        [0, -1],
+        [1, 0],
+        [-1, 0],
+      ]) {
+        const H = g.findHandhold(x, gy, z, dx, dz, gy + 1.2, gy + 2.4, 1.0);
+        if (H && g.isGlass(H.s, H.p)) glassGrabs++;
+      }
+    }
+  }
+  assert.equal(glassGrabs, 0, `expected 0 glass handhold grabs in Valparaíso, found ${glassGrabs}`);
+  console.log('✓ Zero glass part handhold grabs across Valparaíso (and lamp.bulb rejected)');
+
+  // 5e. Camera spring-arm clearance near cat mural at oblique yaw (reproduces mural wall-run camera bug)
+  const yaw = Math.PI + 0.35,
+    pitch = 0.02;
+  const fx = Math.sin(yaw) * Math.cos(pitch),
+    fy = Math.sin(pitch),
+    fz = Math.cos(yaw) * Math.cos(pitch);
+  const rx = -Math.cos(yaw),
+    rz = Math.sin(yaw);
+  const ux = -fz * fy,
+    uy = rx * fz - rz * fx,
+    uz = fx * fy;
+  const ul = Math.hypot(ux, uy, uz) || 1;
+  const o = { x: -2.0 + rx * 0.4, y: 1.32, z: -6.73 + rz * 0.4 };
+  const on = phys.near(o.x, o.y, o.z, 0, 'view');
+  if (on.d < 0.28) {
+    const push = 0.28 - on.d;
+    o.x += on.nx * push;
+    o.y += on.ny * push;
+    o.z += on.nz * push;
+  }
+  let castX = o.x,
+    castY = o.y,
+    castZ = o.z,
+    castLead = 0;
+  const cn1 = phys.near(castX, castY, castZ, 0, 'view');
+  if (cn1.d < 0.24 && cn1.nx * -fx + cn1.ny * -fy + cn1.nz * -fz > 0.05) {
+    castLead = 0.08;
+    castX -= fx * castLead;
+    castY -= fy * castLead;
+    castZ -= fz * castLead;
+  }
+  let bestHit = castLead + phys.ray(castX, castY, castZ, -fx, -fy, -fz, 2.97, 0, 0.2, 'view');
+  for (const [wr, wu] of [
+    [0.22, 0],
+    [-0.22, 0],
+    [0, 0.16],
+    [0, -0.14],
+  ]) {
+    const wx = castX + rx * wr + (ux / ul) * wu,
+      wy = castY + (uy / ul) * wu,
+      wz = castZ + rz * wr + (uz / ul) * wu;
+    if (phys.near(wx, wy, wz, 0, 'view').d < 0.16) continue;
+    const wh = castLead + phys.ray(wx, wy, wz, -fx, -fy, -fz, bestHit - castLead, 0, 0.12, 'view');
+    if (wh < bestHit) bestHit = wh;
+  }
+  const safeArm = clamp(bestHit - 0.16, 0.08, 2.75);
+  assert(safeArm > 2.2, `camera near mural at oblique yaw must not collapse, got safeArm=${safeArm.toFixed(2)}m`);
+  console.log(`✓ Camera spring-arm near cat mural at oblique yaw stays open (safeArm=${safeArm.toFixed(2)}m)`);
+}
+
+// 6. Chapel height cap & zero Perugia glass handhold grabs
+{
+  const cp = JSON.parse(fs.readFileSync(new URL('../game/data/chapel.json', import.meta.url)));
+  const cPhys = new Physics(cp, PLACES.chapel);
+  const cg = makeHarness(cPhys, PLACES.chapel, 'chapel');
+  assert.equal(cg.maxClimbY(), 5.5, 'Chapel max climb height should be capped at 5.5m');
+  assert.equal(cg.inWalkBounds(0, 5.8, 0), false, 'Chapel must block climbing above 5.5m ceiling');
+
+  const pp = JSON.parse(fs.readFileSync(new URL('../game/data/perugia.json', import.meta.url)));
+  const pPhys = new Physics(pp, PLACES.perugia);
+  const pg = makeHarness(pPhys, PLACES.perugia, 'perugia');
+  let pGlass = 0;
+  for (let x = -4; x <= 6; x += 0.8) {
+    for (let z = -6; z <= 6; z += 0.8) {
+      const gy = pPhys.ground(x, 2.0, z, 0, 'crew');
+      for (const [dx, dz] of [
+        [0, 1],
+        [0, -1],
+        [1, 0],
+        [-1, 0],
+      ]) {
+        const H = pg.findHandhold(x, gy, z, dx, dz, gy + 1.2, gy + 2.4, 1.0);
+        if (H && pg.isGlass(H.s, H.p)) pGlass++;
+      }
+    }
+  }
+  assert.equal(pGlass, 0, `expected 0 glass handhold grabs in Perugia, found ${pGlass}`);
+  console.log('✓ Chapel ceiling cap (5.5m) & Perugia zero glass handhold grabs verified');
+}
+
 console.log('ALL CLIMB TESTS OK');

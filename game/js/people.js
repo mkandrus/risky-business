@@ -1722,7 +1722,8 @@ export class Actor {
       pkWall = false,
       pkRunLeg = false,
       kneeOut = null,
-      footTip = 0.55;
+      footTipL = 0.55,
+      footTipR = 0.55;
     const toLoc = (v) => {
       const dx = v.x - this.pos.x,
         dy = v.y - this.pos.y,
@@ -1744,11 +1745,11 @@ export class Actor {
           rf = toLoc(pk.holds.RF.p),
           up = clamp((lf[1] - rf[1]) * 1.6, -1, 1);
         p[0] -= up * 0.045;
-        p[1] = 0.0 + Math.sin(this.t * 1.9) * 0.006 + (pk.hopT > 0 ? 0.07 : 0);
+        p[1] = 0.0 + Math.sin(this.t * 1.9) * 0.006;
         p[2] = -0.13;
         p[3] = 0.16;
         kneeOut = 0.5;
-        footTip = 0.2;
+        footTipL = footTipR = 0.2;
         p[4] = -reachDiff * 0.45;
         p[5] = reachDiff * 0.35 + up * 0.09;
         p[6] = 0.1;
@@ -1804,7 +1805,8 @@ export class Actor {
           );
         });
         kneeOut = 0.42;
-        footTip = h.wall.L < 0.72 ? -0.35 : 0.75;
+        footTipL = h.wall.L < 0.72 ? -0.35 : 0.75;
+        footTipR = h.wall.R < 0.72 ? -0.35 : 0.75;
         p[27] = 0.85;
         p[28] = 0.85;
       } else if (pk.mode === 'wallrun') {
@@ -1843,7 +1845,7 @@ export class Actor {
         };
         pkFootL = foot(1, pk.stepPhase);
         pkFootR = foot(-1, pk.stepPhase + 1);
-        footTip = 0.1;
+        footTipL = footTipR = 0.1;
         p[27] = 0.3;
         p[28] = 0.3;
       } else if (pk.mode === 'lunge') {
@@ -1859,7 +1861,7 @@ export class Actor {
           p[3] = 0.1 + 0.12 * cu;
           p[6] = 0.16 * cu;
           kneeOut = 0.45;
-          footTip = -0.2;
+          footTipL = footTipR = -0.2;
           pkLockL = [...lh, 0, 0.22, 0.96, 0, -0.92, 0.38];
           pkLockR = [...rh, 0, 0.22, 0.96, 0, -0.92, 0.38];
           pkFootL = W(0.14, 0.04 + cu * 0.14, 0.24);
@@ -1890,62 +1892,74 @@ export class Actor {
           p[28] = 0.22;
         }
       } else if (pk.mode === 'mantle') {
-        pkWall = u < 0.75;
+        pkWall = u < 0.78;
         const lh = toLoc(pk.handL),
           rh = toLoc(pk.handR);
-        const pull = smooth(0, 0.45, u),
-          press = smooth(0.42, 0.78, u),
-          stand = smooth(0.74, 1, u);
-        p[0] = 0;
-        p[1] = lerp(-0.08, -0.22, press * (1 - stand));
-        p[2] = lerp(0.02, 0.12, press * (1 - stand));
-        p[3] = lerp(0.12, 0.28, press * (1 - stand));
-        p[6] = lerp(0.16, 0.52, press * (1 - stand));
-        p[7] = lerp(0.18, 0, stand);
-        if (u < 0.8) {
+        const press = smooth(0.36, 0.74, u),
+          stand = smooth(0.72, 1, u);
+        /* Start seamlessly from the long hang (no upward hip snap), press chest over ledge, then rise cleanly */
+        const startDrop = pk.fromHang ? -0.28 : -0.1;
+        p[0] = Math.sin(u * Math.PI) * 0.04;
+        p[1] = lerp(lerp(startDrop, -0.22, press), 0, stand);
+        p[2] = lerp(lerp(-0.08, 0.12, press), 0, stand);
+        p[3] = lerp(lerp(0.1, 0.26, press), 0, stand);
+        p[5] = Math.sin(u * Math.PI) * -0.08;
+        p[6] = lerp(lerp(0.06, 0.56, press), 0, stand);
+        p[7] = lerp(0.14 * (1 - press) - 0.1 * press, 0, stand);
+        if (u < 0.82) {
           const wH = 1 - smooth(0.68, 0.82, u);
-          pkLockL = [
-            lerp(p[9], lh[0], wH),
-            lerp(p[10], lh[1], wH),
-            lerp(p[11], lh[2], wH),
-            0,
-            -0.35 * press + 0.25 * (1 - press),
-            0.9,
-            0,
-            -0.95,
-            0.25,
-          ];
-          pkLockR = [
-            lerp(p[18], rh[0], wH),
-            lerp(p[19], rh[1], wH),
-            lerp(p[20], rh[2], wH),
-            0,
-            -0.35 * press + 0.25 * (1 - press),
-            0.9,
-            0,
-            -0.95,
-            0.25,
-          ];
+          /* Rotate smoothly from edge-grip during pull to flat palm-down press on top of the ledge */
+          const fy = lerp(0.22, -0.32, press),
+            fz = lerp(0.96, 0.94, press),
+            py = lerp(-0.92, -0.96, press),
+            pz = lerp(0.38, 0.26, press);
+          pkLockL = [lerp(p[9], lh[0], wH), lerp(p[10], lh[1], wH), lerp(p[11], lh[2], wH), 0, fy, fz, 0, py, pz];
+          pkLockR = [lerp(p[18], rh[0], wH), lerp(p[19], rh[1], wH), lerp(p[20], rh[2], wH), 0, fy, fz, 0, py, pz];
         }
-        const kneeUp = smooth(0.32, 0.75, u) * (1 - stand);
-        pkFootL = W(0.16, lerp(0.14, 0.02, stand) + kneeUp * 0.42, lerp(0.18, 0.08, stand) + kneeUp * 0.2);
-        pkFootR = W(-0.16, lerp(0.08, 0.02, stand) + pull * (1 - press) * 0.2, lerp(0.08, -0.04, stand));
-        p[27] = 0.75 * (1 - stand);
-        p[28] = 0.75 * (1 - stand);
+        /* Drive foot pushes wall during pull, then BOTH feet lift cleanly above the ledge lip before stepping onto the roof */
+        const topLocY = (pk.topY ?? pk.end.y) - this.pos.y;
+        const stepOn = smooth(0.36, 0.68, u);
+        const trailLift = smooth(0.42, 0.76, u);
+        const leadY = lerp(lerp(0.16, Math.max(0.28, topLocY + 0.04), stepOn), 0.02, stand);
+        /* Keep pull-phase feet clear of protruding counters/sills below the lip via wallAhead */
+        let maxPullZ = 0.16;
+        if (u < 0.46 && this.wallAhead) {
+          const wL =
+            this.wallAhead(
+              this.pos.x + 0.14 * C - S * 0.12,
+              this.pos.y + Math.max(0.16, leadY),
+              this.pos.z - 0.14 * S - C * 0.12,
+              S,
+              C,
+            ) - 0.12;
+          maxPullZ = clamp(wL - 0.16, -0.24, 0.16);
+        }
+        const leadZ = lerp(lerp(maxPullZ, 0.22, stepOn), 0.06, stand);
+        const trailY = lerp(lerp(0.08, Math.max(0.26, topLocY + 0.06), trailLift), 0.02, stand);
+        /* Keep trailing foot outside the fascia (-0.22) until it has lifted above topY, then swing smoothly onto the roof */
+        const trailZ = lerp(lerp(Math.min(0.1, maxPullZ), -0.22, smooth(0.28, 0.56, u)), -0.04, smooth(0.62, 0.95, u));
+        pkFootL = W(0.16, leadY, leadZ);
+        pkFootR = W(-0.15, trailY, trailZ);
+        kneeOut = 0.44 * (1 - stand);
+        footTipL = footTipR = lerp(-0.25, 0.15, stepOn) * (1 - stand);
+        p[27] = 0.8 * (1 - stand);
+        p[28] = 0.8 * (1 - stand);
       } else if (pk.mode === 'vault') {
         const arc = Math.sin(u * Math.PI),
           s = pk.side || 1;
-        p[0] = -s * 0.12 * arc;
-        p[1] = -0.14 * arc;
-        p[2] = 0.08 * arc;
-        p[3] = 0.26 * arc;
-        p[4] = s * 0.28 * arc;
-        p[5] = -s * 0.42 * arc;
-        p[6] = 0.44 * arc;
-        p[7] = s * 0.25 * arc;
-        p[8] = -s * 0.2 * arc;
         const pl = toLoc(pk.plant);
-        const gripW = ease(0.06, 0.2, u) * (1 - ease(0.62, 0.82, u));
+        const gripW = ease(0.02, 0.1, u) * (1 - ease(0.68, 0.86, u));
+        /* Drop hips & pitch chest forward toward the planting hand so the palm presses flush on the obstacle top */
+        const needDip = clamp(pl[1] - 0.78, -0.48, -0.16);
+        p[0] = s * 0.12 * arc;
+        p[1] = lerp(-0.16 * arc, needDip, gripW);
+        p[2] = 0.14 * arc;
+        p[3] = 0.3 * arc;
+        p[4] = -s * 0.24 * arc;
+        p[5] = s * 0.28 * arc;
+        p[6] = lerp(0.5, 0.84, gripW) * arc;
+        p[7] = -s * 0.28 * arc;
+        p[8] = s * 0.22 * arc;
         if (gripW > 0.02) {
           const base = s > 0 ? p.slice(9, 12) : p.slice(18, 21);
           const plArr = [
@@ -1953,23 +1967,24 @@ export class Actor {
             lerp(base[1], pl[1], gripW),
             lerp(base[2], pl[2], gripW),
             0,
-            -0.4,
-            0.85,
+            -0.18,
+            0.98,
             0,
-            -0.95,
-            0.2,
+            -0.98,
+            -0.18,
           ];
           if (s > 0) pkLockL = plArr;
           else pkLockR = plArr;
         }
-        /* Free arm sweeps wide for style/balance */
-        if (s > 0) p.splice(18, 9, -0.44, 1.32, -0.12, -0.4, 0.5, 0.5, 0.5, 0.5, 0.5);
-        else p.splice(9, 9, 0.44, 1.32, -0.12, 0.4, 0.5, 0.5, -0.5, 0.5, 0.5);
-        /* Tuck and sweep both legs sideways opposite the plant hand */
-        pkFootL = W(-s * 0.34 * arc + 0.1, 0.44 * arc + 0.08, -0.14 * arc);
-        pkFootR = W(-s * 0.44 * arc - 0.1, 0.36 * arc + 0.06, -0.24 * arc);
-        p[27] = s > 0 ? 0.65 : 0.2;
-        p[28] = s < 0 ? 0.65 : 0.2;
+        /* Free arm sweeps wide & slightly up for athletic balance */
+        if (s > 0) p.splice(18, 9, -0.48, 1.24, -0.06, -0.4, 0.5, 0.5, 0.5, 0.5, 0.5);
+        else p.splice(9, 9, 0.48, 1.24, -0.06, 0.4, 0.5, 0.5, -0.5, 0.5, 0.5);
+        /* Tuck and sweep both legs high and clear opposite the planting hand */
+        const clearanceY = Math.max(0.52, pk.topY !== undefined ? pk.topY - this.pos.y + 0.18 : 0.56) * arc;
+        pkFootL = W(-s * 0.36 * arc + 0.09, clearanceY + 0.06, -0.12 * arc);
+        pkFootR = W(-s * 0.46 * arc - 0.09, clearanceY - 0.02, -0.22 * arc);
+        p[27] = s > 0 ? 0.15 : 0.35;
+        p[28] = s < 0 ? 0.15 : 0.35;
       }
     } else if (this.pkKick > 0) {
       const ku = smooth(0, 0.12, 0.34 - this.pkKick) * smooth(0, 0.15, this.pkKick);
@@ -1979,6 +1994,7 @@ export class Actor {
       p.splice(9, 9, 0.46, 1.48, 0.18, 0.3, 0.7, 0.6, -0.6, 0.4, 0.4);
       p.splice(18, 9, -0.42, 1.38, -0.1, -0.3, 0.6, 0.6, 0.6, 0.4, 0.4);
     }
+    this.sp.body.tune(pk?.mode === 'vault' ? 14 : pk ? 7.5 : 3.4, pk ? 0.92 : 0.72, pk ? 0.1 : 0.3);
     const b = this.sp.body.to(p.slice(0, 9), dt);
     const clp = this.em === 'clap' && this.emT > 0.12;
     this.fR = damp(this.fR || 4.4, direct ? 16 : clp ? 13 : this.rw > 0.3 ? 7 : 4.6, direct ? 60 : 9, dt);
@@ -2066,7 +2082,7 @@ export class Actor {
         'foot' + n,
         this.dir['foot' + n]
           .clone()
-          .applyAxisAngle(V(1, 0, 0), pkWall ? footTip : f.pitch)
+          .applyAxisAngle(V(1, 0, 0), pkWall ? (n === 'L' ? footTipL : footTipR) : f.pitch)
           .applyAxisAngle(UP, s * (pkWall ? 0.35 : 0.2 - 0.13 * run))
           .applyQuaternion(r.quaternion),
       );
@@ -2116,18 +2132,21 @@ export class Actor {
         o.rotation.set(0, -s * g[1], s * g[0]);
         o.updateWorldMatrix(false, true);
       }
+      const isVaultPlant = pk?.mode === 'vault' && ((pk.side || 1) > 0 ? n === 'L' : n === 'R');
       /* the shoulder blade joins in: up when reaching up, forward when reaching forward */ this.arm(
         n,
         W(H[0], H[1], H[2]),
         pkWall
           ? [s * 0.95, -0.5, -0.68]
-          : [
-              s * lerp(lerp(lerp(lerp(0.55, 0.14, run * (1 - w)), 0.95, u), 1, c), 1.2, ak),
-              lerp(lerp(lerp(-0.85, -0.8, run * (1 - w)), -0.25, u), -0.62, c),
-              lerp(lerp(lerp(-0.45, -0.95, run * (1 - w)), -0.1, u), 0.35, c),
-            ],
+          : isVaultPlant
+            ? [s * 0.35, 0.45, -0.85]
+            : [
+                s * lerp(lerp(lerp(lerp(0.55, 0.14, run * (1 - w)), 0.95, u), 1, c), 1.2, ak),
+                lerp(lerp(lerp(-0.85, -0.8, run * (1 - w)), -0.25, u), -0.62, c),
+                lerp(lerp(lerp(-0.45, -0.95, run * (1 - w)), -0.1, u), 0.35, c),
+              ],
         dt,
-        pkWall,
+        pkWall || isVaultPlant,
       );
     }
     const hk = direct ? 40 : this.rw > 0.3 ? 22 : 14;
@@ -2203,7 +2222,7 @@ export class Actor {
           n: 1.2,
           wall: {},
           back: 0,
-          low: 0.2,
+          low: clamp(1.78 - ((pk.handL?.y ?? this.pos.y + 1.58) - this.pos.y), 0.04, 0.24),
           px: this.pos.x,
           pz: this.pos.z,
           kickL: 0,
@@ -2234,20 +2253,24 @@ export class Actor {
     }
     h.up = Math.sin(t * 2.3) * 0.012;
     h.turn = Math.sin(t * 0.71 + 1) * 0.07 + h.x * 0.5;
-    /* what is in front of the hips, knees and feet? Stay off all of it: window sills stick out */
+    /* what is in front of the hips, knees and feet? Stay off all of it: window sills & door frames stick out */
     if ((h.look = (h.look ?? 0) - dt) <= 0 && this.wallAhead) {
-      h.look = 0.12;
+      h.look = 0.1;
       const at = (sx, y) =>
           this.wallAhead(this.pos.x + sx * C - S * 0.12, this.pos.y + y, this.pos.z - sx * S - C * 0.12, S, C) - 0.12,
         hip = 0.95 - h.low;
       let near = 9;
-      for (const y of [hip, hip - 0.2, hip - 0.4]) near = Math.min(near, at(0.13, y), at(-0.13, y));
-      h.wantBack = clamp(near - 0.42, -0.34, -0.02);
+      for (const y of [hip, hip - 0.22, hip - 0.42]) near = Math.min(near, at(-0.18, y), at(0, y), at(0.18, y));
+      h.wantBack = clamp(near - 0.44, -0.36, -0.02);
       for (const [n, s] of [
         ['L', 1],
         ['R', -1],
-      ])
-        h['w' + n] = Math.min(at(s * 0.13, hip - 0.62), at(s * 0.13, hip - 0.75));
+      ]) {
+        let wMin = 9;
+        for (const sx of [s * 0.06, s * 0.14, s * 0.22])
+          for (const y of [hip - 0.6, hip - 0.78]) wMin = Math.min(wMin, at(sx, y));
+        h['w' + n] = wMin - 0.03;
+      }
       h.wantLow = clamp(this.pos.y - (this.gy ?? -9) + 0.1, 0.06, 0.33);
     }
     h.back = damp(h.back, h.wantBack ?? -0.05, 9, dt);
@@ -2278,7 +2301,8 @@ export class Actor {
     const e = this.ease;
     if (!e) return;
     e.t += dt;
-    const k = 1 - smooth(0, 0.16, e.t);
+    const dur = this.pk?.mode === 'vault' ? 0.06 : 0.14;
+    const k = 1 - smooth(0, dur, e.t);
     if (k <= 0) this.ease = null;
     else this.bones.forEach((o, i) => o.quaternion.slerp(e.q[i], k));
   }
