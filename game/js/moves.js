@@ -338,6 +338,8 @@ export class Mover {
     this.two = 0;
     this.lift = 0;
     this.gazeW = 0;
+    this.slide = [0, 0, 0]; /* how far the drawn body is from its place in the game, in the world */
+    this.slideV = [0, 0, 0];
   }
   // ---------- changing from one clip to another ----------
   /** from here on, melt away the difference between the last pose shown and the new one, so nothing ever jumps */
@@ -405,6 +407,9 @@ export class Mover {
     for (const k of ['body', 'L', 'R']) this.a.sp[k].px = null;
     for (const k of ['press', 'pressT', 'keen', 'rdW', 'reachW', 'flipW', 'drop', 'lag', 'shift', 'shiftV', 'airT'])
       this[k] = 0;
+    this.slide.fill(0);
+    this.slideV.fill(0);
+    this.lunge = this.a.holdL = 0;
     this.h_L = this.h_R = this.took = this.flip = this.y0 = undefined;
     this.up = this.wasAir = false;
     this.out = new Float64Array(this.was.slice(0, NB * 4));
@@ -448,6 +453,8 @@ export class Mover {
     this.S = S;
     this.C = C;
     this.gy = gy;
+    this.vyNow = ctx.vy;
+    this.lookAhead();
     /* a kerb or a step lifts the body at once; the hips should take a moment over it */
     if (this.y0 !== undefined && !ctx.air && !this.wasAir)
       this.lag = clamp((this.lag || 0) - (a.pos.y - this.y0), -0.3, 0.3);
@@ -535,6 +542,7 @@ export class Mover {
     this.settle(dt);
     this.extras(dt, ctx, go);
     this.fk();
+    this.shiftBody(dt, ctx);
     this.legs(dt, ctx, feet, scale, go);
     this.arms(dt, ctx);
     this.write(dt);
@@ -573,7 +581,7 @@ export class Mover {
       N = this.now;
     let s = this.shot;
     // wind-up: as long as the button is held, and it breathes with the power on the meter
-    const winding = a.wind > 0.06 && a.swing > 0.35 && !(a.wind < (this.pw0 || 0) - 0.02 && a.wind < 0.6);
+    const winding = !a.meet && a.wind > 0.06 && a.swing > 0.35 && !(a.wind < (this.pw0 || 0) - 0.02 && a.wind < 0.6);
     this.pw0 = a.wind;
     const back = a.back > 0.5;
     if (winding && s?.kind !== 'wind') {
@@ -618,8 +626,9 @@ export class Mover {
         s = null;
       }
     }
-    // feelings
-    if (a.em && a.em !== this.em0) {
+    // feelings. A catch comes first: the arms give with the ball, then they cheer
+    const later = a.em && a.em !== this.em0 && (a.meet || (this.took && a.grab < 0.2));
+    if (a.em && a.em !== this.em0 && !later) {
       const L = who[a.em === 'clap' ? 'none' : a.em] || ['w_clap'],
         n = (this.last = pickOther(L, this.last));
       if (!s || s.kind === 'mood' || s.kind === 'fidget' || s.f > s.c.thru) {
@@ -627,7 +636,7 @@ export class Mover {
         if (s) s.f = s.c.from || 0;
       }
     }
-    this.em0 = a.em;
+    if (!later) this.em0 = a.em;
     if (s?.kind === 'mood') {
       s.t += dt;
       s.f += dt * s.c.fps * (s.c.rate || 1);
@@ -961,6 +970,16 @@ export class Mover {
         clamp((g[0] + 0.25) * 0.35, -0.3, 0.3) * r,
         clamp(g[0] * -0.2, -0.16, 0.16) * r,
       );
+      if (a.meet || this.soon) {
+        /* a ball beside or behind: turn after it, the shoulder of the catching hand leads */
+        const at = this.meetAt(),
+          an = atan2(at[0], at[2]),
+          more = clamp(an - clamp(an, -0.7, 0.7), -1.6, 1.6) * r * 0.55,
+          lead = ((a.meet || this.soon).hand === 'L' ? -0.22 : 0.22) * r;
+        this.twist(HIPS, 0, more * 0.35, 0);
+        this.twist(SPINE, 0, more * 0.35 + lead * 0.5, 0);
+        this.twist(CHEST, 0, more * 0.3 + lead * 0.5, 0);
+      }
     }
     this.gaze(dt, ctx, go);
   }
@@ -977,7 +996,7 @@ export class Mover {
     const h = this.X[HEAD];
     if ((e.t -= dt) < 0) {
       /* people glance about; they don't stare, and they don't scan like a lighthouse */
-      e.away = Math.random() < (a.look ? 0.22 : 0.6) && !a.wantReady && a.wind < 0.05;
+      e.away = !a.meet && !a.reach && Math.random() < (a.look ? 0.22 : 0.6) && !a.wantReady && a.wind < 0.05;
       e.t = e.away ? 0.5 + Math.random() * 1.1 : 1.4 + Math.random() * 3.2;
       e.gy = (Math.random() - 0.5) * (a.look ? 0.8 : 1.5) * this.who.look;
       e.gp = (Math.random() - 0.35) * 0.4;
@@ -993,7 +1012,7 @@ export class Mover {
         has = true;
       }
     }
-    if (e.away || !has) {
+    if ((e.away && !a.meet && !a.reach) || !has) {
       y = clamp(y * 0.55 + e.gy, -1.2, 1.2);
       p = has ? p * 0.6 + e.gp * 0.5 : e.gp * 0.6;
     }
@@ -1124,6 +1143,25 @@ export class Mover {
         T[s].yaw += o * 0.22 * h;
       }
     }
+    /* a lunge: the foot on that side goes further than the body, the other stays behind */
+    const lg = this.lunge ? this.slideNow() : null,
+      hop = lg ? max(0, lg[1] - 0.05) : 0;
+    if (lg && !go && !air) {
+      const s =
+          abs(lg[0]) > 0.03
+            ? lg[0] > 0
+              ? 'L'
+              : 'R'
+            : this.local(this.foot.L.p)[2] > this.local(this.foot.R.p)[2]
+              ? 'L'
+              : 'R',
+        o = s === 'L' ? 'R' : 'L';
+      this.lead = s;
+      T[s].p[0] += lg[0] * 0.35;
+      T[s].p[2] += lg[2] * 0.35;
+      T[o].p[0] -= lg[0] * 0.3;
+      T[o].p[2] -= lg[2] * 0.3;
+    }
     if (this.press > 0.05) (T.R.p[2] -= 0.3 * this.press), (T.L.p[2] -= 0.02 * this.press);
     if (!go && !air && a.ready > 0.02 && !this.shot) {
       /* ready for the bounce: feet apart, one a little ahead */
@@ -1193,7 +1231,7 @@ export class Mover {
             t: 0,
             a: [...F.p],
             ay: F.yaw,
-            d: go ? 0.13 : clamp(0.15 + err * 0.16, 0.17, 0.27),
+            d: go ? 0.13 : a.meet ? 0.13 : clamp(0.15 + err * 0.16, 0.17, 0.27),
             h: clamp(0.03 + err * 0.12, 0.035, 0.1),
           });
         }
@@ -1250,7 +1288,8 @@ export class Mover {
         slerpTo(q, 0, qmul([0, sin(y / 2), 0, cos(y / 2)], euler((pitch ?? 0) + this.lift, 0, 0)), F.flat);
       } else F.flat = damp(F.flat ?? 0, 0, 18, dt);
       const ball = this.local(F.p);
-      ball[1] += this.toeY();
+      ball[1] += this.toeY() + (air ? 0 : hop);
+      if (hop > 0.005 && !air) q = qmul(this.about(F, min(0.7, hop * 3)), q);
       F.q = q;
       F.ball = ball;
       let ank = add(ball, turn(q, 0, this.off[LEG[s] + 3]), -1);
@@ -1275,6 +1314,7 @@ export class Mover {
       }
       F.up = damp(F.up || 0, up, up > (F.up || 0) ? 40 : 14, dt);
     }
+    if (hop > 0.01 && a.meet) need = 0; /* off the ground: nothing pulls the hips back down */
     this.drop = damp(this.drop, clamp(need, 0, 0.2), need > this.drop ? 45 : 9, dt);
     if (this.drop > 0.0005) {
       for (let k = 0; k < NB; k++) this.X[k] = [X[k][0], X[k][1] - this.drop, X[k][2]];
@@ -1335,39 +1375,47 @@ export class Mover {
     chest();
     // where will the ball come past? Hands go there and wait; they don't chase it
     let wish = 0;
-    if (a.reach) {
-      const q = this.local([a.reach.x, a.reach.y, a.reach.z]);
-      if (this.ballWas) {
-        const v = [(q[0] - this.ballWas[0]) / dt, (q[1] - this.ballWas[1]) / dt, (q[2] - this.ballWas[2]) / dt];
-        this.ballV = this.ballV && len(sub(v, this.ballV)) < 12 ? mix3(this.ballV, v, 0.4) : v;
-      }
-      this.ballWas = q;
-      const v = this.ballV || [0, 0, 0],
-        c = [-0.1, 1.28, 0.36],
-        vv = dot(v, v),
-        t = vv > 0.3 ? clamp(dot(sub(c, q), v) / vv, 0, 0.45) : 0,
-        m = add(q, v, t);
-      m[1] -= 4.9 * t * t;
-      const g = this.reachable(m);
-      this.goal = this.goal && this.reachW > 0.02 ? mix3(this.goal, g, 1 - exp(-20 * dt)) : g;
-      const d = len(sub(q, X[CHEST]));
-      wish = vv > 0.3 ? 1 - smooth(0.12, 0.42, max(t, (d - 0.75) / max(3, sqrt(vv)))) : smooth(1.7, 0.8, d);
-      /* close enough to touch: go to the ball itself */
-      const near = smooth(1.0, 0.55, d);
-      if (near > 0) this.goal = mix3(this.goal, this.reachable(q), near * 0.6);
-    } else this.ballWas = this.ballV = null;
-    this.reachW = wish > this.reachW ? min(wish, this.reachW + dt / 0.17) : damp(this.reachW, wish, 9, dt);
+    const M = a.meet,
+      M0 = M || this.soon;
+    if (M) {
+      /* it is a catch: the hand arrives exactly when the ball does. Fast at first, soft at the end */
+      const at = this.meetAt();
+      if (M.w0 === undefined) (M.w0 = this.reachW), (M.g0 = this.goal || at);
+      const u = clamp(1 - M.left / M.t);
+      this.goal = mix3(M.g0, at, smooth(0, 1, u));
+      this.reachW = M.w0 + (1 - M.w0) * (1 - (1 - u) ** 2);
+      if (M.left <= 0) this.reachW = 1;
+      const s = hypot(M.v[0], M.v[2]);
+      this.ballV = [M.v[0] * this.C - M.v[2] * this.S, M.v[1], M.v[0] * this.S + M.v[2] * this.C];
+      if (s + abs(M.v[1]) < 0.3) this.ballV = [0, -0.6, -1];
+      wish = this.reachW;
+    } else if (M0) {
+      /* no button yet: hands and shoulders already go where they would catch it, and follow it past. They stop just short */
+      const at = this.meetAt();
+      this.goal =
+        this.goal && this.reachW > 0.02
+          ? mix3(this.goal, at, 1 - exp(-lerp(90, 26, smooth(0.03, 0.12, M0.left)) * dt))
+          : at;
+      this.ballV = [M0.v[0] * this.C - M0.v[2] * this.S, M0.v[1], M0.v[0] * this.S + M0.v[2] * this.C];
+      wish = (1 - smooth(0.16, 0.42, M0.left)) * (1 - smooth(0.6, 1.1, M0.flat));
+    } else this.ballV = null;
+    if (!M) this.reachW = wish > this.reachW ? min(wish, this.reachW + dt / 0.17) : damp(this.reachW, wish, 9, dt);
     a.rw = this.reachW > 0.02 ? this.reachW : 0;
-    this.two = damp(this.two, a.two ? 1 : 0, 10, dt);
+    this.two = damp(this.two, (M0 ? M0.two : a.two) ? 1 : 0, M ? 22 : 10, dt);
+    this.lefty = M ? (M.hand === 'L' ? 1 : 0) : this.took ? this.lefty : 0;
     const kR = a.sp.R.to([0, 0, 0], dt),
       kL = a.sp.L.to([0, 0, 0], dt),
       e = smooth(0, 1, this.reachW),
       rd = a.ready * (go ? 0.45 : 1) * (1 - clamp(a.wind * 3)) * (this.shot ? 0 : 1);
     this.rdW = damp(this.rdW || 0, rd, 9, dt);
     // after the catch the ball pushes the hands back: they give, then bring it in
-    const gr = a.grab,
+    this.gt =
+      !a.meet && a.grab < dt * 1.5 ? a.grab : (this.gt ?? 9) + (a.holdL > 0 && this.gt > 0.3 && a.grab < 1.2 ? 0 : dt);
+    const gr = this.gt,
       hug = gr < 0.62 && this.took ? 1 - smooth(0.3, 0.62, gr) : 0;
     // flipping the ball while there's nothing to do
+    if (a.holdL > 0 && (this.near2 || a.grab > 1.2 || this.shot?.kind === 'wind'))
+      a.holdL = max(0, a.holdL - dt / 0.14);
     const fl = this.flip;
     a.tossH = 0;
     this.flipY = 0;
@@ -1410,7 +1458,8 @@ export class Mover {
         ];
         palW = this.rdW * 0.85;
       }
-      const share = s === 'R' ? 1 : this.two * 0.95;
+      const share = M0 ? (s === M0.hand ? 1 : this.two * 0.95) : s === 'R' ? 1 : this.two * 0.95,
+        exact = M0 && s === M0.hand ? smooth(0.5, 1, e) * (M ? 1 : 0.9) : 0;
       if (e > 0.005 && this.goal && share > 0.01) {
         const g = this.goal,
           low = g[1] < 1.05,
@@ -1420,29 +1469,34 @@ export class Mover {
         t = mix3(t, at, u);
         t[2] += sin(PI * u) * 0.07;
         w = max(w, u);
-        pole = mix3(pole, [side * 0.9, low ? -0.1 : -0.55, -0.4], u);
+        /* never in line with the arm, or the elbow would flip over */
+        pole = mix3(pole, [side * 0.6, low ? -0.35 : -0.65, low ? -0.6 : -0.3], u);
         const v = this.ballV ? unit(this.ballV) : [0, -0.3, -1],
           palm = unit([-v[0] * 0.6 - side * 0.12, max(-0.2, -v[1]) * 0.6 + (low ? 0.5 : 0.05), -v[2] * 0.8 + 0.35]);
         pal = [low ? [-side * 0.25, -0.55, 0.75] : [-side * 0.1, 0.85, 0.35], palm];
         palW = max(palW, u);
       }
-      if (hug > 0.003 && (s === 'R' || this.took.two)) {
+      if (hug > 0.003) {
+        /* the hand that caught it gives and brings it in; the other one comes to meet it */
         const h = this.took,
+          own = s === h.hand || h.two,
           q = gr,
           give = 1 - exp(-q / 0.055),
-          home = smooth(0.1, 0.42, q);
-        let at = add(h.p, h.v, give * h.far);
-        at = mix3(at, [-0.09 + side * 0.055, 1.08, 0.27], home);
-        at[0] += side * (s === 'L' ? 0.07 : 0.01);
-        at[2] = max(at[2], 0.17);
-        t = mix3(t, at, hug);
-        w = max(w, hug);
-        pole = mix3(pole, [side * 0.8, -0.6, -0.3], hug);
+          home = smooth(0.1, 0.42, q),
+          hw = own ? hug : hug * smooth(0.06, 0.26, q),
+          sl = this.slideNow();
+        let at = add(add(h[s], sub(sl, h.sl)), h.v, give * h.far);
+        at = mix3(at, add([-0.09 + side * 0.055, 1.08, 0.27], sl), home);
+        at[0] += side * (s === 'L' ? 0.07 : 0.01) * home;
+        at[2] = max(at[2], lerp(h[s][2], 0.17, home));
+        t = mix3(t, at, hw);
+        w = max(w, hw);
+        pole = mix3(pole, [side * 0.8, -0.6, -0.3], hw);
         pal = [
           [-side * 0.45, 0.25, 0.85],
           [-side * 0.5, 0.35, 0.75],
         ];
-        palW = max(palW, hug * 0.9);
+        palW = max(palW, hw * 0.9);
       }
       if (s === 'R' && this.flipW > 0.004) {
         t = mix3(t, [-0.2, 1.1 + this.flipY, 0.3], this.flipW);
@@ -1476,7 +1530,7 @@ export class Mover {
         palW = max(palW, q);
       }
       const kick = len(k);
-      if (kick > 0.004) t = add(t, k, 1);
+      if (kick > 0.004) t = add(t, k, 1 - exact);
       w = max(w, clamp(kick * 20));
       if (w > 0.004) {
         /* the shoulder joins in: up when reaching up, forward when reaching forward */
@@ -1491,57 +1545,237 @@ export class Mover {
             o = turn(W, p * 4, this.off[i + n]);
           X[i + n] = add(X[p], o);
         }
-        this.limb(i, t, pole, w * 0.75, 0.985);
       }
-      /* the hand goes round with the forearm; then the palm turns to meet the ball, no further than a wrist can */
-      mul(W, (i + 2) * 4, W, (i + 1) * 4, this.now, (i + 2) * 4);
-      if (pal && palW > 0.004) {
-        const f = unit(pal[0]),
-          K = a.pal[s],
-          q = qmul(basis(f, pal[1]), [K.inv.x, K.inv.y, K.inv.z, K.inv.w]),
-          l = limit(qmul(inv(W, (i + 1) * 4), q), 1.25),
-          m = [...this.now.slice((i + 2) * 4, (i + 2) * 4 + 4)];
-        slerpTo(m, 0, l, smooth(0, 1, palW));
-        this['p' + s] = m;
-      } else this['p' + s] = this.now.slice((i + 2) * 4, (i + 2) * 4 + 4);
-      /* a wrist rolls over in about a tenth of a second, not in one frame */
-      const h0 = this['h_' + s],
-        h1 = this['p' + s];
-      if (h0) {
-        const g = qmul(inv(h0), h1),
-          an = 2 * Math.acos(min(1, abs(g[3]))),
-          mx = (this.shot?.kind === 'throw' ? 60 : 17) * dt;
-        if (an > mx) {
-          const m = [...h0];
-          slerpTo(m, 0, h1, mx / an);
+      const h0 = this['h_' + s];
+      for (let n = 0; n < (exact > 0 ? 4 : 1); n++) {
+        if (w > 0.004) this.limb(i, t, pole, w * 0.75, exact > 0 ? 0.997 : 0.985);
+        /* the hand goes round with the forearm; then the palm turns to meet the ball, no further than a wrist can */
+        mul(W, (i + 2) * 4, W, (i + 1) * 4, this.now, (i + 2) * 4);
+        if (pal && palW > 0.004) {
+          const f = unit(pal[0]),
+            K = a.pal[s],
+            q = qmul(basis(f, pal[1]), [K.inv.x, K.inv.y, K.inv.z, K.inv.w]),
+            l = limit(qmul(inv(W, (i + 1) * 4), q), 1.25),
+            m = [...this.now.slice((i + 2) * 4, (i + 2) * 4 + 4)];
+          slerpTo(m, 0, l, smooth(0, 1, palW));
           this['p' + s] = m;
+        } else this['p' + s] = this.now.slice((i + 2) * 4, (i + 2) * 4 + 4);
+        /* a wrist rolls over in about a tenth of a second, not in one frame */
+        const h1 = this['p' + s];
+        if (h0) {
+          const g = qmul(inv(h0), h1),
+            an = 2 * Math.acos(min(1, abs(g[3]))),
+            mx = (this.shot?.kind === 'throw' ? 60 : M0 ? 32 : 17) * dt;
+          if (an > mx) {
+            const m = [...h0];
+            slerpTo(m, 0, h1, mx / an);
+            this['p' + s] = m;
+          }
         }
+        mul(W, (i + 2) * 4, W, (i + 1) * 4, this['p' + s], 0);
+        if (!exact) break;
+        /* it is the palm that has to be at the ball, not the wrist */
+        t = add(t, sub(M ? this.meetAt() : this.goal, this.palmAt(s)), exact);
       }
       this['h_' + s] = this['p' + s];
-      mul(W, (i + 2) * 4, W, (i + 1) * 4, this['p' + s], 0);
     }
-  }
-  /** as near to p as an arm can comfortably get */
-  reachable(p) {
-    const s = this.X[ARMR],
-      v = sub(p, s),
-      l = len(v),
-      q = l > 0.52 ? add(s, v, 0.52 / l) : [...p];
-    if (abs(q[0]) < 0.45) q[2] = max(q[2], 0.3 - abs(q[0] + 0.1) * 0.3); /* in front of you, not in your face */
-    return q;
+    this.near2 = gr > 0.2 && gr < 2 && len(sub(this.palmAt('L'), this.palmAt('R'))) < 0.17;
   }
   /** the ball has just met the hand: v is how it was moving, in the world */
   caught(v) {
     const l = [v.x * this.C - v.z * this.S, v.y, v.x * this.S + v.z * this.C],
       sp = len(l),
-      p = this.X[HANDR];
+      M = this.a.meet;
     this.took = {
-      p: [...p],
+      R: [...this.X[HANDR]],
+      L: [...this.X[HANDL]],
+      sl: this.slideNow(),
+      hand: M?.hand || 'R',
       v: sp > 0.1 ? unit(l) : [0, -1, 0],
       far: clamp(0.05 + sp * 0.02, 0.06, 0.23),
       two: this.two > 0.4,
     };
-    this.ballWas = this.ballV = null;
+    this.a.holdL = this.took.hand === 'L' ? 1 : 0;
+    this.ballV = null;
+  }
+  palmAt(s) {
+    const K = this.a.pal[s],
+      i = ARM[s] + 2;
+    return add(
+      this.X[i],
+      turn(this.W, i * 4, [
+        K.F.x * 0.088 + K.N.x * 0.046,
+        K.F.y * 0.088 + K.N.y * 0.046,
+        K.F.z * 0.088 + K.N.z * 0.046,
+      ]),
+    );
+  }
+  // ---------- meeting a ball further away than an arm is long ----------
+  /** the meeting point as it will lie in front of the body once both get there */
+  meetAt() {
+    const M = this.a.meet || this.soon,
+      p = this.local(M.to);
+    if (!this.a.meet) {
+      /* a hand's breadth on this side of it */
+      const q = this.X[ARM[M.hand]],
+        d = sub(q, p),
+        l = len(d) || 1;
+      for (let c = 0; c < 3; c++) p[c] += (d[c] / l) * min(0.07, l);
+    }
+    return [
+      p[0] - (this.a.vel.x * this.C - this.a.vel.z * this.S) * M.left,
+      p[1] - (this.a.pos.y > this.gy + 0.05 ? M.vy * M.left - 6.25 * M.left * M.left : 0),
+      p[2] - (this.a.vel.x * this.S + this.a.vel.z * this.C) * M.left,
+    ];
+  }
+  slideNow() {
+    const s = this.slide;
+    return [s[0] * this.C - s[2] * this.S, s[1], s[0] * this.S + s[2] * this.C];
+  }
+  /**
+   * path: where the ball will be, every dt. Picks the moment and the hand: soon, near the body, in front of it,
+   * and no sooner than arms and legs can be there
+   */
+  whereToMeet(path, dt, vy) {
+    const a = this.a,
+      X = this.X,
+      v = a.vel,
+      air = a.pos.y > (this.gy ?? 0) + 0.05,
+      turned = angleDiff(a.face, a.yaw);
+    const keep = this.soon?.hand,
+      P = { R: this.palmAt('R'), L: this.palmAt('L') },
+      /* hands already on it stay on it */
+      near = this.reachW > 0.5 ? 0.6 : 0.15;
+    let best = null;
+    for (let i = 3; i < path.length; i += 2) {
+      const t = i * dt,
+        q = path[i],
+        y0 = air ? vy * t - 6.25 * t * t : 0,
+        b = this.local([q[0] - v.x * t, q[1] - y0, q[2] - v.z * t]),
+        /* the body goes on turning to the ball meanwhile */
+        an = turned * (1 - exp(-15 * t)),
+        x = b[0] * cos(an) - b[2] * sin(an),
+        z = b[0] * sin(an) + b[2] * cos(an),
+        y = b[1],
+        r = hypot(x, z);
+      for (const s of ['R', 'L']) {
+        const side = s === 'L' ? 1 : -1,
+          sh = [side * 0.17 + clamp(x * 0.2, -0.1, 0.1), y < 1 ? lerp(0.95, 1.36, clamp(y)) : 1.4, 0.06],
+          d = sub([x, y, z], sh),
+          l = len(d),
+          over = max(0, l - 0.56),
+          flat = (over * hypot(d[0], d[2])) / (l || 1),
+          tall = (over * abs(d[1])) / (l || 1),
+          go = len(sub([x, y, z], P[s])),
+          cost =
+            t * 1.1 +
+            flat * 0.9 +
+            tall * 2 +
+            go * near +
+            max(0, go - 8 * t) * 6 +
+            max(0, flat - 0.02 - 3 * t) * 7 +
+            max(0, tall - 0.02 - 2.2 * t) * 7 +
+            max(0, 0.26 - r) * (y < 1.75 ? 2.5 : 0.3) +
+            max(0, -z) * 0.35 +
+            max(0, 0.6 - y) * 0.4 +
+            (s === 'L' ? 0.05 : 0) -
+            (s === keep ? 0.15 : 0) +
+            max(0, -side * x - 0.12) * 0.9;
+        if (!best || cost < best.cost) best = { cost, i, t, hand: s, flat, x, y, z, d };
+      }
+    }
+    const q = path[best.i],
+      l = hypot(best.d[0], best.d[2]) || 1,
+      c = cos(a.face),
+      n = sin(a.face),
+      dx = (best.d[0] / l) * (best.flat + 0.1),
+      dz = (best.d[2] / l) * (best.flat + 0.1);
+    return {
+      to: [q[0], q[1], q[2]],
+      v: [q[3], q[4], q[5]],
+      t: best.t,
+      left: best.t,
+      flat: best.flat,
+      hand: best.hand,
+      two: abs(best.x) < 0.3 && best.y < 1.6 && best.z > 0.1 && best.flat < 0.2,
+      vy,
+      dir: [dx * c + dz * n, -dx * n + dz * c],
+    };
+  }
+  /** the same question before the button is pressed, answered every frame from the ball's speed alone */
+  lookAhead() {
+    const a = this.a,
+      p = a.reach,
+      v = a.reachV;
+    if (a.meet || !p) return (this.soon = a.meet ? this.soon : null);
+    if (!v) return (this.soon = null);
+    const path = (this.path ||= Array.from({ length: 52 }, () => [0, 0, 0, 0, 0, 0]));
+    path.forEach((q, i) => {
+      const t = i / 120;
+      q[0] = p.x + v.x * t;
+      q[1] = max(this.gy + 0.04, p.y + v.y * t - 4.9 * t * t);
+      q[2] = p.z + v.z * t;
+      q[3] = v.x;
+      q[4] = v.y - 9.8 * t;
+      q[5] = v.z;
+    });
+    this.soon = this.whereToMeet(path, 1 / 120, this.vyNow || 0);
+  }
+  /** lunge, squat or hop by whatever the arm can't cover, so that it all ends when the ball is there */
+  shiftBody(dt, ctx) {
+    const a = this.a,
+      M = a.meet || this.soon,
+      s = this.slide,
+      v = this.slideV;
+    if (M) {
+      const left = a.meet ? M.left : max(M.left, 0.045),
+        w = a.meet ? 1 : this.reachW;
+      const at = this.meetAt(),
+        sh = this.X[ARM[M.hand]],
+        d = sub(at, sh),
+        l = len(d),
+        over = max(0, l - (!a.meet ? 0.44 : left > 0.03 ? 0.56 : 0.61)) * w,
+        o = l > 0 ? [(d[0] / l) * over, (d[1] / l) * over, (d[2] / l) * over] : [0, 0, 0],
+        want = [s[0] + o[0] * this.C + o[2] * this.S, s[1] + o[1], s[2] - o[0] * this.S + o[2] * this.C],
+        far = hypot(want[0], want[2]),
+        most = a.meet ? min(1.05, M.room) : 0.42;
+      if (far > most) (want[0] *= most / far), (want[2] *= most / far);
+      want[1] = clamp(want[1], -0.55, a.meet ? 0.75 : 0.11);
+      const k = min(1, dt / (left + dt)),
+        f = 1 - exp(-45 * dt);
+      for (let c = 0; c < 3; c++) {
+        const need = ((want[c] - s[c]) * k) / dt;
+        v[c] += (clamp(need, -6.5, 6.5) - v[c]) * (left < 0.05 ? 1 : f);
+        s[c] += v[c] * dt;
+      }
+      this.lunge = 1;
+    } else if (this.lunge) {
+      /* the body carries on a little, then stands up again; its place in the game comes after it (catchUp) */
+      for (let c = 0; c < 3; c++) {
+        const w = c === 1 ? 9 : a.grab < 1 ? 0 : 7;
+        v[c] += (-s[c] * w * w - v[c] * (c === 1 ? 15 : 9)) * min(dt, 0.02);
+        s[c] += v[c] * dt;
+      }
+      if (hypot(...s) < 0.004 && hypot(...v) < 0.03) {
+        s.fill(0);
+        v.fill(0);
+        this.lunge = 0;
+      }
+    }
+    if (!this.lunge) return;
+    const q = this.slideNow();
+    for (let c = 0; c < 3; c++) this.now[NB * 4 + c] += q[c];
+    for (let k = 0; k < NB; k++) this.X[k] = add(this.X[k], q);
+  }
+  /** how much the game should move the person this frame, so the lunge isn't taken back */
+  catchUp(dt) {
+    if (!this.lunge || this.a.meet || this.soon || !(this.a.grab < 1)) return null;
+    const s = this.slide,
+      k = 1 - exp(-7 * dt),
+      o = [s[0] * k, s[2] * k];
+    s[0] -= o[0];
+    s[2] -= o[1];
+    return o;
   }
   // ---------- give it to the skeleton ----------
   write(dt) {
@@ -1558,7 +1792,12 @@ export class Mover {
         const o = (this.out ||= new Float64Array(NB * 4)),
           c = abs(o[k * 4] * l[0] + o[k * 4 + 1] * l[1] + o[k * 4 + 2] * l[2] + o[k * 4 + 3] * l[3]),
           an = 2 * Math.acos(min(1, c)),
-          mx = (this.shot?.kind === 'throw' ? 45 : k < LEG.L ? 24 : 32) * dt;
+          mx =
+            (this.shot?.kind === 'throw' || (k > HEAD && k < LEG.L && (this.a.meet || this.soon))
+              ? 48
+              : k < LEG.L
+                ? 24
+                : 32) * dt;
         if (this.net && an > mx) {
           const q = [o[k * 4], o[k * 4 + 1], o[k * 4 + 2], o[k * 4 + 3]];
           slerpTo(q, 0, l, mx / an);

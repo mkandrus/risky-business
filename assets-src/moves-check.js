@@ -497,3 +497,231 @@ export function climbPops(deg = 32) {
   G().keys = {};
   return { modes: [...modes].join(), n: out.length, out };
 }
+// ---------- catches: how far is the hand when the ball stops flying? ----------
+const palm = (a, s) => {
+  const K = a.pal[s];
+  return a.B['hand' + s].localToWorld(new V().copy(K.F).multiplyScalar(0.088).addScaledVector(K.N, 0.046));
+};
+const seeded = (n) => () => ((n = (n * 16807) % 2147483647), n / 2147483647);
+/** the ball that comes on try i: standing or running, pressed early, on time or late. The same every time */
+export function setCatch(i) {
+  const r = seeded(i * 7919 + 13),
+    run = i % 2,
+    when = ['early', 'time', 'late'][(i >> 1) % 3];
+  for (let q = 0; q < 5; q++) r();
+  const at = [(r() - 0.5) * 1.3, 0.5 + r() * 1.7, 0.1 + r() * 0.45],
+    v = [(r() - 0.5) * 4, -3 + r() * 3.5, -2.5 - r() * 5];
+  quiet(run ? LANE : [0, -3], run ? Math.PI / 2 : 0);
+  G().you.a.mover.last = null;
+  if (run) {
+    step(0.6, () => (G().keys = W));
+    v[2] += 4;
+    at[2] += 0.2;
+  }
+  const T = 0.7,
+    a = G().you.a,
+    c = Math.cos(a.yaw),
+    n = Math.sin(a.yaw),
+    p = [a.vel.x, a.vel.z];
+  incoming(at, v, T)();
+  /* a ball for a runner is aimed at where the runner will be */
+  G().you.sim.x += p[0] * T;
+  G().you.sim.z += p[1] * T;
+  return { run, when, at, v, c, n };
+}
+/** press like a person would: d is the game's own distance */
+const presser = (when) => {
+  let was = 9,
+    done = 0;
+  return () => {
+    const g = G(),
+      k = g.you;
+    if (done || k.st !== 'fly') return 0;
+    const d = g.catchDist(k),
+      go =
+        when === 'early'
+          ? d < 1.35
+          : when === 'time'
+            ? d < 0.55 || (d < 1.3 && d > was)
+            : d > was + 0.004 && d > 0.6 && d < 1.6;
+    was = Math.min(was, d);
+    if (go) (done = 1), g.press({ code: 'Act' });
+    return done;
+  };
+};
+/** plays n catches. For each: palm to ball on the frame the ball leaves its own path, how long after the press, and the fastest jump of ball and body */
+export function catches(from = 0, n = 12) {
+  const g = G(),
+    k = g.you,
+    a = k.a,
+    out = [],
+    keep = g.catchChance;
+  g.catchChance = (d) => (d <= 1.65 ? 1 : 0);
+  for (let i = from; i < from + n; i++) {
+    const o = setCatch(i),
+      press = presser(o.when),
+      R = { i, when: o.when, run: o.run };
+    let sh = null,
+      acc = 0,
+      t = 0,
+      real = 0,
+      b0 = null,
+      pre = null,
+      jump = 0,
+      hip0 = null,
+      took0 = null;
+    for (let f = 0; f < 110; f++) {
+      g.keys = o.run ? W : {};
+      const was = k.st;
+      let s0 = k.sim && { ...k.sim };
+      const tk = a.mover.took;
+      if (!sh && press() && k.st === 'hand') {
+        sh = s0;
+        took0 = tk;
+        acc = k.acc || 0;
+        R.plan =
+          a.meet &&
+          `${a.meet.hand}${a.meet.two ? 2 : ''} ${a.mover.meetAt().map((q) => q.toFixed(2))} room${a.meet.room.toFixed(1)}`;
+        R.d = +g.catchDist({ a, sim: s0 }).toFixed(2);
+      }
+      const t0 = g.phys.now;
+      g.frame(1 / 60);
+      const dt = g.phys.now - t0,
+        b = k.ball.position.clone();
+      if (sh && R.gap === undefined) {
+        t += dt;
+        real += 1 / 60;
+        pre = new V(sh.x, sh.y, sh.z);
+        acc += dt;
+        while (acc >= 1 / 240) (acc -= 1 / 240), g.phys.step(sh, 1 / 240, () => {});
+        const now = new V(sh.x, sh.y, sh.z);
+        /* the shadow ball and the drawn one may be a few milliseconds apart along the same line */
+        const w = now.clone().sub(pre),
+          e = w.clone().normalize().multiplyScalar(0.05),
+          A = pre.clone().sub(e),
+          D = now.clone().add(e).sub(A),
+          z = Math.max(0, Math.min(1, b.clone().sub(A).dot(D) / (D.lengthSq() || 1)));
+        A.addScaledVector(D, z);
+        if (a.mover.took === took0) R.bend = Math.max(R.bend || 0, +(b.distanceTo(A) * 100).toFixed(1));
+        else {
+          const u = now.clone().sub(pre).add(e),
+            near = (p) => {
+              const q = Math.max(0, Math.min(1, p.clone().sub(pre).dot(u) / (u.lengthSq() || 1)));
+              return p.distanceTo(pre.clone().addScaledVector(u, q));
+            };
+          Object.assign(R, {
+            gap: +(Math.min(near(palm(a, 'L')), near(palm(a, 'R'))) * 100).toFixed(1),
+            ms: Math.round(t * 1000),
+            real: Math.round(real * 1000),
+            y: +(b.y - a.pos.y).toFixed(2),
+          });
+        }
+      }
+      const hip = a.B.hips.getWorldPosition(new V());
+      if (R.gap !== undefined && b0) jump = Math.max(jump, b.distanceTo(b0) * 100);
+      if (sh && hip0 && dt > 0.004) R.hip = Math.max(R.hip || 0, +(hip.distanceTo(hip0) / dt).toFixed(1));
+      hip0 = hip;
+      b0 = b;
+      if (was === 'hand' && R.gap !== undefined && t > 9) break;
+      if (R.gap !== undefined && (R.n = (R.n || 0) + 1) > 24) break;
+    }
+    R.ballMax = +jump.toFixed(1);
+    g.keys = {};
+    out.push(R);
+  }
+  g.catchChance = keep;
+  return out;
+}
+export const catchSum = (L) => {
+  const q = L.filter((r) => r.gap !== undefined),
+    s = q.map((r) => r.gap).sort((x, y) => x - y),
+    at = (u) => s[Math.min(s.length - 1, Math.floor(s.length * u))];
+  return {
+    n: q.length,
+    missed: L.length - q.length,
+    under6: Math.round((s.filter((x) => x < 6).length / s.length) * 100) + '%',
+    median: at(0.5),
+    p95: at(0.95),
+    worst: s.at(-1),
+    bend: Math.max(...q.map((r) => r.bend || 0)),
+    wait: Math.round(q.reduce((u, r) => u + r.ms, 0) / q.length),
+    waitMax: Math.max(...q.map((r) => r.ms)),
+  };
+};
+/** strips of chosen catches, a red line under the frame where the hand has the ball */
+export async function catchStrips(name, list, { w = 150, h = 210, cam = 'side', dist = 3.4, dt = 3, n = 12 } = {}) {
+  const g = G(),
+    k = g.you,
+    keep = g.catchChance,
+    c = document.createElement('canvas');
+  c.width = n * w;
+  c.height = list.length * h;
+  const x = c.getContext('2d');
+  g.catchChance = (d) => (d <= 1.65 ? 1 : 0);
+  for (const [j, i] of list.entries()) {
+    const o = setCatch(i),
+      press = presser(o.when);
+    let hit = 0;
+    const F = () => ((g.keys = o.run ? W : {}), press() && !hit && k.st === 'hand' && (hit = 1), g.frame(1 / 60));
+    for (let q = 0; q < 200 && g.catchDist(k) > 2.1; q++) F();
+    for (let q = 0; q < n; q++) {
+      const b = hit;
+      if (q) for (let f = 0; f < dt; f++) F();
+      shot(x, q * w, j * h, w, h, k.a, cam, dist, k.a.face);
+      if (hit && !b) (x.fillStyle = '#f33'), x.fillRect(q * w, (j + 1) * h - 6, w - 2, 5);
+    }
+    x.fillStyle = '#ffd23f';
+    x.font = '700 12px sans-serif';
+    x.fillText(`${i} ${o.when}${o.run ? ' run' : ''}`, 4, j * h + 12);
+    g.keys = {};
+  }
+  g.catchChance = keep;
+  const b = await new Promise((r) => c.toBlob(r, 'image/jpeg', 0.85));
+  await fetch('/shot/' + name, { method: 'POST', body: b });
+  return name;
+}
+/** one catch, frame by frame, as numbers */
+export function traceCatch(i, n = 40, near = 1.7) {
+  const g = G(),
+    k = g.you,
+    a = k.a,
+    M = a.mover,
+    keep = g.catchChance,
+    out = [];
+  g.catchChance = (d) => (d <= 1.65 ? 1 : 0);
+  const o = setCatch(i),
+    press = presser(o.when);
+  for (let f = 0; f < 200 && out.length < n; f++) {
+    g.keys = o.run ? W : {};
+    const p = press();
+    g.frame(1 / 60);
+    if (g.catchDist({ a, sim: k.ball.position }) < near || p) {
+      const s = a.meet || M.soon;
+      out.push(
+        `${f}${p ? '*' : ''} d${k.sim ? g.catchDist(k).toFixed(2) : '-'} ${k.st} rw${M.reachW.toFixed(2)} L${palm(a, 'L').distanceTo(k.ball.position).toFixed(2)} R${palm(a, 'R').distanceTo(k.ball.position).toFixed(2)} slide ${M.slide.map((q) => q.toFixed(2))} ${s ? `${a.meet ? 'MEET' : 'soon'} ${s.hand} left${s.left.toFixed(3)} flat${s.flat.toFixed(2)} at ${M.meetAt().map((q) => q.toFixed(2))}` : ''}`,
+      );
+    }
+  }
+  g.keys = {};
+  g.catchChance = keep;
+  return out;
+}
+/** the same in the background, for more catches than one script may take: read window.catchOut when window.catchDone */
+export async function catchJob(from = 0, n = 78) {
+  const out = (window.catchOut = []);
+  window.catchDone = false;
+  for (let i = from; i < from + n; i++) {
+    out.push(...catches(i, 1));
+    await new Promise((r) => setTimeout(r));
+  }
+  window.catchDone = true;
+  const by = (f) => catchSum(out.filter(f));
+  window.catchAll = {
+    all: catchSum(out),
+    early: by((r) => r.when === 'early'),
+    time: by((r) => r.when === 'time'),
+    late: by((r) => r.when === 'late'),
+    standing: by((r) => !r.run),
+    running: by((r) => r.run),
+  };
+}

@@ -7,6 +7,7 @@ import * as Snd from './audio.js';
 import { esc, level, LEVELS } from './ui.js';
 import { newCall } from './loop.js';
 import { clamp, lerp, pick } from './util.js';
+import { DT } from './physics.js';
 import { LINES, DREAMS, DARES, has } from './lines.js';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 export const Catching = {
@@ -26,13 +27,97 @@ export const Catching = {
     if (d > 1.65) return 0;
     return lerp(1, 0.12, Math.pow((d - 0.55) / 1.1, 1.15));
   },
+  // ---------- hand meets ball ----------
+  // The button decides at once whether it is a catch. These decide when and where the hand gets there: the ball flies on
+  // along its own path, the body moves over by whatever the arm can't reach, and only then does the ball stop. See MOVEMENT.md
+  join(k, then, { bobble = false } = {}) {
+    const a = k.a,
+      s = k.sim;
+    if (!a.mover || k.pk || a.pk || !s) return then(V(s?.vx || 0, s?.vy || 0, s?.vz || 0));
+    const q = { ...s },
+      dt = DT,
+      path = [[q.x, q.y, q.z, q.vx, q.vy, q.vz]];
+    let hit = 0;
+    while (path.length < 130) {
+      this.phys.step(q, dt, () => hit++);
+      if (hit && (bobble || hit > 2)) break;
+      path.push([q.x, q.y, q.z, q.vx, q.vy, q.vz]);
+    }
+    const plan = a.mover.whereToMeet(path, dt, k.jv || 0);
+    /* no leaning through walls */
+    const [dx, dz] = plan.dir,
+      far = Math.hypot(dx, dz);
+    plan.room = 9;
+    if (far > 0.02)
+      plan.room = Math.max(
+        0,
+        this.phys.ray(a.pos.x, a.pos.y + 1, a.pos.z, dx / far, 0, dz / far, 1.6, this.phys.now, 0, k.id) - 0.3,
+      );
+    k.join = { path, dt, t: 0, T: plan.t, then, bobble };
+    a.meet = plan;
+    a.look = k.ball.position;
+  },
+  /** before the body moves: how long is left? */
+  joinStep(k, dt) {
+    const m = k.join;
+    if (!m) return;
+    if (k.pk || k.a.pk || (m.bobble ? k.st !== 'fly' : k.st !== 'hand')) {
+      if (k.st === 'hand') return (m.t = m.T), this.joined(k);
+      k.join = k.a.meet = null;
+      return;
+    }
+    m.t = Math.min(m.T, m.t + dt);
+    if (m.T - m.t < dt * 0.35) m.t = m.T;
+    k.a.meet.left = m.T - m.t;
+  },
+  /** where the ball is on its way to the hand */
+  joinBall(k, out) {
+    const { path, dt, t } = k.join,
+      i = Math.min(path.length - 1, Math.floor(t / dt)),
+      j = Math.min(path.length - 1, i + 1),
+      u = t / dt - i,
+      a = path[i],
+      b = path[j];
+    out.set(lerp(a[0], b[0], u), lerp(a[1], b[1], u), lerp(a[2], b[2], u));
+    return a;
+  },
+  /** contact */
+  joined(k) {
+    const m = k.join,
+      q = this.joinBall(k, k.ball.position);
+    k.join = null;
+    m.then(V(q[3], q[4], q[5]));
+    k.a.meet = null;
+  },
+  /** the ball is in the hand from here on: v is how fast it came */
+  palmed(k, v) {
+    const b = k.ball.position,
+      a = k.a;
+    a.catchNow(v);
+    a.holdPoint();
+    k.gap = V(b.x - a.hand.x, b.y - a.hand.y, b.z - a.hand.z);
+    if (k.gap.length() > 0.9) k.gap = null;
+    k.gapT = 0;
+  },
+  /** pick up a ball that is lying or rolling about */
+  pickUp(k, then) {
+    k.st = 'hand';
+    k.tossed = false;
+    k.a.hold = 1;
+    k.a.reach = null;
+    this.join(k, (v) => (this.palmed(k, v), then?.()));
+    k.sim = null;
+  },
   bobble(k, d) {
+    k.catchCd = 0.32;
+    this.join(k, () => this.slip(k, d), { bobble: true });
+  },
+  slip(k, d) {
     const s = k.sim,
       a = k.a,
       p = V(s.x, s.y, s.z),
       sp = Math.hypot(s.vx, s.vy, s.vz);
     a.sp.R.kick([0, 1.1, 1.4]);
-    k.catchCd = 0.32;
     const out = V(s.x - a.pos.x, 0, s.z - a.pos.z);
     if (out.lengthSq() > 1e-4) out.normalize();
     else out.set(Math.sin(a.yaw), 0, Math.cos(a.yaw));
@@ -79,17 +164,18 @@ export const Catching = {
     const loose = k.st === 'loose',
       gy = k.a.gy ?? 0;
     k.did.jump = k.a.pos.y - gy > 0.1;
-    const v_ = V(k.sim.vx, k.sim.vy, k.sim.vz);
-    k.a.catchNow(v_);
-    k.gap = V(k.sim.x - k.a.hand.x, k.sim.y - k.a.hand.y, k.sim.z - k.a.hand.z);
-    if (k.gap.length() > 0.9) k.gap = null;
-    k.gapT = 0;
-    if (!loose && (k.human || this.match?.cur === k)) this.juiceCatch(k, d, v_);
+    const juice = !loose && (k.human || this.match?.cur === k);
+    if (juice) k.grade = d < 0.55 ? 2 : d < 1.05 ? 1 : 0;
+    const grade = k.grade;
     k.st = 'hand';
     k.a.hold = 1;
     k.a.reach = null;
     k.catchD = d;
-    Snd.sfx.catch(k.grade);
+    this.join(k, (v) => {
+      this.palmed(k, v);
+      if (juice) this.juiceCatch(k, d, v);
+      Snd.sfx.catch(grade);
+    });
     if (loose) {
       k.sim = null;
       return;

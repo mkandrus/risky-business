@@ -2124,7 +2124,7 @@ export class Actor {
     if (this.cheer > 0 && !this.em)
       this.emote(this.cheer > 1.7 ? 'big' : Math.random() < 0.5 ? 'pump' : 'big', Math.min(1.5, this.cheer));
     this.cheer = 0;
-    if (this.em && (this.emT += dt) >= this.emD) this.em = null;
+    if (this.em && !this.meet && (this.emT += dt) >= this.emD) this.em = null;
   }
   /** starting to climb: ease from the pose the clips left, so no joint jumps */
   grabOn() {
@@ -2158,10 +2158,7 @@ export class Actor {
       B['thumb' + n].quaternion.setFromAxisAngle(this.dir['hand' + n], (n === 'R' ? -1 : 1) * c * 0.35);
     }
     r.updateMatrixWorld(true);
-    const K = this.pal.R;
-    this.hand.copy(K.F).multiplyScalar(0.088).addScaledVector(K.N, 0.046);
-    B.handR.localToWorld(this.hand);
-    this.hand.y += this.tossH;
+    this.holdPoint();
     const gv = this.sp.sway.to(
       [
         -(this.vel.x * C - this.vel.z * S) * 0.016 - ((yaw - (this.py ?? yaw)) / dt) * 0.004,
@@ -2177,6 +2174,17 @@ export class Actor {
       dt,
       this.pk || this.pkKick > 0 || this.em || this.swing < 0.7 || w > 0.05 || this.rw > 0.1 ? 1 : this.far || 1,
     ); /* big gestures need clothes that keep up, even far away */
+  }
+  /** where in the hand the ball sits */
+  holdPoint() {
+    const at = (n, o) => {
+      const K = this.pal[n];
+      return this.B['hand' + n].localToWorld(o.copy(K.F).multiplyScalar(0.088).addScaledVector(K.N, 0.046));
+    };
+    at('R', this.hand);
+    this.hand.y += this.tossH;
+    /* caught with the left: the ball stays there until the hands come together */
+    if (this.holdL > 0) this.hand.lerp(at('L', tmp), smooth(0, 1, this.holdL));
   }
   snapshot(o = new Float32Array(16 + this.bones.length * 4)) {
     const r = this.root,

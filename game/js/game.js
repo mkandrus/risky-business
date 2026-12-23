@@ -262,6 +262,12 @@ export class Game {
     if (k.st === 'hand') {
       /* Visually pocket the ball while climbing/vaulting/mantling so it never clips into walls */
       k.ball.visible = !!k.data && !k.pk;
+      if (k.join) {
+        this.joinBall(k, k.ball.position);
+        if (k.join.t >= k.join.T) this.joined(k);
+        k.ball.quaternion.premultiply(new THREE.Quaternion().setFromAxisAngle(V(1, 0, 0), dt * 9));
+        return;
+      }
       k.ball.position.copy(k.a.hand);
       /* just caught: the last few centimetres into the palm take a few frames */
       if (k.gap && (k.gapT += dt) < 0.07) k.ball.position.addScaledVector(k.gap, (1 - k.gapT / 0.07) ** 2);
@@ -281,6 +287,7 @@ export class Game {
     }
     const s = k.sim;
     k.ball.position.set(s.x, s.y, s.z);
+    if (k.join && k.join.t >= k.join.T) this.joined(k);
     if (k.st === 'fly' && k.tt < k.offT) {
       const q = k.tt / k.offT;
       k.ball.position.addScaledVector(k.off, 1 - q * q * (3 - 2 * q));
@@ -384,6 +391,9 @@ export class Game {
     if (isMe && this.climbWalk(k, dt)) return;
     p.x += a.vel.x * dt;
     p.z += a.vel.z * dt;
+    /* after a lunge the body is ahead of its place in the game: close the gap */
+    const n = a.mover?.catchUp(dt);
+    if (n) (p.x += n[0]), (p.z += n[1]);
     for (let i = 0; i < 2; i++)
       for (const h of [0.62, 1.2]) {
         const n = this.phys.near(p.x, p.y + h, p.z, this.phys.now, k.id);
@@ -613,6 +623,7 @@ export class Game {
       for (const k of this.kids) {
         k.a.far = k === me || (m && m.cur === k) || this.R.cam.position.distanceToSquared(k.a.pos) < 4.5 ? 1 : 2;
         this.notice(k, me);
+        this.joinStep(k, dt);
         k.a.update(dt, k.a.gy ?? 0);
         this.stepBall(k, dt);
       }

@@ -177,15 +177,17 @@ export const Luck = {
     s.wx = 14;
     k.ball.position.set(s.x, s.y, s.z);
     k.ball.spin(s, dt);
-    k.a.reach = u > 0.72 ? k.ball.position.clone() : null;
-    k.a.two = true;
+    const v = [(g.x - q.a.x) / q.T, -5, (g.z - q.a.z) / q.T],
+      left = (1 - u) * q.T;
+    if (left < 0.3)
+      k.a.meet = Object.assign(k.a.meet || { t: left, v, hand: 'R', two: true, vy: 0, room: 0.5, flat: 0 }, {
+        to: [g.x, g.y, g.z],
+        left,
+      });
     if (u >= 1) {
       k.gift = null;
-      s.vx = (g.x - q.a.x) / q.T;
-      s.vy = -5;
-      s.vz = (g.z - q.a.z) / q.T;
-      const v = V(s.vx, s.vy, s.vz);
-      k.a.catchNow(v);
+      this.palmed(k, V(...v));
+      k.a.meet = null;
       this.fx.burst(g, 0.8, '#ffd23f', 0.24);
       this.fx.freeze(0.06);
       k.st = 'hand';
