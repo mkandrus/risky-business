@@ -239,8 +239,8 @@ const WHO = {
   teo: {
     idle: ['idle_teo', 'idle_teo2'],
     gait: [
-      ['walk_teo', 1.4],
-      ['jog_teo', 2.3],
+      ['walk_teo', 1.7],
+      ['jog_teo', 3],
       ['run_teo', 4.2],
     ],
     throw: 'throw_teo',
@@ -578,7 +578,7 @@ export class Mover {
       }
       /* once the arm has run its course: carry on running, get ready for the bounce, or just stand easy */
       if (s.f > c.thru && (!full || a.wantReady || a.rw > 0.1)) s.over = (s.over || 0) + dt;
-      if (s.f >= c.end || (s.over || 0) > 0.1 || (s.back && s.t > 0.75)) {
+      if (s.f >= c.end || (!s.back && (s.over || 0) > 0.1) || (s.back && s.t > 0.62)) {
         this.stop(0.17);
         s = null;
       }
@@ -678,7 +678,7 @@ export class Mover {
   overHead(s) {
     const N = this.now,
       D = RELEASE[1],
-      w = s.kind === 'wind' ? smooth(0, 0.3, s.t) : 1,
+      w = s.kind === 'wind' ? smooth(0, 0.3, s.t) : 1 - smooth(0.34, 0.62, s.t),
       t = s.kind === 'throw' ? s.t : -1,
       up = t < 0 ? 0 : t < D ? (t / D) ** 1.5 : 1,
       leg = t < 0 ? 0 : smooth(0, D * 0.8, t),
@@ -800,7 +800,7 @@ export class Mover {
     // weight from one leg to the other: the hip goes out and up on that side, the other knee softens, the shoulders level out
     const easy = !go && !ctx.air && a.wind < 0.05 && a.swing > 1 && rd < 0.1 && a.crouch < 0.05 ? 1 : 0;
     if ((this.shiftT = (this.shiftT ?? Math.random() * 5) - dt) < 0) {
-      this.shiftT = 3.5 + Math.random() * 7;
+      this.shiftT = 2.4 + Math.random() * 4.5;
       this.side = -(this.side || 1) * (0.55 + Math.random() * 0.5);
     }
     this.shiftV =
@@ -814,11 +814,11 @@ export class Mover {
     const z = easy * (1 - (this.press || 0)),
       d1 = sin(t * 0.83 + a.home0 * 9) * 0.5 + sin(t * 1.37 + 2) * 0.5,
       d2 = sin(t * 0.61 + 1 + a.home0 * 4) * 0.6 + sin(t * 1.13) * 0.4;
-    this.twist(SPINE, d1 * 0.022 * z, d2 * 0.035 * z, 0);
-    this.twist(CHEST, d2 * 0.014 * z, d1 * 0.03 * z, 0);
+    this.twist(SPINE, d1 * 0.03 * z, d2 * 0.055 * z, d1 * 0.02 * z);
+    this.twist(CHEST, d2 * 0.02 * z, d1 * 0.045 * z, 0);
     if (!s0) {
-      this.bend(ARML, -0.05 * z + d2 * 0.035 * z, 0, 0.03 * z);
-      this.bend(ARMR, -0.08 * z + d1 * 0.035 * z, 0, -0.03 * z);
+      this.bend(ARML, -0.05 * z + d2 * 0.06 * z, 0, 0.03 * z);
+      this.bend(ARMR, -0.08 * z + d1 * 0.06 * z, 0, -0.03 * z);
       this.bend(FOREL, (-0.16 + d1 * 0.04) * z * who.loose, 0, 0);
       this.bend(FORER, (-0.26 + d2 * 0.05) * z * who.loose, 0, 0);
     }
@@ -1480,7 +1480,7 @@ export class Mover {
       v = sub(p, s),
       l = len(v),
       q = l > 0.52 ? add(s, v, 0.52 / l) : [...p];
-    if (q[2] < 0.12 && abs(q[0]) < 0.25) q[2] = 0.12;
+    if (abs(q[0]) < 0.45) q[2] = max(q[2], 0.3 - abs(q[0] + 0.1) * 0.3); /* in front of you, not in your face */
     return q;
   }
   /** the ball has just met the hand: v is how it was moving, in the world */

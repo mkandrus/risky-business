@@ -55,26 +55,35 @@ const W = { KeyW: 1 };
 /** the longest open stretch in Valparaiso, so nobody trips on a kerb while being filmed */
 export const LANE = [-9, -0.5];
 /** a fake ball coming at the player: where it should be when it arrives, and the speed it has there */
-const incoming = (at, v, T = 0.55) => () => {
-  const g = G(),
-    k = g.you,
-    a = k.a,
-    s = { ...k.spec(), t: g.phys.now, wx: 0, wy: 0, wz: 0, skip: 'you' };
-  const c = Math.cos(a.yaw),
-    n = Math.sin(a.yaw),
-    X = a.pos.x + at[0] * c + at[2] * n,
-    Z = a.pos.z - at[0] * n + at[2] * c,
-    vx = v[0] * c + v[2] * n,
-    vz = -v[0] * n + v[2] * c;
-  Object.assign(s, { x: X - vx * T, y: a.pos.y + at[1] - v[1] * T - 4.9 * T * T, z: Z - vz * T, vx, vz, vy: v[1] + 9.81 * T });
-  k.sim = s;
-  g.release(k, false);
-  k.sim.x = s.x;
-  k.ball.position.set(s.x, s.y, s.z);
-  k.offT = 0;
-  k.judge.events.push({ s: 'ground', v: 3, x: 0, y: 0, z: 0, n: [0, 1, 0] });
-  k.tt = 1;
-};
+const incoming =
+  (at, v, T = 0.55) =>
+  () => {
+    const g = G(),
+      k = g.you,
+      a = k.a,
+      s = { ...k.spec(), t: g.phys.now, wx: 0, wy: 0, wz: 0, skip: 'you' };
+    const c = Math.cos(a.yaw),
+      n = Math.sin(a.yaw),
+      X = a.pos.x + at[0] * c + at[2] * n,
+      Z = a.pos.z - at[0] * n + at[2] * c,
+      vx = v[0] * c + v[2] * n,
+      vz = -v[0] * n + v[2] * c;
+    Object.assign(s, {
+      x: X - vx * T,
+      y: a.pos.y + at[1] - v[1] * T - 4.9 * T * T,
+      z: Z - vz * T,
+      vx,
+      vz,
+      vy: v[1] + 9.81 * T,
+    });
+    k.sim = s;
+    g.release(k, false);
+    k.sim.x = s.x;
+    k.ball.position.set(s.x, s.y, s.z);
+    k.offT = 0;
+    k.judge.events.push({ s: 'ground', v: 3, x: 0, y: 0, z: 0, n: [0, 1, 0] });
+    k.tt = 1;
+  };
 const tapWhenNear = () => {
   const g = G(),
     k = g.you;
@@ -87,38 +96,155 @@ const wind = (t) => () => {
 };
 /** every scene: what to set up, what happens each frame, how many frames apart the pictures are */
 export const SCENES = {
-  run: { kid: 'you', cam: 'side', dt: 2, n: 16, set: () => (quiet(LANE, Math.PI / 2), step(0.6, () => (G().keys = W))), each: () => (G().keys = W) },
-  runBack: { kid: 'you', cam: 'game', dt: 2, n: 16, set: () => (quiet(LANE, Math.PI / 2), step(0.6, () => (G().keys = W))), each: () => (G().keys = W) },
+  run: {
+    kid: 'you',
+    cam: 'side',
+    dt: 2,
+    n: 16,
+    set: () => (quiet(LANE, Math.PI / 2), step(0.6, () => (G().keys = W))),
+    each: () => (G().keys = W),
+  },
+  runBack: {
+    kid: 'you',
+    cam: 'game',
+    dt: 2,
+    n: 16,
+    set: () => (quiet(LANE, Math.PI / 2), step(0.6, () => (G().keys = W))),
+    each: () => (G().keys = W),
+  },
   start: { kid: 'you', cam: 'side', dt: 3, n: 16, set: () => quiet(LANE, Math.PI / 2), each: () => (G().keys = W) },
-  stop: { kid: 'you', cam: 'side', dt: 3, n: 16, set: () => (quiet(LANE, Math.PI / 2), step(0.8, () => (G().keys = W))), each: () => (G().keys = {}) },
+  stop: {
+    kid: 'you',
+    cam: 'side',
+    dt: 3,
+    n: 16,
+    set: () => (quiet(LANE, Math.PI / 2), step(0.8, () => (G().keys = W))),
+    each: () => (G().keys = {}),
+  },
   reverse: {
-    kid: 'you', cam: 'side', dt: 3, n: 16, fixed: 1,
-    set: () => (quiet(LANE, Math.PI / 2), step(0.8, () => (G().keys = W))), each: () => (G().keys = { KeyS: 1 }),
+    kid: 'you',
+    cam: 'side',
+    dt: 3,
+    n: 16,
+    fixed: 1,
+    set: () => (quiet(LANE, Math.PI / 2), step(0.8, () => (G().keys = W))),
+    each: () => (G().keys = { KeyS: 1 }),
   },
   walkTeo: { kid: 'teo', cam: 'side', dt: 5, n: 16, set: () => (quiet(), go('teo', [-7, 0, 1], [6, 1]), step(1)) },
   walkJuno: { kid: 'juno', cam: 'side', dt: 5, n: 16, set: () => (quiet(), go('juno', [-7, 0, 1], [6, 1]), step(1)) },
-  aimStrafe: { kid: 'you', cam: 'game', dt: 5, n: 16, set: () => (wind(0.5)(), step(0.4, () => (G().keys = { KeyD: 1 }))), each: () => (G().keys = { KeyD: 1 }) },
-  aimBack: { kid: 'you', cam: 'side', dt: 5, n: 16, set: () => (wind(0.5)(), step(0.4, () => (G().keys = { KeyS: 1 }))), each: () => (G().keys = { KeyS: 1 }) },
+  aimStrafe: {
+    kid: 'you',
+    cam: 'game',
+    dt: 5,
+    n: 16,
+    set: () => (wind(0.5)(), step(0.4, () => (G().keys = { KeyD: 1 }))),
+    each: () => (G().keys = { KeyD: 1 }),
+  },
+  aimBack: {
+    kid: 'you',
+    cam: 'side',
+    dt: 5,
+    n: 16,
+    set: () => (wind(0.5)(), step(0.4, () => (G().keys = { KeyS: 1 }))),
+    each: () => (G().keys = { KeyS: 1 }),
+  },
   idleYou: { kid: 'you', cam: 'front', dt: 40, n: 16, set: () => quiet() },
   idleJuno: { kid: 'juno', cam: 'front', dt: 40, n: 16, set: () => quiet() },
   idleTeo: { kid: 'teo', cam: 'front', dt: 40, n: 16, set: () => quiet() },
-  windup: { kid: 'you', cam: 'front', dt: 4, n: 16, set: () => quiet([0, -3], Math.PI), each: (i) => i === 0 && G().press({ code: 'Act' }) },
-  throwFront: { kid: 'you', cam: 'front', dt: 2, n: 16, set: wind(0.7), each: (i) => i === 2 && G().unpress({ code: 'Act' }) },
-  throwSide: { kid: 'you', cam: 'left', dt: 2, n: 16, set: wind(0.7), each: (i) => i === 2 && G().unpress({ code: 'Act' }) },
-  throwGame: { kid: 'you', cam: 'game', dt: 2, n: 16, set: wind(0.7), each: (i) => i === 2 && G().unpress({ code: 'Act' }) },
-  throwLate: { kid: 'you', cam: 'front', dt: 3, n: 16, set: () => (wind(0.7)(), G().unpress({ code: 'Act' }), step(0.45)) },
-  throwOver: {
-    kid: 'you', cam: 'side', dt: 2, n: 16,
-    set: () => (quiet([0, -3], Math.PI), G().press({ code: 'Act' }), (G().back = true), step(0.7, () => (G().back = true))),
+  windup: {
+    kid: 'you',
+    cam: 'front',
+    dt: 4,
+    n: 16,
+    set: () => quiet([0, -3], Math.PI),
+    each: (i) => i === 0 && G().press({ code: 'Act' }),
+  },
+  throwFront: {
+    kid: 'you',
+    cam: 'front',
+    dt: 2,
+    n: 16,
+    set: wind(0.7),
     each: (i) => i === 2 && G().unpress({ code: 'Act' }),
   },
-  catchChest: { kid: 'you', cam: 'side', dt: 3, n: 16, set: () => (quiet(), incoming([-0.05, 1.3, 0.4], [0, -1, -6])()), each: tapWhenNear },
-  catchHigh: { kid: 'you', cam: 'side', dt: 3, n: 16, set: () => (quiet(), incoming([-0.15, 1.95, 0.25], [0, -1, -5])()), each: tapWhenNear },
-  catchLow: { kid: 'you', cam: 'side', dt: 3, n: 16, set: () => (quiet(), incoming([-0.1, 0.6, 0.45], [0, -2, -4])()), each: tapWhenNear },
-  catchSide: { kid: 'you', cam: 'front', dt: 3, n: 16, set: () => (quiet(), incoming([0.55, 1.2, 0.2], [1, -1, -5])()), each: tapWhenNear },
-  jumpStand: { kid: 'you', cam: 'side', dt: 3, n: 16, set: () => quiet(LANE, Math.PI / 2), each: (i) => i === 2 && G().press({ code: 'ShiftLeft' }) },
+  throwSide: {
+    kid: 'you',
+    cam: 'left',
+    dt: 2,
+    n: 16,
+    set: wind(0.7),
+    each: (i) => i === 2 && G().unpress({ code: 'Act' }),
+  },
+  throwGame: {
+    kid: 'you',
+    cam: 'game',
+    dt: 2,
+    n: 16,
+    set: wind(0.7),
+    each: (i) => i === 2 && G().unpress({ code: 'Act' }),
+  },
+  throwLate: {
+    kid: 'you',
+    cam: 'front',
+    dt: 3,
+    n: 16,
+    set: () => (wind(0.7)(), G().unpress({ code: 'Act' }), step(0.45)),
+  },
+  throwOver: {
+    kid: 'you',
+    cam: 'side',
+    dt: 2,
+    n: 16,
+    set: () => (
+      quiet([0, -3], Math.PI), G().press({ code: 'Act' }), (G().back = true), step(0.7, () => (G().back = true))
+    ),
+    each: (i) => i === 2 && G().unpress({ code: 'Act' }),
+  },
+  catchChest: {
+    kid: 'you',
+    cam: 'side',
+    dt: 3,
+    n: 16,
+    set: () => (quiet(), incoming([-0.05, 1.3, 0.4], [0, -1, -6])()),
+    each: tapWhenNear,
+  },
+  catchHigh: {
+    kid: 'you',
+    cam: 'side',
+    dt: 3,
+    n: 16,
+    set: () => (quiet(), incoming([-0.15, 1.95, 0.25], [0, -1, -5])()),
+    each: tapWhenNear,
+  },
+  catchLow: {
+    kid: 'you',
+    cam: 'side',
+    dt: 3,
+    n: 16,
+    set: () => (quiet(), incoming([-0.1, 0.6, 0.45], [0, -2, -4])()),
+    each: tapWhenNear,
+  },
+  catchSide: {
+    kid: 'you',
+    cam: 'front',
+    dt: 3,
+    n: 16,
+    set: () => (quiet(), incoming([0.55, 1.2, 0.2], [1, -1, -5])()),
+    each: tapWhenNear,
+  },
+  jumpStand: {
+    kid: 'you',
+    cam: 'side',
+    dt: 3,
+    n: 16,
+    set: () => quiet(LANE, Math.PI / 2),
+    each: (i) => i === 2 && G().press({ code: 'ShiftLeft' }),
+  },
   jumpRun: {
-    kid: 'you', cam: 'side', dt: 3, n: 16,
+    kid: 'you',
+    cam: 'side',
+    dt: 3,
+    n: 16,
     set: () => (quiet(LANE, Math.PI / 2), step(0.8, () => (G().keys = W))),
     each: (i) => ((G().keys = W), i === 2 && G().press({ code: 'ShiftLeft' })),
   },
@@ -130,11 +256,42 @@ export const SCENES = {
   loseYou: { kid: 'you', cam: 'front', dt: 8, n: 16, set: () => (quiet(), G().you.a.emote('bail', 1.4)) },
   loseTeo: { kid: 'teo', cam: 'front', dt: 8, n: 16, set: () => (quiet(), G().teo.a.emote('bail', 1.4)) },
   watchTeo: {
-    kid: 'teo', cam: 'front', dt: 7, n: 16,
-    set: () => (wind(0.7)(), G().you.a.pos.set(1.5, 0, -1), step(0.3)), each: (i) => i === 2 && G().unpress({ code: 'Act' }),
+    kid: 'teo',
+    cam: 'front',
+    dt: 7,
+    n: 16,
+    set: () => (wind(0.7)(), G().you.a.pos.set(1.5, 0, -1), step(0.3)),
+    each: (i) => i === 2 && G().unpress({ code: 'Act' }),
   },
-  wall: { kid: 'you', cam: 'game', dt: 5, n: 16, set: () => (quiet(WALL.at, WALL.yaw), step(0.5, () => (G().keys = W))), each: () => (G().keys = W) },
+  wall: {
+    kid: 'you',
+    cam: 'game',
+    dt: 5,
+    n: 16,
+    set: () => (quiet(WALL.at, WALL.yaw), step(0.5, () => (G().keys = W))),
+    each: () => (G().keys = W),
+  },
 };
+/** Perugia's long stair: boot('perugia') first */
+const stair =
+  (z, yaw, y, t = 0.5) =>
+  () => {
+    quiet([0, z, y], yaw);
+    step(t, () => (G().keys = W));
+  };
+Object.assign(SCENES, {
+  stairDown: { kid: 'you', cam: 'side', dt: 3, n: 16, set: stair(4, 0, 0, 0.9), each: () => (G().keys = W) },
+  stairUp: { kid: 'you', cam: 'side', dt: 3, n: 16, set: stair(18.5, Math.PI, -3.5, 0.5), each: () => (G().keys = W) },
+  stairStand: { kid: 'you', cam: 'side', dt: 20, n: 16, set: stair(12, 0, -1.8, 0) },
+  stairAim: {
+    kid: 'you',
+    cam: 'side',
+    dt: 6,
+    n: 16,
+    set: () => (stair(10, 0, -1.2, 0)(), G().press({ code: 'Act' }), step(0.5)),
+    each: () => (G().keys = W),
+  },
+});
 // open ground for the long runs: no kerbs in the way
 export const WALL = { at: [0, -7], yaw: Math.PI };
 const ANG = { front: 0.5, side: Math.PI / 2, left: -Math.PI / 2, back: Math.PI - 0.5, game: Math.PI + 0.22 };
@@ -223,7 +380,8 @@ export function watch(n, sec = 3) {
     s.each?.(i);
     G().frame(1 / 60);
     const p = {};
-    for (const b of ['handL', 'handR', 'footL', 'footR', 'toeL', 'toeR', 'head', 'hips']) p[b] = B[b].getWorldPosition(new V());
+    for (const b of ['handL', 'handR', 'footL', 'footR', 'toeL', 'toeR', 'head', 'hips'])
+      p[b] = B[b].getWorldPosition(new V());
     for (const b in B) {
       const q = B[b].quaternion;
       if (prev[b]) {
@@ -234,7 +392,9 @@ export function watch(n, sec = 3) {
     }
     for (const k of ['L', 'R']) {
       const t = p['toe' + k],
-        lo = t.y - (a.gy ?? 0) < 0.062;
+        /* planted = the code itself says this foot stands still. Then measure whether it really does */
+        f = a.mover ? a.mover.foot[k].st : a.foot[k].st,
+        lo = f === 'plant' || f === 1 || (f === 2 && a.foot[k].sw >= 1);
       if (lo) {
         st[k] ||= { d: 0, n: 0, p: t };
         st[k].d += Math.hypot(t.x - st[k].p.x, t.z - st[k].p.z);
@@ -248,7 +408,7 @@ export function watch(n, sec = 3) {
     }
     if (p0) {
       const mv = Math.max(...['handL', 'handR', 'head'].map((b) => p[b].distanceTo(p0[b])));
-      if (mv < 0.0005) (still++, (longest = Math.max(longest, ++run)));
+      if (mv < 0.0005) still++, (longest = Math.max(longest, ++run));
       else run = 0;
     }
     p0 = p;
@@ -300,7 +460,7 @@ export function pops(n, sec = 1.5, deg = 32) {
         const d = (was[b].angleTo(q) * 180) / Math.PI;
         if (d > deg)
           out.push(
-            `${i} ${b} ${d | 0} ${a.pk ? "PK" + a.pk.mode : ""} y${a.pos.y.toFixed(2)} ph${M.phase.toFixed(2)} sp${a.speed.toFixed(1)} ${M.moving ? M.sect : '-'} g${(M.gait || 0).toFixed(2)} ${M.shot ? M.shot.kind + ':' + M.shot.name + '@' + M.shot.f.toFixed(1) : ''} air${(M.airT || 0).toFixed(2)} rw${M.reachW.toFixed(2)} grab${a.grab.toFixed(2)} ${M.foot.L.st}/${M.foot.R.st}`,
+            `${i} ${b} ${d | 0} ${a.pk ? 'PK' + a.pk.mode : ''} y${a.pos.y.toFixed(2)} ph${M.phase.toFixed(2)} sp${a.speed.toFixed(1)} ${M.moving ? M.sect : '-'} g${(M.gait || 0).toFixed(2)} ${M.shot ? M.shot.kind + ':' + M.shot.name + '@' + M.shot.f.toFixed(1) : ''} air${(M.airT || 0).toFixed(2)} rw${M.reachW.toFixed(2)} grab${a.grab.toFixed(2)} ${M.foot.L.st}/${M.foot.R.st}`,
           );
       }
       was[b] = q.clone();
