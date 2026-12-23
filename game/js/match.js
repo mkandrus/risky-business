@@ -488,7 +488,9 @@ export const Match = {
         if (Math.hypot(h.x - a.pos.x, h.z - a.pos.z) > 0.7) to = h;
       } else if (Math.hypot(k.home.x - a.pos.x, k.home.z - a.pos.z) > 0.8) to = k.home;
       const busy = this.me.st === 'fly' || this.charge >= 0;
-      if (busy && k.st === 'hand') {
+      /* nobody wanders off while a ball is in the air: they stand and watch it. Out of the way first, if they must */
+      if (this.me.st === 'fly' && this.me.tt < 5) to = null;
+      if (busy && k.st === 'hand' && !(this.me.st === 'fly' && this.me.tt > 0.5)) {
         const q = this.me.a.pos,
           dx = a.pos.x - q.x,
           dz = a.pos.z - q.z,

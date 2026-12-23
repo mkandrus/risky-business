@@ -232,6 +232,14 @@ export const SCENES = {
     set: () => (quiet(), incoming([0.55, 1.2, 0.2], [1, -1, -5])()),
     each: tapWhenNear,
   },
+  chaseSide: {
+    kid: 'you',
+    cam: 'game',
+    dt: 3,
+    n: 16,
+    set: () => (quiet([-3, -3], 0), incoming([3.6, 1.2, 0.8], [1.5, -1, -2], 1.0)()),
+    each: () => (G().keys = { KeyA: 1 }),
+  },
   jumpStand: {
     kid: 'you',
     cam: 'side',
@@ -273,6 +281,43 @@ export const SCENES = {
     each: () => (G().keys = W),
   },
 };
+/** a ball lying on the ground, picked up standing, on the run, and by Teo */
+const lying = (who, dx, dz) => () => {
+  quiet();
+  const g = G(),
+    k = g[who],
+    p = k.a.pos,
+    s = {
+      ...k.spec(),
+      t: g.phys.now,
+      wx: 0,
+      wy: 0,
+      wz: 0,
+      skip: who,
+      x: p.x + dx,
+      y: 0.04,
+      z: p.z + dz,
+      vx: 0,
+      vy: 0,
+      vz: 0,
+    };
+  k.sim = s;
+  g.release(k, false);
+  Object.assign(k, { st: 'loose', sim: s, goal: k.human ? null : 'fetch' });
+  k.ball.position.set(s.x, s.y, s.z);
+};
+Object.assign(SCENES, {
+  pickUp: { kid: 'you', cam: 'side', dt: 3, n: 16, set: lying('you', 0.1, 0.7) },
+  pickRun: {
+    kid: 'you',
+    cam: 'side',
+    dt: 3,
+    n: 16,
+    set: lying('you', 0.1, 3),
+    each: (i) => (G().keys = i < 34 ? W : {}),
+  },
+  pickTeo: { kid: 'teo', cam: 'side', dt: 4, n: 16, set: lying('teo', -1.3, 0) },
+});
 /** Perugia's long stair: boot('perugia') first */
 const stair =
   (z, yaw, y, t = 0.5) =>
@@ -861,4 +906,43 @@ export function stillness(sec = 6, id = 'you') {
     p0 = p;
   }
   return { still: Math.round((still / N) * 100) + '%', longest: +(most / 60).toFixed(2) };
+}
+/** films whatever fn does, through the player's own camera, a picture every `every` frames */
+export async function tape(
+  name,
+  fn,
+  { every = 6, cols = 14, w = 170, h = 150, skip = 0, max = 112, crop = 0.55 } = {},
+) {
+  const g = G(),
+    c = document.createElement('canvas'),
+    x = c.getContext('2d'),
+    f0 = g.frame;
+  let n = 0,
+    k = 0;
+  c.width = cols * w;
+  c.height = Math.ceil(max / cols) * h;
+  g.frame = function (dt) {
+    f0.call(g, dt);
+    if (n++ < skip || n % every || k >= max) return;
+    g.R.render(0, g.focusBall);
+    const s = g.R.r.domElement,
+      p = g.you.a.pos.clone();
+    p.y += 1;
+    p.project(g.R.cam);
+    const sh = s.height * crop,
+      sw = (sh * w) / h,
+      X = Math.max(0, Math.min(s.width - sw, (p.x * 0.5 + 0.5) * s.width - sw / 2)),
+      Y = Math.max(0, Math.min(s.height - sh, (0.5 - p.y * 0.5) * s.height - sh * 0.5));
+    x.drawImage(s, X, Y, sw, sh, (k % cols) * w, Math.floor(k / cols) * h, w - 1, h - 1);
+    k++;
+  };
+  let r;
+  try {
+    r = await fn();
+  } finally {
+    delete g.frame;
+  }
+  const b = await new Promise((q) => c.toBlob(q, 'image/jpeg', 0.85));
+  await fetch('/shot/' + name, { method: 'POST', body: b });
+  return [r, n, k];
 }

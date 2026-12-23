@@ -228,6 +228,7 @@ const WHO = {
     bounce: 1,
     loose: 1.3,
     keen: 0.6,
+    drift: 1.8,
     hips: 1.1,
   },
   /* Juno: cool. Hand on hip, struts, cheers with a dab */
@@ -248,7 +249,8 @@ const WHO = {
     bail: ['l_no'],
     bounce: 0.6,
     loose: 0.5,
-    keen: 0.35,
+    keen: 0.5,
+    drift: 1.2,
     hips: 1.25,
   },
   /* Teo: can't keep still. Springy walk, both arms up */
@@ -1241,7 +1243,7 @@ export class Mover {
     // weight from one leg to the other: the hip goes out and up on that side, the other knee softens, the shoulders level out
     const easy = !go && !ctx.air && a.wind < 0.05 && a.swing > 1 && rd < 0.1 && a.crouch < 0.05 ? 1 : 0;
     if ((this.shiftT = (this.shiftT ?? Math.random() * 5) - dt) < 0) {
-      this.shiftT = 2.4 + Math.random() * 4.5;
+      this.shiftT = 1.8 + Math.random() * 3.2;
       this.side = -(this.side || 1) * (0.55 + Math.random() * 0.5);
     }
     this.shiftV =
@@ -1252,7 +1254,7 @@ export class Mover {
     N[NB * 4] += sh * 0.07 + sin(t * 0.7) * 0.004 * easy;
     N[NB * 4 + 1] -= abs(sh) * 0.012;
     /* nobody stands like a post: the trunk drifts, the arms hang a little bent and swing late */
-    const z = easy * (1 - (this.press || 0)),
+    const z = easy * (1 - (this.press || 0)) * (who.drift || 1),
       d1 = sin(t * 1.1 + a.home0 * 9) * 0.65 + sin(t * 1.9 + 2) * 0.5,
       d2 = sin(t * 0.85 + 1 + a.home0 * 4) * 0.75 + sin(t * 1.55) * 0.5;
     this.twist(SPINE, d1 * 0.03 * z, d2 * 0.055 * z, d1 * 0.02 * z);
@@ -1376,7 +1378,7 @@ export class Mover {
     const r = this.reachW,
       g = this.goal;
     if (r > 0.01 && g) {
-      const low = clamp((1.05 - g[1]) * 1.1, 0, 0.85),
+      const low = clamp((1.05 - g[1]) * 1.15, 0, a.meet ? 1.12 : 0.6),
         hi = clamp(g[1] - 1.6, 0, 0.45);
       N[NB * 4] += clamp(g[0] * 0.2, -0.13, 0.13) * r;
       N[NB * 4 + 1] -= (low * 0.3 - hi * 0.08) * r;
@@ -1421,7 +1423,7 @@ export class Mover {
     const h = this.X[HEAD];
     if ((e.t -= dt) < 0) {
       /* people glance about; they don't stare, and they don't scan like a lighthouse */
-      e.away = !a.meet && !a.reach && Math.random() < (a.look ? 0.22 : 0.6) && !a.wantReady && a.wind < 0.05;
+      e.away = !a.meet && !a.reach && !a.keen && Math.random() < (a.look ? 0.22 : 0.6) && !a.wantReady && a.wind < 0.05;
       e.t = e.away ? 0.5 + Math.random() * 1.1 : 1.4 + Math.random() * 3.2;
       e.gy = (Math.random() - 0.5) * (a.look ? 0.8 : 1.5) * this.who.look;
       e.gp = (Math.random() - 0.35) * 0.4;
@@ -1437,7 +1439,7 @@ export class Mover {
         has = true;
       }
     }
-    if ((e.away && !a.meet && !a.reach) || !has) {
+    if ((e.away && !a.meet && !a.reach && !a.keen) || !has) {
       y = clamp(y * 0.55 + e.gy, -1.2, 1.2);
       p = has ? p * 0.6 + e.gp * 0.5 : e.gp * 0.6;
     }
@@ -1850,7 +1852,10 @@ export class Mover {
           ? mix3(this.goal, at, 1 - exp(-lerp(90, 26, smooth(0.03, 0.12, M0.left)) * dt))
           : at;
       this.ballV = [M0.v[0] * this.C - M0.v[2] * this.S, M0.v[1], M0.v[0] * this.S + M0.v[2] * this.C];
-      wish = (1 - smooth(0.16, 0.42, M0.left)) * (1 - smooth(0.6, 1.1, M0.flat));
+      wish =
+        (1 - smooth(0.16, 0.42, M0.left)) *
+        (1 - smooth(0.6, 1.1, M0.flat)) *
+        lerp(0.45, 1, smooth(0.25, 0.6, M0.to[1] - a.pos.y));
     } else this.ballV = null;
     if (!M) this.reachW = wish > this.reachW ? min(wish, this.reachW + dt / 0.17) : damp(this.reachW, wish, 9, dt);
     a.rw = this.reachW > 0.02 ? this.reachW : 0;
@@ -2285,7 +2290,7 @@ export class Mover {
         far = hypot(want[0], want[2]),
         most = a.meet ? min(1.05, M.room) : 0.42;
       if (far > most) (want[0] *= most / far), (want[2] *= most / far);
-      want[1] = clamp(want[1], -0.55, a.meet ? 0.75 : 0.11);
+      want[1] = clamp(want[1], a.meet ? -0.26 : -0.06, a.meet ? 0.75 : 0.11);
       const k = min(1, dt / (left + dt)),
         f = 1 - exp(-45 * dt);
       for (let c = 0; c < 3; c++) {
