@@ -7,7 +7,7 @@ import { register } from 'node:module';
 const V3 = `class Vector3{constructor(x=0,y=0,z=0){this.x=x;this.y=y;this.z=z}length(){return Math.hypot(this.x,this.y,this.z)}normalize(){const l=this.length()||1;this.x/=l;this.y/=l;this.z/=l;return this}}`;
 const stub = {
   './render.js': `${V3} export const THREE={Vector3}`,
-  './audio.js': 'export const sfx={},heat=0,tension=0,bounce=0',
+  './audio.js': 'export const sfx=new Proxy({},{get:()=>()=>{}}),heat=0,tension=0,bounce=0',
   './ui.js': 'export const esc=0,level=0,LEVELS=[]',
 };
 register(
