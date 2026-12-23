@@ -469,3 +469,31 @@ export function pops(n, sec = 1.5, deg = 32) {
   G().keys = {};
   return out;
 }
+/** runs at a wall and over the low wall, climbing whatever comes, and lists every joint that jumps */
+export function climbPops(deg = 32) {
+  const a = G().you.a,
+    was = {},
+    modes = new Set(),
+    out = [];
+  const go = (n, keys) => {
+    for (let i = 0; i < n; i++) {
+      G().keys = keys;
+      G().frame(1 / 60);
+      if (a.pk) modes.add(a.pk.mode);
+      for (const b in a.B) {
+        const q = a.B[b].quaternion,
+          d = was[b] ? (was[b].angleTo(q) * 180) / Math.PI : 0;
+        if (d > deg) out.push(`${i} ${b} ${d | 0} ${a.pk?.mode || '-'} y${a.pos.y.toFixed(1)}`);
+        was[b] = q.clone();
+      }
+    }
+  };
+  const jump = () => G().press({ code: 'ShiftLeft' }),
+    up = { KeyW: 1, ShiftLeft: 1 };
+  quiet([0, -4], Math.PI);
+  go(25, W), jump(), go(60, up), jump(), go(60, up), go(60, {});
+  quiet([0, -2], 0);
+  go(30, W), jump(), go(60, up), jump(), go(80, up), jump(), go(80, up);
+  G().keys = {};
+  return { modes: [...modes].join(), n: out.length, out };
+}

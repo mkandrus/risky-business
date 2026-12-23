@@ -36,17 +36,20 @@ Hold Space (or click) to wind up, let go in the green, tap Space to catch. C cal
   - `pads.js` game controllers, and Switch 2 ones over Bluetooth
   - `parts.js` exact parts you can call · `shots.js` judging and finding shots · `tapes.js` kept replays · `players.js` settings and group games · `scouts.js` kids who find hard shots · `physics.js` the bounce
   - `places.js` what makes each place itself · `world.js` street life · `chapel.js` and `art.js` the Sistine Chapel
-  - `people.js` and `face.js` characters · `cloth.js` and `refine.js` the clothes · `ball.js` the balls
+  - `people.js`, `moves.js` and `face.js` characters and how they move (`MOVEMENT.md`) · `cloth.js` and `refine.js` the clothes · `ball.js` the balls
   - `render.js` drawing · `fx.js` and `audio.js` feedback · `util.js` small helpers
   - `game.js`, `loop.js`, `catching.js`, `match.js` and the like are parts of one `Game`: each is an object mixed into it at the bottom of `game.js`
 - `assets-src/` holds the Blender and Python scripts that model and bake everything
   - `./build.sh <place>` rebuilds a place. How to make a new one: `docs/levels/README.md`
   - `./crew.sh` rebuilds the characters and re-fits their clothes (`reskin.py`)
+  - `python3 -I assets-src/moves.py` turns recorded movement into `game/data/moves.json`
   - `python3 assets-src/bundle.py` packs the textures
 - `node assets-src/physics.test.mjs` and `node assets-src/shots.test.mjs` check bounces and shot finding; `node assets-src/parts.mjs` measures how hittable every exact part is
 - `assets-src/autoplay.js` plays the game by itself; `assets-src/PLAYTEST.md` explains how to use it
 
 Street textures, skies and some props: Poly Haven (CC0). The bodies start from Blender's Human Base Meshes. The Perugia map test uses data © OpenStreetMap contributors (ODbL). Everything else was made for this game.
+
+Movement: walking, jogging and standing are adapted from [The 100STYLE Dataset - Ian Mason](https://zenodo.org/records/8127870), licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The clips here are modified: trimmed, looped, retargeted and compressed. Full runs, throws, jumps, cheers and habits are adapted from [Mesh2Motion](https://github.com/Mesh2Motion/mesh2motion-app) (CC0).
 
 ## Not in git
 `sources/` (174 MB of Poly Haven models, textures and skies) and `previews/` are only on this computer. The game runs without them; rebuilding places in Blender needs `sources/ph`. Everything in it can be downloaded again from polyhaven.com.

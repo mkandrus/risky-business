@@ -8,6 +8,7 @@ Read when needed, not up front:
 - `TINY.md`: the next place, a sketch
 - `PERUGIA.md`: before working on Perugia
 - `CLOTHES.md`: before touching cloth, garments or the character bodies
+- `MOVEMENT.md`: before touching how people move
 - `assets-src/PLAYTEST.md`: driving the game from the console
 
 ## The spirit

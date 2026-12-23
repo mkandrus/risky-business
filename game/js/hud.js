@@ -87,7 +87,9 @@ export const Hud = {
           (d) =>
             `<li><span class="${S.dares[d.id] ? 'y' : ''}">${d.t}</span><span>${S.dares[d.id] ? 'Done' : d.pay + (d.pay > 1 ? ' coins' : ' coin')}</span></li>`,
         )
-        .join('')}</ul></div>`,
+        .join(
+          '',
+        )}</ul><h3>Credits</h3><p>Walking, jogging and standing adapted from <a href="https://zenodo.org/records/8127870" target="_blank" rel="noopener">The 100STYLE Dataset - Ian Mason</a>, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>, trimmed and fitted to our people. Runs, throws and cheers adapted from <a href="https://github.com/Mesh2Motion/mesh2motion-app" target="_blank" rel="noopener">Mesh2Motion</a>, CC0.</p></div>`,
       {
         home: () => this.travel(this.save.at || 'valparaiso'),
         quit: () => this.dropMatch(),

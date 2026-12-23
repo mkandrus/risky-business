@@ -100,6 +100,13 @@ const slerpTo = (o, i, b, t) => {
   l = 1 / sqrt(l || 1);
   for (let k = 0; k < 4; k++) o[i + k] *= l;
 };
+/** a turn as an axis times an angle, and back. Always the short way round */
+const spun = (q) => {
+  const s = q[3] < 0 ? -1 : 1,
+    l = hypot(q[0], q[1], q[2]),
+    k = l > 1e-7 ? (s * 2 * atan2(l, abs(q[3]))) / l : 2 * s;
+  return [q[0] * k, q[1] * k, q[2] * k];
+};
 const limit = (q, a) => {
   /* no more than this angle */
   const w = abs(q[3]);
@@ -123,6 +130,8 @@ export class Clips {
       c.name = n;
       c.fps ||= 30;
       c.speed = hypot(...c.v);
+      c.high = 0; /* how high the hips are on average */
+      for (let i = 0; i < c.n; i++) c.high += this.d[(c.o + i) * ROW + 64] / 10000 / c.n;
       if (c.L?.length) c.stay = [...c.L, ...c.R].reduce((s, q) => s + q[1], 0) / (c.L.length + c.R.length);
       if (c.L?.length) c.beat = c.n / c.L.length / c.fps; /* seconds per stride */
     }
@@ -182,6 +191,10 @@ const blend = (a, b, t) => {
 };
 
 // ---------- who they are ----------
+// Who moves how.
+//   gait   see below            idle   ways of standing, changed every so often     hips   how far the weight shifts
+//   loose  how much the arms hang bent       look   how much they glance about       keen   how much they care about your ball
+//   bounce springiness when ready or cheering    tall   straightens the sprinters' stoop    slouch  a constant bend
 // gaits: [clip, the speed at which it is pure]. In between, two neighbours are mixed, in step with each other
 const SIDE = [
     ['side_walk', 0.6],
@@ -206,11 +219,11 @@ const WHO = {
     look: 1,
     slouch: 0.02,
     fidget: ['f_shake', 'f_ball', 'f_scratch', 'f_ball'],
-    pump: ['w_fist'],
-    big: ['w_jump'],
+    pump: ['w_one', 'w_jump'],
+    big: ['w_jump', 'w_one'],
     bail: ['l_head', 'l_arms'],
     bounce: 1,
-    loose: 1,
+    loose: 1.3,
     keen: 0.6,
     hips: 1.1,
   },
@@ -252,7 +265,7 @@ const WHO = {
     big: ['w_two', 'w_groove'],
     bail: ['l_arms', 'l_head'],
     bounce: 1.6,
-    loose: 0.8,
+    loose: 1.4,
     keen: 1,
     hips: 1,
   },
@@ -287,7 +300,7 @@ export class Mover {
   constructor(actor, clips) {
     this.a = actor;
     this.k = clips;
-    const w = (this.who = { ...(WHO[actor.id] || WHO.you) });
+    const w = (this.who = { ...(WHO[actor.id] || WHO.you), kid: actor.id !== 'guard' });
     for (const q of ['fidget', 'pump', 'big', 'bail']) w[q] = w[q].filter((n) => clips.c[n] || n === 'f_ball');
     this.off = clips.rest.map((r, i) => (clips.parent[i] < 0 ? [0, 0, 0] : sub(r, clips.rest[clips.parent[i]])));
     this.par = clips.parent;
@@ -342,14 +355,12 @@ export class Mover {
       const h = this.pdt || 1 / 60;
       for (let k = 0; k < NB; k++) {
         const i = k * 4,
-          d = qmul([A[i], A[i + 1], A[i + 2], A[i + 3]], inv(N, i)),
-          s = d[3] < 0 ? -2 : 2,
-          e = qmul([A[i], A[i + 1], A[i + 2], A[i + 3]], inv(B, i)),
-          r = ((e[3] < 0 ? -2 : 2) / h) * 0.55;
+          q = [A[i], A[i + 1], A[i + 2], A[i + 3]],
+          d = spun(qmul(q, inv(N, i))),
+          e = spun(qmul(q, inv(B, i)));
         for (let c = 0; c < 3; c++) {
-          /* half-angle numbers are close enough to angles for this, and never blow up */
-          g[k * 3 + c] = d[c] * s;
-          v[k * 3 + c] = clamp(e[c] * r, -14, 14);
+          g[k * 3 + c] = d[c];
+          v[k * 3 + c] = clamp((e[c] / h) * 0.55, -12, 12);
         }
       }
       for (let c = 0; c < 3; c++) {
@@ -366,11 +377,14 @@ export class Mover {
       v[i] = e * (v[i] - j * d * dt);
     }
     for (let k = 0; k < NB; k++) {
-      const x = g[k * 3] / 2,
-        y = g[k * 3 + 1] / 2,
-        z = g[k * 3 + 2] / 2,
-        s = min(0.999, x * x + y * y + z * z);
-      if (s > 1e-9) mul(N, k * 4, [x, y, z, sqrt(1 - s)], 0, N, k * 4);
+      let x = g[k * 3],
+        y = g[k * 3 + 1],
+        z = g[k * 3 + 2];
+      const l = hypot(x, y, z);
+      if (l > 1e-5) {
+        const q = sin(min(l, PI) / 2) / l;
+        mul(N, k * 4, [x * q, y * q, z * q, cos(min(l, PI) / 2)], 0, N, k * 4);
+      }
     }
     for (let c = 0; c < 3; c++) N[NB * 4 + c] += g[NB * 3 + c];
     this.was2.set(this.was);
@@ -386,11 +400,28 @@ export class Mover {
     });
     this.was.set([B.hips.position.x, B.hips.position.y, B.hips.position.z], NB * 4);
     this.was2.set(this.was);
-    this.X.forEach((_, i) => {});
     this.fresh = false;
+    /* climbing keeps whole poses in these springs; here they only hold nudges */
+    for (const k of ['body', 'L', 'R']) this.a.sp[k].px = null;
+    for (const k of ['press', 'pressT', 'keen', 'rdW', 'reachW', 'flipW', 'drop', 'lag', 'shift', 'shiftV', 'airT'])
+      this[k] = 0;
+    this.h_L = this.h_R = this.took = this.flip = this.y0 = undefined;
+    this.up = this.wasAir = false;
+    this.out = new Float64Array(this.was.slice(0, NB * 4));
     this.melt(0.08);
     this.shot = null;
-    for (const s of ['L', 'R']) this.foot[s].st = 'air';
+    this.S = sin(this.a.root.rotation.y);
+    this.C = cos(this.a.root.rotation.y);
+    for (const s of ['L', 'R']) {
+      const F = this.foot[s],
+        e = B['toe' + s].matrixWorld.elements;
+      Object.assign(F, {
+        st: 'air',
+        p: [e[12], e[13] - this.toeY(), e[14]],
+        yaw: this.a.root.rotation.y,
+        o: [0, 0, 0],
+      });
+    }
   }
   // ---------- one-off actions ----------
   play(name, o = {}) {
@@ -467,7 +498,7 @@ export class Mover {
         base = flip ? -v0 : v0,
         nat = lerp(wc.speed, rc.speed, g),
         beat = lerp(wc.beat, rc.beat, g),
-        rate = clamp((sp / nat) ** 0.5, 0.72, 1.36);
+        rate = clamp((sp / nat) ** (who.kid ? 0.58 : 0.45), 0.72, 1.42);
       this.warp = damp(this.warp, clamp(angleDiff(base, th), -1.05, 1.05), 16, dt);
       this.phase += (dt * rate) / beat;
       scale = sp / (nat * rate);
@@ -479,7 +510,11 @@ export class Mover {
         if (g < 0.99) blend(N, this.tmp, g);
         if (g > 0.5) feet = f;
       }
-      this.mid = [N[NB * 4], N[NB * 4 + 2]];
+      /* the recordings are of grown-ups: children bounce more, and take more steps to go as fast */
+      if (who.kid) {
+        const m = lerp(wc.high, rc.high, g);
+        N[NB * 4 + 1] = m + (N[NB * 4 + 1] - m) * 1.25;
+      }
     } else {
       this.warp = damp(this.warp, 0, 9, dt);
       this.idleT += dt * (a.id === 'teo' ? 1.05 : 1);
@@ -502,7 +537,7 @@ export class Mover {
     this.fk();
     this.legs(dt, ctx, feet, scale, go);
     this.arms(dt, ctx);
-    this.write();
+    this.write(dt);
     this.fresh = false;
   }
   /** first step: push off with whichever foot is further back */
@@ -672,7 +707,7 @@ export class Mover {
       if (d > 0.75) this.pressT = 0;
       else this.pressT = 0.12;
     } else this.pressT = max(0, (this.pressT || 0) - dt);
-    this.press = damp(this.press || 0, this.pressT > 0 ? 1 : 0, 13, dt);
+    this.press = damp(this.press || 0, this.pressT > 0 ? 1 : 0, 9, dt);
   }
   /** throwing backwards over your own head. No clip has this: a deep dip, then both arms swing up in an arc from the shoulder */
   overHead(s) {
@@ -699,8 +734,8 @@ export class Mover {
       [ARML, 1, 0.86],
     ]) {
       const out = lerp(0.12, 0.2, up) * side,
-        q = qmul(euler(-a * k, 0, out), arc(this.dir[arm], [0, -1, 0])),
-        f = qmul(euler(-lerp(0.45, 0.12, up), 0, 0), arc(this.dir[arm + 1], [0, -1, 0]));
+        q = qmul(euler(-a * k, 0, out), arc(this.dir[arm], [0, -1, 0]));
+
       slerpTo(N, arm * 4, q, w);
       slerpTo(
         N,
@@ -711,7 +746,6 @@ export class Mover {
         ),
         w,
       );
-      void f;
       slerpTo(N, (arm + 2) * 4, euler(0, 0, 0), w);
     }
   }
@@ -743,7 +777,6 @@ export class Mover {
               ? 'R'
               : 'L';
       this.melt(0.055);
-      this.airW = 0;
     }
     this.airT += dt;
     const s = this.shot;
@@ -812,8 +845,8 @@ export class Mover {
     N[NB * 4 + 1] -= abs(sh) * 0.012;
     /* nobody stands like a post: the trunk drifts, the arms hang a little bent and swing late */
     const z = easy * (1 - (this.press || 0)),
-      d1 = sin(t * 0.83 + a.home0 * 9) * 0.5 + sin(t * 1.37 + 2) * 0.5,
-      d2 = sin(t * 0.61 + 1 + a.home0 * 4) * 0.6 + sin(t * 1.13) * 0.4;
+      d1 = sin(t * 1.1 + a.home0 * 9) * 0.65 + sin(t * 1.9 + 2) * 0.5,
+      d2 = sin(t * 0.85 + 1 + a.home0 * 4) * 0.75 + sin(t * 1.55) * 0.5;
     this.twist(SPINE, d1 * 0.03 * z, d2 * 0.055 * z, d1 * 0.02 * z);
     this.twist(CHEST, d2 * 0.02 * z, d1 * 0.045 * z, 0);
     if (!s0) {
@@ -874,6 +907,23 @@ export class Mover {
       this.lift = max(this.lift, q * 0.16 * keen);
       this.bend(SPINE, 0.05 * keen, 0, 0);
       this.bend(CHEST, 0.05 * keen, 0, 0);
+    }
+    if (s0?.kind === 'mood') {
+      if (a.em === 'bail') {
+        /* the air goes out of them */
+        const u = smooth(0, 0.35, s0.t);
+        N[NB * 4 + 1] -= 0.03 * u;
+        this.bend(SPINE, 0.12 * u, 0, 0);
+        this.bend(CHEST, 0.14 * u, sin(s0.t * 5) * 0.06 * u, 0);
+      } else if (!s0.hop && !go) {
+        /* nobody cheers on stiff legs */
+        const u = smooth(0.1, 0.35, s0.t) * (a.em === 'clap' ? 0.45 : 1) * (0.5 + who.bounce * 0.5),
+          b = abs(sin(s0.t * 8.2 + a.home0));
+        N[NB * 4 + 1] += (b * 0.075 - 0.055) * u;
+        N[NB * 4] += sin(s0.t * 4.1) * 0.025 * u;
+        this.lift = max(this.lift, b * b * 0.5 * u);
+        this.twist(HIPS, 0, 0, sin(s0.t * 4.1) * 0.05 * u);
+      }
     }
     if (a.crouch > 0.02) {
       N[NB * 4 + 1] -= a.crouch;
@@ -1093,8 +1143,7 @@ export class Mover {
         on = !!(feet & (s === 'L' ? 1 : 2)),
         w = this.world([t.p[0], 0, t.p[2]]),
         face = Math.atan2(this.S, this.C) + t.yaw;
-      if (go) (w[0] += 0), (w[2] += 0);
-      else if (this.stopT < 0.4) {
+      if (!go && this.stopT < 0.4) {
         /* still sliding to a halt: put the foot where the body will be */
         w[0] += vx * 0.09;
         w[2] += vz * 0.09;
@@ -1183,7 +1232,7 @@ export class Mover {
           g = this.world(t.p);
         for (let c = 0; c < 3; c++) F.o[c] *= k;
         F.oy = (F.oy || 0) * k;
-        F.p = [g[0] + F.o[0], max(g[1] + F.o[1], gyMin(this.gy)), g[2] + F.o[2]];
+        F.p = [g[0] + F.o[0], max(g[1] + F.o[1], this.gy), g[2] + F.o[2]];
         F.yaw = face + F.oy;
       } else if (F.st === 'free') {
         const u = sin(((1 - a.spinT / 0.55) * 2 + (s === 'L' ? 0 : 1)) * PI);
@@ -1351,7 +1400,6 @@ export class Mover {
         pole = [side * 0.6, -0.8, -0.35],
         pal = null,
         palW = 0;
-      const start = t;
       if (this.rdW > 0.01) {
         const b = sin(a.t * 11 + side) * 0.012;
         t = mix3(t, [side * 0.2 + sin(a.t * 2.9) * 0.02, 1.12 + b - (s === 'L' ? 0.03 : 0), 0.33], this.rdW * 0.85);
@@ -1443,7 +1491,6 @@ export class Mover {
             o = turn(W, p * 4, this.off[i + n]);
           X[i + n] = add(X[p], o);
         }
-        void start;
         this.limb(i, t, pole, w * 0.75, 0.985);
       }
       /* the hand goes round with the forearm; then the palm turns to meet the ball, no further than a wrist can */
@@ -1497,7 +1544,7 @@ export class Mover {
     this.ballWas = this.ballV = null;
   }
   // ---------- give it to the skeleton ----------
-  write() {
+  write(dt) {
     const B = this.a.B,
       W = this.W,
       N = this.now,
@@ -1507,13 +1554,25 @@ export class Mover {
       if (p < 0) B[NAMES[k]].quaternion.set(W[0], W[1], W[2], W[3]);
       else {
         mul(l, 0, inv(W, p * 4), 0, W, k * 4);
+        /* a last safety net: whatever went on above, no joint turns faster than a joint can */
+        const o = (this.out ||= new Float64Array(NB * 4)),
+          c = abs(o[k * 4] * l[0] + o[k * 4 + 1] * l[1] + o[k * 4 + 2] * l[2] + o[k * 4 + 3] * l[3]),
+          an = 2 * Math.acos(min(1, c)),
+          mx = (this.shot?.kind === 'throw' ? 45 : k < LEG.L ? 24 : 32) * dt;
+        if (this.net && an > mx) {
+          const q = [o[k * 4], o[k * 4 + 1], o[k * 4 + 2], o[k * 4 + 3]];
+          slerpTo(q, 0, l, mx / an);
+          for (let c = 0; c < 4; c++) l[c] = q[c];
+        }
+        for (let c = 0; c < 4; c++) o[k * 4 + c] = l[c];
         B[NAMES[k]].quaternion.set(l[0], l[1], l[2], l[3]).normalize();
       }
     }
     B.hips.position.set(N[NB * 4], N[NB * 4 + 1], N[NB * 4 + 2]);
+    this.net = true;
   }
 }
-const gyMin = (g) => g;
+/** part of a turn */
 const slerpId = (q, t) => {
   const o = [0, 0, 0, 1];
   slerpTo(o, 0, q, t);
