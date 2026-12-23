@@ -480,6 +480,130 @@ const HOP = {
       [1, 1.05],
     ],
   };
+// "Missed it!": a different groan for each. Over its length, 0 to 1. bend: trunk forward, dip: hips down, nod: head down, turn: head
+// away, hand: how much the arms are ours. What the hands do is in groanHands
+const GROAN = {
+  /* both hands to the head, face to the sky, then everything drops */
+  you: {
+    bend: [
+      [0, 0],
+      [0.16, -0.3],
+      [0.48, -0.22],
+      [0.7, 0.34],
+      [0.88, 0.26],
+      [1, 0],
+    ],
+    dip: [
+      [0, 0],
+      [0.12, 0.07],
+      [0.3, 0.02],
+      [0.7, 0.07],
+      [1, 0],
+    ],
+    nod: [
+      [0, 0],
+      [0.16, -0.6],
+      [0.48, -0.5],
+      [0.7, 0.6],
+      [0.9, 0.5],
+      [1, 0.05],
+    ],
+    turn: [
+      [0, 0],
+      [0.62, 0],
+      [0.72, 0.3],
+      [0.82, -0.25],
+      [0.92, 0.12],
+      [1, 0],
+    ],
+    hand: [
+      [0, 0],
+      [0.17, 1],
+      [0.5, 1],
+      [0.72, 0],
+      [1, 0],
+    ],
+  },
+  /* flings the arms up, then folds in half with hands on knees */
+  teo: {
+    bend: [
+      [0, 0],
+      [0.13, -0.28],
+      [0.36, 1.05],
+      [0.72, 0.95],
+      [1, 0],
+    ],
+    dip: [
+      [0, 0],
+      [0.13, -0.02],
+      [0.36, 0.17],
+      [0.72, 0.15],
+      [1, 0],
+    ],
+    nod: [
+      [0, 0],
+      [0.13, -0.5],
+      [0.36, 0.35],
+      [0.5, 0.45],
+      [0.66, -0.5],
+      [0.8, -0.35],
+      [1, 0],
+    ],
+    turn: [
+      [0, 0],
+      [0.4, 0],
+      [0.5, 0.28],
+      [0.6, -0.22],
+      [0.7, 0],
+      [1, 0],
+    ],
+    hand: [
+      [0, 0],
+      [0.12, 1],
+      [0.76, 1],
+      [0.95, 0],
+      [1, 0],
+    ],
+  },
+  /* of course. Face into the hand, a sigh, looks the other way */
+  juno: {
+    bend: [
+      [0, 0],
+      [0.2, 0.05],
+      [0.4, 0.26],
+      [0.66, 0.22],
+      [0.85, -0.08],
+      [1, 0],
+    ],
+    dip: [
+      [0, 0],
+      [0.4, 0.035],
+      [1, 0],
+    ],
+    nod: [
+      [0, 0],
+      [0.2, 0.15],
+      [0.38, 0.62],
+      [0.64, 0.58],
+      [0.82, -0.2],
+      [1, 0],
+    ],
+    turn: [
+      [0, 0],
+      [0.3, 0.12],
+      [0.6, 0.16],
+      [0.82, -0.6],
+      [0.93, -0.55],
+      [1, 0],
+    ],
+    hand: [
+      [0, 0],
+      [0.32, 1],
+      [0.86, 1],
+      [1, 0],
+    ],
+  },
+};
 /** the value of such a list at u */
 const key = (K, u) => {
   let i = 1;
@@ -850,7 +974,10 @@ export class Mover {
     if (a.em && a.em !== this.em0 && !later) {
       const L = who[a.em === 'clap' ? 'none' : a.em] || ['w_clap'],
         n = (this.last = pickOther(L, this.last));
-      if (!s || s.kind === 'mood' || s.kind === 'fidget' || s.f > s.c.thru) {
+      if (a.em === 'bail' && GROAN[a.id]) {
+        if (s?.kind === 'mood' || s?.kind === 'fidget') this.stop(0.12), (s = null);
+        this.groan = { t: 0, D: max(1.25, a.emD || 1.25) + 0.35, G: GROAN[a.id] };
+      } else if (!s || s.kind === 'mood' || s.kind === 'fidget' || s.f > s.c.thru) {
         s = this.play(n, { kind: 'mood', flip: false, melt: 0.09, hop: a.em === 'big' });
         if (s) s.f = s.c.from || 0;
       }
@@ -866,10 +993,22 @@ export class Mover {
         s = null;
       }
     }
+    if (this.groan) {
+      const g = this.groan;
+      g.t += dt;
+      g.w = damp(
+        g.w ?? 1,
+        a.meet || this.soon || a.wind > 0.05 || ctx.air || (a.em && a.em !== 'bail') ? 0 : 1,
+        14,
+        dt,
+      );
+      if (g.t > g.D || g.w < 0.02) this.groan = null;
+    }
     // small habits, only when nothing is going on
     const calm =
       full &&
       !s &&
+      !this.groan &&
       !a.keen &&
       !a.wantReady &&
       a.ready < 0.05 &&
@@ -1178,7 +1317,7 @@ export class Mover {
       this.bend(CHEST, 0.05 * keen, 0, 0);
     }
     if (s0?.kind === 'mood') {
-      if (a.em === 'bail') {
+      if (a.em === 'bail' && !this.groan) {
         /* the air goes out of them */
         const u = smooth(0, 0.35, s0.t);
         N[NB * 4 + 1] -= 0.03 * u;
@@ -1193,6 +1332,32 @@ export class Mover {
         this.lift = max(this.lift, b * b * 0.5 * u);
         this.twist(HIPS, 0, 0, sin(s0.t * 4.1) * 0.05 * u);
       }
+    }
+    if (this.groan) {
+      const g = this.groan,
+        u = g.t / g.D,
+        w = g.w * (go ? 0.55 : 1),
+        q = key(g.G.bend, u) * w,
+        n = N[NB * 4 + 1];
+      N[NB * 4 + 1] = n - key(g.G.dip, u) * w;
+      N[NB * 4 + 2] -= q * 0.16;
+      this.twist(HIPS, q * (q > 0.5 ? 0.42 : 0.2), 0, 0);
+      this.twist(SPINE, q * 0.4, 0, 0);
+      this.twist(CHEST, q * (q > 0.5 ? 0.25 : 0.4), 0, 0);
+      /* shoulders up with the breath, then down */
+      const sh =
+        key(
+          [
+            [0, 0],
+            [0.18, 0.22],
+            [0.5, 0.16],
+            [0.7, -0.08],
+            [1, 0],
+          ],
+          u,
+        ) * w;
+      this.bend(CLAVL, 0, 0, sh);
+      this.bend(CLAVR, 0, 0, -sh);
     }
     if (a.crouch > 0.02) {
       N[NB * 4 + 1] -= a.crouch;
@@ -1279,7 +1444,12 @@ export class Mover {
     if (go && !has) (y *= 0.5), (p *= 0.6);
     const mood = s?.kind === 'mood',
       dn = clamp(a.sad) > 0.3 || a.em === 'bail';
-    if (dn) (p = lerp(p, 0.42, 0.8)), (y *= 0.4);
+    if (this.groan) {
+      const g = this.groan,
+        u = g.t / g.D;
+      p = lerp(p, key(g.G.nod, u), g.w);
+      y = lerp(y, key(g.G.turn, u), g.w);
+    } else if (dn) (p = lerp(p, 0.42, 0.8)), (y *= 0.4);
     /* how much the head is ours to turn: cheers and sulks keep most of their own head movement */
     this.gazeW = damp(this.gazeW, mood ? 0.35 : 1, 8, dt);
     const lk = a.sp.look.to([y, p], dt),
@@ -1812,6 +1982,17 @@ export class Mover {
         ];
         palW = max(palW, q);
       }
+      if (this.groan) {
+        const g = this.groanHand(s, side);
+        if (g) {
+          t = mix3(t, g.at, g.w);
+          t[2] += sin(PI * g.w) * 0.1;
+          w = max(w, g.w);
+          pole = mix3(pole, g.pole, g.w);
+          pal = g.pal;
+          palW = max(palW, g.w * 0.9);
+        }
+      }
       const kick = len(k);
       if (kick > 0.004) t = add(t, k, 1 - exact);
       w = max(w, clamp(kick * 20));
@@ -1880,6 +2061,61 @@ export class Mover {
     };
     this.a.holdL = this.took.hand === 'L' ? 1 : 0;
     this.ballV = null;
+  }
+  /** where the hands go while groaning */
+  groanHand(s, side) {
+    const g = this.groan,
+      u = g.t / g.D,
+      id = this.a.id,
+      X = this.X,
+      w = smooth(0, 1, key(g.G.hand, u)) * g.w,
+      full = this.a.hold && s === 'R' /* there is a ball in it */,
+      head = (x, y, z) => add(X[HEAD], turn(this.W, HEAD * 4, [x, y, z]));
+    if (w < 0.004) return null;
+    if (id === 'you') {
+      if (full) return null;
+      return {
+        w,
+        at: head(side * 0.15, 0.13, 0.03),
+        pole: [side, 0.05, 0.25],
+        pal: [
+          [-side * 0.45, 0.75, -0.45],
+          [-side * 0.9, -0.3, 0],
+        ],
+      };
+    }
+    if (id === 'teo') {
+      const k = smooth(0.14, 0.34, u),
+        i = LEG[s] + 1;
+      return {
+        w,
+        at: mix3([side * 0.42, 1.72, 0.18], add(X[i], [side * 0.02, 0.13, 0.1]), k),
+        pole: mix3([side, -0.4, -0.2], [side * 0.9, 0.35, -0.3], k),
+        pal: [
+          mix3([side * 0.2, 0.9, 0.2], [-side * 0.3, -0.75, 0.5], k),
+          mix3([-side * 0.3, 0.1, 0.9], [0, -0.5, -0.8], k),
+        ],
+      };
+    }
+    if (s === 'R') {
+      if (full) return null;
+      return {
+        w: w * 0.9,
+        at: add(X[HIPS], [side * 0.21, 0.09, 0.03]),
+        pole: [side, -0.1, -0.7],
+        pal: [
+          [-side * 0.5, -0.5, 0.7],
+          [-side * 0.9, 0, -0.2],
+        ],
+      };
+    }
+    const k = smooth(0.66, 0.84, u);
+    return {
+      w,
+      at: mix3(head(0.05, -0.02, 0.19), [side * 0.42, 1.08, 0.36], k),
+      pole: [side * 0.9, -0.7, 0.1],
+      pal: [mix3([-side * 0.55, 0.8, 0], [side * 0.6, -0.1, 0.8], k), mix3([0, 0, -1], [0, 0.9, -0.2], k)],
+    };
   }
   palmAt(s) {
     const K = this.a.pal[s],

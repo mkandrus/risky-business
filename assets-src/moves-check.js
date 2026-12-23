@@ -255,6 +255,7 @@ export const SCENES = {
   clapJuno: { kid: 'juno', cam: 'front', dt: 6, n: 16, set: () => (quiet(), G().juno.a.emote('clap', 1.5)) },
   loseYou: { kid: 'you', cam: 'front', dt: 8, n: 16, set: () => (quiet(), G().you.a.emote('bail', 1.4)) },
   loseTeo: { kid: 'teo', cam: 'front', dt: 8, n: 16, set: () => (quiet(), G().teo.a.emote('bail', 1.4)) },
+  loseJuno: { kid: 'juno', cam: 'front', dt: 8, n: 16, set: () => (quiet(), G().juno.a.emote('bail', 1.4)) },
   watchTeo: {
     kid: 'teo',
     cam: 'front',
