@@ -52,6 +52,33 @@ m.pops('reverse'); m.climbPops()                // every joint that jumps, and w
 - Stepping off a kerb counted as a jump. Now only a real jump or a drop over 32 cm does
 - Actual speed, not wished-for speed, drives the legs. That stopped the sprint on the spot
 
+## Research for round two (23 December 2026)
+Done after an independent judge turned down round one, before anything was edited. "Read" means the page itself was read; "summary" means only a search summary of it; "ours" means worked out here.
+
+**Making a hand meet a ball**
+- Two of Konami's baseball patents describe our exact problem: the area where a catch counts is bigger than the glove. The game predicts where the ball will be some 10 or 20 frames ahead, picks the catching motion that can be there, then spreads the leftover gap over those frames (1/20th, 2/20ths...) so glove and ball meet on the last one. The arm is solved backwards from the glove. **The ball's path is never touched** ([US6461237](https://patents.google.com/patent/US6461237B1/en), [US6503144](https://patents.google.com/patent/US6503144B1/en), read)
+- FIFA's turns are warped as they play so that any move can end at a given point at a given moment ([McComas and Sanmiya, GDC 2010](https://gdcvault.com/play/1012342/Animation-Warping-for-Responsiveness-in), summary). Unreal's Motion Warping is the same idea: a window of time, a target, and the whole body shifted by the end of the window ([docs](https://dev.epicgames.com/documentation/en-us/unreal-engine/motion-warping-in-unreal-engine), read)
+- A hand sent in a straight line to the meeting point looks "unrealistic and robotic"; the fastest part of the reach goes with a jump of the eyes ([Eyecatch, UBC](https://www.cs.ubc.ca/research/eyecatch/eyecatch.pdf), summary)
+- Good and bad catchers differ in how fast the wrist is still moving on contact ([PMC4938428](https://pmc.ncbi.nlm.nih.gov/articles/PMC4938428), summary)
+- Nothing public was found on how NBA 2K, Madden or EA FC steer a ball
+
+*What it changes:* round one decided the catch and moved the ball in the same frame. Now the button decides **whether**, at once and by the same rule, and a separate step decides **when and where**: look along the ball's real path, find the first moment the body can be there, move the body by the gap over that time, and only then join ball and hand.
+
+**Weight**
+- Runners need about 0.13 s in the air per step whatever their top speed, 6 to 11 m/s (Weyand 2000, [summary](https://pmc.ncbi.nlm.nih.gov/articles/PMC7595692)). Strides at 4.5 m/s: 92 a minute and 2.96 m (Fukuchi 2017, in the first research notes). So at 6.3 m/s: about 3.2 steps a second, 0.18 s down and 0.13 s up, **on the ground a bit over half the time** (ours). Round one: 2.4 steps, 30% on the ground
+- Braking steps are long on the ground (about 0.23 s each) with the body well behind the front foot; the first ones take the most force ([Harper 2022](https://pmc.ncbi.nlm.nih.gov/articles/PMC9474351), summary). A person needs metres to stop from 6 m/s. Our game stops in 24 cm and must keep doing so
+- Never delay a jump for its wind-up: the body leaves at once and the crouch overlaps it, 2 to 4 frames. A landing reads at 4 to 8 frames of give; longer feels sluggish. A stop must be interruptible ([platformer guide](https://mocaponline.com/blogs/mocap-news/platformer-animation-guide), [common mistakes](https://www.gamedeveloper.com/programming/common-mistakes-in-game-animation), summary)
+
+*What it changes:* the drawn body is allowed to be somewhere else than the game's position for a moment. It runs on past a stop and comes back, sinks after a landing, and stays low on the first frames of a jump.
+
+**Climbing**
+- Two different hangs, never mixed: *braced* (feet on the wall, knees bent, hips held off it) and *free* (nothing under the feet, body long) ([Unreal climbing thread](https://forums.unrealengine.com/t/advanced-climbing-system/51566/60), summary)
+- Climbers hang from straight arms, so bones carry the weight, and push with the legs ([REI](https://www.rei.com/learn/expert-advice/climbing-techniques.html), summary). Knees-out "frog" is real, but only when resting close to a wall: in motion one knee drives at a time, like a ladder
+- Arms locked to a hold look "cemented" ([Animation Mentor](https://www.animationmentor.com/?p=101165), summary): the body has to keep moving under them. Epic's own example lets everything below the arms swing freely
+- Jusant's team called the climbing animation one of the game's big features and built it on a live control rig ([interview](https://www.dsogaming.com/?p=174521), summary). No numbers for hip distance were found anywhere
+
+*What it changes:* the hang is a pendulum hanging from the hands, with long arms, knees forward and nearly together. Climbing and wall running are ladder-like: opposite hand and foot, one knee at a time.
+
 ## Still wrong
 - Recorded walks beside hand-made runs: there is a seam at about 3 to 4 m/s
 - Everybody recorded was grown up. `kid` adds bounce and quicker steps, which is a guess
