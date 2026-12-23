@@ -34,6 +34,8 @@ export const CAT = {
 };
 /** the eye of the fish on the sea steps in Valparaíso: x, y, radius */
 export const PEZ = [0.285, 0.445, 0.085];
+/** the eye of the whale in the back lane in Valparaíso */
+export const WHALE = [0.235, 0.53, 0.034];
 export const BOWL = [0.5, 0.62, 0.3];
 export const STICKS = [
   [0.6, 0.6, 0.86, 0.47],
@@ -97,6 +99,10 @@ export const PICTURES = {
   v_pez: {
     s: 'fish',
     parts: [{ id: 'eye', label: "the fish's eye", at: [{ o: [PEZ[0], PEZ[1], PEZ[2], PEZ[2]] }] }],
+  },
+  v_ballena: {
+    s: 'whale',
+    parts: [{ id: 'eye', label: "the whale's eye", at: [{ o: [WHALE[0], WHALE[1], WHALE[2], WHALE[2]] }] }],
   },
   throwup: { s: 'across', parts: [{ id: 'o', label: 'the O in REBOTE', at: [{ o: [0.575, 0.525, 0.103, 0.103] }] }] },
   deng: {

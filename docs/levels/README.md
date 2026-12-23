@@ -31,6 +31,7 @@ Put together on 22 December 2026 from the notes of four builders (Valparaiso, Ba
 | Where can a player walk? Holes, invisible walls? | `node assets-src/survey.mjs <place>` |
 | Can these toys be hit and caught from here? | `node assets-src/toys.mjs <place> x0,z0,x1,z1[,y] toy toy` |
 | Where do balls end up? | `node assets-src/losses.mjs <place>` |
+| Is the town whole from everywhere a player can **climb** to? Falls, see-through walls, sky where town should be, bare walls, dull corners | `node assets-src/holes.mjs <place>` (3 to 5 minutes; `QUICK=1` looks from fewer places; `-v` lists everything; `TOWN_FILE=` reads another build) |
 | Is everything solid? | `node assets-src/solid.test.mjs <place>` |
 | Will the light be sharp? | `./build.sh <place> budget` |
 | Pictures at every stop, frame time, playing every dare | `town-survey.js` in the browser: `look()`, `cost()`, `dares()` |
@@ -43,10 +44,13 @@ Put together on 22 December 2026 from the notes of four builders (Valparaiso, Ba
 - `toys.py`: slide, kiosk with a hatch, telescope, bell frame, barrel, washing, palm, pot, crate, bunting
 - `streetkit.py`: jars, tyres, hoop, drum, elephant, tree, balcony, shelves for shop windows, lantern, barrier, hump road, and smooth shapes from points
 - `yardkit.py`: washing with basket, organ, scaffold, tub, wall fountain, orange tree, scooter, wall bell, sign board
+- `hillkit.py`: things that are whole from behind: `whole` (a house with four sides, roof and foot), `terrace`, `slab`, `arcade`, `bush`, `ivy`, `agave`, `dish`, `fish`
 - `stonekit.py`: dresses plain boxes as real walls: plaster over brick, windows, doors, shops, corner stones, eaves, ivy, pots
 
 ## Traps
 **Light:** tints only darken, so start from pale textures and pick tints two steps lighter. Bake with `guided=True`. Many tiny loose faces blur every wall: share corners. Things under 15 cm bake black: draw them without baked light. Props are heavy (`plant` is 5,000 triangles); use `pot`. A lamp in a list is not a lamp in the town: look
+
+**Whole:** players climb. `facade()` is only a front: use `whole()` from `hillkit.py` wherever somebody could get behind or above it. Rows of houses go wall against wall: a 20 cm slot is black, and somebody will fall into it. Run `holes.mjs` before the first bake (`col` is enough for falls and stops) and again after it
 
 **Solid:** a box with its sizes the wrong way round is drawn but not solid. `P.reach` must match `bounds`
 

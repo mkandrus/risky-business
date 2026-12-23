@@ -6,7 +6,7 @@
 cd "${0:a:h}"; SRC="$PWD/sources/ph"; mkdir -p previews
 DAY=kloofendal_48d_partly_cloudy_puresky
 case "$1" in
-  valparaiso) set -- $1 "${2:-full}" "${3:-$DAY}" "${4:-.595}" "${5:-47.9}"; : ${LM:=2048} ${SPP:=160};;
+  valparaiso) set -- $1 "${2:-full}" "${3:-$DAY}" "${4:-.595}" "${5:-47.9}"; : ${LM:=3072} ${SPP:=128};;
   chapel)     set -- $1 "${2:-full}" "${3:-$DAY}" "${4:-.595}" "${5:-47.9}"; : ${LM:=2048} ${SPP:=160};;
   bangkok)    set -- $1 "${2:-full}" "${3:-qwantani_dusk_2_puresky}" "${4:-.609}" "${5:-10}"; : ${LM:=3072} ${SPP:=64};;
   perugia)    set -- $1 "${2:-full}" "${3:-$DAY}" "${4:-.595}" "${5:-35}"; : ${LM:=3072} ${SPP:=96};;

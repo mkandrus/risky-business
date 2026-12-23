@@ -1,10 +1,11 @@
 // Everything in the street that moves or gets drawn on.
 import { THREE, G, tex } from './render.js';
 import { makeProp } from './people.js';
+import { isMuted } from './audio.js';
 import { TAU, rng, clamp, hex01 } from './util.js';
 import { FRESCO } from './art.js';
 import { PLACES } from './places.js';
-import { BOUNCES, BOWL, CAT, FISH, PEZ, STICKS, covers, hangSign, neonSize, size, spots } from './parts.js';
+import { BOUNCES, BOWL, CAT, FISH, PEZ, STICKS, WHALE, covers, hangSign, neonSize, size, spots } from './parts.js';
 /** the solid shapes of one of our own models (assets-src/solids.py makes them), named and put where the model stands. */
 const solids = (prop, s, at = [0, 0, 0], yaw = 0, k = 1) => {
   const c = Math.cos(yaw),
@@ -404,6 +405,176 @@ Object.assign(ART, {
   v_caleta: (x, W, H) => sign(x, W, H, 'CALETA EL REBOTE', '#f4e9d0', '#1f4f73'),
   v_tunel: (x, W, H) => sign(x, W, H, 'TÚNEL DEL GATO', '#234a5e', '#f4e9d0', '#f2b134'),
   v_pan: (x, W, H) => sign(x, W, H, 'PANADERÍA', '#f2b134', '#7a2b1f'),
+  v_lavanderia: (x, W, H) => sign(x, W, H, 'LAVANDERÍA EL CALCETÍN', '#f4e9d0', '#355c7d', '#7fc3c8'),
+  v_ascensor: (x, W, H) => sign(x, W, H, 'ASCENSOR REBOTE', '#1f4f73', '#f4e9d0', '#f2b134'),
+  /** a hummingbird on the side of the mural house, drinking from a flower that is a ball */
+  v_colibri(x, W, H) {
+    const wing = (c, a, l, w) => {
+      x.save();
+      x.translate(W * 0.52, H * 0.46);
+      x.rotate(a);
+      for (let i = 0; i < 6; i++) {
+        x.fillStyle = c[i % c.length];
+        x.beginPath();
+        x.ellipse(l * (0.52 - i * 0.055), w * i * 0.34, l * (0.5 - i * 0.05), w * 0.34, 0.1 * i, 0, TAU);
+        x.fill();
+      }
+      x.restore();
+    };
+    blob(x, '#f2b134', W * 0.6, H * 0.4, W * 0.36);
+    blob(x, '#f7cf6b', W * 0.6, H * 0.4, W * 0.29);
+    for (let i = 0; i < 7; i++)
+      blob(x, i % 2 ? '#2a9d8f' : '#5fa392', W * (0.06 + i * 0.03), H * (0.95 - i * 0.05), W * 0.1, H * 0.035);
+    wing(['#355c7d', '#2a6f97', '#7fc3c8'], -1.05, W * 0.44, H * 0.1);
+    x.fillStyle = '#2a9d8f';
+    x.beginPath();
+    x.moveTo(W * 0.4, H * 0.36);
+    x.quadraticCurveTo(W * 0.62, H * 0.42, W * 0.72, H * 0.68);
+    x.lineTo(W * 0.93, H * 0.9);
+    x.lineTo(W * 0.74, H * 0.85);
+    x.lineTo(W * 0.7, H * 0.95);
+    x.quadraticCurveTo(W * 0.42, H * 0.76, W * 0.35, H * 0.46);
+    x.fill();
+    wing(['#e07a9a', '#e4572e', '#f2b134'], -0.5, W * 0.42, H * 0.09);
+    blob(x, '#e4572e', W * 0.41, H * 0.47, W * 0.085, H * 0.09);
+    blob(x, '#2a9d8f', W * 0.35, H * 0.36, W * 0.1);
+    x.strokeStyle = '#1c2b36';
+    x.lineWidth = W * 0.018;
+    x.lineCap = 'round';
+    x.beginPath();
+    x.moveTo(W * 0.26, H * 0.37);
+    x.quadraticCurveTo(W * 0.17, H * 0.38, W * 0.11, H * 0.44);
+    x.stroke();
+    blob(x, '#ffffff', W * 0.33, H * 0.345, W * 0.026);
+    blob(x, '#1c1b2e', W * 0.325, H * 0.347, W * 0.016);
+    blob(x, '#e4572e', W * 0.09, H * 0.5, W * 0.075);
+    blob(x, '#f4e9d0', W * 0.07, H * 0.48, W * 0.02);
+    wear(x, W, H, 12, 320);
+  },
+  /** the whale in the back lane. It balances a ball on its spout. Its eye comes from parts.js */
+  v_ballena(x, W, H) {
+    x.fillStyle = '#7fc3c8';
+    x.fillRect(0, 0, W, H);
+    for (let r = 0; r < 5; r++) {
+      x.fillStyle = ['#a8dadb', '#5fb0bd', '#3d93a8', '#2a7590', '#1f5c78'][r];
+      x.beginPath();
+      x.moveTo(0, H);
+      for (let i = 0; i <= 40; i++)
+        x.lineTo((i / 40) * W, H * (0.3 + r * 0.155) + Math.sin(i * 0.75 + r * 1.9) * H * 0.028);
+      x.lineTo(W, H);
+      x.fill();
+    }
+    x.fillStyle = '#23415f';
+    x.beginPath();
+    x.moveTo(W * 0.1, H * 0.66);
+    x.bezierCurveTo(W * 0.08, H * 0.28, W * 0.42, H * 0.26, W * 0.62, H * 0.44);
+    x.bezierCurveTo(W * 0.74, H * 0.54, W * 0.82, H * 0.5, W * 0.85, H * 0.34);
+    x.bezierCurveTo(W * 0.78, H * 0.3, W * 0.76, H * 0.2, W * 0.79, H * 0.13);
+    x.bezierCurveTo(W * 0.84, H * 0.16, W * 0.87, H * 0.2, W * 0.885, H * 0.27);
+    x.bezierCurveTo(W * 0.91, H * 0.2, W * 0.95, H * 0.17, W * 0.985, H * 0.16);
+    x.bezierCurveTo(W * 0.98, H * 0.27, W * 0.94, H * 0.34, W * 0.91, H * 0.37);
+    x.bezierCurveTo(W * 0.9, H * 0.72, W * 0.68, H * 0.86, W * 0.4, H * 0.86);
+    x.bezierCurveTo(W * 0.2, H * 0.86, W * 0.11, H * 0.8, W * 0.1, H * 0.66);
+    x.fill();
+    x.fillStyle = '#f4e9d0';
+    x.beginPath();
+    x.moveTo(W * 0.105, H * 0.67);
+    x.bezierCurveTo(W * 0.25, H * 0.74, W * 0.38, H * 0.68, W * 0.5, H * 0.72);
+    x.bezierCurveTo(W * 0.56, H * 0.78, W * 0.5, H * 0.86, W * 0.4, H * 0.86);
+    x.bezierCurveTo(W * 0.2, H * 0.86, W * 0.12, H * 0.8, W * 0.105, H * 0.67);
+    x.fill();
+    x.strokeStyle = '#c9b99a';
+    x.lineWidth = H * 0.008;
+    for (let i = 0; i < 5; i++) {
+      x.beginPath();
+      x.moveTo(W * (0.15 + i * 0.015), H * (0.72 + i * 0.026));
+      x.quadraticCurveTo(W * 0.32, H * (0.755 + i * 0.022), W * 0.47, H * (0.745 + i * 0.022));
+      x.stroke();
+    }
+    x.strokeStyle = '#eaf6f4';
+    x.lineWidth = H * 0.022;
+    x.lineCap = 'round';
+    for (const q of [-1, 1]) {
+      x.beginPath();
+      x.moveTo(W * 0.31, H * 0.34);
+      x.quadraticCurveTo(W * 0.31, H * 0.17, W * (0.31 + q * 0.05), H * 0.2);
+      x.stroke();
+    }
+    blob(x, '#e4572e', W * 0.31, H * 0.12, W * 0.036);
+    blob(x, '#ffb199', W * 0.3, H * 0.1, W * 0.01);
+    const [a, b, r] = WHALE;
+    blob(x, '#fff6e0', W * a, H * b, W * r);
+    blob(x, '#1c1b2e', W * (a - 0.006), H * b, W * r * 0.6);
+    blob(x, '#ffffff', W * (a - 0.013), H * b - W * 0.009, W * r * 0.2);
+    wear(x, W, H, 33, 420);
+  },
+  /** what the fish shop has today */
+  v_pescado(x, W, H) {
+    x.fillStyle = '#1f4f73';
+    x.fillRect(0, 0, W, H);
+    x.strokeStyle = '#f4e9d0';
+    x.lineWidth = W * 0.035;
+    x.strokeRect(W * 0.05, W * 0.05, W * 0.9, H - W * 0.1);
+    x.textAlign = 'center';
+    x.fillStyle = '#f2b134';
+    x.font = `${W * 0.15}px "Dela Gothic One", sans-serif`;
+    x.fillText('PESCADO', W / 2, H * 0.17);
+    x.fillStyle = '#f4e9d0';
+    x.font = `${W * 0.085}px "Dela Gothic One", sans-serif`;
+    ['fresco', 'muy fresco', 'todavía vivo'].forEach((q, i) => x.fillText(q, W / 2, H * (0.76 + i * 0.075)));
+    x.fillStyle = '#ff8a4c';
+    x.beginPath();
+    x.moveTo(W * 0.66, H * 0.42);
+    x.lineTo(W * 0.88, H * 0.3);
+    x.lineTo(W * 0.88, H * 0.54);
+    x.fill();
+    blob(x, '#ff8a4c', W * 0.43, H * 0.42, W * 0.29, H * 0.13);
+    blob(x, '#fff6e0', W * 0.27, H * 0.39, W * 0.05);
+    blob(x, '#1c1b2e', W * 0.265, H * 0.392, W * 0.026);
+    wear(x, W, H, 17, 160);
+  },
+  /** a crab on the red container, with a ball in each claw */
+  v_cangrejo(x, W, H) {
+    x.lineCap = 'round';
+    x.strokeStyle = '#f2b134';
+    x.lineWidth = H * 0.05;
+    for (const s of [-1, 1]) {
+      for (let i = 0; i < 3; i++) {
+        x.beginPath();
+        x.moveTo(W * (0.5 + s * 0.13), H * (0.62 + i * 0.05));
+        x.lineTo(W * (0.5 + s * (0.26 - i * 0.02)), H * (0.6 + i * 0.1));
+        x.lineTo(W * (0.5 + s * (0.31 - i * 0.03)), H * (0.76 + i * 0.09));
+        x.stroke();
+      }
+      x.beginPath();
+      x.moveTo(W * (0.5 + s * 0.13), H * 0.52);
+      x.quadraticCurveTo(W * (0.5 + s * 0.27), H * 0.5, W * (0.5 + s * 0.28), H * 0.36);
+      x.stroke();
+      x.fillStyle = '#f2b134';
+      x.beginPath();
+      x.arc(W * (0.5 + s * 0.29), H * 0.25, H * 0.17, -Math.PI / 2 + 0.55, Math.PI * 1.5 - 0.55);
+      x.lineTo(W * (0.5 + s * 0.29), H * 0.27);
+      x.fill();
+      blob(x, s < 0 ? '#7fc3c8' : '#f4e9d0', W * (0.5 + s * 0.29), H * 0.1, H * 0.075);
+    }
+    blob(x, '#f2b134', W * 0.5, H * 0.6, W * 0.16, H * 0.22);
+    blob(x, '#ffd36a', W * 0.5, H * 0.56, W * 0.12, H * 0.12);
+    for (const s of [-1, 1]) {
+      x.lineWidth = H * 0.025;
+      x.beginPath();
+      x.moveTo(W * (0.5 + s * 0.04), H * 0.45);
+      x.lineTo(W * (0.5 + s * 0.045), H * 0.33);
+      x.stroke();
+      blob(x, '#f4e9d0', W * (0.5 + s * 0.045), H * 0.3, H * 0.06);
+      blob(x, '#1c1b2e', W * (0.5 + s * 0.043), H * 0.305, H * 0.032);
+    }
+    x.strokeStyle = '#7a2b1f';
+    x.lineWidth = H * 0.02;
+    x.beginPath();
+    x.arc(W * 0.5, H * 0.6, W * 0.04, 0.3, Math.PI - 0.3);
+    x.stroke();
+    wear(x, W, H, 41, 380);
+  },
   v_relojes: (x, W, H) => sign(x, W, H, 'SE ARREGLAN PELOTAS', '#f4e9d0', '#1f4f73', '#e4572e'),
   /** what the snack stand sells */
   v_menu(x, W, H) {
@@ -999,6 +1170,35 @@ function chainTex() {
   return t;
 }
 
+/** two short notes from the 802. Its own small sound, so audio.js can stay as it is */
+let horn;
+function honk(dist) {
+  if (isMuted() || dist > 45 || !navigator.userActivation?.hasBeenActive) return;
+  horn ||= new AudioContext();
+  const v = 0.16 / (1 + dist * 0.12),
+    t0 = horn.currentTime + 0.02;
+  for (const [at, len] of [
+    [0, 0.12],
+    [0.2, 0.34],
+  ])
+    for (const f of [349, 440]) {
+      const o = horn.createOscillator(),
+        e = horn.createGain(),
+        lp = horn.createBiquadFilter();
+      o.type = 'sawtooth';
+      o.frequency.value = f;
+      lp.type = 'lowpass';
+      lp.frequency.value = 1500;
+      e.gain.setValueAtTime(0, t0 + at);
+      e.gain.linearRampToValueAtTime(v, t0 + at + 0.02);
+      e.gain.setValueAtTime(v, t0 + at + len);
+      e.gain.linearRampToValueAtTime(0, t0 + at + len + 0.06);
+      o.connect(lp).connect(e).connect(horn.destination);
+      o.start(t0 + at);
+      o.stop(t0 + at + len + 0.1);
+    }
+}
+
 export class World {
   constructor(R, place, phys, props) {
     Object.assign(this, { R, place, phys, props, t: 0, marks: [], bells: [], neons: [], poses: {}, riders: [] });
@@ -1485,10 +1685,23 @@ export class World {
     const P = 34,
       sp = 8.6,
       L = 52;
+    /* The 802 has its own clock, which slows down and stops while somebody stands in its way: see busStep. `late` is how far that clock is
+       behind, `go` how fast it runs now. Where it will be depends only on t, as long as nobody moves, so shots can still be tried ahead */
+    this.late = [[-1e9, 0]];
+    this.go = 1;
+    this.busClock = (t) => {
+      const d = t - this.t;
+      let i = this.late.length - 1;
+      if (d >= 0) return this.t - this.late[i][1] + d * this.go;
+      while (i > 0 && this.late[i][0] > t) i--;
+      return t - this.late[i][1];
+    };
     this.busPose = this.poses.bus = (t) => {
-      const k = t % P,
+      const k = ((this.busClock(t) % P) + P) % P,
         z = L - sp * k;
-      return z < -L ? null : { x: -11.0, y: -0.15, z, yaw: Math.PI, vx: 0, vy: 0, vz: -sp };
+      return z < -L
+        ? null
+        : { x: -11.0, y: -0.15, z, yaw: Math.PI, vx: 0, vy: 0, vz: -sp * (t >= this.t ? this.go : 1) };
     };
     phys.addMover({
       id: 'bus',
@@ -1525,6 +1738,32 @@ export class World {
       };
     };
     phys.addMover({ id: 'car', pose: this.carPose, col: solids(props.funicular, 'ascensor', [0, -0.2, 0]) });
+    /* the same kind of gate across the rails, where the cable car goes into its station at the top */
+    phys.surf.gate = { label: 'the bus gate', mat: 'metal', call: false, risk: 3 };
+    {
+      const g3 = new THREE.Group(),
+        w = 3.1,
+        y = 5.42;
+      for (let i = 0; i < 6; i++)
+        for (const v of [0.5, 1.0]) {
+          const m = new THREE.Mesh(
+            new THREE.BoxGeometry(w / 6, 0.12, 0.05),
+            new THREE.MeshStandardMaterial({ color: i % 2 ? '#f4e9d0' : '#d8412f', roughness: 0.5 }),
+          );
+          m.position.set((i + 0.5) * (w / 6), v, 0);
+          m.castShadow = m.receiveShadow = true;
+          g3.add(m);
+        }
+      const pose = (t) => {
+        const k = clamp((6.5 - Math.abs(this.carPose(t).z + 17)) / 3);
+        return { x: 11.86, y, z: -16.92, yaw: k * k * (3 - 2 * k) * 1.5, vx: 0, vy: 0, vz: 0 };
+      };
+      g3.pose = pose;
+      g.add(g3);
+      this.riders.push(g3);
+      const bar = (v) => ({ t: 'box', s: 'gate', c: [w / 2, v, 0], h: [w / 2, 0.06, 0.025], r: [0, 0, 0] });
+      phys.addMover({ id: 'gate3', pose, col: [bar(0.5), bar(1.0)] });
+    }
     /* a gate over the bus lane at each end of the street. It swings away from the square when the 802 comes */
     for (const [id, z, out] of [
       ['gate', -17.2, -1],
@@ -1563,9 +1802,35 @@ export class World {
         ],
       });
     }
-    phys.surf.gate = { label: 'the bus gate', mat: 'metal', call: false, risk: 3 };
     this.water(-11.9, 0, 484, 1800, 900, 0x0a2a33);
     this.R.scene.fog = new THREE.FogExp2(new THREE.Color(0.42, 0.48, 0.58), 0.0021);
+  }
+  /** the driver looks ahead: slow down, stop, honk and wait for anybody in the lane. Never pushes, never drives through */
+  busStep(dt) {
+    const p = this.busPose(this.t),
+      kids = globalThis.game?.kids || [];
+    let want = 1;
+    this.waits = false;
+    if (p)
+      for (const { a } of kids) {
+        const q = a.pos,
+          ahead = p.z - 4.42 - q.z; /* metres between them and its bumper */
+        if (Math.abs(q.x - p.x) > 1.68 || q.y > 1.9 || q.y < -1.5 || ahead > 5.4 || ahead < -9.4) continue;
+        this.waits = true;
+        want = Math.min(want, ahead < 1.6 ? -1 : 0);
+      }
+    /* the brakes are good: from full speed to nothing in about a metre and a half */
+    this.go = want < 0 ? 0 : want ? Math.min(1, this.go + dt * 0.55) : Math.max(0, this.go - dt * 4.2);
+    if (this.go < 1) {
+      this.late.push([this.t, this.late.at(-1)[1] + dt * (1 - this.go)]);
+      if (this.late.length > 1500) this.late.splice(1, 500);
+    }
+    this.honkT = Math.max(0, (this.honkT ?? 0) - dt);
+    if (this.waits && !this.honkT) {
+      const me = globalThis.game?.me?.a.pos;
+      honk(me ? Math.hypot(p.x - me.x, p.z - me.z) : 20);
+      this.honkT = 2.2 + Math.random() * 1.6;
+    }
   }
   perugia() {
     const { g, R } = this;
@@ -1924,12 +2189,13 @@ export class World {
     this.t += dt;
     const t = this.t;
     if (this.bus) {
+      if (dt > 0) this.busStep(dt);
       const p = this.busPose(t);
       this.bus.visible = !!p;
       if (p) {
         this.bus.position.set(p.x, p.y, p.z);
         this.bus.rotation.y = p.yaw;
-        for (const w of this.bus.wheels) w.rotation.x = (-t * 8.6) / 0.44;
+        for (const w of this.bus.wheels) w.rotation.x = (-this.busClock(t) * 8.6) / 0.44;
       }
       const c = this.carPose(t);
       this.car.position.set(c.x, c.y - 0.2, c.z);

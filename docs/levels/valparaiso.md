@@ -2,7 +2,41 @@
 
 22 December 2026, one builder. About 35 minutes from the first command to the last test.
 
-## What was added
+## Second round, 23 December 2026: why this town kept having holes
+
+An independent judge listed 30 faults. An earlier round had patched the ones visible from the square, and they grew back, because of three habits:
+
+1. **The town was drawn as fronts.** `facade()` is one wall. Its sides, back and roof were added only where somebody had looked. Then players learned to climb, and "where somebody can look from" changed from two floors to every roof
+2. **A wall could face the wrong way in silence.** Only one side of a wall is drawn, and the order of its corners decides which. The treads of the sea steps, the arches and a dozen others were drawn for nobody
+3. **Nothing measured it.** `solid.test.mjs` asks whether what you see is solid, not whether what you see is whole
+
+What changed, in the same order:
+1. `hillkit.py`: `whole()` draws a house with four sides, a roof with an underside, a stone foot and a filled middle. `terrace()`, `roof()` and `bush()` are closed too. `facade()` is only for a wall with something solid behind it
+2. `P.poly(..., n=...)` in `place.py` now turns the corners round if they disagree with `n`
+3. `holes.mjs` climbs the whole town with the game's own rules and looks round from everywhere it got to
+
+### What the research said, and what it changed
+| Found | So here |
+|---|---|
+| Block with things that exist, and be consistent: a fence that cannot be hopped feels wrong when other fences can ([Invisible wall, Wikipedia](https://en.wikipedia.org/wiki/Invisible_wall)). Mountains and sea are the borders people accept ([Unity forum](https://discussions.unity.com/t/level-boundaries-subtly/504712)) | Every edge is now a house, a wall over 4.5 m, a gate, or water with a chain in front of it |
+| "No middle ground" in climbing: a thing clearly allows it or clearly does not. Uncharted keeps a gap in its ledge heights so that nothing is almost reachable ([80.lv](https://80.lv/articles/defining-environment-language-for-video-games/)) | Low houses can be climbed and are whole. The row behind the square is 4 m taller than its roofs, so it reads as "no" |
+| Corner houses have windows, bands and corner boards on **both** street sides. Side walls are plain tin with a few windows ([photos of Cerro Alegre, Wikimedia Commons](https://commons.wikimedia.org/w/index.php?search=Cerro+Alegre+Valparaiso&title=Special:MediaSearch&type=image)) | `whole()` puts trim and windows on every side it draws |
+| The hillside is never a smooth lawn: rough stone walls, dry earth, thick bushes, and stairs squeezed between tall painted walls. Looking down a stair, the next hill closes the view ([photos of its stairs](https://commons.wikimedia.org/w/index.php?search=Valparaiso+escalera+cerro&title=Special:MediaSearch&type=image)) | Stone terraces beside the rails, a painted back lane, a scrub texture, and a headland on each side of the bay |
+
+The photos were only looked at. I found no source on how a shipped game closes the backs of its buildings, so rule 1 above is my own conclusion, not theirs.
+
+### Decided for each place
+| Place | Decision |
+|---|---|
+| Behind the houses by the rails | A proper place: the back lane, from the quay to the top, with a landing at every back door |
+| Behind the roofs of the square | Blocked: a taller row of houses, wall against wall |
+| Slope between steps and rails | Made whole: stone garden terraces |
+| Roofs under the railing | Made whole: three rows with no slots between them |
+| Lower street | A proper place, with a second side (two tall houses that stand on the quay) |
+| Quay | A proper place, with a jetty out to the water. A chain marks the rest of the edge |
+| The south tunnel | It now goes into a headland |
+
+## First round: what was added
 - **The mirador** (new spot): a plank deck over the roofs, level with the square, through a 5 m opening in the railing. x -0.6..6, z 7..13.4
 - **The landing** half-way down the sea steps: a fish wall, gas bottles, a bench, a lamp. y -5.1
 - Seven house fronts beside the cable car, an octopus mural, a wall with arches under the street, tunnels at both ends of the street, bus gates, shop fronts, a quay with a shed, nets and containers, a painted square, painted steps, a chapel door

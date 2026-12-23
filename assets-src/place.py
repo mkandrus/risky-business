@@ -13,7 +13,7 @@ FLAT=dict(neon=(1,0),vault=(.9,0),metal=(.45,.85),paint=(.55,0),glass=(.08,0),pl
 def B3(p): return (p[0],-p[2],p[1])
 class Place:
     def __init__(s,name,seed=1):
-        s.name=name; s.M={}; s.col=[]; s.surf={}; s.far=False; s.r=random.Random(seed); s.dyn=[]; s.more=[]; s.parts=[]; s.mute=0; s.of=None; s.at={}; s.used={}; s.reach=(40,40,14.5) # how far balls get: x, z, height; match `bounds` in places.js
+        s.name=name; s.M={}; s.col=[]; s.surf={}; s.far=False; s.r=random.Random(seed); s.dyn=[]; s.more=[]; s.parts=[]; s.mute=0; s.lite=False; s.of=None; s.at={}; s.used={}; s.reach=(40,40,14.5) # how far balls get: x, z, height; match `bounds` in places.js
     def mesh(s,tex):
         k=('far:' if s.far else '')+tex; return s.M.setdefault(k,dict(p=[],n=[],uv=[],c=[],f=[]))
     def surface(s,id,label,mat='stone',call=True,risk=1,at=None):
@@ -36,7 +36,8 @@ class Place:
         if not s.mute: s.part(None,[[pts[0],a,b] for a,b in zip(pts[1:],pts[2:])])
         m=s.mesh(tex); b=len(m['p']); P=[Vector(p) for p in pts]
         if n is None: n=(P[1]-P[0]).cross(P[2]-P[0]).normalized()
-        n=Vector(n); t=TILE.get(tex,1)
+        n=Vector(n); t=TILE.get(tex,1); g=(P[1]-P[0]).cross(P[2]-P[0])
+        if g.dot(n)<-.3*g.length*n.length: P=P[::-1]; uvs=uvs and uvs[::-1]; shade=shade and shade[::-1] # n says which way it looks. Corners the other way round would draw a wall nobody can see
         if uvs is None:
             a=[abs(x) for x in n]
             uvs=[(p.x,-p.z) if a[1]>max(a[0],a[2]) else ((-p.z*(1 if n.x>0 else -1),p.y) if a[0]>a[2] else (p.x*(1 if n.z>0 else -1),p.y)) for p in P]
@@ -81,6 +82,10 @@ class Place:
             for i in range(seg):
                 w=2*math.pi*i/seg; n=u*math.cos(w)+v*math.sin(w); m['p'].append(tuple(e+n*r)); m['n'].append(tuple(n)); m['uv'].append((i/seg,0)); m['c'].append(tuple(c))
         for i in range(seg): j=(i+1)%seg; m['f'].append((k+i,k+j,k+seg+j,k+seg+i))
+        if r>=.045: # thick enough to look into: close both ends
+            s.mute+=1
+            for e,g in ((a,-1),(b,1)): s.poly(tex,tint,[tuple(e+(u*math.cos(2*math.pi*i/seg)+v*math.sin(2*math.pi*i/seg))*r) for i in range(seg)],n=tuple(d*g))
+            s.mute-=1
     def cable(s,a,b,sag=.4,r=.011,n=9,tint='#17161a',surf='wire'):
         a,b=Vector(a),Vector(b); prev=a; at=lambda t:a.lerp(b,t)-Vector((0,sag*4*t*(1-t),0)); k=max(1,min(n,math.ceil(math.sqrt(sag/.03)))); s.mute+=1
         for i in range(1,n+1): p=at(i/n); s.rod('plastic',tint,prev,p,r,4); prev=p
@@ -94,13 +99,16 @@ class Place:
         openings: (u,v,w,h,kind,opts)"""
         cy,sy=math.cos(yaw),math.sin(yaw); R=Vector((cy,0,-sy)); N=Vector((sy,0,cy)); O=Vector(o)
         def W(u,v,d=0): return O+R*u+Vector((0,v,0))+N*d
-        us=sorted({0,w}|{round(a,4) for q in openings for a in (q[0],q[0]+q[2])}); vs=sorted({0,.45,h}|{round(a,4) for q in openings for a in (q[1],q[1]+q[3])})
+        us=sorted({0,w}|{round(a,4) for q in openings for a in (q[0],q[0]+q[2])}); vs=sorted({0,.45,h}|{round(a,4) for q in openings for a in (q[1],q[1]+q[3])}); shared={}; fr_='+z' if s.lite else '+x-x+y-y+z-z'
         for v0,v1 in zip(vs,vs[1:]):
             for u0,u1 in zip(us,us[1:]):
                 um,vm=(u0+u1)/2,(v0+v1)/2
                 if any(q[0]<um<q[0]+q[2] and q[1]<vm<q[1]+q[3] for q in openings): continue
-                sh=[.74 if v==0 else 1 for v in (v0,v0,v1,v1)]
-                s.poly(tex,tint,[W(u0,v0),W(u1,v0),W(u1,v1),W(u0,v1)],[(u0+o[0]*.37,v0),(u1+o[0]*.37,v0),(u1+o[0]*.37,v1),(u0+o[0]*.37,v1)],N,sh)
+                q=[(u0,v0),(u1,v0),(u1,v1),(u0,v1)]; s.part(None,[[W(*q[0]),W(*q[1]),W(*q[2])],[W(*q[0]),W(*q[2]),W(*q[3])]]); m=s.mesh(tex); f=[]
+                for u_,v_ in q: # neighbours share corners: the whole wall is one piece in the light map
+                    if (u_,v_) not in shared: k=.74 if v_==0 else 1; t=TILE.get(tex,1); shared[u_,v_]=len(m['p']); m['p'].append(tuple(W(u_,v_))); m['n'].append(tuple(N)); m['uv'].append(((u_+o[0]*.37)/t,v_/t)); m['c'].append(tuple(c/255*k for c in hexrgb(tint)))
+                    f.append(shared[u_,v_])
+                m['f'].append(tuple(f))
         det=bool(surf and openings); Dmax=.16
         for (u,v,a,b,kind,*op) in openings:
             op=op[0] if op else {}; D=.16 if kind!='shutter' else .10; t2=op.get('trim',trim); osurf=op.get('surf',surf) if det else None; fsurf=surf if det else None
@@ -112,7 +120,7 @@ class Place:
                 if op.get('curtain'): s.poly('matte',op['curtain'],[W(u+.04,v+b*.12,-D+.004),W(u+a*.47,v+b*.12,-D+.004),W(u+a*.42,v+b,-D+.004),W(u+.04,v+b,-D+.004)],n=N,shade=[.75]*4)
                 fr=.055; s.of=wsurf if det else None
                 for (x,y,sx,syy) in [(u+a/2,v+fr/2,a,fr),(u+a/2,v+b-fr/2,a,fr),(u+fr/2,v+b/2,fr,b),(u+a-fr/2,v+b/2,fr,b),(u+a/2,v+b/2,fr*.8,b),(u+a/2,v+b*.64,a,fr*.7)]:
-                    c=W(x,y,-D+.03); s.box('paint',t2,c,(sx,syy,.05),yaw)
+                    c=W(x,y,-D+.03); s.box('paint',t2,c,(sx,syy,.05),yaw,faces=fr_)
                 s.of=None; s.box('plaster',t2,W(u+a/2,v-.04,.05),(a+.22,.08,.16),yaw,surf=ssurf)
                 if op.get('lintel',1): s.box('plaster',t2,W(u+a/2,v+b+.06,.03),(a+.22,.12,.08),yaw,surf=fsurf)
                 if det and wsurf!=surf: s.solid(wsurf,W(u+a/2,v+b/2,-D-.008),(a/2,b/2,.01),yaw)
@@ -160,7 +168,7 @@ class Place:
         for i in range(n):
             a,b=u+w*i/n,u+w*(i+1)/n; c=cols[i%len(cols)]
             s.poly('matte',c,[W(a,v-drop,d),W(b,v-drop,d),W(b,v,.02),W(a,v,.02)]); s.poly('matte',c,[W(a,v-.012,.02),W(b,v-.012,.02),W(b,v-drop-.012,d),W(a,v-drop-.012,d)],shade=[.6]*4)
-            s.poly('matte',c,[W(a,v-drop-.17,d),W(b,v-drop-.17,d),W(b,v-drop,d),W(a,v-drop,d)])
+            s.poly('matte',c,[W(a,v-drop-.17,d),W(b,v-drop-.17,d),W(b,v-drop,d),W(a,v-drop,d)]); s.mute+=1; s.poly('matte',c,[W(b,v-drop-.17,d-.004),W(a,v-drop-.17,d-.004),W(a,v-drop,d-.004),W(b,v-drop,d-.004)],shade=[.7]*4); s.mute-=1
         for x in (u+.05,u+w-.05): s.rod('metal','#777c80',W(x,v-drop,d),W(x,v-drop-.25,.02),.014)
         if surf:
             p0=Vector(W(u,v,0)); r=(Vector(W(u+1,v,0))-p0).normalized(); yaw=math.atan2(-r.z,r.x)
@@ -317,6 +325,7 @@ class Place:
             for k in ('c','h','r'):
                 if isinstance(c.get(k),(list,tuple)): c[k]=[round(float(v),4) for v in c[k]]
                 elif k in c: c[k]=round(float(c[k]),4)
+            if 'v' in c: c['v']=[round(float(v),3) for v in c['v']] # a millimetre is enough
         print('SOLID',len(s.parts),'parts drawn,',left,'needed a shape;',round(time.time()-t0,1),'s; more:',len(s.more))
     # ---- blender side ----
     def bmat(s,tex,far=False):

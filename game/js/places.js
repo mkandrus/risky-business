@@ -12,6 +12,10 @@ export const PLACES = {
       roofs: 'tiles',
       road: 'asphalt',
       barrier: 'rough',
+      lane: 'cobble',
+      jetty: 'planks',
+      tin: 'ribbed',
+      tin2: 'ribbed',
     },
     patches: {
       ground: [
@@ -26,13 +30,44 @@ export const PLACES = {
     blurb: 'A painted hill above the port. Cable cars, a trolleybus, sixty steps to the sea.',
     expo: 1.75,
     seaY: -11.9,
-    play: [-9.2, 9.2, -16, 13.2, -0.6],
-    deepY: -9.4,
+    /* the square and its deck, the lower street, the quay and the back lane: see HILL_ROOMS at the end */
+    get play() {
+      return room(VALPO)?.play || [-9.2, 9.2, -16, 13.2, -0.6];
+    },
+    get safe() {
+      return room(VALPO)?.safe || [-16, 9, -16, 34];
+    },
+    get deepY() {
+      return room(VALPO)?.at[4] < -5 ? -10.6 : -9.4;
+    },
+    playAt: (p) => VALPO.rooms[roomOf(p, VALPO)]?.play,
+    path: (p, to) => path(p, to, VALPO),
+    /** the other places to stand, for tests: x, z, floor */
+    posts: [
+      [-13.5, 12],
+      [-13.5, 20],
+      [-13.5, 28],
+      [0.5, 32, -10.2],
+      [12.6, 33.6, -10.2],
+      [18.6, 31.4, -10.2],
+      [23.5, 9, -3.7],
+      [23.5, 15.5, -6],
+    ],
     bounds: [30, 46],
-    safe: [-16, 9, -16, 34],
     walk: (p) => {
-      p.z = clamp(p.z, -16.6, 35.6);
-      p.x = clamp(p.x, -17.2, 24);
+      if (p.y < -11.3) {
+        /* overboard, or through a crack nobody found: back on the nearest dry stone, not up in the square */
+        p.x = p.x < 12 ? clamp(p.x, 0, 10) : clamp(p.x, 16.8, 20);
+        p.y = -10.1;
+        p.z = 31.5;
+        return;
+      }
+      p.x = clamp(p.x, -17.2, 24.72);
+      if (p.z > 35.6 && p.y < -4 && p.x > 8.2 && p.x < 10.8) {
+        /* out on the jetty */
+        p.x = clamp(p.x, 8.5, 10.5);
+        p.z = Math.min(p.z, 42);
+      } else p.z = clamp(p.z, -16.6, 35.6);
     },
     respawn: [7.6, 0, 5.5],
     start: [
@@ -77,6 +112,13 @@ export const PLACES = {
         9,
         (s) => s.x < 0.93 && s.x > -0.5 && s.y > 0.9 && s.y < 2.2 && s.z > 9.8 && s.z < 12.2,
       ],
+      chute: [
+        'is in the wash',
+        'Down the laundry chute with somebody’s socks. Forty degrees, a long spin, and then a line in the sun over the port.',
+        'z',
+        29,
+        (s) => s.x > -9.2 && s.x < -8 && s.y < 0.9 && s.y > -1,
+      ],
     },
     moving: ['bus', 'ascensor'],
     sea: 'the sea',
@@ -105,6 +147,12 @@ export const PLACES = {
       ['d12', 'Off the roof of the snack stand', { hits: ['kiosk.roof'] }, 1],
       ['d13', "Ring the ship's bell", { hits: ['shipbell'] }, 2],
       ['d14', 'Off the top of the slide, into the rain barrel', { hits: ['slide'], into: 'barrel' }, 4],
+      ['d15', 'Into the hoop on the lower street', { hits: [], into: 'hoop' }, 2],
+      ['d16', 'Off the concrete gull, without losing it to the port', { hits: ['gull'] }, 3],
+      ['d17', 'Into the fish tub on the quay', { hits: [], into: 'fishtub' }, 2],
+      ['d18', 'Ring the harbour bell', { hits: ['harbell'] }, 3],
+      ['d19', 'Off the upturned boat', { hits: ['hull'] }, 1],
+      ['d20', 'Ring the goat bell in the back lane', { hits: ['lanebell'] }, 3],
     ],
   },
   bangkok: {
@@ -468,14 +516,32 @@ const ROOMS = {
   steep: { at: [-21, -11.6, 12, 14, -4.4, 9], safe: [-20, -12.4, 14.4, 15] },
   terrace: { at: [-21, -9, 14, 24, -4.4, 0.8], safe: [-20, -10, 14.6, 23.2] },
 };
-for (const r of Object.values(ROOMS)) r.play = r.at.slice(0, 5);
-const roomOf = (p) =>
-  Object.keys(ROOMS).find((k) => {
-    const [x0, x1, z0, z1, y0, y1] = ROOMS[k].at;
+// Valparaiso: the square, and what can be reached from it. The first box that fits counts, so the steps come before the square. The way down to the quay is the long steps, left of their handrail
+const HILL_ROOMS = {
+  top: { at: [6.4, 9.1, 3.4, 6.9, -0.6, 9], safe: [6.8, 8.6, 3.6, 6.2] },
+  steps: { at: [6.2, 9, 6.9, 28.3, -10.4, 1.6], safe: [6.5, 7.3, 8, 27] },
+  square: { at: [-9.2, 9.2, -16, 13.2, -0.6, 9], safe: [-8.6, 8.6, -6.2, 6.4] },
+  street: { at: [-17.4, -9.2, -16.6, 35.6, -0.6, 9], safe: [-14.5, -10.2, -15, 34] },
+  landing: { at: [3.4, 8.9, 14.6, 18.7, -5.6, -3], safe: [3.8, 7, 15, 18.2] },
+  lane: { at: [22, 24.9, -17, 27, -10, 9], safe: [22.6, 24.4, -16, 26] },
+  quay: { at: [-4.6, 24.9, 26.8, 42.3, -11, -5], safe: [-3.6, 21.8, 30, 35] },
+};
+const HILL_DOORS = [
+  ['square', [-8.6, -1.5], 'street', [-10, -1.5]],
+  ['square', [6, 4.2], 'top', [6.95, 4.6]],
+  ['top', [6.95, 6.2], 'steps', [6.95, 7.6]],
+  ['steps', [6.95, 27.8], 'quay', [6.95, 29.4]],
+  ['quay', [23.4, 28.2], 'lane', [23.4, 26.4]],
+];
+for (const r of [...Object.values(ROOMS), ...Object.values(HILL_ROOMS)]) r.play = r.at.slice(0, 5);
+HILL_ROOMS.top.play = HILL_ROOMS.square.play; /* only a corner of the square, on the way to the steps */
+const roomOf = (p, T = UMBRIA) =>
+  Object.keys(T.rooms).find((k) => {
+    const [x0, x1, z0, z1, y0, y1] = T.rooms[k].at;
     return p.x >= x0 && p.x <= x1 && p.z >= z0 && p.z <= z1 && p.y > y0 - 0.1 && p.y < y1;
   });
 /** the room the player is in. Nothing in tests, where there is no game: then the whole town counts */
-const room = () => (globalThis.game?.me?.a ? ROOMS[roomOf(globalThis.game.me.a.pos)] : null);
+const room = (T = UMBRIA) => (globalThis.game?.me?.a ? T.rooms[roomOf(globalThis.game.me.a.pos, T)] : null);
 // Where one room opens into the next: [room, a point just inside it, the other room, a point just inside that]. In a room you walk in a straight line
 const DOORS = [
   ['landing', [0, -8.6], 'arch', [0, -9.7]],
@@ -489,13 +555,15 @@ const DOORS = [
   ['bend', [-0.6, 21], 'stair', [-0.6, 20]],
   ['stair', [-0.6, 6.2], 'landing', [-0.6, 5]],
 ];
+const UMBRIA = { rooms: ROOMS, doors: DOORS },
+  VALPO = { rooms: HILL_ROOMS, doors: HILL_DOORS };
 /** where somebody at `p` should walk next to get to `to`: through the next door on the shortest way, or `to` itself. All are {x, y, z} */
-function path(p, to) {
-  const goal = roomOf(to),
+function path(p, to, T = UMBRIA) {
+  const goal = roomOf(to, T),
     walk = (at, x, z, been) => {
       if (at === goal) return { l: Math.hypot(to.x - x, to.z - z), next: to };
       let best = null;
-      for (const [a, pa, b, pb] of DOORS) {
+      for (const [a, pa, b, pb] of T.doors) {
         const on = at === a ? b : at === b ? a : null,
           q = at === a ? pb : pa;
         if (!on || been.includes(on)) continue;
@@ -505,6 +573,6 @@ function path(p, to) {
       }
       return best;
     },
-    at = roomOf(p);
+    at = roomOf(p, T);
   return (at && goal && walk(at, p.x, p.z, [at])?.next) || to;
 }
