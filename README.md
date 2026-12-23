@@ -15,7 +15,7 @@ and open http://localhost:5188. Best on a laptop, in Chrome, with sound.
 ## How it plays
 Hold Space (or click) to wind up, let go in the green, tap Space to catch. C calls a shot, G starts a dare run, E plays Juno or Teo for letters. WASD runs; the mouse, trackpad or arrow keys aim.
 
-**Controllers.** Ordinary ones just work. Switch 2 Joy-Cons and the Pro Controller 2 connect over Bluetooth from the title screen or the bag (J), in Chrome or Edge: press Connect, hold the small sync button until the lights run, and pick it from the list. Joy-Cons connect one at a time. Don't pair them in the Mac's Bluetooth settings. Reloading the page disconnects them. Left stick runs, right stick aims, A or ZR throws and catches, + opens the bag
+**Controllers.** Ordinary ones just work. Switch 2 Joy-Cons and the Pro Controller 2 connect over Bluetooth from the title screen or the bag (J), in Chrome or Edge: press Connect, hold the small sync button until the lights run, and pick it from the list. Joy-Cons connect one at a time. Don't pair them in the Mac's Bluetooth settings. If one drops out, hold its sync button and the game picks it up again. To keep them across page reloads too, turn on `chrome://flags/#enable-web-bluetooth-new-permissions-backend`, restart the browser and connect them once more. Left stick runs, right stick aims, A or ZR throws and catches, + opens the bag
 
 - **Be exact.** While calling, point at the bulb, a window sill or the cat's eye to call just that. X switches to the whole thing. Smaller pays more, and hitting the cheek doesn't count
 - **Loss is real.** A ball that goes into the water has a few seconds. After that it's gone.

@@ -4,7 +4,7 @@ import { Game } from './game.js';
 import { UI } from './ui.js';
 import * as Snd from './audio.js';
 import { PLACES } from './places.js';
-import { connect, held, canConnect, poll } from './pads.js';
+import { connect, recall, looking, status, held, canConnect, poll } from './pads.js';
 const ui = new UI(),
   R = new Renderer(document.getElementById('c'));
 R.u.uExpo.value = 1.75;
@@ -272,15 +272,13 @@ try {
   // B or + on a controller: leave a sheet, if it has a way out
   const back = () => ui.el.querySelector('[data-a="close"]')?.click();
   // Connecting asks for one controller at a time, and only from a click
+  const say = (t) => document.querySelectorAll('.padsay').forEach((q) => (q.textContent = t));
   const link = async () => {
-    const b = [...document.querySelectorAll('[data-pad]')],
-      say = (t) => document.querySelectorAll('.padsay').forEach((q) => (q.textContent = t));
+    const b = [...document.querySelectorAll('[data-pad]')];
     b.forEach((q) => (q.disabled = true));
     say('Hold the small sync button until the lights run, then pick it from the list.');
     try {
-      const kind = await connect((k) =>
-        ui.say('Teo', `Your ${k} dropped out. You can connect it again in the bag.`, 5),
-      );
+      const kind = await connect();
       ui.usePad(true);
       const other = { 'Joy-Con (L)': 'Joy-Con (R)', 'Joy-Con (R)': 'Joy-Con (L)' }[kind];
       say(
@@ -321,6 +319,8 @@ try {
     g.you.a.look = null;
     ui.hud(true);
     lock();
+    /* browsers only allow sound after a click or a key, and a controller that came back by itself is neither */
+    setTimeout(() => Snd.waiting() && ui.say('Juno', 'Click once, or press a key, to turn the sound on.', 6), 600);
     if (!save.balls.some((b) => b.state === 'pocket')) {
       if (save.coins < 1) g.coins(1);
       setTimeout(() => ui.say('Juno', "You can't play without a ball. Here, take my last coin.", 6), 700);
@@ -342,6 +342,17 @@ try {
     `<div><h1>Risky<br>Business</h1><p>Find a bouncy ball. Give it a name. Then say something ridiculous out loud, like "off the mural, off the lamp post, and I catch it behind my back", and actually do it.</p>${touch ? '<p>This one needs a keyboard, or a game controller.</p>' : ''}<div class="row"><button class="hot" id="go">${save.balls.length ? 'Back to the street' : 'Hit the street'}</button>${canConnect() ? '<button data-pad>Connect a Switch 2 controller</button>' : ''}</div><p class="padsay" role="status"></p><p>Best with sound on.</p></div>`,
   );
   e.querySelector('#go').onclick = go;
+  recall({
+    lost: (k) => {
+      say(status());
+      ui.say('Teo', `Your ${k} dropped out. Hold its sync button.`, 5);
+    },
+    back: (k) => {
+      ui.usePad(true);
+      say(status());
+      if (g.mode === 'play') ui.say('Teo', `Your ${k} is back.`, 2.5);
+    },
+  }).then(() => looking.size && say(status()));
   let last = performance.now();
   const loop = (t) => {
     requestAnimationFrame(loop);

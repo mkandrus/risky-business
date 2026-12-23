@@ -48,6 +48,8 @@ export const setMute = (m) => {
   if (out) out.gain.setTargetAtTime(m ? 0 : 0.9, now(), 0.05);
 };
 export const isMuted = () => muted;
+/** true while the browser is holding the sound back */
+export const waiting = () => A?.state === 'suspended';
 const place = (vol, pan) => {
   const g = A.createGain(),
     p = A.createStereoPanner();

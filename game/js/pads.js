@@ -73,22 +73,53 @@ class Stick {
   }
 }
 
+const nap = (ms) => new Promise((r) => setTimeout(r, ms)),
+  joining = new Map(), // one attempt at a time for each controller
+  tell = { lost() {}, back() {} };
+export const looking = new Set(); // controllers we know and are waiting for
+/** Can this browser keep a controller when the page reloads? In Chromium it is still behind a switch. */
+export const remembers = () => !!navigator.bluetooth?.getDevices;
+
 /** Opens the browser's Bluetooth list. Has to be called from a real click. Returns what was connected. */
-export async function connect(onlost) {
+export async function connect() {
   const dev = await navigator.bluetooth.requestDevice({
     filters: [{ manufacturerData: [{ companyIdentifier: NINTENDO }] }],
     optionalServices: [SERVICE],
   });
-  const old = held.find((q) => q.dev.id === dev.id);
-  if (old) return old.kind;
-  let timer;
+  // if we were already trying this one and that try fails, have one more go
+  if (joining.has(dev)) await joining.get(dev).catch(() => {});
+  return (await join(dev, 15000)).kind;
+}
+/** Call once at the start: finds controllers from last time, and says when one leaves or returns. */
+export async function recall(on) {
+  Object.assign(tell, on);
+  if (!remembers()) return;
+  try {
+    for (const dev of await navigator.bluetooth.getDevices()) seek(dev);
+  } catch (e) {
+    console.warn('controller:', e);
+  }
+}
+function join(dev, ms) {
+  const c = held.find((q) => q.dev === dev);
+  if (c) return Promise.resolve(c);
+  if (!joining.has(dev))
+    joining.set(
+      dev,
+      attach(dev, ms).finally(() => joining.delete(dev)),
+    );
+  return joining.get(dev);
+}
+async function attach(dev, ms) {
+  let timer,
+    open = true;
   const late = new Promise((_, no) => {
-    timer = setTimeout(() => no(new Error('timeout')), 15000);
+    timer = setTimeout(() => no(new Error('timeout')), ms);
   });
   const c = { dev, now: 0, seen: 0, l: new Stick(), r: new Stick(), busy: false, hum: 0 };
-  let open = true;
   try {
     await Promise.race([late, setUp(c, () => open)]);
+    if (!dev.gatt.connected) throw new Error('disconnected');
   } catch (e) {
     open = false;
     dev.gatt.disconnect();
@@ -97,19 +128,51 @@ export async function connect(onlost) {
     clearTimeout(timer);
   }
   held.push(c);
+  looking.delete(dev);
   dev.addEventListener(
     'gattserverdisconnected',
     () => {
       held.splice(held.indexOf(c), 1);
-      onlost?.(c.kind);
+      seek(dev);
+      tell.lost(c.kind);
     },
     { once: true },
   );
-  if (!dev.gatt.connected) {
-    held.splice(held.indexOf(c), 1);
-    throw new Error('disconnected');
+  return c;
+}
+/** Keep trying a controller we already know, for ten minutes. Holding its sync button wakes it; other buttons don't. */
+async function seek(dev) {
+  if (looking.has(dev)) return;
+  looking.add(dev);
+  const stop = new AbortController(),
+    end = performance.now() + 600000;
+  let heard = () => {};
+  const call = () => heard();
+  dev.addEventListener('advertisementreceived', call);
+  // hearing it call out lets us answer at once. Not every browser can listen
+  dev.watchAdvertisements?.({ signal: stop.signal })?.catch(() => {});
+  while (looking.has(dev) && performance.now() < end) {
+    try {
+      const c = await join(dev, 8000);
+      tell.back(c.kind);
+      break;
+    } catch {
+      await Promise.race([nap(1500), new Promise((r) => (heard = r))]);
+    }
   }
-  return c.kind;
+  looking.delete(dev);
+  stop.abort();
+  dev.removeEventListener('advertisementreceived', call);
+}
+/** One line on how the controllers are doing. */
+export function status() {
+  const t = [];
+  if (held.length) t.push(`Connected: ${held.map((q) => q.kind).join(', ')}.`);
+  if (looking.size)
+    t.push(
+      `Looking for ${[...looking].map((d) => d.name || 'your controller').join(' and ')}. Hold the sync button and it connects by itself.`,
+    );
+  return t.join(' ') || 'Joy-Cons connect one at a time.';
 }
 async function setUp(c, open) {
   const gatt = await c.dev.gatt.connect();
