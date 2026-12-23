@@ -49,10 +49,13 @@ const SAID = {
   perugia: {
     back: {
       steps: [
-        'Signora on the stair',
+        'Signora on the steps',
         'Ragazzi! Is this yours?',
-        'Twenty-eight steps up again, in one throw. She is eighty.',
+        'All the way back up from the olive trees, in one throw. She is eighty.',
       ],
+      cellar: ['The wine man', 'Allora! Whose is this?', 'It came up out of the cellar hatch smelling of Sagrantino.'],
+      valley: ['A farmer', 'Oh! Lassù! Catch!', 'It came back up out of the valley with a bit of olive leaf on it.'],
+      mobile: ['A commuter', 'Scusi! You dropped somebody.', 'It rode the escalator back up. On the left, even.'],
       drain: ['A voice below', 'Oh! Ce n’è un’altra!', 'Something down there threw it back. Better not to ask.'],
       cat: ['The cat', '...', 'One paw. One push. It was boring, apparently.'],
     },

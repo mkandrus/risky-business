@@ -7,8 +7,8 @@ for (const c of [{ hits: ['mural'] }, { hits: ['ledge', 'mural'] }, { hits: [], 
 // every dare on the list must still be possible. Bells, buses and boats are made while the game runs, so those are checked in the browser
 { const { PLACES } = await import('../game/js/places.js'); for (const [name, cf] of Object.entries(PLACES)) {
   if (!cf.dares.length) continue; const place = JSON.parse(fs.readFileSync(new URL(`../game/data/${name}.json`, import.meta.url))), p = new Physics(place, cf), out = []; p.now = 0;
-  for (const [id, title, call] of cf.dares) { if (call.hits.some(h => !p.surf[h])) { out.push(`${id} needs the game`); continue; } let n = 0, tries = 0; const spots = [...cf.spots, ...cf.homes];
-    for (; tries < spots.length * 6 && !n; tries++) { const [x, z] = spots[tries % spots.length], y = p.ground(x, 1.5, z), g = solve(p, place, {}, { x, y, z }, { x: x + .2, y: y + 1.4, z }, { r: .033, e: .88, ex: .6 }, { call, tries: 1500, enough: 3 }); let r; do r = g.next(); while (!r.done); n = r.value.length; }
+  for (const [id, title, call] of cf.dares) { if (call.hits.some(h => !p.surf[h])) { out.push(`${id} needs the game`); continue; } let n = 0, tries = 0; const spots = [...cf.spots, ...cf.homes, ...(cf.posts || [])];
+    for (; tries < spots.length * 6 && !n; tries++) { const [x, z, f = 0] = spots[tries % spots.length], y = p.ground(x, f + 1.5, z), g = solve(p, place, {}, { x, y, z }, { x: x + .2, y: y + 1.4, z }, { r: .033, e: .88, ex: .6 }, { call, tries: 1500, enough: 3 }); let r; do r = g.next(); while (!r.done); n = r.value.length; }
     out.push(`${id} ${n ? 'yes' : 'NO'} (${tries})`); if (!cf.wip) assert(n, `${name} dare ${id} (${title}) cannot be done`); }
   console.log(name, 'dares:', out.join(', ')); } }
 

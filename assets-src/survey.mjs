@@ -1,6 +1,6 @@
 // Survey a town: where can a player walk, where are they stopped, and by what?
 //   node assets-src/survey.mjs <town>              a map of the walkable area, the invisible walls, the edges, and panorama points
-//   node assets-src/survey.mjs serve [port]        serves survey-page.js to the game's page, for pictures (see that file)
+//   node assets-src/survey.mjs serve [port]        serves survey-page.js (/s.js, pictures) and walk-page.js (/walk.js, rooms and heights) to the game's page
 // In the map: letters are height bands (. is within 40 cm of the start), # is something solid, ! is an invisible wall (cf.walk stops you),
 // v is a drop you can walk off.
 import fs from 'node:fs';
@@ -10,7 +10,7 @@ if (process.argv[2] === 'serve') {
   http
     .createServer((q, r) => {
       r.writeHead(200, { 'content-type': 'text/javascript', 'access-control-allow-origin': '*', 'cache-control': 'no-store' });
-      r.end(fs.readFileSync(new URL('./survey-page.js', import.meta.url)));
+      r.end(fs.readFileSync(new URL(q.url.startsWith('/walk') ? './walk-page.js' : './survey-page.js', import.meta.url)));
     })
     .listen(port, '127.0.0.1', () => console.log(`await import('http://127.0.0.1:${port}/s.js')`));
 } else {
