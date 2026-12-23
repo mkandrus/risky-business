@@ -124,7 +124,7 @@ export const Climb = {
   },
 
   /** Probe a static vertical wall in front of (px, py, pz) along horizontal unit dir (dx, dz). */
-  findWall(px, py, pz, dx, dz, maxDist = 0.88, h0 = 0.6, h1 = 1.48) {
+  findWall(px, py, pz, dx, dz, maxDist = 0.88, h0 = 0.6, h1 = 1.48, slowOnly = false) {
     const t = this.phys.now;
     let best = null;
     const mid = (h0 + h1) * 0.5;
@@ -142,6 +142,7 @@ export const Climb = {
         nnz = n.nz,
         nm = n.m;
       if (nm || NO_CLIMB.has(ns) || (np && NO_CLIMB.has(np)) || Math.abs(nny) > 0.36) continue;
+      if (slowOnly && !this.isSlowClimbable(ns, np)) continue;
       const hl = Math.hypot(nnx, nnz);
       if (hl < 0.5) continue;
       const nx = nnx / hl,
@@ -445,12 +446,14 @@ export const Climb = {
     return { x: Math.sin(y), z: Math.cos(y), rawX: 0, rawZ: 0, active: false };
   },
 
-  /** Snap a candidate world point onto the nearest static climbable surface for locked IK holds. */
+  /** Snap a candidate world point horizontally onto the climbable surface at exact height `p.y` (never pulled down onto curbs!). */
   snapHold(p, nx, nz, off = 0.085) {
     const t = this.phys.now;
-    const n = this.phys.near(p.x - nx * 0.08, p.y, p.z - nz * 0.08, t, 'crew');
-    if (!n.m && Math.abs(n.d) < 0.5) {
-      return V(p.x - nx * 0.08 - n.nx * n.d + n.nx * off, p.y - n.ny * n.d, p.z - nz * 0.08 - n.nz * n.d + n.nz * off);
+    const ox = p.x + nx * 0.18,
+      oz = p.z + nz * 0.18;
+    const d = this.phys.ray(ox, p.y, oz, -nx, 0, -nz, 0.8, t, 0.015, 'crew');
+    if (d < 0.78) {
+      return V(ox - nx * (d - off), p.y, oz - nz * (d - off));
     }
     return p.clone();
   },
@@ -975,8 +978,23 @@ export const Climb = {
       }
     }
 
+    /* 3b. Prioritize clear vertical climbables (chainlink fences, scaffolds, poles) over low curbs right below them */
+    if (k.st !== 'fly' && (k.grabCd || 0) <= 0 && (k.grip ?? 1) > 0.14) {
+      const wSlow = this.findWall(p.x, p.y, p.z, dir.x, dir.z, 0.94, 0.95, 1.72, true);
+      if (wSlow && (!grounded || dir.active)) {
+        const sameWallLock =
+          k.lastWallN && k.lastWallN.t > 0 && wSlow.nx * k.lastWallN.x + wSlow.nz * k.lastWallN.z > 0.78;
+        if (!sameWallLock && this.startSlowClimb(k, wSlow)) return;
+      }
+    }
+
     /* 4. Direct Mantle onto standable low/medium ledges (0.38–1.85m), or grab a real protruding handhold within reach */
     if (k.st !== 'fly' && (k.grabCd || 0) <= 0) {
+      const wSlow = this.findWall(p.x, p.y, p.z, dir.x, dir.z, 0.94, 0.95, 1.72);
+      if (wSlow && this.isSlowClimbable(wSlow.s, wSlow.p) && dir.active) {
+        this.pkPrompt = 'slowclimb';
+        return;
+      }
       const L = this.findLedge(p.x, p.y, p.z, dir.x, dir.z, 0.38, 1.88, runReach);
       if (L && L.clear) {
         this.startMantle(k, L, false);
@@ -1655,9 +1673,27 @@ export const Climb = {
       pk.vx = 0;
     }
 
-    /* Ensure we stay on a clear slow-climbable structure (don't wander sideways onto smooth plaster!) */
-    const w = this.findWall(useX, nextY, useZ, -pk.nx, -pk.nz, 0.78, 0.78, 1.48);
-    if (!w || !this.isSlowClimbable(w.s, w.p)) {
+    /* Ensure we stay on a clear slow-climbable structure (3-ray fan keeps round poles/fence posts rock-solid!) */
+    let w = this.findWall(useX, nextY, useZ, -pk.nx, -pk.nz, 0.84, 0.82, 1.52, true);
+    if (!w) {
+      for (const ang of [0.35, -0.35]) {
+        const ca = Math.cos(ang),
+          sa = Math.sin(ang);
+        w = this.findWall(
+          useX,
+          nextY,
+          useZ,
+          -pk.nx * ca + pk.nz * sa,
+          -pk.nx * sa - pk.nz * ca,
+          0.84,
+          0.82,
+          1.52,
+          true,
+        );
+        if (w) break;
+      }
+    }
+    if (!w) {
       if (Math.abs(pk.vx) > 0.2) {
         useX = p.x;
         useZ = p.z;
@@ -1731,6 +1767,11 @@ export const Climb = {
 
     if (this.findVault(p.x, p.y, p.z, dir.x, dir.z, runReach)) {
       this.pkPrompt = 'vault';
+      return;
+    }
+    const wSlow = this.findWall(p.x, p.y, p.z, dir.x, dir.z, 0.94, 0.95, 1.72, true);
+    if (wSlow && dir.active) {
+      this.pkPrompt = 'slowclimb';
       return;
     }
     const L = this.findLedge(p.x, p.y, p.z, dir.x, dir.z, 0.38, 1.88, runReach);
