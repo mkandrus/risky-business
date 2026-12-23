@@ -2,6 +2,15 @@
 
 The first in-game version was rejected by the owner on 22 December 2026 ("kinda garbage"). This plan comes from a research pass. The owner has approved building it. **Steps 1 and 2 are built in grey (branch `perugia-grey`) and wait for the owner to play them.** What changed from the sizes below is in `HANDOFF.md`.
 
+## The owner played the grey blocks (22 December)
+"Super cute", "what's there is good, it's just very small". So:
+
+- **Keep the alley as it is and grow the town around it.** Do steps 1 and 2 again for the new parts, in blocks, before any walls or light
+- **Up:** through the arch into a small square on the Corso, about 12 x 14 m: a fountain, a loggia or arcade, a bar with an awning
+- **Down:** the long stair becomes somewhere to play, then round the bend to a terrace with the valley view, about 12 x 10 m
+- **A loop:** a second way between top and bottom, narrow, with a balcony or bridge, so you can run round and shots can pass between levels
+- About three times the ground to play on, in three linked rooms. Each needs its own 4 to 6 toys and its own way to lose a ball. Not one wide open street: that was the first mistake
+
 ## What went wrong, and what others do
 1. **Settle the toy before the art.** Skater XL [tried hundreds of spot layouts with players](https://gamingbolt.com/skater-xl-interview-early-access-post-launch-support-map-design-and-more), then built maps from what worked. We started from the map
 2. **Too big is a common grey-box fault.** [Compress, and test with real movement before art](https://book.leveldesignbook.com/process/blockout). Ours was 25 x 48 m

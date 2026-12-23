@@ -32,6 +32,7 @@ Written 22 December 2026. Everything here is on this computer, in this folder. *
 ## Roadmap: later, not now
 - **Balls from the 2015 trip.** `Inspo/Balls` has 69 photos of the family's real bouncy balls from that trip. Use them to add new kinds of balls to the machines, perhaps some as exact look-alikes. The owner said to keep this for later. When it starts, have a subagent look through the photos and report the kinds in words. The folder isn't in git: ask before committing family photos
 
+- **A made-up town in block colours.** The owner likes the flat colours of the Perugia grey blocks and thinks they'd be fun for an invented place. No real map to follow, so shapes can be built purely for good shots, and it needs few textures. The block version of the alley is commit 4825b59
 - **A whole city to wander.** The owner's long-term wish, inspired by [a New York bike game](https://bikenyc.netlify.app/credits/). Its credits say how: OpenStreetMap cut into tiles, Overture Maps for building shapes, heights and colours, the city's own street-tree census for tree positions, aerial photos for roof colours, and rules for whatever the map lacks. Free textures (Poly Haven, ambientCG) and about 100 Sketchfab models. It runs on three.js, as we do. No source code or write-up is linked, so how it loads the city as you ride is unknown. For us: our map builder uses the same kind of data. Next would be Overture for missing heights, small tiles loaded near the player, and hand-made "spots" set into a rule-made city. Prove one good spot first
 
 ## 1. Clothes: next steps
