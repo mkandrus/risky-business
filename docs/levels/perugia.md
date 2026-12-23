@@ -114,7 +114,7 @@ In `perugia_stone.py`, worth moving when a second town wants them: `lantern`, `l
 - **Pale textures.** `herring`, `brick` and `conc` are dark, and a tint can only darken. The first bake was brown and murky. Three paler textures fixed more than all the lamps
 - **Pink and cream stones in turn** on every arch, as in the real town. That makes the arches the brightest things
 - **One wall, two or three materials:** plaster above, brick or stone below with a ragged edge, dressed stone only round openings
-- **Light:** sky strength 3 for the bake (the blocks use 1.3 and `lift()`), a warmer sun, and about 30 lamps that really exist, each next to a lantern you can see. `dress()` returns them, so a lamp cannot be listed and then forgotten
+- **Light:** sky strength 3 for the bake (the blocks use 1.3 and `lift()`), a warmer sun, and over 20 lamps that really exist, each next to a lantern you can see. `dress()` returns them, so a lamp cannot be listed and then forgotten
 - **Something at the end of every view:** the sundial through the arch, the bell tower down the stair, the hill town through the valley arch
 - **Windows stand out instead of in.** The solid wall cannot be cut, so the glass is flush and the stone frame stands 8 to 10 cm in front of it. From the street it looks recessed
 
