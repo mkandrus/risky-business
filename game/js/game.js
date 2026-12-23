@@ -258,6 +258,8 @@ export class Game {
   }
   stepBall(k, dt) {
     if (k.st === 'hand') {
+      /* Visually pocket the ball while climbing/vaulting/mantling so it never clips into walls */
+      k.ball.visible = !!k.data && !k.pk;
       k.ball.position.copy(k.a.hand);
       k.ball.quaternion.premultiply(new THREE.Quaternion().setFromAxisAngle(V(1, 0, 0), dt * 0.5));
       return;
@@ -490,22 +492,22 @@ export class Game {
       else if (this.charge >= 0) this.cancel();
       else this.lob = this.prefs().lob = !this.lob;
     }
-    if (c === 'KeyC') {
+    if (c === 'KeyC' && !k.pk) {
       if (this.run) this.ui.say('Teo', 'We call them in a dare run. G if you want to stop.', 2.6);
       else this.toggleCall();
     }
-    if (c === 'KeyG') {
+    if (c === 'KeyG' && !k.pk) {
       if (this.run) this.endRun();
       else this.startRun();
     }
     if (c === 'KeyF' && this.charge >= 0) this.back = !this.back;
     if (c === 'ShiftLeft' || c === 'ShiftRight' || c === 'KeyV') this.parkourPress();
-    if (c === 'KeyB') this.swapBall();
+    if (c === 'KeyB' && !k.pk) this.swapBall();
     if (c === 'KeyR' && k.st === 'loose') this.toss(k, this.inPlay(k.sim));
-    if (c === 'KeyT' && this.rec.length > 30 && k.st === 'hand' && !m) this.replay();
+    if (c === 'KeyT' && !k.pk && this.rec.length > 30 && k.st === 'hand' && !m) this.replay();
     if (c === 'KeyJ' || c === 'Tab') this.journal();
     if (c === 'KeyM') Snd.setMute(!Snd.isMuted());
-    if (c === 'KeyE') {
+    if (c === 'KeyE' && !k.pk) {
       if (k.st === 'sea' && this.canGrab) {
         const d = k.data;
         this.seaT = 0;

@@ -39,11 +39,10 @@ const V = (x = 0, y = 0, z = 0) => new V3(x, y, z);
 const BODY_R = 0.27;
 const WALL_OFF = 0.28;
 const HANG_DROP = 1.56;
-const MAX_CLIMB_Y = 14.5;
+const PLACE_MAX_Y = { perugia: 8.4, chapel: 5.5, bangkok: 7.5, valparaiso: 9.5 };
 const COYOTE_T = 0.14;
 const JUMP_BUF_T = 0.12;
 const JUMP_V = 4.35;
-const GRAV_P = 12.5;
 
 const easeIO = (t) => {
   const u = clamp(t);
@@ -53,22 +52,40 @@ const easeIO = (t) => {
 export const Climb = {
   // ---------- SDF environment probes ----------
 
+  /** Maximum climb height for the current place so players stay inside room/scene bounds. */
+  maxClimbY() {
+    const name = this.place?.name || this.cf?.name;
+    return PLACE_MAX_Y[name] ?? 9.5;
+  },
+
   /** True if `p` stays inside playable horizontal bounds (cf.walk won't snap it away). */
   inWalkBounds(x, y, z) {
+    if (y > this.maxClimbY()) return false;
     if (!this.cf?.walk) return true;
     const t = V(x, y, z);
     this.cf.walk(t);
-    return Math.hypot(t.x - x, t.z - z) < 0.14 && y < MAX_CLIMB_Y;
+    return Math.hypot(t.x - x, t.z - z) < 0.14;
   },
 
   /** True if a standing player fits above (x, topY, z) without hitting solid geometry. */
-  hasHeadroom(x, topY, z, tall = 1.52) {
+  hasHeadroom(x, topY, z, tall = 1.52, r = 0.22) {
     const t = this.phys.now;
     for (const h of [0.36, 0.85, 1.32, tall]) {
       const n = this.phys.near(x, topY + h, z, t, 'crew');
-      if (n.d < 0.22) return false;
+      if (n.d < r) return false;
     }
     return true;
+  },
+
+  /** True if hanging at (hangX, topY - HANG_DROP, hangZ) keeps feet cleanly above ground. */
+  canHangAt(hangX, topY, hangZ) {
+    const t = this.phys.now;
+    const hangY = topY - HANG_DROP;
+    const gy = this.phys.ground(hangX, topY - 0.1, hangZ, t, 'crew');
+    if (hangY < gy + 0.06) return false;
+    /* Ensure torso isn't embedded in solid wall/trim at the hang spot */
+    if (this.phys.near(hangX, hangY + 0.95, hangZ, t, 'crew').d < 0.19) return false;
+    return this.inWalkBounds(hangX, hangY, hangZ);
   },
 
   /** Probe a static vertical wall in front of (px, py, pz) along horizontal unit dir (dx, dz). */
@@ -99,14 +116,13 @@ export const Climb = {
 
   /**
    * Probe a standable horizontal ledge ahead of a wall hit `w` (or along dir dx,dz).
-   * Uses a 3-ray fan (0, +-18 deg) so slightly off-axis ledges, curbs, and rims catch cleanly.
-   * Returns { topY, lipX, lipZ, standX, standZ, nx, nz, rise, clear, s } or null.
+   * Uses a 3-ray fan (0, +-17 deg) so slightly off-axis ledges, kiosks, curbs, and rims catch cleanly.
+   * Returns { topY, lipX, lipZ, standX, standZ, nx, nz, rise, clear, inBounds, thin, dist, s } or null.
    */
-  findLedge(px, py, pz, dx, dz, minRise = 0.38, maxRise = 2.35, reach = 1.05) {
+  findLedge(px, py, pz, dx, dz, minRise = 0.38, maxRise = 2.55, reach = 1.08) {
     const t = this.phys.now;
-    /* Find the wall face first across multiple heights and slight yaw fan */
     let w = null;
-    const heights = [0.38, 0.78, 1.24, 1.68, 2.08].filter((h) => h <= maxRise + 0.15);
+    const heights = [0.38, 0.78, 1.24, 1.68, 2.08, 2.38].filter((h) => h <= maxRise + 0.15);
     const fan = [0, 0.3, -0.3];
     for (const ang of fan) {
       const ca = Math.cos(ang),
@@ -132,53 +148,58 @@ export const Climb = {
     if (!w) return null;
     const inX = -w.nx,
       inZ = -w.nz;
-    /* Probe downward just behind the wall face to locate the exact top surface */
-    const probeTopY = py + maxRise + 0.35;
+    const topProbes = [Math.min(py + maxRise + 0.38, this.maxClimbY() + 0.45)];
+    if (maxRise > 1.55 && minRise < 1.35) topProbes.push(py + 1.45);
     let best = null;
-    for (const inset of [0.05, 0.12, 0.22, 0.36, 0.5]) {
-      const sx = w.x + inX * inset,
-        sz = w.z + inZ * inset;
-      const topDist = this.phys.ray(sx, probeTopY, sz, 0, -1, 0, maxRise - minRise + 0.65, t, 0, 'crew');
-      if (topDist <= 0.02 || topDist >= maxRise - minRise + 0.64) continue;
-      const topY = probeTopY - topDist;
-      const rise = topY - py;
-      if (rise < minRise || rise > maxRise) continue;
-      const sn = this.phys.near(sx, topY + 0.02, sz, t, 'crew');
-      if (sn.m || sn.ny < 0.52) continue;
-      const standX = w.x + inX * Math.max(inset, 0.34),
-        standZ = w.z + inZ * Math.max(inset, 0.34);
-      const standG = this.phys.ground(standX, topY + 0.25, standZ, t, 'crew');
-      const solidTop = Math.abs(standG - topY) < 0.28;
-      const inBounds = this.inWalkBounds(standX, topY, standZ);
-      const clear = solidTop && inBounds && this.hasHeadroom(standX, topY, standZ, 1.48);
-      /* Ensure the player's climb path right in front of the lip isn't blocked by a low ceiling */
-      const lipFrontClear = this.phys.near(w.x + w.nx * 0.24, topY + 0.38, w.z + w.nz * 0.24, t, 'crew').d > 0.16;
-      if (!lipFrontClear) continue;
-      const lipX = w.x + inX * Math.min(0.04, inset),
-        lipZ = w.z + inZ * Math.min(0.04, inset);
-      best = {
-        topY,
-        lipX,
-        lipZ,
-        standX,
-        standZ,
-        nx: w.nx,
-        nz: w.nz,
-        rise,
-        clear,
-        inBounds: inBounds || this.inWalkBounds(w.x + w.nx * WALL_OFF, topY - HANG_DROP, w.z + w.nz * WALL_OFF),
-        thin: !solidTop,
-        dist: w.dist,
-        s: sn.s || w.s,
-      };
-      if (clear) break;
+    for (const probeTopY of topProbes) {
+      for (const inset of [0.05, 0.14, 0.26, 0.4, 0.58]) {
+        const sx = w.x + inX * inset,
+          sz = w.z + inZ * inset;
+        const scanSpan = Math.max(0.6, probeTopY - (py + minRise) + 0.3);
+        const topDist = this.phys.ray(sx, probeTopY, sz, 0, -1, 0, scanSpan, t, 0, 'crew');
+        if (topDist <= 0.02 || topDist >= scanSpan - 0.01) continue;
+        const topY = probeTopY - topDist;
+        if (topY > this.maxClimbY()) continue;
+        const rise = topY - py;
+        if (rise < minRise || rise > maxRise) continue;
+        const sn = this.phys.near(sx, topY + 0.02, sz, t, 'crew');
+        if (sn.m || sn.ny < 0.52) continue;
+        const standX = w.x + inX * Math.max(inset, 0.36),
+          standZ = w.z + inZ * Math.max(inset, 0.36);
+        const standG = this.phys.ground(standX, topY + 0.25, standZ, t, 'crew');
+        const solidTop = Math.abs(standG - topY) < 0.28;
+        const inBounds = this.inWalkBounds(standX, topY, standZ);
+        const clear = solidTop && inBounds && this.hasHeadroom(standX, topY, standZ, 1.48, 0.23);
+        /* Ensure the player's climb path right in front of the lip isn't blocked by a low ceiling */
+        const lipFrontClear = this.phys.near(w.x + w.nx * 0.24, topY + 0.38, w.z + w.nz * 0.24, t, 'crew').d > 0.16;
+        if (!lipFrontClear) continue;
+        const lipX = w.x + inX * Math.min(0.04, inset),
+          lipZ = w.z + inZ * Math.min(0.04, inset);
+        best = {
+          topY,
+          lipX,
+          lipZ,
+          standX,
+          standZ,
+          nx: w.nx,
+          nz: w.nz,
+          rise,
+          clear,
+          inBounds: inBounds || this.inWalkBounds(w.x + w.nx * WALL_OFF, topY - HANG_DROP, w.z + w.nz * WALL_OFF),
+          thin: !solidTop,
+          dist: w.dist,
+          s: sn.s || w.s,
+        };
+        if (clear) break;
+      }
+      if (best?.clear) break;
     }
     return best;
   },
 
   /**
    * Probe a speed-vaultable obstacle (low bench, barrier, railing, crate, low wall, fountain rim).
-   * Must be 0.35–1.22m high, <= 1.25m deep, with clear landing beyond and clear arc above.
+   * Must be 0.34–1.22m high, <= 1.25m deep, with clear landing beyond and clear arc above.
    */
   findVault(px, py, pz, dx, dz, reach = 1.15) {
     const t = this.phys.now;
@@ -192,9 +213,7 @@ export const Climb = {
     if (!w) return null;
     const inX = -w.nx,
       inZ = -w.nz;
-    /* Forgiving approach cone (~68 deg) so angled runs over railings/benches vault cleanly */
     if (inX * dx + inZ * dz < 0.36) return null;
-    /* Find top of obstacle (probe razor-thin rails to wider benches) */
     let topY = null,
       plantIns = 0.1;
     for (const ins of [0.03, 0.08, 0.16, 0.26]) {
@@ -214,39 +233,40 @@ export const Climb = {
     }
     if (topY === null) return null;
     const rise = topY - py;
-    /* Verify obstacle is shallow enough to vault cleanly over */
     let depth = null;
     for (const d of [0.28, 0.48, 0.72, 0.96, 1.24]) {
       const fx = w.x + inX * d,
         fz = w.z + inZ * d;
       const c = this.phys.near(fx, topY - 0.14, fz, t, 'crew');
-      if (c.d > 0.18) {
+      if (c.d > 0.2) {
         depth = d;
         break;
       }
     }
     if (depth === null) return null;
-    /* Verify clear space above the obstacle apex */
     const apexX = w.x + inX * (depth * 0.5),
       apexZ = w.z + inZ * (depth * 0.5);
-    if (!this.hasHeadroom(apexX, topY + 0.12, apexZ, 1.25)) return null;
-    /* Landing point beyond the obstacle */
-    const endX = w.x + inX * (depth + 0.34),
-      endZ = w.z + inZ * (depth + 0.34);
+    if (!this.hasHeadroom(apexX, topY + 0.12, apexZ, 1.25, 0.24)) return null;
+    const endX = w.x + inX * (depth + 0.36),
+      endZ = w.z + inZ * (depth + 0.36);
     const landG = this.phys.ground(endX, topY + 0.35, endZ, t, 'crew');
-    /* Don't vault straight into the sea/void or out of walkable bounds */
     if (landG < (this.cf?.seaY ?? -50) + 0.4 || landG < py - 3.6) return null;
-    if (!this.inWalkBounds(endX, Math.max(landG, py - 0.5), endZ)) return null;
-    if (!this.hasHeadroom(endX, Math.max(landG, topY - 0.4), endZ, 1.42)) return null;
+    const endY = Math.max(landG, py - 0.8);
+    if (!this.inWalkBounds(endX, endY, endZ)) return null;
+    /* Full body radius clearance at landing spot prevents vaulting into perpendicular rails/walls */
+    if (!this.hasHeadroom(endX, Math.max(landG, topY - 0.45), endZ, 1.45, 0.28)) return null;
+    /* Check runout ahead of landing so we slow exit speed cleanly if a wall/rail sits right past the drop */
+    const runoutFree = this.phys.ray(endX, endY + 0.75, endZ, inX, 0, inZ, 0.85, t, 0.18, 'crew') > 0.72;
     return {
       topY,
       rise,
       depth,
       nx: w.nx,
       nz: w.nz,
+      runoutFree,
       plant: V(w.x + inX * Math.min(plantIns, depth * 0.5), topY + 0.02, w.z + inZ * Math.min(plantIns, depth * 0.5)),
       apex: V(apexX, topY + 0.22, apexZ),
-      end: V(endX, Math.max(landG, py - 0.8), endZ),
+      end: V(endX, endY, endZ),
       landY: landG,
       s: w.s,
     };
@@ -297,7 +317,7 @@ export const Climb = {
         nx,
         nz,
       );
-      return { p: pt, a: pt.clone(), b: pt.clone(), t: 1 };
+      return { p: pt, a: pt.clone(), b: pt.clone(), t: 1, dur: 0.14 };
     };
     pk.holds = {
       LH: mk(0.24, 1.54),
@@ -305,10 +325,39 @@ export const Climb = {
       LF: mk(0.18, 0.34),
       RF: mk(-0.18, 0.22),
     };
-    pk.stepWho = 0;
   },
 
-  /** Update contra-lateral world-space wall holds so limbs lock firmly and step in arcs. */
+  /** Trigger a synchronized dyno replant of hands + feet when executing a climb-hop. */
+  dynoClimbHolds(pk, pos) {
+    const H = pk.holds;
+    if (!H) return;
+    const nx = pk.nx,
+      nz = pk.nz,
+      tx = -nz,
+      tz = nx;
+    const reachUp = 0.62;
+    const map = {
+      LH: [0.24, 1.54 + reachUp, 0.11],
+      RH: [-0.24, 1.46 + reachUp, 0.12],
+      LF: [0.18, 0.36 + reachUp * 0.88, 0.13],
+      RF: [-0.18, 0.26 + reachUp * 0.88, 0.14],
+    };
+    for (const [id, [sx, sy, dur]] of Object.entries(map)) {
+      const h = H[id];
+      h.a.copy(h.p);
+      h.b.copy(
+        this.snapHold(
+          V(pos.x - nx * (WALL_OFF - 0.02) + tx * sx, pos.y + sy, pos.z - nz * (WALL_OFF - 0.02) + tz * sx),
+          nx,
+          nz,
+        ),
+      );
+      h.t = 0;
+      h.dur = dur;
+    }
+  },
+
+  /** Update contra-lateral world-space wall holds with anatomical max-reach safety so limbs never stretch. */
   updateClimbHolds(pk, pos, dt, moving) {
     const nx = pk.nx,
       nz = pk.nz,
@@ -318,22 +367,42 @@ export const Climb = {
     if (!H) return this.initClimbHolds(pk, pos);
     const vx = pk.vx || 0,
       vy = pk.vy || 0;
-    const leadT = moving ? 0.13 : 0;
+    const leadT = moving ? 0.12 : 0;
     const ideals = {
-      LH: [0.25, 1.54],
-      RH: [-0.25, 1.46],
-      LF: [0.18, 0.34],
-      RF: [-0.18, 0.24],
+      LH: [0.25, 1.54, 1.38, 0.52],
+      RH: [-0.25, 1.46, 1.38, 0.52],
+      LF: [0.18, 0.34, 0.88, 0.72],
+      RF: [-0.18, 0.24, 0.88, 0.72],
     };
     const keys = ['LH', 'RF', 'RH', 'LF'];
+    const trigger = (id, fast = false) => {
+      const h = H[id],
+        [sx, sy] = ideals[id];
+      h.a.copy(h.p);
+      const lt = fast ? 0.06 : leadT + 0.05;
+      h.b.copy(
+        this.snapHold(
+          V(
+            pos.x - nx * (WALL_OFF - 0.02) + tx * (sx + vx * lt),
+            pos.y + sy + vy * lt,
+            pos.z - nz * (WALL_OFF - 0.02) + tz * (sx + vx * lt),
+          ),
+          nx,
+          nz,
+        ),
+      );
+      h.t = 0;
+      h.dur = fast ? 0.075 : 0.14;
+    };
+
     let anyMoving = false;
     for (const id of keys) {
       const h = H[id];
       if (h.t < 1) {
         anyMoving = true;
-        h.t = Math.min(1, h.t + dt / 0.14);
+        h.t = Math.min(1, h.t + dt / (h.dur || 0.14));
         const u = easeIO(h.t),
-          lift = Math.sin(u * Math.PI) * 0.095;
+          lift = Math.sin(u * Math.PI) * 0.09;
         h.p.lerpVectors(h.a, h.b, u);
         h.p.x += nx * lift;
         h.p.z += nz * lift;
@@ -346,10 +415,33 @@ export const Climb = {
         }
       }
     }
-    /* Diagonal pairs: (LH+RF) alternate with (RH+LF), never releasing both hands at once */
+
+    /* Emergency reach guard: if a limb lags past anatomical max reach (e.g. fast hop), fast-step immediately */
+    for (const id of keys) {
+      const h = H[id],
+        [sx, sy, rootY, maxR] = ideals[id];
+      const rootX = pos.x + tx * (sx * 0.6),
+        rootZ = pos.z + tz * (sx * 0.6);
+      const distRoot = Math.hypot(h.p.x - rootX, h.p.y - (pos.y + rootY), h.p.z - rootZ);
+      if (distRoot > maxR) {
+        if (h.t >= 1) trigger(id, true);
+        /* Also keep active hold within hard anatomical limit so joints never hyper-stretch */
+        const hardMax = maxR + 0.05;
+        if (distRoot > hardMax) {
+          const s = hardMax / distRoot;
+          h.p.set(
+            rootX + (h.p.x - rootX) * s,
+            pos.y + rootY + (h.p.y - (pos.y + rootY)) * s,
+            rootZ + (h.p.z - rootZ) * s,
+          );
+        }
+      }
+    }
+
+    /* Diagonal pairs: (LH+RF) alternate with (RH+LF), never releasing both hands at once during normal climb */
     if (!anyMoving) {
       let bestId = null,
-        bestD = 0.27;
+        bestD = 0.26;
       for (const id of keys) {
         const h = H[id],
           [sx, sy] = ideals[id];
@@ -365,30 +457,12 @@ export const Climb = {
         }
       }
       if (bestId) {
-        const trigger = (id) => {
-          const h = H[id],
-            [sx, sy] = ideals[id];
-          h.a.copy(h.p);
-          h.b.copy(
-            this.snapHold(
-              V(
-                pos.x - nx * (WALL_OFF - 0.02) + tx * (sx + vx * (leadT + 0.05)),
-                pos.y + sy + vy * (leadT + 0.05),
-                pos.z - nz * (WALL_OFF - 0.02) + tz * (sx + vx * (leadT + 0.05)),
-              ),
-              nx,
-              nz,
-            ),
-          );
-          h.t = 0;
-        };
-        trigger(bestId);
-        /* Contra-lateral foot/hand joins in if it's also lagging */
+        trigger(bestId, false);
         const pair = { LH: 'RF', RF: 'LH', RH: 'LF', LF: 'RH' }[bestId];
         const ph = H[pair],
           [psx, psy] = ideals[pair];
         const pt = V(pos.x - nx * (WALL_OFF - 0.02) + tx * psx, pos.y + psy, pos.z - nz * (WALL_OFF - 0.02) + tz * psx);
-        if (ph.p.distanceTo(pt) > 0.22) trigger(pair);
+        if (ph.p.distanceTo(pt) > 0.22) trigger(pair, false);
       }
     }
   },
@@ -413,7 +487,7 @@ export const Climb = {
       nz: v.nz,
       face,
       side,
-      exitSpeed: Math.max(4.8, a.speed * 0.95),
+      exitSpeed: v.runoutFree ? Math.max(4.6, a.speed * 0.92) : 0.4,
       s: v.s,
     };
     k.jv = 0;
@@ -461,14 +535,15 @@ export const Climb = {
   },
 
   startHang(k, L) {
+    const hangX = L.lipX + L.nx * WALL_OFF,
+      hangZ = L.lipZ + L.nz * WALL_OFF,
+      hangY = L.topY - HANG_DROP;
+    if (!this.canHangAt(hangX, L.topY, hangZ)) return false;
     this.cancel();
     const a = k.a;
     const face = Math.atan2(-L.nx, -L.nz);
     const tx = -L.nz,
       tz = L.nx;
-    const hangX = L.lipX + L.nx * WALL_OFF,
-      hangZ = L.lipZ + L.nz * WALL_OFF,
-      hangY = L.topY - HANG_DROP;
     k.pk = {
       mode: 'hang',
       t: 0,
@@ -497,15 +572,16 @@ export const Climb = {
     this.fx.puff(V(L.lipX, L.topY, L.lipZ), V(L.nx, 0.5, L.nz), 3, 0.2, '#e2dac8', 0.26);
     this.fx.kick(0, -0.35, 0, 8, 0.18);
     this.fx.rumble(0.28, 0.2, 65);
+    return true;
   },
 
   startClimb(k, w, boostUp = 0) {
-    this.cancel();
     const a = k.a,
       p = a.pos;
     const cx = w.x + w.nx * WALL_OFF,
       cz = w.z + w.nz * WALL_OFF;
     if (!this.inWalkBounds(cx, p.y, cz)) return false;
+    this.cancel();
     const face = Math.atan2(-w.nx, -w.nz);
     p.x = cx;
     p.z = cz;
@@ -554,7 +630,6 @@ export const Climb = {
       nz = pk.nz,
       tx = -nz,
       tz = nx;
-    /* Kick outward along wall normal, blended with player's lateral aim */
     let lat = 0;
     if (dir?.active) lat = clamp(dir.x * tx + dir.z * tz, -0.75, 0.75);
     let kx = nx + tx * lat * 0.65,
@@ -618,12 +693,13 @@ export const Climb = {
         return;
       }
       if (m === 'climb') {
-        const intoWall = dir.active && dir.x * -k.pk.nx + dir.z * -k.pk.nz > 0.48;
-        const holdingUp = this.keys.KeyW || (this.pad?.z || 0) > 0.45;
-        if (holdingUp && intoWall && k.pk.hopT <= 0 && (k.grip ?? 1) > 0.18) {
-          /* Climb-hop upward lunge */
+        const holdingUp = !!(this.keys.KeyW || (this.pad?.z || 0) > 0.45);
+        const pushingAway = dir.active && dir.x * k.pk.nx + dir.z * k.pk.nz > 0.55;
+        /* W + Shift reliably climbs/dyno-hops up even when camera is turned sideways along the wall */
+        if (holdingUp && !pushingAway && k.pk.hopT <= 0 && (k.grip ?? 1) > 0.18) {
           k.pk.hopT = 0.22;
           k.grip = Math.max(0, (k.grip ?? 1) - 0.16);
+          this.dynoClimbHolds(k.pk, p);
           Snd.sfx.vault?.(0.85);
           this.fx.puff(
             V(p.x - k.pk.nx * 0.2, p.y + 0.4, p.z - k.pk.nz * 0.2),
@@ -639,7 +715,6 @@ export const Climb = {
         this.doWallKick(k, dir);
         return;
       }
-      /* Ignore during vault/mantle completion */
       return;
     }
 
@@ -660,16 +735,18 @@ export const Climb = {
       }
     }
 
-    /* 4. Mantle onto standable ledge (0.38–2.25m above feet) */
+    /* 4. Mantle onto standable ledge (0.38–2.55m above feet, including kiosk roofs & awnings) */
     if ((k.grabCd || 0) <= 0) {
-      const L = this.findLedge(p.x, p.y, p.z, dir.x, dir.z, 0.38, grounded ? 2.15 : 2.35, runReach);
+      const L = this.findLedge(p.x, p.y, p.z, dir.x, dir.z, 0.38, grounded ? 2.45 : 2.55, runReach);
       if (L) {
-        if (L.clear && L.rise <= 1.78) {
+        if (L.clear && L.rise <= 1.85) {
           this.startMantle(k, L, false);
           return;
         }
-        if (L.rise >= 1.35 && L.inBounds) {
-          this.startHang(k, L);
+        if (L.rise >= 1.62 && L.inBounds && this.startHang(k, L)) return;
+        if (L.clear && L.rise <= 2.48) {
+          /* High standable roof (e.g. snack kiosk): vault/mantle straight up if hang feet would touch ground */
+          this.startMantle(k, L, false);
           return;
         }
       }
@@ -678,9 +755,11 @@ export const Climb = {
     /* 5. Wall-grab / climb when airborne near a static wall, OR pressing into a tall wall on ground */
     if ((k.grabCd || 0) <= 0 && (k.grip ?? 1) > 0.14) {
       const w = this.findWall(p.x, p.y, p.z, dir.x, dir.z, grounded ? 0.88 : 0.82, 0.65, 1.48);
-      /* Require wall at chest/upper height too so we don't wall-climb tiny curbs */
+      /* Require upper surface at chest or fascia height so tiny curbs don't start wall-climbing */
       const hasUpper =
-        w && this.phys.ray(p.x, p.y + 1.35, p.z, -w.nx, 0, -w.nz, 0.92, this.phys.now, 0.04, 'crew') < 0.88;
+        w &&
+        (this.phys.ray(p.x, p.y + 1.38, p.z, -w.nx, 0, -w.nz, 0.94, this.phys.now, 0.04, 'crew') < 0.9 ||
+          this.phys.ray(p.x, p.y + 2.02, p.z, -w.nx, 0, -w.nz, 0.94, this.phys.now, 0.04, 'crew') < 0.9);
       if (w && hasUpper) {
         const sameWallLock = k.lastWallN && k.lastWallN.t > 0 && w.nx * k.lastWallN.x + w.nz * k.lastWallN.z > 0.78;
         if (!sameWallLock && (!grounded || (dir.active && k.st !== 'fly'))) {
@@ -723,7 +802,6 @@ export const Climb = {
     if (k.lastWallN?.t > 0) k.lastWallN.t = Math.max(0, k.lastWallN.t - dt);
     if (a.pkKick > 0) a.pkKick = Math.max(0, a.pkKick - dt);
 
-    /* Abort parkour cleanly if game leaves play mode or starts editing */
     if (k.pk && (this.mode !== 'play' || this.editing || this.ui.open || this.cine)) {
       this.releaseParkour(k, 0.2, 0);
     }
@@ -735,14 +813,13 @@ export const Climb = {
       const dir = this.moveDir(k);
       const holdingShift = !!(this.keys.ShiftLeft || this.keys.ShiftRight || this.keys.KeyV);
       if (dir.active && (k.pkGrace || 0) > 0 && k.st !== 'fly') {
-        /* Forgiving early-Shift window: convert an early jump right in front of a rail/ledge into vault or mantle */
         const v = this.findVault(p.x, p.y, p.z, dir.x, dir.z, 0.96);
         if (v) {
           k.pkGrace = 0;
           this.startVault(k, v);
           return true;
         }
-        const L0 = this.findLedge(p.x, p.y, p.z, dir.x, dir.z, 0.24, 1.75, 0.9);
+        const L0 = this.findLedge(p.x, p.y, p.z, dir.x, dir.z, 0.24, 1.85, 0.92);
         if (L0 && L0.clear) {
           k.pkGrace = 0;
           this.startMantle(k, L0, false);
@@ -750,16 +827,16 @@ export const Climb = {
         }
       }
       if (airH > 0.22 && dir.active) {
-        /* Falling or near apex next to a clear ledge lip -> auto-catch hang! */
         if ((k.jv ?? 0) < 2.2) {
           const L = this.findLedge(p.x, p.y, p.z, dir.x, dir.z, 1.1, 2.05, 0.72);
           if (L && L.inBounds && Math.abs(L.topY - (p.y + HANG_DROP)) < 0.45) {
-            if (L.clear && holdingShift) this.startMantle(k, L, false);
-            else this.startHang(k, L);
-            return true;
+            if (L.clear && holdingShift) {
+              this.startMantle(k, L, false);
+              return true;
+            }
+            if (this.startHang(k, L)) return true;
           }
         }
-        /* Holding Shift in midair after wall-kick or jump toward opposite wall -> catch wall! */
         if (holdingShift && (k.grip ?? 1) > 0.16 && k.st !== 'fly') {
           const w = this.findWall(p.x, p.y, p.z, dir.x, dir.z, 0.62, 0.85, 1.48);
           const hasUpper =
@@ -772,7 +849,6 @@ export const Climb = {
 
     const pk = k.pk;
     if (!pk) {
-      /* Track contextual parkour prompt for HUD when on foot */
       this.updateParkourPrompt(k);
       return false;
     }
@@ -792,7 +868,6 @@ export const Climb = {
     const a = k.a,
       p = a.pos;
     const u = clamp(pk.t / pk.dur);
-    /* Quadratic Bezier through apex for crisp athletic arc */
     const iu = 1 - u;
     const nx = iu * iu * pk.start.x + 2 * iu * u * pk.apex.x + u * u * pk.end.x;
     const ny = iu * iu * pk.start.y + 2 * iu * u * pk.apex.y + u * u * pk.end.y;
@@ -803,6 +878,16 @@ export const Climb = {
     a.yaw += angleDiff(a.yaw, pk.face) * Math.min(1, dt * 18);
     a.gy = this.phys.ground(p.x, p.y + 0.42, p.z, this.phys.now, 'crew');
     if (u >= 1) {
+      /* Resolve any tight side obstacle clearance on vault exit */
+      for (const h of [0.55, 1.15]) {
+        const n = this.phys.near(p.x, p.y + h, p.z, this.phys.now, 'crew');
+        if (n.d < BODY_R && Math.abs(n.ny) < 0.7) {
+          const l = Math.hypot(n.nx, n.nz) || 1;
+          p.x += (n.nx / l) * (BODY_R - n.d);
+          p.z += (n.nz / l) * (BODY_R - n.d);
+        }
+      }
+      this.cf.walk(p);
       const fx = Math.sin(pk.face),
         fz = Math.cos(pk.face);
       a.vel.set(fx * pk.exitSpeed, 0, fz * pk.exitSpeed);
@@ -857,10 +942,8 @@ export const Climb = {
       p = a.pos,
       t = this.phys.now;
     k.grip = damp(k.grip ?? 1, 1, 8, dt);
-    const dir = this.moveDir(k);
     const tx = -pk.nz,
       tz = pk.nx;
-    /* Camera-right projected onto wall tangent so A/D always moves screen-left/screen-right */
     const camRx = -Math.cos(this.yaw),
       camRz = Math.sin(this.yaw);
     const flip = camRx * tx + camRz * tz >= 0 ? 1 : -1;
@@ -897,7 +980,7 @@ export const Climb = {
       }
     } else pk.downT = 0;
 
-    /* Shimmy left / right along ledge */
+    /* Shimmy left / right along ledge (blocking uphill ground intersection & side props) */
     const shim = Math.abs(inX) > 0.2 ? clamp(inX, -1, 1) * flip : 0;
     pk.shimmy = damp(pk.shimmy || 0, shim, 14, dt);
     if (Math.abs(shim) > 0.1) {
@@ -906,7 +989,6 @@ export const Climb = {
         candLipZ = pk.lipZ + tz * step;
       const candX = candLipX + pk.nx * WALL_OFF,
         candZ = candLipZ + pk.nz * WALL_OFF;
-      /* Check wall & shoulder clearance at candidate position (prevents arm clipping into AC units / pipes) */
       const bodyClear =
         this.phys.near(candX, pk.topY - 0.75, candZ, t, 'crew').d > 0.2 &&
         this.phys.near(
@@ -917,7 +999,12 @@ export const Climb = {
           'crew',
         ).d > 0.14;
       const lipCheck = this.findLedge(candX, pk.topY - HANG_DROP, candZ, -pk.nx, -pk.nz, 1.1, 2.05, 0.72);
-      if (bodyClear && lipCheck && Math.abs(lipCheck.topY - pk.topY) < 0.25 && this.inWalkBounds(candX, p.y, candZ)) {
+      if (
+        bodyClear &&
+        lipCheck &&
+        Math.abs(lipCheck.topY - pk.topY) < 0.25 &&
+        this.canHangAt(candX, lipCheck.topY, candZ)
+      ) {
         pk.lipX = lipCheck.lipX;
         pk.lipZ = lipCheck.lipZ;
         pk.topY = damp(pk.topY, lipCheck.topY, 16, dt);
@@ -943,12 +1030,23 @@ export const Climb = {
 
     const ntx = -pk.nz,
       ntz = pk.nx;
-    p.set(pk.lipX + pk.nx * WALL_OFF, pk.topY - HANG_DROP, pk.lipZ + pk.nz * WALL_OFF);
+    const hangX = pk.lipX + pk.nx * WALL_OFF,
+      hangZ = pk.lipZ + pk.nz * WALL_OFF,
+      hangY = pk.topY - HANG_DROP;
+    const gy = this.phys.ground(hangX, pk.topY - 0.1, hangZ, t, 'crew');
+    /* Never allow hanging feet to sink into ground */
+    if (hangY < gy + 0.02) {
+      p.set(hangX, gy, hangZ);
+      this.cf.walk(p);
+      a.gy = gy;
+      this.releaseParkour(k, 0.22, 0);
+      return false;
+    }
+    p.set(hangX, hangY, hangZ);
     this.cf.walk(p);
     a.vel.set(0, 0, 0);
     a.yaw += angleDiff(a.yaw, pk.face) * Math.min(1, dt * 16);
-    a.gy = this.phys.ground(p.x, p.y + 0.42, p.z, t, 'crew');
-    /* Lock hands onto lip with alternating shimmy shift, tucking inward if a side prop (AC/pipe) is close */
+    a.gy = gy;
     const shOff = Math.sin(pk.shimmyPhase * Math.PI) * 0.06 * Math.sign(pk.shimmy || 1);
     const lClear =
       this.phys.near(
@@ -970,7 +1068,6 @@ export const Climb = {
     const rSp = rClear ? 0.22 - shOff : 0.11;
     pk.handL.set(pk.lipX + ntx * lSp, pk.topY + 0.015, pk.lipZ + ntz * lSp);
     pk.handR.set(pk.lipX - ntx * rSp, pk.topY + 0.015, pk.lipZ - ntz * rSp);
-    /* Check if wall exists behind feet so animation knows whether to brace or dangle */
     pk.wallFoot = this.phys.near(p.x - pk.nx * 0.36, p.y + 0.38, p.z - pk.nz * 0.36, t, 'crew').d < 0.22;
     return true;
   },
@@ -999,7 +1096,7 @@ export const Climb = {
     }
     if (pk.hopT > 0) {
       pk.hopT = Math.max(0, pk.hopT - dt);
-      wantUp = 3.95;
+      wantUp = 3.85;
       wantLat *= 0.35;
     }
 
@@ -1007,7 +1104,6 @@ export const Climb = {
     pk.vy = damp(pk.vy || 0, wantUp, 15, dt);
     const moving = Math.hypot(pk.vx, pk.vy) > 0.22;
 
-    /* Grip stamina: generous ~9.5s active climbing; slower idle drain; warning shake below 25% */
     const drain = pk.runUpT > 0 ? 0.04 : moving ? 0.105 : 0.032;
     k.grip = Math.max(0, (k.grip ?? 1) - drain * dt);
     if (k.grip <= 0) {
@@ -1017,30 +1113,35 @@ export const Climb = {
       return false;
     }
 
-    /* Check for cresting a top edge / awning / fence rail / window sill / balcony when moving up */
+    /* Check whether solid wall continues above hand height (true wall/fence top vs mid-facade window sill/shutter trim) */
     const handWallDist = this.phys.ray(p.x, p.y + 1.54, p.z, -pk.nx, 0, -pk.nz, 0.68, t, 0.03, 'crew');
+    const aboveWallDist = this.phys.ray(p.x, p.y + 1.92, p.z, -pk.nx, 0, -pk.nz, 0.72, t, 0.03, 'crew');
     const reachedTop = handWallDist >= 0.66;
+    const approachingTop = reachedTop || aboveWallDist >= 0.7;
+
     if (pk.vy > 0.05 || inZ > 0.25 || reachedTop) {
       const L = this.findLedge(p.x, p.y, p.z, -pk.nx, -pk.nz, 0.95, 2.05, 0.78);
       if (L && L.topY <= p.y + 1.88) {
-        if (L.clear && (inZ > 0.35 || pk.hopT > 0 || pk.runUpT > 0)) {
-          this.startMantle(k, L, true);
-          return true;
+        /* 1. Actual standable roof/awning/balcony/ledge top -> mantle if pushing up, or hang if neutral */
+        if (L.clear) {
+          if (inZ > 0.35 || pk.hopT > 0 || pk.runUpT > 0) {
+            this.startMantle(k, L, true);
+            return true;
+          }
+          if (this.startHang(k, L)) return true;
         }
-        /* Thin fence/railing top: if player pushes up and the far side is open & safe, vault over! */
-        if (L.thin && (inZ > 0.45 || pk.hopT > 0)) {
+        /* 2. Thin fence/railing top (wall genuinely ends above): top-vault over if safe, else hang */
+        if (L.thin && approachingTop && (inZ > 0.45 || pk.hopT > 0)) {
           const v = this.findVault(p.x, L.topY - 0.85, p.z, -pk.nx, -pk.nz, 0.85);
           if (v) {
             this.startVault(k, v);
             return true;
           }
         }
-        if (L.inBounds) {
-          this.startHang(k, L);
-          return true;
-        }
+        /* 3. Only hang on a non-standable edge if the wall ACTUALLY ends above (never snag on window sills/shutters!) */
+        if (!L.clear && approachingTop && L.inBounds && this.startHang(k, L)) return true;
       }
-      /* Never climb hands into empty air above a thin wall/fence top! */
+      /* Never climb hands into empty air above any wall or fence top */
       if (reachedTop && pk.vy > 0) {
         pk.vy = 0;
         pk.hopT = 0;
@@ -1049,13 +1150,15 @@ export const Climb = {
     }
 
     /* Candidate next position along wall tangent + vertical */
+    const maxY = this.maxClimbY() - 1.5;
     const nextX = p.x + tx * pk.vx * dt;
     const nextZ = p.z + tz * pk.vx * dt;
-    let nextY = clamp(p.y + pk.vy * dt, -50, MAX_CLIMB_Y);
+    let nextY = clamp(p.y + pk.vy * dt, -50, maxY);
+
     /* Re-verify hand-height wall at nextY so hands never float above any wall or fence */
     if (nextY > p.y) {
-      const nextHandDist = this.phys.ray(nextX, nextY + 1.52, nextZ, -pk.nx, 0, -pk.nz, 0.68, t, 0.03, 'crew');
-      if (nextHandDist >= 0.66) {
+      const nextHandDist = this.phys.ray(nextX, nextY + 1.52, nextZ, -pk.nx, 0, -pk.nz, 0.66, t, 0.03, 'crew');
+      if (nextHandDist >= 0.64) {
         nextY = p.y;
         pk.vy = 0;
         pk.hopT = 0;
@@ -1070,15 +1173,15 @@ export const Climb = {
         pk.vy = 0;
         pk.hopT = 0;
         pk.runUpT = 0;
+        nextY = p.y;
       }
     }
 
-    /* Check wall surface at candidate position */
+    /* Check inside corner / perpendicular wall collision */
     const sideCheck = this.phys.near(nextX, nextY + 1.05, nextZ, t, 'crew');
     let useX = nextX,
       useZ = nextZ;
     if (sideCheck.d < 0.21 && sideCheck.nx * pk.nx + sideCheck.nz * pk.nz < 0.5) {
-      /* Hit an inside corner / perpendicular wall: stop lateral slide */
       useX = p.x;
       useZ = p.z;
       pk.vx = 0;
@@ -1087,14 +1190,12 @@ export const Climb = {
     /* Re-acquire wall normal and snap cleanly to WALL_OFF */
     const w = this.findWall(useX, nextY, useZ, -pk.nx, -pk.nz, 0.66, 0.78, 1.38);
     if (!w) {
-      /* Ran past edge of wall! If moving up, try one last ledge crest, otherwise detach cleanly */
       const L = this.findLedge(p.x, p.y, p.z, -pk.nx, -pk.nz, 0.85, 2.1, 0.8);
       if (L && L.clear) {
         this.startMantle(k, L, true);
         return true;
       }
       if (Math.abs(pk.vx) > 0.3) {
-        /* Hit side edge of wall while traversing horizontally: stay clamped on wall rather than falling off */
         useX = p.x;
         useZ = p.z;
         pk.vx = 0;
@@ -1121,12 +1222,27 @@ export const Climb = {
       }
     }
 
+    const prevX = p.x,
+      prevY = p.y,
+      prevZ = p.z;
     p.set(useX, nextY, useZ);
     this.cf.walk(p);
+    /* Final post-clamp hand-wall check so climbing onto a thin prop edge never leaves hands in midair */
+    if (this.phys.ray(p.x, p.y + 1.48, p.z, -pk.nx, 0, -pk.nz, 0.68, t, 0.03, 'crew') >= 0.66) {
+      p.set(prevX, prevY, prevZ);
+      pk.vx = 0;
+      pk.vy = Math.min(0, pk.vy);
+      pk.hopT = 0;
+      pk.runUpT = 0;
+      if (this.phys.ray(p.x, p.y + 1.48, p.z, -pk.nx, 0, -pk.nz, 0.72, t, 0.03, 'crew') >= 0.7) {
+        this.releaseParkour(k, 0.24, 0.6);
+        return false;
+      }
+    }
+
     a.vel.set(0, 0, 0);
     a.yaw += angleDiff(a.yaw, pk.face) * Math.min(1, dt * 16);
 
-    /* Touching ground while climbing down -> step back onto feet seamlessly */
     const gy = this.phys.ground(p.x, p.y + 0.42, p.z, t, 'crew');
     a.gy = gy;
     if (p.y <= gy + 0.08 && pk.vy < -0.1 && pk.t > 0.15) {
@@ -1151,12 +1267,14 @@ export const Climb = {
     if (p.y > (a.gy ?? 0) + 0.35) return;
     const dir = this.moveDir(k);
     if (!dir.active && a.speed < 0.8) return;
-    const v = this.findVault(p.x, p.y, p.z, dir.x, dir.z);
+    const runReach = clamp(0.95 + a.speed * 0.075, 0.95, 1.32);
+    const v = this.findVault(p.x, p.y, p.z, dir.x, dir.z, runReach);
     if (v) {
       this.pkPrompt = 'vault';
       return;
     }
-    const L = this.findLedge(p.x, p.y, p.z, dir.x, dir.z, 0.45, 2.05, 0.82);
-    if (L && (L.clear || L.inBounds)) this.pkPrompt = 'climb';
+    const L = this.findLedge(p.x, p.y, p.z, dir.x, dir.z, 0.42, 2.45, runReach);
+    if (L && (L.clear || (L.inBounds && this.canHangAt(L.lipX + L.nx * WALL_OFF, L.topY, L.lipZ + L.nz * WALL_OFF))))
+      this.pkPrompt = 'climb';
   },
 };

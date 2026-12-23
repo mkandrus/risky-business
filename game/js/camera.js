@@ -87,27 +87,63 @@ export const Camera = {
       hh = aim ? 1.6 : onWall ? 1.46 : pk ? 1.38 : 1.32,
       side = aim ? 0.52 : onWall ? 0.14 : pk ? 0.26 : 0.4,
       f = V(Math.sin(this.yaw) * Math.cos(this.pitch), Math.sin(this.pitch), Math.cos(this.yaw) * Math.cos(this.pitch)),
-      r = V(-Math.cos(this.yaw), 0, Math.sin(this.yaw));
+      r = V(-Math.cos(this.yaw), 0, Math.sin(this.yaw)),
+      up = V().crossVectors(r, f).normalize();
     const o = V(a.pos.x, a.pos.y + hh, a.pos.z).addScaledVector(r, side);
     if (onWall && pk.nx !== undefined) {
-      o.x += pk.nx * 0.24;
-      o.z += pk.nz * 0.24;
+      /* Shift pivot off the wall; push further out when player orbits to look away from the climbed wall */
+      const into = clamp(f.x * pk.nx + f.z * pk.nz, 0, 1);
+      const off = 0.26 + into * 0.42;
+      o.x += pk.nx * off;
+      o.z += pk.nz * off;
+    }
+    /* Keep camera pivot itself outside solid geometry so rays never originate inside a wall/prop */
+    const on = this.phys.near(o.x, o.y, o.z, this.phys.now, 'view');
+    if (on.d < 0.2) {
+      o.x += on.nx * (0.2 - on.d);
+      o.y += on.ny * (0.2 - on.d);
+      o.z += on.nz * (0.2 - on.d);
     }
     this.ct.x = damp(this.ct.x, o.x, 16, rdt);
     this.ct.z = damp(this.ct.z, o.z, 16, rdt);
     this.ct.y = damp(this.ct.y, o.y, pk ? 13 : 9, rdt);
     this.cd = damp(this.cd ?? d, d, 9, rdt);
-    const l = Math.max(
-      0.55,
-      this.phys.ray(this.ct.x, this.ct.y, this.ct.z, -f.x, -f.y, -f.z, this.cd + 0.22, this.phys.now, 0.16, 'view') -
-        0.18,
-    );
-    this.cp.copy(this.ct).addScaledVector(f, -Math.min(l, this.cd));
-    const cn = this.phys.near(this.cp.x, this.cp.y, this.cp.z, this.phys.now, 'view');
-    if (cn.d < 0.22) {
-      this.cp.x += cn.nx * (0.22 - cn.d);
-      this.cp.y += cn.ny * (0.22 - cn.d);
-      this.cp.z += cn.nz * (0.22 - cn.d);
+    /* Primary sphere-cast + 4 frustum whiskers (GDC third-person camera collision) */
+    const now = this.phys.now,
+      maxArm = this.cd + 0.22;
+    let bestHit = this.phys.ray(this.ct.x, this.ct.y, this.ct.z, -f.x, -f.y, -f.z, maxArm, now, 0.2, 'view');
+    for (const [rx, uy] of [
+      [0.22, 0],
+      [-0.22, 0],
+      [0, 0.16],
+      [0, -0.14],
+    ]) {
+      const wx = this.ct.x + r.x * rx + up.x * uy,
+        wy = this.ct.y + r.y * rx + up.y * uy,
+        wz = this.ct.z + r.z * rx + up.z * uy;
+      if (this.phys.near(wx, wy, wz, now, 'view').d < 0.12) continue;
+      const wh = this.phys.ray(wx, wy, wz, -f.x, -f.y, -f.z, bestHit, now, 0.12, 'view');
+      if (wh < bestHit) bestHit = wh;
+    }
+    /* Never clamp above actual ray hit (prevents punching through masonry when orbiting on walls) */
+    const safeArm = clamp(bestHit - 0.16, 0.08, this.cd);
+    /* Snap in quickly when obstructed, recover smoothly when open */
+    this.cArm =
+      this.cArm === undefined
+        ? safeArm
+        : safeArm < this.cArm
+          ? damp(this.cArm, safeArm, 36, rdt)
+          : damp(this.cArm, safeArm, 9, rdt);
+    const arm = Math.min(this.cArm, safeArm);
+    this.cp.copy(this.ct).addScaledVector(f, -arm);
+    /* Multi-pass SDF sphere push-out guarantees zero wall/corner backface clipping */
+    for (let i = 0; i < 4; i++) {
+      const cn = this.phys.near(this.cp.x, this.cp.y, this.cp.z, now, 'view');
+      if (cn.d >= 0.22) break;
+      const push = 0.22 - cn.d;
+      this.cp.x += cn.nx * push;
+      this.cp.y += cn.ny * push;
+      this.cp.z += cn.nz * push;
     }
     const gy = this.phys.ground(this.cp.x, this.cp.y + 0.3, this.cp.z, this.phys.now, 'crew');
     this.cp.y = Math.max(this.cp.y, gy + 0.16);

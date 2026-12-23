@@ -37,10 +37,11 @@ class V3 {
   }
 }
 
-function makeHarness(phys, cf) {
+function makeHarness(phys, cf, placeName = 'gym') {
   const g = {
     phys,
     cf,
+    place: { name: placeName },
     mode: 'play',
     editing: false,
     ui: { open: false },
@@ -351,6 +352,48 @@ function makeHarness(phys, cf) {
   }
   assert(didVault, 'early Shift while sprinting toward rail should convert smoothly into speed vault');
   console.log('✓ early-Shift sprint forgiveness converted cleanly into vault');
+
+  // 1k. Camera turned 70 deg sideways while climbing: W + Shift must hop UP (not wall-kick off!) AND limbs stay within anatomical reach
+  g.me.a.pos.set(0, 0.2, -9.5);
+  g.me.a.vel.set(0, 0, 0);
+  g.me.pk = null;
+  g.me.grabCd = 0;
+  g.me.grip = 1;
+  g.yaw = Math.PI;
+  g.me.a.yaw = Math.PI;
+  g.keys = { KeyW: 1 };
+  g.parkourPress();
+  assert.equal(g.me.pk?.mode, 'climb');
+  g.run(0.25);
+  g.yaw = Math.PI + (70 * Math.PI) / 180;
+  g.keys = { KeyW: 1 };
+  g.parkourPress();
+  assert.equal(g.me.pk?.mode, 'climb', 'W+Shift with camera turned 70 deg must stay climbing (dyno hop)');
+  assert(g.me.pk.hopT > 0.1, 'W+Shift with sideways camera must trigger hopT');
+  let maxHand = 0,
+    maxFoot = 0;
+  for (let i = 0; i < 20 && g.me.pk?.mode === 'climb'; i++) {
+    g.step(1 / 60);
+    const H = g.me.pk?.holds;
+    if (H) {
+      const p = g.me.a.pos;
+      const shY = p.y + 1.38,
+        hipY = p.y + 0.88;
+      maxHand = Math.max(
+        maxHand,
+        Math.hypot(H.LH.p.x - p.x, H.LH.p.y - shY, H.LH.p.z - p.z),
+        Math.hypot(H.RH.p.x - p.x, H.RH.p.y - shY, H.RH.p.z - p.z),
+      );
+      maxFoot = Math.max(
+        maxFoot,
+        Math.hypot(H.LF.p.x - p.x, H.LF.p.y - hipY, H.LF.p.z - p.z),
+        Math.hypot(H.RF.p.x - p.x, H.RF.p.y - hipY, H.RF.p.z - p.z),
+      );
+    }
+  }
+  assert(maxHand < 0.72, `dyno hand reach must stay anatomical, got ${maxHand.toFixed(2)}m`);
+  assert(maxFoot < 0.88, `dyno foot reach must stay anatomical, got ${maxFoot.toFixed(2)}m`);
+  console.log(`✓ sideways-camera climb-hop worked cleanly (maxHand=${maxHand.toFixed(2)}m, maxFoot=${maxFoot.toFixed(2)}m)`);
 }
 
 // 2. Real Town Geometry Integration Tests (Valparaíso, Bangkok, Perugia, Chapel)
@@ -358,7 +401,7 @@ for (const name of ['valparaiso', 'bangkok', 'perugia', 'chapel']) {
   const place = JSON.parse(fs.readFileSync(new URL(`../game/data/${name}.json`, import.meta.url)));
   const cf = PLACES[name];
   const phys = new Physics(place, cf);
-  const g = makeHarness(phys, cf);
+  const g = makeHarness(phys, cf, name);
 
   // Sample playable positions around town and verify probes find real climbable/mantleable/vaultable spots and never throw or leave bounds
   const [sx, sz] = cf.start[0];
@@ -405,7 +448,7 @@ for (const name of ['valparaiso', 'bangkok', 'perugia', 'chapel']) {
   const place = JSON.parse(fs.readFileSync(new URL('../game/data/valparaiso.json', import.meta.url)));
   const cf = PLACES.valparaiso;
   const phys = new Physics(place, cf);
-  const g = makeHarness(phys, cf);
+  const g = makeHarness(phys, cf, 'valparaiso');
   // Stand in front of Valparaíso yellow house wall (z ≈ -7.0, facing -Z)
   const gy = phys.ground(-2.5, 2, -6.3, 0, 'crew');
   g.me.a.pos.set(-2.5, gy, -6.3);
@@ -427,6 +470,70 @@ for (const name of ['valparaiso', 'bangkok', 'perugia', 'chapel']) {
   g.run(1.0);
   assert(g.inWalkBounds(g.me.a.pos.x, g.me.a.pos.y, g.me.a.pos.z), 'landing after wall-kick stays in walk bounds');
   console.log('✓ Valparaíso facade climb + wall-kick + clean landing verified');
+
+  // 3b. Valparaíso snack stand (kiosk) roof climbable from side walls (-Z and +Z)
+  const kgy = phys.ground(0.4, 2, 9.2, 0, 'crew');
+  g.me.a.pos.set(0.4, kgy, 9.2);
+  g.me.a.vel.set(0, 0, 0);
+  g.me.a.gy = kgy;
+  g.me.pk = null;
+  g.me.grabCd = 0;
+  g.me.grip = 1;
+  g.yaw = 0;
+  g.me.a.yaw = 0;
+  g.keys = { KeyW: 1 };
+  g.parkourPress();
+  for (let i = 0; i < 160 && g.me.pk; i++) g.step(1 / 60);
+  g.keys = {};
+  g.run(0.1);
+  assert(
+    g.me.a.pos.y > kgy + 2.4,
+    `should reach Valparaíso snack stand roof, got y=${g.me.a.pos.y.toFixed(2)} (ground ${kgy.toFixed(2)})`,
+  );
+  console.log('✓ Valparaíso snack stand (kiosk) roof climbed to y =', g.me.a.pos.y.toFixed(2));
+}
+
+// 4. Adversarial regression checks across real towns: zero sill hang-traps, zero underground hangs, Perugia room-cap
+{
+  const pPlace = JSON.parse(fs.readFileSync(new URL('../game/data/perugia.json', import.meta.url)));
+  const pCf = PLACES.perugia;
+  const pPhys = new Physics(pPlace, pCf);
+  const pg = makeHarness(pPhys, pCf, 'perugia');
+
+  pg.me.a.pos.set(3.1, 0, 0);
+  pg.me.a.gy = 0;
+  pg.yaw = Math.PI / 2;
+  pg.me.a.yaw = Math.PI / 2;
+  pg.keys = { KeyW: 1 };
+  pg.parkourPress();
+  let trapped = false;
+  for (let i = 0; i < 90; i++) {
+    pg.step(1 / 60);
+    if (pg.me.pk?.mode === 'hang' && !pg.me.pk.clear) trapped = true;
+  }
+  assert(!trapped, 'Perugia landing east wall shutter must NOT trap climber in clear=false hang');
+  assert(pg.me.a.pos.y <= 8.5, `Perugia climb must stay inside ROOMS height cap, got y=${pg.me.a.pos.y.toFixed(2)}`);
+  console.log('✓ Perugia shutter climb passed cleanly without hang-trap, y =', pg.me.a.pos.y.toFixed(2));
+
+  const vPlace = JSON.parse(fs.readFileSync(new URL('../game/data/valparaiso.json', import.meta.url)));
+  const vCf = PLACES.valparaiso;
+  const vPhys = new Physics(vPlace, vCf);
+  const vg = makeHarness(vPhys, vCf, 'valparaiso');
+  const vgy = vPhys.ground(-8.5, 4, -6, 0, 'crew');
+  vg.me.a.pos.set(-8.5, vgy, -6);
+  vg.me.a.gy = vgy;
+  vg.yaw = Math.PI;
+  vg.me.a.yaw = Math.PI;
+  vg.keys = { KeyW: 1 };
+  vg.parkourPress();
+  for (let i = 0; i < 45; i++) {
+    vg.step(1 / 60);
+    if (vg.me.pk?.mode === 'hang') {
+      const gAt = vPhys.ground(vg.me.a.pos.x, vg.me.a.pos.y + 1.4, vg.me.a.pos.z, vg.phys.now, 'crew');
+      assert(vg.me.a.pos.y >= gAt - 0.02, `hang feet sunk underground: y=${vg.me.a.pos.y.toFixed(2)} < gy=${gAt.toFixed(2)}`);
+    }
+  }
+  console.log('✓ Sloped cobble hang-ground-clearance verified (0 underground feet)');
 }
 
 console.log('ALL CLIMB TESTS OK');

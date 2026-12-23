@@ -1888,8 +1888,8 @@ export class Actor {
       const kneePole = pkWall
         ? side
             .clone()
-            .multiplyScalar(s * 0.78)
-            .addScaledVector(fwd, -0.35)
+            .multiplyScalar(s * 0.88)
+            .addScaledVector(fwd, 0.3)
         : fwd.clone().addScaledVector(side, s * (0.24 + 0.12 * rd));
       this.limb('leg' + n, 'shin' + n, t, kneePole);
       this.calm('leg' + n, pk ? 28 : 19, dt);
