@@ -15,7 +15,7 @@ export const level = (b) => LEVELS.reduce((a, l, i) => (b >= l[0] ? i : a), 0);
 export class UI {
   constructor() {
     $('#ui').innerHTML =
-      `<div id="hud" hidden><b id="arrow">➤</b><div id="labels"></div><div id="score"></div><div id="call"></div><canvas id="meter" width="360" height="360"></canvas><div id="power"><i></i></div><div id="runbox"></div><div id="pops"></div><div id="say" aria-live="polite"></div><div id="stamp" aria-live="assertive"></div><div id="ball"></div><div id="hint"></div><div id="chase"></div><div id="task"></div></div><div id="tape" hidden><span id="rec">PLAY ▶</span><span id="tc"></span><span id="skip">Click to skip</span></div><div id="sheet" hidden></div><div id="load"><h1>Risky<br>Business</h1><div class="bar"><i></i></div><p id="lt">Flying to Valparaíso</p></div>`;
+      `<div id="hud" hidden><b id="arrow">➤</b><div id="labels"></div><div id="score"></div><div id="call"></div><canvas id="meter" width="360" height="360"></canvas><div id="power"><i></i></div><div id="grip"><i></i></div><div id="runbox"></div><div id="pops"></div><div id="say" aria-live="polite"></div><div id="stamp" aria-live="assertive"></div><div id="ball"></div><div id="hint"></div><div id="chase"></div><div id="task"></div></div><div id="tape" hidden><span id="rec">PLAY ▶</span><span id="tc"></span><span id="skip">Click to skip</span></div><div id="sheet" hidden></div><div id="load"><h1>Risky<br>Business</h1><div class="bar"><i></i></div><p id="lt">Flying to Valparaíso</p></div>`;
     this.sayT = 0;
     this.stampT = 0;
   }
@@ -75,6 +75,20 @@ export class UI {
   }
   bar(k) {
     this.power(k, 0);
+  }
+  grip(k) {
+    const e = $('#grip');
+    if (!e) return;
+    if (k < 0) {
+      if (this.grOn) {
+        e.className = '';
+        this.grOn = false;
+      }
+      return;
+    }
+    this.grOn = true;
+    e.className = k < 0.28 ? 'on low' : 'on';
+    e.firstChild.style.width = Math.max(0, Math.min(1, k)) * 100 + '%';
   }
   bump() {
     const e = $('#call');

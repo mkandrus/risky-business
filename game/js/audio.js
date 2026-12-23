@@ -263,6 +263,25 @@ export const sfx = {
     const d = place(0.1 + 0.07 * k, (Math.random() - 0.5) * 0.2);
     hiss(d, 500 + Math.random() * 300, 0.9, 0.8, 0.045);
   },
+  grab: (k = 0.8) => {
+    if (!A) return;
+    const d = place(0.12 + 0.14 * k, (Math.random() - 0.5) * 0.25);
+    hiss(d, 780 + Math.random() * 260, 1.3, 0.9, 0.055);
+    ping(d, 155 + Math.random() * 35, 0.45 * k, 0.06, 'triangle', 0.55);
+  },
+  vault: (k = 1) => {
+    if (!A) return;
+    const d = place(0.24 * k, (Math.random() - 0.5) * 0.2);
+    hiss(d, 1100, 0.85, 0.75, 0.085);
+    ping(d, 210, 0.42, 0.09, 'sine', 1.45);
+  },
+  wallkick: (chain = 1) => {
+    if (!A) return;
+    const d = place(0.32, (Math.random() - 0.5) * 0.25);
+    hiss(d, 920, 0.9, 0.85, 0.075);
+    ping(d, 170 * 2 ** (Math.min(4, chain - 1) * 0.12), 0.65, 0.12, 'triangle', 0.48);
+    ping(d, 380 * 2 ** (Math.min(4, chain - 1) * 0.14), 0.3, 0.09, 'sine', 1.35, 0.02);
+  },
 };
 function ambience() {
   const mk = (f, q, a, lf, dp) => {

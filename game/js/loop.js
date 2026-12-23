@@ -573,6 +573,14 @@ export const Loop = {
       k = this.me,
       a = k.a,
       ax = this.pad || { x: 0, z: 0 };
+    if (k.pk) {
+      a.wantReady = false;
+      a.wind = damp(a.wind, 0, 24, dt);
+      a.full = 0;
+      a.reach = null;
+      a.look = null;
+      return;
+    }
     let x = (K.KeyD ? 1 : 0) - (K.KeyA ? 1 : 0) + ax.x,
       z = (K.KeyW ? 1 : 0) - (K.KeyS ? 1 : 0) + ax.z;
     if (this.editing || this.mode !== 'play') x = z = 0;
@@ -688,6 +696,7 @@ export const Loop = {
     const k = this.me,
       m = this.match;
     if (k.st === 'hand' && !k.pend) {
+      if (k.pk) return;
       if (m && m.cur !== k) return;
       if (m?.wait > 0 || this.dare) return;
       if (m?.phase === 'copy' && Math.hypot(k.a.pos.x - m.spot.x, k.a.pos.z - m.spot.z) > 1.3)
@@ -709,11 +718,6 @@ export const Loop = {
     }
   },
   hop() {
-    const k = this.me;
-    if (k.a.pos.y <= (k.a.gy ?? 0) + 0.04) {
-      k.jv = 3.9;
-      Snd.sfx.step(1);
-      this.fx.puff(k.a.pos, V(0, 1, 0), 2, 0.25);
-    }
+    this.parkourPress();
   },
 };

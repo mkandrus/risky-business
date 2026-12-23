@@ -20,6 +20,7 @@ import { Machine } from './machine.js';
 import { Match } from './match.js';
 import { Camera } from './camera.js';
 import { Hud } from './hud.js';
+import { Climb } from './climb.js';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 class Kid {
   constructor(game, id, name, data, human) {
@@ -372,6 +373,7 @@ export class Game {
   walk(k, dt) {
     const a = k.a,
       p = a.pos;
+    if (k.human && this.climbWalk(k, dt)) return;
     p.x += a.vel.x * dt;
     p.z += a.vel.z * dt;
     for (let i = 0; i < 2; i++)
@@ -395,7 +397,8 @@ export class Game {
           }
         }
     this.cf.walk(p);
-    const g = this.phys.ground(p.x, p.y + 0.75, p.z, this.phys.now, 'crew');
+    const probeY = k.jv > 0 ? p.y + 0.14 : p.y + 0.42;
+    const g = this.phys.ground(p.x, probeY, p.z, this.phys.now, 'crew');
     a.gy = g;
     if (k.jv === undefined) k.jv = 0;
     if (a.em !== 'big') a.hopped = 0;
@@ -403,20 +406,47 @@ export class Game {
       a.hopped = 1;
       k.jv = 2.5;
     }
-    if (p.y > g + 0.02 || k.jv > 0) {
+    const wasAir = p.y > g + 0.05 || k.jv > 0;
+    if (wasAir) {
+      if (k.human && k.coyote > 0) k.coyote = Math.max(0, k.coyote - dt);
       k.jv -= 12.5 * dt;
+      if (k.jv > 0) {
+        const ceil = this.phys.near(p.x, p.y + 1.56 + k.jv * dt, p.z, this.phys.now, 'crew');
+        if (ceil.d < 0.1 && ceil.ny < -0.45) k.jv = 0;
+      }
       p.y += k.jv * dt;
-      if (p.y <= g) {
+      if (p.y <= g && k.jv <= 0) {
+        const impact = -k.jv;
         p.y = g;
         k.jv = 0;
+        if (k.human) {
+          k.grip = 1;
+          k.wallKickChain = 0;
+          if (impact > 3.2) {
+            a.landMag = clamp((impact - 2.5) / 6.5, 0.35, 1.35);
+            Snd.sfx.step(clamp(impact / 4.5, 0.8, 1.8));
+            this.fx.puff(p, V(0, 1, 0), impact > 6 ? 5 : 3, 0.24 + impact * 0.02, '#d9d2c4', 0.28);
+            if (impact > 5.5) this.fx.kick(0, -0.35, 0, 8, 0.15);
+          }
+          if ((k.jumpBuf || 0) > 0) this.doJump(k);
+        }
       }
     } else {
       p.y = damp(p.y, g, 18, dt);
       k.jv = 0;
+      if (k.human) {
+        k.coyote = 0.14;
+        k.grip = 1;
+        k.wallKickChain = 0;
+        if ((k.jumpBuf || 0) > 0) this.doJump(k);
+      }
     }
     if (p.y < this.cf.seaY - 2 || p.y < -14) {
       p.set(...this.cf.respawn);
       k.jv = 0;
+      k.pk = null;
+      a.pk = null;
+      k.grip = 1;
     }
   }
   press(e) {
@@ -456,7 +486,8 @@ export class Game {
     }
     if (c === 'Act') this.act();
     if (c === 'Mouse2' || c === 'KeyX') {
-      if (this.charge >= 0) this.cancel();
+      if (k.pk && (k.pk.mode === 'hang' || k.pk.mode === 'climb')) this.releaseParkour(k, 0.3, 0.9);
+      else if (this.charge >= 0) this.cancel();
       else this.lob = this.prefs().lob = !this.lob;
     }
     if (c === 'KeyC') {
@@ -468,7 +499,7 @@ export class Game {
       else this.startRun();
     }
     if (c === 'KeyF' && this.charge >= 0) this.back = !this.back;
-    if (c === 'ShiftLeft' || c === 'ShiftRight' || c === 'KeyV') this.hop();
+    if (c === 'ShiftLeft' || c === 'ShiftRight' || c === 'KeyV') this.parkourPress();
     if (c === 'KeyB') this.swapBall();
     if (c === 'KeyR' && k.st === 'loose') this.toss(k, this.inPlay(k.sim));
     if (c === 'KeyT' && this.rec.length > 30 && k.st === 'hand' && !m) this.replay();
@@ -639,5 +670,5 @@ export class Game {
   }
 }
 // Each of these holds one part of Game. The later one wins if two share a name.
-for (const o of [Catching, Machine, Match, Camera, Hud, Loop, Luck, Scouts, Players, Tapes])
+for (const o of [Catching, Machine, Match, Camera, Hud, Loop, Luck, Scouts, Players, Tapes, Climb])
   Object.defineProperties(Game.prototype, Object.getOwnPropertyDescriptors(o));

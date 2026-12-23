@@ -81,22 +81,34 @@ export const Camera = {
     } else if (mb.st === 'hand' && mb.a.grab < 1.2 && this.charge < 0 && this.lookT > 0.3)
       this.pitch = damp(this.pitch, 0.02, 3, rdt);
     const aim = this.charge >= 0 || this.editing,
-      d = aim ? 1.75 : 2.75,
-      hh = aim ? 1.6 : 1.32,
-      side = aim ? 0.52 : 0.4,
+      pk = mb.pk,
+      onWall = pk && (pk.mode === 'climb' || pk.mode === 'hang'),
+      d = aim ? 1.75 : onWall ? 3.25 : pk ? 2.95 : 2.75,
+      hh = aim ? 1.6 : onWall ? 1.46 : pk ? 1.38 : 1.32,
+      side = aim ? 0.52 : onWall ? 0.14 : pk ? 0.26 : 0.4,
       f = V(Math.sin(this.yaw) * Math.cos(this.pitch), Math.sin(this.pitch), Math.cos(this.yaw) * Math.cos(this.pitch)),
       r = V(-Math.cos(this.yaw), 0, Math.sin(this.yaw));
     const o = V(a.pos.x, a.pos.y + hh, a.pos.z).addScaledVector(r, side);
+    if (onWall && pk.nx !== undefined) {
+      o.x += pk.nx * 0.24;
+      o.z += pk.nz * 0.24;
+    }
     this.ct.x = damp(this.ct.x, o.x, 16, rdt);
     this.ct.z = damp(this.ct.z, o.z, 16, rdt);
-    this.ct.y = damp(this.ct.y, o.y, 9, rdt);
+    this.ct.y = damp(this.ct.y, o.y, pk ? 13 : 9, rdt);
     this.cd = damp(this.cd ?? d, d, 9, rdt);
     const l = Math.max(
-      0.35,
-      this.phys.ray(this.ct.x, this.ct.y, this.ct.z, -f.x, -f.y, -f.z, this.cd + 0.15, this.phys.now, 0.06, 'view') -
-        0.15,
+      0.55,
+      this.phys.ray(this.ct.x, this.ct.y, this.ct.z, -f.x, -f.y, -f.z, this.cd + 0.22, this.phys.now, 0.16, 'view') -
+        0.18,
     );
     this.cp.copy(this.ct).addScaledVector(f, -Math.min(l, this.cd));
+    const cn = this.phys.near(this.cp.x, this.cp.y, this.cp.z, this.phys.now, 'view');
+    if (cn.d < 0.22) {
+      this.cp.x += cn.nx * (0.22 - cn.d);
+      this.cp.y += cn.ny * (0.22 - cn.d);
+      this.cp.z += cn.nz * (0.22 - cn.d);
+    }
     const gy = this.phys.ground(this.cp.x, this.cp.y + 0.3, this.cp.z, this.phys.now, 'crew');
     this.cp.y = Math.max(this.cp.y, gy + 0.16);
     c.position.copy(this.cp);

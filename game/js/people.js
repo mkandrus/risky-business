@@ -1141,10 +1141,11 @@ export class Actor {
       run = clamp(this.speed / 5.2),
       mov = this.speed > 0.35 && sp > 0.55;
     const airH = this.pos.y - groundY,
-      air = airH > 0.05 ? 1 : 0;
-    if (this.wasAir && !air) {
+      air = !this.pk && airH > 0.05 ? 1 : 0;
+    if (this.wasAir && !air && !this.pk) {
       this.land = 0;
-      this.sp.body.kick([0, -1.5, 0, 0, 0, 0, 0.6, 0, 0]);
+      const lm = this.landMag || 0.7;
+      this.sp.body.kick([0, -1.5 * lm, 0, 0, 0, 0, 0.6 * lm, 0, 0]);
     }
     this.wasAir = air;
     // acceleration drives lean, cloth and hair
@@ -1441,14 +1442,15 @@ export class Actor {
       p[4] += br * 0.1;
       const L = this.land;
       if (L < 0.52) {
-        const k = L < 0.09 ? ease(0, 0.09, L) : 1 - ease(0.14, 0.52, L);
+        const lm = this.landMag || 0.75,
+          k = (L < 0.09 ? ease(0, 0.09, L) : 1 - ease(0.14, 0.52, L)) * lm;
         p[1] -= 0.245 * k;
         p[2] -= 0.03 * k;
         p[6] += 0.3 * k;
         p[3] += 0.1 * k;
         p[10] -= 0.1 * k;
         p[19] -= 0.08 * k;
-      }
+      } else this.landMag = 0.75;
     }
     if (mov && this.speed > 3) this.stopT = 0;
     else if (this.stopT !== undefined) this.stopT += dt;
@@ -1647,15 +1649,152 @@ export class Actor {
         }
       }
     } else this.tossT = Math.max(this.tossT, 0.6);
+    const pk = this.pk;
+    let pkLockL = null,
+      pkLockR = null,
+      pkFootL = null,
+      pkFootR = null,
+      pkWall = false;
+    const toLoc = (v) => {
+      const dx = v.x - this.pos.x,
+        dy = v.y - this.pos.y,
+        dz = v.z - this.pos.z;
+      return [dx * C - dz * S, dy, dx * S + dz * C];
+    };
+    if (pk) {
+      direct = 1;
+      const u = pk.dur ? clamp(pk.t / pk.dur) : 0;
+      if (pk.mode === 'climb' && pk.holds) {
+        pkWall = true;
+        const lh = toLoc(pk.holds.LH.p),
+          rh = toLoc(pk.holds.RH.p);
+        const reachDiff = clamp((lh[1] - rh[1]) * 0.6, -0.25, 0.25);
+        const shiver = (this.pkGrip ?? 1) < 0.25 ? Math.sin(this.t * 38) * 0.012 : 0;
+        p[0] = clamp((lh[0] + rh[0]) * 0.35, -0.09, 0.09) + shiver;
+        p[1] = -0.06 + (pk.hopT > 0 ? 0.07 : 0);
+        p[2] = 0.03;
+        p[3] = 0.08;
+        p[4] = -reachDiff * 0.45;
+        p[5] = reachDiff * 0.35;
+        p[6] = 0.14;
+        p[7] = -reachDiff * 0.65;
+        p[8] = -reachDiff * 0.25;
+        pkLockL = [...lh, 0, 0.72, 0.68, 0, 0.4, -0.92];
+        pkLockR = [...rh, 0, 0.72, 0.68, 0, 0.4, -0.92];
+        pkFootL = pk.holds.LF.p;
+        pkFootR = pk.holds.RF.p;
+        p[27] = 0.72;
+        p[28] = 0.72;
+      } else if (pk.mode === 'hang') {
+        pkWall = true;
+        const lh = toLoc(pk.handL),
+          rh = toLoc(pk.handR);
+        const sw = Math.sin(pk.shimmyPhase * Math.PI) * 0.06;
+        const brh = Math.sin(this.t * 2.4) * 0.012;
+        p[0] = sw;
+        p[1] = -0.04 + brh;
+        p[2] = 0.01;
+        p[3] = -0.05;
+        p[4] = sw * 1.4;
+        p[5] = -sw * 1.2;
+        p[6] = 0.08;
+        p[7] = sw * 1.5;
+        p[8] = 0;
+        pkLockL = [...lh, 0, 0.22, 0.96, 0, -0.92, 0.38];
+        pkLockR = [...rh, 0, 0.22, 0.96, 0, -0.92, 0.38];
+        const ftZ = pk.wallFoot ? 0.22 : -0.06 + Math.sin(this.t * 2.2) * 0.06;
+        pkFootL = W(0.15, pk.wallFoot ? 0.26 : 0.08, ftZ + (pk.wallFoot ? 0.03 : 0));
+        pkFootR = W(-0.15, pk.wallFoot ? 0.16 : 0.04, ftZ - (pk.wallFoot ? 0.02 : 0.04));
+        p[27] = 0.85;
+        p[28] = 0.85;
+      } else if (pk.mode === 'mantle') {
+        pkWall = u < 0.75;
+        const lh = toLoc(pk.handL),
+          rh = toLoc(pk.handR);
+        const pull = smooth(0, 0.45, u),
+          press = smooth(0.42, 0.78, u),
+          stand = smooth(0.74, 1, u);
+        p[0] = 0;
+        p[1] = lerp(-0.08, -0.22, press * (1 - stand));
+        p[2] = lerp(0.02, 0.12, press * (1 - stand));
+        p[3] = lerp(0.12, 0.28, press * (1 - stand));
+        p[6] = lerp(0.16, 0.52, press * (1 - stand));
+        p[7] = lerp(0.18, 0, stand);
+        if (u < 0.8) {
+          const wH = 1 - smooth(0.68, 0.82, u);
+          pkLockL = [
+            lerp(p[9], lh[0], wH),
+            lerp(p[10], lh[1], wH),
+            lerp(p[11], lh[2], wH),
+            0,
+            -0.35 * press + 0.25 * (1 - press),
+            0.9,
+            0,
+            -0.95,
+            0.25,
+          ];
+          pkLockR = [
+            lerp(p[18], rh[0], wH),
+            lerp(p[19], rh[1], wH),
+            lerp(p[20], rh[2], wH),
+            0,
+            -0.35 * press + 0.25 * (1 - press),
+            0.9,
+            0,
+            -0.95,
+            0.25,
+          ];
+        }
+        const kneeUp = smooth(0.32, 0.75, u) * (1 - stand);
+        pkFootL = W(0.16, lerp(0.14, 0.02, stand) + kneeUp * 0.42, lerp(0.18, 0.08, stand) + kneeUp * 0.2);
+        pkFootR = W(-0.16, lerp(0.08, 0.02, stand) + pull * (1 - press) * 0.2, lerp(0.08, -0.04, stand));
+        p[27] = 0.75 * (1 - stand);
+        p[28] = 0.75 * (1 - stand);
+      } else if (pk.mode === 'vault') {
+        const arc = Math.sin(u * Math.PI),
+          s = pk.side || 1;
+        p[0] = -s * 0.12 * arc;
+        p[1] = -0.14 * arc;
+        p[2] = 0.08 * arc;
+        p[3] = 0.26 * arc;
+        p[4] = s * 0.28 * arc;
+        p[5] = -s * 0.42 * arc;
+        p[6] = 0.44 * arc;
+        p[7] = s * 0.25 * arc;
+        p[8] = -s * 0.2 * arc;
+        const pl = toLoc(pk.plant);
+        const gripW = ease(0.06, 0.2, u) * (1 - ease(0.62, 0.82, u));
+        if (gripW > 0.02) {
+          const plArr = [pl[0], pl[1], pl[2], 0, -0.4, 0.85, 0, -0.95, 0.2];
+          if (s > 0) pkLockL = plArr;
+          else pkLockR = plArr;
+        }
+        /* Free arm sweeps wide for style/balance */
+        if (s > 0) p.splice(18, 9, -0.44, 1.32, -0.12, -0.4, 0.5, 0.5, 0.5, 0.5, 0.5);
+        else p.splice(9, 9, 0.44, 1.32, -0.12, 0.4, 0.5, 0.5, -0.5, 0.5, 0.5);
+        /* Tuck and sweep both legs sideways opposite the plant hand */
+        pkFootL = W(-s * 0.34 * arc + 0.1, 0.44 * arc + 0.08, -0.14 * arc);
+        pkFootR = W(-s * 0.44 * arc - 0.1, 0.36 * arc + 0.06, -0.24 * arc);
+        p[27] = s > 0 ? 0.65 : 0.2;
+        p[28] = s < 0 ? 0.65 : 0.2;
+      }
+    } else if (this.pkKick > 0) {
+      const ku = smooth(0, 0.12, 0.34 - this.pkKick) * smooth(0, 0.15, this.pkKick);
+      p[1] += 0.06 * ku;
+      p[6] -= 0.18 * ku;
+      p[7] += 0.22 * ku;
+      p.splice(9, 9, 0.46, 1.48, 0.18, 0.3, 0.7, 0.6, -0.6, 0.4, 0.4);
+      p.splice(18, 9, -0.42, 1.38, -0.1, -0.3, 0.6, 0.6, 0.6, 0.4, 0.4);
+    }
     p[1] += bob;
     const b = this.sp.body.to(p.slice(0, 9), dt);
     const clp = this.em === 'clap' && this.emT > 0.12;
-    this.fR = damp(this.fR || 4.4, direct ? 15 : clp ? 13 : this.rw > 0.3 ? 7 : 4.6, direct ? 60 : 9, dt);
+    this.fR = damp(this.fR || 4.4, direct ? 16 : clp ? 13 : this.rw > 0.3 ? 7 : 4.6, direct ? 60 : 9, dt);
     this.sp.R.tune(this.fR, direct ? 1 : 0.8, 0);
-    this.fL = damp(this.fL || 3.8, clp ? 13 : this.rw > 0.3 ? 6.2 : 4, 9, dt);
-    this.sp.L.tune(this.fL, 0.78, 0);
-    const Lh = [...this.sp.L.to(p.slice(9, 12), dt), ...p.slice(12, 18)],
-      Rh = [...this.sp.R.to(p.slice(18, 21), dt), ...p.slice(21, 27)];
+    this.fL = damp(this.fL || 3.8, direct ? 16 : clp ? 13 : this.rw > 0.3 ? 6.2 : 4, direct ? 60 : 9, dt);
+    this.sp.L.tune(this.fL, direct ? 1 : 0.78, 0);
+    const Lh = pkLockL || [...this.sp.L.to(p.slice(9, 12), dt), ...p.slice(12, 18)],
+      Rh = pkLockR || [...this.sp.R.to(p.slice(18, 21), dt), ...p.slice(21, 27)];
     for (const o of this.bones) o.quaternion.identity();
     const up = b[1] - (this.land < 0.3 ? 0 : 0);
     B.hips.position.set(this.rest.hips.x + b[0], this.rest.hips.y + up - 0.012, this.rest.hips.z + b[2]);
@@ -1697,29 +1836,37 @@ export class Actor {
     B.neck.updateWorldMatrix(false, true);
     const mood =
       this.mood ||
-      (this.em === 'big' || this.em === 'pump' || this.em === 'clap'
-        ? 'joy'
-        : this.em === 'bail'
+      (pk
+        ? (this.pkGrip ?? 1) < 0.25
           ? 'pain'
-          : this.sad > 0.3
-            ? 'sad'
-            : this.swing < 0.3
+          : pk.mode === 'vault'
+            ? 'joy'
+            : 'focus'
+        : this.pkKick > 0
+          ? 'chase'
+          : this.em === 'big' || this.em === 'pump' || this.em === 'clap'
+            ? 'joy'
+            : this.em === 'bail'
               ? 'pain'
-              : w > 0.05
-                ? 'focus'
-                : this.grab < 0.5
-                  ? 'wow'
-                  : rd > 0.4
-                    ? run > 0.45
-                      ? 'chase'
-                      : 'ready'
-                    : this.id === 'guard'
-                      ? 'stern'
-                      : this.id === 'juno'
-                        ? 'smirk'
-                        : this.id === 'teo'
-                          ? 'happy'
-                          : 'calm');
+              : this.sad > 0.3
+                ? 'sad'
+                : this.swing < 0.3
+                  ? 'pain'
+                  : w > 0.05
+                    ? 'focus'
+                    : this.grab < 0.5
+                      ? 'wow'
+                      : rd > 0.4
+                        ? run > 0.45
+                          ? 'chase'
+                          : 'ready'
+                        : this.id === 'guard'
+                          ? 'stern'
+                          : this.id === 'juno'
+                            ? 'smirk'
+                            : this.id === 'teo'
+                              ? 'happy'
+                              : 'calm');
     this.face_.set(mood);
     this.face_.update(dt, gx, gy);
     const fwd = V(S, 0, C),
@@ -1729,18 +1876,30 @@ export class Actor {
       ['R', -1],
     ]) {
       const f = F[n],
-        t = f.p.clone();
-      t.y += 0.095 + Math.sin(Math.max(0, f.pitch)) * 0.1;
-      t.addScaledVector(fwd, Math.max(0, f.pitch) * 0.03);
-      this.limb('leg' + n, 'shin' + n, t, fwd.clone().addScaledVector(side, s * (0.24 + 0.12 * rd)));
-      this.calm('leg' + n, 19, dt);
-      this.calm('shin' + n, 24, dt);
+        pkF = n === 'L' ? pkFootL : pkFootR,
+        t = pkF ? V(pkF.x, pkF.y, pkF.z) : f.p.clone();
+      if (!pkF) {
+        t.y += 0.095 + Math.sin(Math.max(0, f.pitch)) * 0.1;
+        t.addScaledVector(fwd, Math.max(0, f.pitch) * 0.03);
+      } else {
+        t.y += 0.06;
+        f.p.copy(pkF);
+      }
+      const kneePole = pkWall
+        ? side
+            .clone()
+            .multiplyScalar(s * 0.78)
+            .addScaledVector(fwd, -0.35)
+        : fwd.clone().addScaledVector(side, s * (0.24 + 0.12 * rd));
+      this.limb('leg' + n, 'shin' + n, t, kneePole);
+      this.calm('leg' + n, pk ? 28 : 19, dt);
+      this.calm('shin' + n, pk ? 32 : 24, dt);
       this.point(
         'foot' + n,
         this.dir['foot' + n]
           .clone()
-          .applyAxisAngle(V(1, 0, 0), f.pitch)
-          .applyAxisAngle(UP, s * (0.2 - 0.13 * run))
+          .applyAxisAngle(V(1, 0, 0), pkWall ? 0.55 : f.pitch)
+          .applyAxisAngle(UP, s * (pkWall ? 0.35 : 0.2 - 0.13 * run))
           .applyQuaternion(r.quaternion),
       );
     }
@@ -1788,11 +1947,13 @@ export class Actor {
       /* the shoulder blade joins in: up when reaching up, forward when reaching forward */ this.arm(
         n,
         W(H[0], H[1], H[2]),
-        [
-          s * lerp(lerp(lerp(lerp(0.55, 0.14, run * (1 - w)), 0.95, u), 1, c), 1.2, ak),
-          lerp(lerp(lerp(-0.85, -0.8, run * (1 - w)), -0.25, u), -0.62, c),
-          lerp(lerp(lerp(-0.45, -0.95, run * (1 - w)), -0.1, u), 0.35, c),
-        ],
+        pkWall
+          ? [s * 0.95, -0.5, -0.68]
+          : [
+              s * lerp(lerp(lerp(lerp(0.55, 0.14, run * (1 - w)), 0.95, u), 1, c), 1.2, ak),
+              lerp(lerp(lerp(-0.85, -0.8, run * (1 - w)), -0.25, u), -0.62, c),
+              lerp(lerp(lerp(-0.45, -0.95, run * (1 - w)), -0.1, u), 0.35, c),
+            ],
         dt,
       );
     }
@@ -1828,7 +1989,7 @@ export class Actor {
     this.flut.value = clamp(this.speed * 0.0011 + (air ? 0.004 : 0), 0, 0.008);
     this.outfit?.update(
       dt,
-      this.em || this.swing < 0.7 || w > 0.05 || this.rw > 0.1 ? 1 : this.far || 1,
+      this.pk || this.pkKick > 0 || this.em || this.swing < 0.7 || w > 0.05 || this.rw > 0.1 ? 1 : this.far || 1,
     ); /* big gestures need clothes that keep up, even far away */
   }
   snapshot(o = new Float32Array(16 + this.bones.length * 4)) {
