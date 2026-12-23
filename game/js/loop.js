@@ -688,6 +688,36 @@ export const Loop = {
       }
     } else if (!k.gift) a.reach = null;
   },
+  /** which way the body points while its ball is in the air. Slow: it faces the ball and shuffles or backpedals. Fast: it turns
+   * and runs like anybody would, opened up towards the ball. This is only how it looks: a.yaw is what the rules use */
+  footwork(k, dt) {
+    const a = k.a,
+      v = Math.hypot(a.vel.x, a.vel.z);
+    if (!(k.st === 'fly' || k.join) || k.pend || k.pk || a.spinT > 0 || (k.human && this.charge >= 0)) {
+      a.heading = null;
+      k.fastT = 0;
+      return;
+    }
+    const b = k.ball.position,
+      dx = b.x - a.pos.x,
+      dz = b.z - a.pos.z,
+      vd = Math.atan2(a.vel.x, a.vel.z);
+    if (Math.hypot(dx, dz) > 0.35) k.ballWay = Math.atan2(dx, dz);
+    const bd = (k.ballWay ??= a.yaw);
+    /* a tap on a key is a step or two, not a turn */
+    k.fastT = v > 2.9 ? (k.fastT || 0) + dt : v < 2.2 ? 0 : k.fastT || 0;
+    let to = bd;
+    if (k.fastT > 0.07) {
+      const off = angleDiff(vd, bd),
+        n = Math.abs(off);
+      /* straight behind there are two ways to turn: keep to one */
+      if (n < 2.5 || !k.openTo) k.openTo = off < 0 ? -1 : 1;
+      to = vd + k.openTo * Math.min(k.join || a.mover?.soon?.left < 0.25 ? 0.85 : 0.5, n * 0.6);
+    } else k.openTo = 0;
+    a.heading ??= a.face;
+    const d = angleDiff(a.heading, to);
+    a.heading += clamp(d, -12 * dt, 12 * dt);
+  },
   act() {
     // the one big button
     const k = this.me,

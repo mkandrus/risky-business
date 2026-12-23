@@ -1170,7 +1170,8 @@ export class Actor {
     this.land += dt;
     if (this.spinT > 0) this.spinT = Math.max(0, this.spinT - dt);
     const spin = this.spinT > 0 ? (1 - ease(0, 0.55, this.spinT)) * TAU : 0;
-    this.face += angleDiff(this.face, this.yaw + this.back * Math.PI) * (1 - Math.exp(-15 * dt));
+    /* heading: which way the body points while it runs under a ball. yaw stays on the ball: the rules use it */
+    this.face += angleDiff(this.face, (this.heading ?? this.yaw) + this.back * Math.PI) * (1 - Math.exp(-15 * dt));
     const yaw = this.face + spin;
     r.position.copy(this.pos);
     r.rotation.set(0, yaw, 0);

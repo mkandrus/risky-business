@@ -819,7 +819,7 @@ export class Mover {
       scale = 1;
     if (go) {
       // which way are the feet going, compared with where the body means to face?
-      const th = angleDiff(a.yaw + a.back * PI, atan2(a.vel.x, a.vel.z)),
+      const th = angleDiff((a.heading ?? a.yaw) + a.back * PI, atan2(a.vel.x, a.vel.z)),
         t = abs(th),
         want =
           t < (this.sect === 'F' ? 1.2 : 0.95) ? 'F' : t > (this.sect === 'B' ? 1.95 : 2.2) ? 'B' : th > 0 ? 'L' : 'R';
@@ -843,7 +843,10 @@ export class Mover {
         nat = lerp(wc.speed, rc.speed, g),
         beat = lerp(wc.beat, rc.beat, g),
         run = fwd && who.kid ? smooth(2.4, 4, gs) : 0,
-        rate = lerp(clamp((sp / nat) ** (who.kid ? 0.58 : 0.45), 0.72, 1.42), (steps(sp) * beat) / 2, run);
+        /* sideways and backwards: quick low steps, not long floating ones */
+        rate = fwd
+          ? lerp(clamp((sp / nat) ** (who.kid ? 0.58 : 0.45), 0.72, 1.42), (steps(sp) * beat) / 2, run)
+          : clamp((sp / nat) ** 0.85, 0.72, 2.4);
       this.warp = damp(this.warp, clamp(angleDiff(base, th), -1.05, 1.05), 16, dt);
       this.phase += (dt * rate) / beat;
       scale = sp / (nat * rate);
@@ -862,6 +865,8 @@ export class Mover {
         if (g < 0.99) blend(N, this.tmp, g);
         if (g > 0.5) feet = D ? (dn(rc.L) ? 1 : 0) | (dn(rc.R) ? 2 : 0) : f;
       }
+      /* sideways and back, feet stay down as long as in a walk, however quick the steps */
+      if (!fwd) feet = K.at(wc, K.frame(wc, p), this.tmp, flip);
       /* the recordings are of grown-ups: children bounce more, and take more steps to go as fast */
       if (who.kid) {
         const m = lerp(wc.high, rc.high, g);
@@ -1240,6 +1245,20 @@ export class Mover {
       this.twist(SPINE, 0, -w * 0.45, 0);
       this.twist(CHEST, 0, -w * 0.45, 0);
     }
+    /* running away from a ball: the shoulders open towards it, so the head can look back */
+    let back = 0;
+    if (go && !ctx.air && a.look && (a.wantReady || a.meet)) {
+      const q = this.local([a.look.x, a.look.y, a.look.z]),
+        an = atan2(q[0], q[2]),
+        s = abs(an) > 2.5 && this.over ? this.over : Math.sign(an);
+      back = s * smooth(0.7, 1.7, abs(an)) * 0.62;
+    }
+    this.open = damp(this.open || 0, back, 11, dt);
+    if (abs(this.open) > 0.003) {
+      this.twist(SPINE, 0, this.open * 0.5, 0);
+      this.twist(CHEST, 0, this.open * 0.5, 0);
+    }
+    if (go && this.sect !== 'F') N[NB * 4 + 1] -= 0.045;
     // weight from one leg to the other: the hip goes out and up on that side, the other knee softens, the shoulders level out
     const easy = !go && !ctx.air && a.wind < 0.05 && a.swing > 1 && rd < 0.1 && a.crouch < 0.05 ? 1 : 0;
     if ((this.shiftT = (this.shiftT ?? Math.random() * 5) - dt) < 0) {
@@ -1430,10 +1449,13 @@ export class Mover {
     }
     if (a.look) {
       const q = this.local([a.look.x, a.look.y, a.look.z]),
-        d = sub(q, [h[0], h[1] + 0.09, h[2]]),
-        yy = atan2(d[0], d[2]),
-        pp = -atan2(d[1], hypot(d[0], d[2]));
-      if (abs(yy) < 2.3 && hypot(d[0], d[2]) > 0.05) {
+        d = sub(q, [h[0], h[1] + 0.09, h[2]]);
+      let yy = atan2(d[0], d[2]);
+      const pp = -atan2(d[1], hypot(d[0], d[2]));
+      if ((abs(yy) < 2.3 || a.wantReady || a.meet) && hypot(d[0], d[2]) > 0.05) {
+        /* right behind you there are two ways round: stay with the shoulder you are already looking over */
+        if (abs(yy) > 2.5 && this.over && yy * this.over < 0) yy = this.over * PI;
+        this.over = abs(yy) > 1 ? Math.sign(yy) : 0;
         y = clamp(yy, -1.35, 1.35);
         p = clamp(pp, -1, 0.7);
         has = true;
@@ -1577,7 +1599,12 @@ export class Mover {
     }
     /* a lunge: the foot on that side goes further than the body, the other stays behind */
     const lg = this.lunge ? this.slideNow() : null,
-      hop = lg ? max(0, lg[1] - 0.05) : 0;
+      /* only a real leap for the ball takes the feet off the ground. Stretching for it does not */
+      hop = lg && a.meet ? max(0, lg[1] - 0.05) : (this.hopEnd = damp(this.hopEnd || 0, 0, 16, dt));
+    if (lg && a.meet) this.hopEnd = hop;
+    if (lg && go && !air)
+      /* on the move the stride goes along under the body, or the legs can't reach the ground */
+      for (const q of ['L', 'R']) (T[q].p[0] += lg[0] * 0.85), (T[q].p[2] += lg[2] * 0.85);
     if (lg && !go && !air) {
       const s =
           abs(lg[0]) > 0.03
@@ -2170,7 +2197,7 @@ export class Mover {
       X = this.X,
       v = a.vel,
       air = a.pos.y > (this.gy ?? 0) + 0.05,
-      turned = angleDiff(a.face, a.yaw);
+      turned = angleDiff(a.face, a.heading ?? a.yaw);
     const keep = this.soon?.hand,
       P = { R: this.palmAt('R'), L: this.palmAt('L') },
       /* hands already on it stay on it */

@@ -624,6 +624,7 @@ export class Game {
         k.a.far = k === me || (m && m.cur === k) || this.R.cam.position.distanceToSquared(k.a.pos) < 4.5 ? 1 : 2;
         this.notice(k, me);
         this.joinStep(k, dt);
+        this.footwork(k, dt);
         k.a.update(dt, k.a.gy ?? 0);
         this.stepBall(k, dt);
       }
