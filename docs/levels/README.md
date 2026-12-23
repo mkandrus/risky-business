@@ -46,6 +46,7 @@ Put together on 22 December 2026 from the notes of four builders (Valparaiso, Ba
 - `streetkit.py`: jars, tyres, hoop, drum, elephant, tree, balcony, shelves for shop windows, lantern, barrier, hump road, and smooth shapes from points
 - `yardkit.py`: washing with basket, organ, scaffold, tub, wall fountain, orange tree, scooter, wall bell, sign board
 - `hillkit.py`: things that are whole from behind: `whole` (a house with four sides, roof and foot), `terrace`, `slab`, `arcade`, `bush`, `ivy`, `agave`, `dish`, `fish`
+- `roofkit.py`: for climbers: `deck` (a roof to stand on), `flats` (a block with its life hanging out of the windows), `tank`, `ladder`, `cage`, `ac`, `pool`, `planter`, `tree`, `tower`, `shed` (keeps small things out of the light map)
 - `stonekit.py`: dresses plain boxes as real walls: plaster over brick, windows, doors, shops, corner stones, eaves, ivy, pots
 
 ## People, animals and signs of life
@@ -62,11 +63,13 @@ Five to nine people are enough: one or two in every part of a town, each busy wi
 - **Clips:** those in `assets-src/moves_locals.py` and all of the kids'. To add one: a line there, then `python3 -I assets-src/moves_locals.py`
 - `sits: 1` for a chair, `window: 1` for a window of the kind `'open'` in `facade()`, `in: 'bus'` for a vehicle, `returns: ['larder']` for whoever throws a lost ball back
 - Players may call them as targets, but nobody ever proposes it (`shy`)
-- Cats and gulls: `ANIMALS` in `animals.js`. Washing, ships and boats: `lifekit.py`. Set `P.panes = 1` in the town's script and every window gets a room of its own
+- Cats and gulls: `ANIMALS` in `animals.js`. Washing, ships and boats: `lifekit.py`. Set `P.panes = 1` in the town's script and every window gets a room of its own; `P.night = 1` too for a town after dark
 - **Look and test:** `await import('/town-shots.js'); await boot(); await shots('x', game.locals.list.map((p) => at(p, 2.4)))` for portraits, `peltAll()` to hit everybody once, `game.locals.ms` for the cost of a frame
 
 ## Traps
 **Light:** tints only darken, so start from pale textures and pick tints two steps lighter. Bake with `guided=True`. Many tiny loose faces blur every wall: share corners. Things under 15 cm bake black: draw them without baked light. Props are heavy (`plant` is 5,000 triangles); use `pot`. A lamp in a list is not a lamp in the town: look
+
+**Climbing:** the wall round a roof must drop less than 34 cm on the inside, or people hang from it and never get up
 
 **Whole:** players climb. `facade()` is only a front: use `whole()` from `hillkit.py` wherever somebody could get behind or above it. Rows of houses go wall against wall: a 20 cm slot is black, and somebody will fall into it. Run `holes.mjs` before the first bake (`col` is enough for falls and stops) and again after it
 
