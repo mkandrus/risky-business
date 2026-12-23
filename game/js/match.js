@@ -6,6 +6,7 @@ import * as Snd from './audio.js';
 import { newCall } from './loop.js';
 import { clamp, damp, pick, angleDiff } from './util.js';
 import { LINES } from './lines.js';
+import { chain, parent } from './parts.js';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 export const Match = {
   // ---------- calling a shot ----------
@@ -56,6 +57,54 @@ export const Match = {
           300,
         );
     }
+  },
+  /** what pointing here offers to call: the smallest thing with a name under the reticle, or a small one right beside it. X goes on to the whole thing */
+  pointed(h) {
+    const S = this.phys.surf,
+      ok = (id) => !!id && !!S[id]?.call,
+      small = (q) => ok(q.part) && !(S[q.part].size > 0.9) && q.part,
+      under = ok(h.s) ? h.s : null;
+    if (this.tut) return { id: under, next: null };
+    let leaf = ok(h.part) ? h.part : null;
+    if (!leaf) {
+      const c = this.R.cam,
+        key = [...c.position.toArray(), ...c.quaternion.toArray(), Math.round(this.phys.now * 20)].join();
+      if (this.nearKey !== key) {
+        this.nearKey = key;
+        let first = null;
+        for (const q of this.around([0.012, 0.024, 0.036, 0.05], 12)) {
+          const id = small(q);
+          if (id && !first) first = id;
+          if (id && id === this.leaf) {
+            first = id; /* stay with what is on offer while the reticle is still close to it */
+            break;
+          }
+        }
+        this.beside = first;
+      }
+      leaf = this.beside;
+    }
+    if (!leaf) {
+      this.leaf = null;
+      return { id: under, next: null };
+    }
+    const home = parent(leaf);
+    /* X stays on "the whole thing" while you look round the same house, and starts over anywhere else */
+    if (leaf !== this.leaf && !(this.wide === 1 && home === this.wideOn)) this.wide = 0;
+    this.leaf = leaf;
+    this.wideOn = home;
+    /* the eye, then the whole mural, then (for the brave) the pupil. Behind a lone bulb, also the wall you may have meant */
+    const [whole, part, ...deep] = chain(leaf).reverse(),
+      all = [part, whole, ...(under && under !== whole ? [under] : []), ...deep].filter(ok);
+    this.sizes = all.length;
+    const i = Math.min(this.wide || 0, all.length - 1);
+    return { id: all[i], next: all.length > 1 ? all[(i + 1) % all.length] : null };
+  },
+  /** from the eye to the whole mural to the pupil, and round again */
+  widen() {
+    if (!this.leaf || !(this.sizes > 1)) return;
+    this.wide = ((this.wide || 0) + 1) % this.sizes;
+    Snd.sfx.tick();
   },
   addTarget() {
     const h = this.hover,
@@ -276,7 +325,7 @@ export const Match = {
             a.pos,
             { x: a.pos.x, y: a.pos.y + 1.52, z: a.pos.z },
             k.spec(),
-            { call, tries: call ? 2600 : 900, enough: call ? 24 : 60 },
+            { call, tries: call ? 2600 : 900, enough: call ? 24 : 60, parts: 0.3 },
           );
         }
         for (let i = 0; i < 3 && !k.solved; i++) {

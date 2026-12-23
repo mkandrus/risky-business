@@ -8,6 +8,7 @@ import { esc, level, LEVELS } from './ui.js';
 import { PLACES } from './places.js';
 import { clamp } from './util.js';
 import { DREAMS } from './lines.js';
+import { spots } from './parts.js';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 export const Hud = {
   // ---------- sheets ----------
@@ -67,7 +68,7 @@ export const Hud = {
         return `<li class="${b.state === 'pocket' ? '' : 'gone'}">${b.thumb ? `<img src="${b.thumb}" alt="">` : ''}<div><b>${esc(b.name)}</b><p>${LEVELS[level(b.bond)][1]}. ${/^[aeiou]/.test(kindOf(b).name) ? 'An' : 'A'} ${kindOf(b).name}${['cloud', 'glitter', 'confetti', 'half'].includes(b.kind) ? ' ball' : ''} from ${esc(b.from)} that ${traitOf(b).label.replace(/^(big|tiny|slightly|way|a )/, 'is $1')}.</p>${D ? `<p>Dreams ${D.t}${b.dreamed ? '. It did.' : '.'}</p>` : ''}${b.found ? '<p>Once lost, and found in a puddle.</p>' : b.miracles ? '<p>The world has given it back before.</p>' : ''}${b.landed ? `<p>${b.landed} landed. Best: ${esc(b.bestT || '')}.</p>` : ''}${b.scuffs.length ? `<p>Scuffed by ${esc([...new Set(b.scuffs.map((s) => s.s))].slice(-4).join(', '))}.</p>` : ''}${b.state !== 'pocket' && b.state !== 'chapel' ? `<p>It ${b.state === 'sea' ? PLACES[b.lostAt || 'valparaiso'].lost[0] : (PLACES[b.lostAt || 'valparaiso'].ride[b.state] || ['is out there somewhere'])[0]}.</p>` : b.state === 'chapel' ? '<p>Behind a post in the Sistine Chapel. Do not tell anyone.</p>' : cur ? '<p>In your hand.</p>' : `<button data-b="${b.id}">Play with ${esc(b.name)}</button>`}${b.state === 'pocket' && b.dream === 'chapel' && !this.sneak && !this.match ? (level(b.bond) >= 2 ? `<button class="hot" data-r="${b.id}">Take ${esc(b.name)} to Rome</button>` : '<p>Rome can wait until you are travel buddies.</p>') : ''}</div></li>`;
       };
     const e = this.openSheet(
-      `<div><h2>The bag</h2><p>${S.coins} coin${S.coins === 1 ? '' : 's'}. ${S.stats.landed} shot${S.stats.landed === 1 ? '' : 's'} landed, ${S.stats.wins} match${S.stats.wins === 1 ? '' : 'es'} won.</p><div class="row"><button class="hot" data-a="close" autofocus>Back to the street</button>${this.match ? '<button data-a="quit">Leave the match</button>' : ''}${this.sneak ? '<button data-a="home">Leave the chapel</button>' : ''}</div><h3>Controls</h3><p><kbd>Space</kbd> or click: hold to wind up, let go in the green, tap to catch <kbd>Trackpad</kbd> or arrow keys: aim <kbd>W A S D</kbd>Run <kbd>G</kbd>Dare run <kbd>C</kbd>Call your own shot <kbd>B</kbd>Switch ball <kbd>F</kbd>Behind the back <kbd>X</kbd>High or flat arc <kbd>Q</kbd>Spin yourself <kbd>Shift</kbd>Jump <kbd>T</kbd>Watch the tape <kbd>M</kbd>Mute</p><h3>Settings</h3><ul class="sets">${[
+      `<div><h2>The bag</h2><p>${S.coins} coin${S.coins === 1 ? '' : 's'}. ${S.stats.landed} shot${S.stats.landed === 1 ? '' : 's'} landed, ${S.stats.wins} match${S.stats.wins === 1 ? '' : 'es'} won.</p><div class="row"><button class="hot" data-a="close" autofocus>Back to the street</button>${this.match ? '<button data-a="quit">Leave the match</button>' : ''}${this.sneak ? '<button data-a="home">Leave the chapel</button>' : ''}</div><h3>Controls</h3><p><kbd>Space</kbd> or click: hold to wind up, let go in the green, tap to catch <kbd>Trackpad</kbd> or arrow keys: aim <kbd>W A S D</kbd>Run <kbd>G</kbd>Dare run <kbd>C</kbd>Call your own shot <kbd>X</kbd>While calling: the exact part or the whole thing <kbd>B</kbd>Switch ball <kbd>F</kbd>Behind the back <kbd>X</kbd>High or flat arc <kbd>Q</kbd>Spin yourself <kbd>Shift</kbd>Jump <kbd>T</kbd>Watch the tape <kbd>M</kbd>Mute</p><h3>Settings</h3><ul class="sets">${[
         ['run', 'Run to the ball for me', 'You drift under it when no keys are held.'],
         ['cam', 'Turn the camera to the ball', 'The view follows it while it flies.'],
       ]
@@ -142,6 +143,18 @@ export const Hud = {
       me = this.me,
       p = V();
     if (!o) return null;
+    if (s.includes('.') || (!o.follow && o.riding)) {
+      /* the part itself, the one nearest to you */
+      let bd = 1e9;
+      for (const q of spots(this.phys, this.place, s, this.world.t)) {
+        const d = Math.hypot(q.c[0] - me.a.pos.x, q.c[1] - me.a.pos.y, q.c[2] - me.a.pos.z);
+        if (d < bd) {
+          bd = d;
+          p.set(...q.c);
+        }
+      }
+      return p;
+    }
     if (o.follow) return p.copy(o.follow.position).add(V(0, 1.6, 0));
     if (!o.children.length) return p.copy(me.a.pos).add(V(Math.sin(this.yaw) * 1.6, 0.03, Math.cos(this.yaw) * 1.6));
     let bd = 1e9;
@@ -211,7 +224,7 @@ export const Hud = {
     const play = this.mode === 'play';
     // aim arc: how much you can see depends on how well you know the ball
     if (this.charge > 0.03 && play) {
-      const h = this.handFrom(me, this.back),
+      const h = this.aimHand(),
         q = this.aim || this.aimPoint(),
         v = this.speed(),
         d = aimAt(h, q.p, v, this.lob || this.back),
@@ -293,7 +306,8 @@ export const Hud = {
     // targets
     const hl = {},
       q = play && this.editing ? this.aimPoint() : null;
-    this.hover = q && this.surf(q.s).call ? q.s : null;
+    const at = q ? this.pointed(q) : null;
+    this.hover = at?.id || null;
     const c = this.call;
     if (c) {
       c.hits.forEach((s, i) => {
@@ -306,11 +320,12 @@ export const Hud = {
       if (c.into) hl[c.into] = '#ffd23f';
     }
     if (this.hover) {
-      hl[this.hover] = '#ffffff';
+      hl[this.hover] = this.hover.includes('.') ? '#ff7fb2' : '#ffffff'; /* sills and signs are often white already */
     }
     if (this.flash) hl[this.flash.s] = '#ffffff';
     w.highlight(hl);
     if (q) lab.push({ t: this.hover ? this.surf(this.hover).label : 'nothing to call here', x: 0.5, y: 0.5 + 0.045 });
+    if (at?.next) lab.push({ t: `X: ${this.surf(at.next).label}`, x: 0.5, y: 0.5 - 0.062, c: 'alt' });
     if (c && !this.editing)
       c.hits.forEach((s, i) => {
         const o = w.hl.get(s);
@@ -321,7 +336,7 @@ export const Hud = {
           lab.push({
             t: String(i + 1),
             x: u.x + i * 0.004,
-            y: u.y - (c.hits.indexOf(s) !== i ? 0.05 : 0),
+            y: u.y - (s.includes('.') ? 0.055 : 0) - (c.hits.indexOf(s) !== i ? 0.05 : 0),
             c: 'n' + (hl[s] === '#23d17a' ? ' done' : ''),
           });
       });

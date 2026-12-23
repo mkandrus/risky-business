@@ -76,11 +76,15 @@ export class Chapel {
       g.world.g.add(h);
       o.id = 'guard' + i;
       g.phys.surf.guard = { label: 'a guard', mat: 'body', call: true, risk: 3 };
+      g.phys.surf['guard.hat'] = { label: "a guard's hat", call: true, risk: 5.5, size: 0.3 };
       g.phys.addMover({
         id: o.id,
         crew: true,
         pose: () => ({ x: a.pos.x, y: a.pos.y, z: a.pos.z, yaw: 0, vx: a.vel.x, vy: 0, vz: a.vel.z }),
-        col: [{ t: 'cyl', s: 'guard', c: [0, 0.86, 0], r: 0.2, h: 0.86 }],
+        col: [
+          { t: 'cyl', s: 'guard', c: [0, 0.84, 0], r: 0.2, h: 0.84 },
+          { t: 'cyl', s: 'guard', p: 'guard.hat', c: [0, 1.735, 0], r: 0.135, h: 0.055 },
+        ],
       });
       return o;
     });

@@ -2,6 +2,7 @@
 import { solve, risk, same } from './shots.js';
 import * as Snd from './audio.js';
 import { clamp, pick } from './util.js';
+import { parent } from './parts.js';
 const SAY = {
   juno: {
     look: ['There is something here. I can smell it.', 'Hold on. That angle.', 'I am going for a walk. A work walk.'],
@@ -122,7 +123,7 @@ export const Scouts = {
           S.spot,
           { x: S.spot.x, y: S.spot.y + 1.52, z: S.spot.z },
           me.spec(),
-          { tries: 1600, enough: 120 },
+          { tries: 1600, enough: 120, parts: 0.55 },
         );
       }
       face(S.lookYaw + Math.sin(S.t * 0.9) * 1.3);
@@ -140,14 +141,14 @@ export const Scouts = {
             for (const q of r.value.sort((x, y) => Math.abs(x.r - want) - Math.abs(y.r - want))) {
               const h = q.call.hits,
                 id = h.join(),
-                real = new Set(h.filter((s) => s !== 'ground')).size;
+                real = new Set(h.map(parent).filter((s) => s !== 'ground')).size;
               if (
                 h[0] === 'ground' ||
                 h.length < 2 ||
                 h.length > 4 ||
                 real < 2 ||
                 q.r < floor ||
-                h.some((s) => mv.includes(s) || ['juno', 'teo', 'you'].includes(s)) ||
+                h.some((s) => mv.includes(parent(s)) || ['juno', 'teo', 'you'].includes(s)) ||
                 seen.includes(id)
               )
                 continue;

@@ -1,7 +1,8 @@
 // The core loop: find a line, wind up, let go in the green, get under it, catch it. Then a harder one.
 import { THREE } from './render.js';
 import { Judge, launch, aimAt, simulate, meet, solve, sturdiness, sentence, risk, riskWord } from './shots.js';
-import { wildness } from './physics.js';
+import { wildness, DT } from './physics.js';
+import { counts, nameAt, shout } from './parts.js';
 import * as Snd from './audio.js';
 import { esc, level } from './ui.js';
 import { clamp, lerp, damp, smooth, pick, TAU, angleDiff } from './util.js';
@@ -24,36 +25,46 @@ export const Loop = {
     return vel(this.pw);
   },
   // ---- aiming ----
-  aimPoint() {
-    // what the reticle is on. A called target gently pulls the aim when you are nearly there.
+  /** the first thing along a line of sight. part: the exact bit of it, like 'mural.eye' */
+  look(q) {
+    const o = this.R.cam.position,
+      sk = Math.max(0, q.dot(V().subVectors(this.me.a.pos, o)) - 0.2),
+      p = o.clone().addScaledVector(q, sk),
+      l = this.phys.ray(p.x, p.y, p.z, q.x, q.y, q.z, 60, this.phys.now, 0, 'you'),
+      s = l < 60 ? this.phys.hit.s : null,
+      own = this.phys.hit.p;
+    p.addScaledVector(q, l);
+    return { p, s, part: s && this.phys.part(s, own, p.x, p.y, p.z), l };
+  },
+  /** lines of sight in rings round the reticle, nearest first. a: how far out each ring is, in radians */
+  *around(rings, n) {
     const c = this.R.cam,
       d = c.getWorldDirection(V()),
-      o = c.position,
-      cast = (q) => {
-        const sk = Math.max(0, q.dot(V().subVectors(this.me.a.pos, o)) - 0.2),
-          s = o.clone().addScaledVector(q, sk),
-          l = this.phys.ray(s.x, s.y, s.z, q.x, q.y, q.z, 60, this.phys.now, 0, 'you');
-        return { p: s.addScaledVector(q, l), s: l < 60 ? this.phys.hit.s : null, l };
-      };
-    const h = cast(d),
-      k = this.me.call,
-      want = k && (k.hits[0] || k.into);
-    this.onTarget = !!want && h.s === want;
-    if (!want || this.onTarget || this.editing || this.charge < 0) return h;
-    const r = V(1, 0, 0).applyQuaternion(c.quaternion),
+      r = V(1, 0, 0).applyQuaternion(c.quaternion),
       u = V(0, 1, 0).applyQuaternion(c.quaternion);
-    for (const a of [0.018, 0.036])
-      for (let i = 0; i < 6; i++) {
-        const q = d
+    for (const a of rings)
+      for (let i = 0; i < n; i++)
+        yield this.look(
+          d
             .clone()
-            .addScaledVector(r, Math.cos((i * TAU) / 6) * a)
-            .addScaledVector(u, Math.sin((i * TAU) / 6) * a)
+            .addScaledVector(r, Math.cos((i * TAU) / n) * a)
+            .addScaledVector(u, Math.sin((i * TAU) / n) * a)
             .normalize(),
-          t = cast(q);
-        if (t.s === want) {
-          this.onTarget = true;
-          return t;
-        }
+        );
+  },
+  aimPoint() {
+    // what the reticle is on. A called target gently pulls the aim when you are nearly there.
+    const h = this.look(this.R.cam.getWorldDirection(V())),
+      k = this.me.call,
+      want = k && (k.hits[0] || k.into),
+      on = (q) => !!q.s && counts(want, { s: q.s, p: q.part });
+    this.onTarget = !!want && on(h);
+    if (!want || this.onTarget || this.editing || this.charge < 0) return h;
+    /* an exact part gets less help: finding it is the point */
+    for (const t of this.around(want.includes('.') ? [0.014, 0.026] : [0.018, 0.036], 6))
+      if (on(t)) {
+        this.onTarget = true;
+        return t;
       }
     return h;
   },
@@ -71,7 +82,10 @@ export const Loop = {
         this.phys.now + 0.06,
         this.spin * 55,
       ),
-      p = who || k.a.pos;
+      p = who || k.a.pos,
+      /* a bulb is small enough that coarse steps would lie about it: use the same steps as the real ball */
+      dt = c.hits.some((s) => s.includes('.')) ? DT : 1 / 120,
+      per = Math.round(1 / 120 / dt);
     let ok = false,
       wild = 0;
     const bin = c.into && this.place.col.find((x) => x.t === 'cup' && x.s === c.into);
@@ -89,8 +103,8 @@ export const Loop = {
         if (j.fail && !bin) return false;
       },
       (s, i) => {
-        if (i % 4 || c.sac) return;
-        const t = i / 120;
+        if (i % (4 * per) || c.sac) return;
+        const t = i * dt;
         if (bin) {
           if (
             j.ready &&
@@ -112,24 +126,37 @@ export const Loop = {
           return false;
         }
       },
-      1 / 120,
+      dt,
     );
     return ok ? (wild > 4 ? 2 : 1) : 0; /* 2: it works, but the ball lands on something rough, so the hop is a guess */
   },
-  scan(n) {
+  /** where the ball will leave from once you have finished turning to face your aim. Without this the green is wrong for the first quarter second */
+  aimHand() {
+    return this.handFrom({ a: { yaw: this.yaw, pos: this.me.a.pos } }, this.back);
+  },
+  /** is an exact part called? Those need finer and dearer sums, so fewer of them each frame */
+  get fine() {
+    return !!this.me.call?.hits.some((s) => s.includes('.'));
+  },
+  /** work out some more of the green on the meter: n notches, or all those close to power `by` */
+  scan(n, by = -1) {
     const k = this.me;
     if (!k.data || k.st !== 'hand' || k.pend) {
       this.zone = null;
       return;
     }
-    const h = this.handFrom(k, this.back),
+    const h = this.aimHand(),
       q = this.aimPoint();
     this.aim = q;
     this.zone ||= new Uint8Array(N);
+    const fine = this.fine;
+    if (fine) n = by < 0 ? Math.max(1, Math.round(Math.min(n, 9) / 3)) : 11;
     this.zi = this.zi || 0;
     for (let i = 0; i < n; i++) {
-      this.zi = (this.zi + 7) % N;
-      this.zone[this.zi] = this.works((this.zi + 0.5) / N, h, q);
+      this.zi = fine && by >= 0 ? clamp(Math.floor(by * N) - 5 + i, 0, N - 1) : (this.zi + 7) % N;
+      const at = (f) => this.works((this.zi + f) / N, h, q);
+      /* small parts: only green if the whole notch works, not just its middle */
+      this.zone[this.zi] = fine ? at(0.5) && at(0.15) && at(0.85) : at(0.5);
     }
     const any = this.zone.some((z) => z);
     if (any && !this.hadLine) {
@@ -163,6 +190,7 @@ export const Loop = {
     this.pw = 0;
     this.back = !!k.call?.back;
     this.spin = 0;
+    if (this.fine) this.zone = null; /* fills in within a few frames. Better empty than out of date */
     this.scan(N);
     Snd.tension(0);
     this.fx.kick(0, 0, 0, -14, 0);
@@ -180,8 +208,8 @@ export const Loop = {
       this.charge = -1;
       return;
     }
-    this.scan(N);
-    const h = this.handFrom(k, this.back),
+    this.scan(N, this.pw);
+    const h = this.aimHand(),
       q = this.aim || this.aimPoint(),
       run = this.runOf(this.pw);
     k.rel = 'wild';
@@ -275,10 +303,23 @@ export const Loop = {
       f.punch = Math.max(f.punch, 0.45);
       f.kick((Math.random() - 0.5) * 0.5, (Math.random() - 0.5) * 0.5, (Math.random() - 0.5) * 0.8, 20 * big, 0);
       f.ring(e, n, 1.1, '#ffd23f', 0.5);
-      f.pop(V(e.x, e.y, e.z).addScaledVector(n, 0.2), all > 1 ? `${i} of ${all}` : 'Yes', i >= all ? 'gold' : '');
+      const got = k.call.hits[i - 1],
+        what = got.includes('.') ? shout(this.surf(got).label) : '';
+      f.pop(
+        V(e.x, e.y, e.z)
+          .addScaledVector(n, 0.2)
+          .add(V(0, what ? 0.6 : 0, 0)),
+        (what ? what + '!' : all > 1 ? '' : 'Yes') + (all > 1 ? ` ${i} of ${all}` : ''),
+        (i >= all ? 'gold' : '') + (what ? ' part' : ''),
+        what ? 1.3 : undefined,
+      );
       f.rumble(0.7, 0.6, 110);
       Snd.sfx.note(i - 1 + Math.min(7, this.streak));
-      this.flash = { s: e.s, t: 0.35 };
+      this.flash = { s: got, t: 0.35 };
+    } else if (r === 'near' && k.call) {
+      /* the right thing, the wrong bit of it */
+      f.pop(V(e.x, e.y, e.z).addScaledVector(n, 0.2), shout(nameAt(this.phys, e)), 'near', 1.2);
+      f.rumble(0.2, 0.3, 60);
     } else f.rumble(0.1 + big * 0.4, 0.2, 40);
   },
   juiceCatch(k, d, v) {
@@ -415,6 +456,7 @@ export const Loop = {
       D.gen = solve(this.phys, this.place, this.movers, p, { x: p.x, y: p.y + 1.6, z: p.z }, k.spec(), {
         tries: 1100,
         enough: 90,
+        parts: (this.run?.n ?? 2) < 2 ? 0 : 0.35,
       });
     for (let i = 0; i < 4; i++) {
       const r = D.cand ? { value: [] } : D.gen.next();

@@ -51,6 +51,13 @@ def move(c,pos,yaw,surf=None):
     d['c']=W(c['c'])
     if c['t']=='box': d['r']=R4(euler(M@rot(c['r'])))
     return d
+def apart(T,gap=.1):
+    """split triangles into groups that stand apart, like the two globes of one lamp"""
+    G=[]
+    for t in T:
+        lo,hi=t.min(0)-gap/2,t.max(0)+gap/2; near=[g for g in G if (g[1]<hi).all() and (g[2]>lo).all()]; G=[g for g in G if not any(g is n for n in near)]
+        G.append(([t]+[q for n in near for q in n[0]],np.min([lo]+[n[1] for n in near],0),np.max([hi]+[n[2] for n in near],0)))
+    return [np.array(g[0]) for g in G]
 def scatter(T,step=.05,cap=400):
     """points spread over triangles: corners, middles, and more where they are big"""
     T=np.asarray(T,float); out=[T.reshape(-1,3),T.mean(1)]; A=np.linalg.norm(np.cross(T[:,1]-T[:,0],T[:,2]-T[:,0]),axis=1)/2; n=int(min(cap,A.sum()/step**2))

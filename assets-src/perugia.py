@@ -43,20 +43,26 @@ S_('drain', 'the drain', 'stone', call=False)
 S_('corso', 'the house on the Corso', 'stone', risk=3)
 S_('misc', 'something', 'stone', call=False)
 
+P.tag('arch.key', 'the keystone of the big arch')
+P.tag('flying.key', 'the keystone of the flying arch')
+P.tag('lantern.glass', 'the glass of the lantern', 'glass')
+P.tag('awning.edge', 'the edge of the bar awning')
+P.tag('balcony.rail', "the rail of the cat's balcony")
+
 C = dict(ground='#9a9b9e', stairs='#c4c5c6', riser='#85878c', arch='#ddcfb2', ochre='#d8ad5c', flying='#ab9fc6', pale='#c3c3c0', brick='#adaeb2', corner='#b7b9bd',
          shutter='#5fa173', awning='#4fa3b5', balcony='#d79aa8', cat='#5b5866', lantern='#e2803f', bell='#e6b52e', basin='#7fb2dc', drain='#d08a78', corso='#f3f0e6', far='#a9afb8')
 
 def block(surf, x0, x1, y0, y1, z0, z1, tint=None):
-    P.box('matte', tint or C[surf], ((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2), (x1 - x0, y1 - y0, z1 - z0), surf=surf)
+    P.box('matte', tint or C[surf.split('.')[0]], ((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2), (x1 - x0, y1 - y0, z1 - z0), surf=surf)
 def slab(surf, c, along_z, thick, across, tilt, tint=None):
     """a box leaning in the x-y plane: `across` runs along x, dropping towards +x as tilt grows"""
-    P.box('matte', tint or C[surf], c, (along_z, thick, across), math.pi / 2, surf=surf, pitch=tilt)
+    P.box('matte', tint or C[surf.split('.')[0]], c, (along_z, thick, across), math.pi / 2, surf=surf, pitch=tilt)
 def ring(surf, cx, cy, r, thick, z0, z1, half, n):
     """an arch built of n wedge stones, `half` radians each side of straight up"""
     d = 2 * half / n
     for i in range(n):
         t = -half + d * (i + .5); m = r + thick / 2
-        slab(surf, (cx + m * math.sin(t), cy + m * math.cos(t), (z0 + z1) / 2), z1 - z0, thick, 2 * (r + thick) * math.tan(d / 2), t)
+        slab(surf + ('.key' if abs(i - (n - 1) / 2) < 1 else ''), (cx + m * math.sin(t), cy + m * math.cos(t), (z0 + z1) / 2), z1 - z0, thick, 2 * (r + thick) * math.tan(d / 2), t)
 
 # ---- the ground you play on ----
 block('ground', -W, W, -.4, 0, N, S)
@@ -110,13 +116,13 @@ block('shutter', W - .16, W, 1.48, 1.58, -2.05, .05)
 
 AW0, AW1 = 2.5, 4.9                                        # the bar awning: sheet, front lip, two struts
 slab('awning', (-W + .62, 2.62, (AW0 + AW1) / 2), AW1 - AW0, .05, 1.32, .33)
-block('awning', -W + 1.22, -W + 1.26, 2.2, 2.42, AW0, AW1)
+block('awning.edge', -W + 1.22, -W + 1.26, 2.2, 2.42, AW0, AW1)
 for z in (AW0 + .06, AW1 - .06): slab('awning', (-W + .61, 2.32, z), .04, .04, 1.24, -.12)
 
 BA0, BA1, BY, BX1 = -3.3, -.6, 2.7, -2.75                              # the balcony, and the cat that keeps what lands in it
 block('balcony', -W, BX1, BY - .16, BY, BA0, BA1)
-block('balcony', BX1 - .08, BX1, BY, BY + .42, BA0, BA1)
-for z in (BA0, BA1 - .08): block('balcony', -W, BX1 - .08, BY, BY + .42, z, z + .08)
+block('balcony.rail', BX1 - .08, BX1, BY, BY + .42, BA0, BA1)
+for z in (BA0, BA1 - .08): block('balcony.rail', -W, BX1 - .08, BY, BY + .42, z, z + .08)
 block('cat', -W, BX1 - .08, BY, BY + .05, BA0 + .08, BA1 - .08, '#c98190')
 block('cat', -3.30, -3.02, BY + .05, BY + .58, -2.15, -1.55)
 block('cat', -3.25, -2.99, BY + .58, BY + .88, -1.78, -1.46)
@@ -124,7 +130,7 @@ for x in (-3.25, -3.06): block('cat', x, x + .07, BY + .88, BY + 1.0, -1.66, -1.
 
 LZ = -4.5                                                  # the lantern on its arm
 block('lantern', -W, -3.42, 3.62, 3.68, LZ - .03, LZ + .03)
-block('lantern', -3.62, -3.28, 3.12, 3.56, LZ - .17, LZ + .17)
+block('lantern.glass', -3.62, -3.28, 3.12, 3.56, LZ - .17, LZ + .17)
 block('lantern', -3.68, -3.22, 3.56, 3.62, LZ - .23, LZ + .23)
 
 BX, BLY, BLZ = 3.70, 3.1, -3.7                             # the wall bell on its bracket

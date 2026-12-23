@@ -1,6 +1,7 @@
 // Calling shots: what counts, how risky it is, and a solver that finds throws by actually simulating them.
 import { DT, G as g } from './physics.js';
 import { clamp } from './util.js';
+import { counts, covers, parent, spots } from './parts.js';
 const FLOOR = (s) => s === 'ground' || s === 'road' || s === 'steps' || s === 'quay' || s === 'roofs';
 export const FLAIR = {
   back: { t: 'behind your back', r: 2.5 },
@@ -55,14 +56,21 @@ export class Judge {
     this.fail = null;
     this.t0 = null;
     this.last = null;
+    this.nears = []; /* bounces off the right thing but the wrong part of it */
   }
   feed(e) {
-    if (this.last && e.s === this.last.s && e.t - this.last.t < 0.05) return;
+    const c = this.call,
+      want = c.hits[this.i],
+      yes = !!want && counts(want, e);
+    /* one bounce can touch twice. The second touch only matters if it is the one that finds the called part */
+    if (this.last && e.s === this.last.s && e.t - this.last.t < 0.05 && !(yes && !this.last.did && want.includes('.')))
+      return;
+    e.did = false;
     this.last = e;
     this.events.push(e);
-    const c = this.call;
     if (e.v < 0.5) return;
-    if (this.i < c.hits.length && c.hits[this.i] === e.s) {
+    if (yes) {
+      e.did = true;
       this.i++;
       this.ground = 0;
       return 'hit';
@@ -74,6 +82,10 @@ export class Judge {
         else if (this.ready && c.hits.length && FLOOR(c.hits[c.hits.length - 1])) this.fail = this.fail || 'dead';
         else if (this.ground > 2) this.fail = this.fail || 'dead';
       }
+    }
+    if (want?.includes('.') && e.s === parent(want)) {
+      this.nears.push({ id: want, i: this.i, e });
+      return 'near';
     }
     return 'extra';
   }
@@ -163,7 +175,9 @@ export function meet(phys, b0, who, o = {}) {
   );
   return best;
 }
-function targets(place, id, movers, t) {
+function targets(place, id, movers, t, phys) {
+  if (id.includes('.') || (!movers[id] && !place.col.some((c) => c.s === id)))
+    return spots(phys, place, id, t + 0.7).map((q) => ({ c: q.c, h: q.h, yaw: q.r ? q.r[0] : 0 }));
   const a = place.col
     .filter((c) => c.s === id)
     .map((c) => ({
@@ -184,14 +198,32 @@ export function* solve(phys, place, movers, who, hand, ball, o) {
     found = [],
     surfs = Object.keys(phys.surf).filter(
       (s) =>
-        phys.surf[s].call && s !== 'ground' && s !== 'railing' && s !== 'steps' && !['juno', 'teo', 'you'].includes(s),
+        phys.surf[s].call &&
+        !s.includes('.') &&
+        s !== 'ground' &&
+        s !== 'railing' &&
+        s !== 'steps' &&
+        !['juno', 'teo', 'you'].includes(s),
     );
+  /* parts: how often to go for an exact bit of something when making shots up, 0 to 1 */
+  const near = (q) => Math.hypot(q.c[0] - who.x, q.c[2] - who.z) < 13 && q.c[1] - who.y < 7,
+    bits = o.parts
+      ? Object.keys(phys.surf).filter(
+          (s) =>
+            s.includes('.') &&
+            phys.surf[s].call &&
+            phys.surf[s].risk &&
+            !movers[parent(s)] &&
+            spots(phys, place, s, phys.now || 0).some(near),
+        )
+      : [];
   const N = o.tries ?? 700,
     want = o.call;
   for (let n = 0; n < N; n++) {
     if (n % 14 === 13) yield found;
-    const first = want ? (want.hits[0] ?? 'ground') : surfs[Math.floor(rnd() * surfs.length)],
-      T = targets(place, first, movers, phys.now || 0);
+    const from = bits.length && rnd() < o.parts ? bits : surfs,
+      first = want ? (want.hits[0] ?? 'ground') : from[Math.floor(rnd() * from.length)],
+      T = targets(place, first, movers, phys.now || 0, phys);
     let q;
     if (want?.into && !want.hits.length) {
       const c = place.col.find((c) => c.s === want.into);
@@ -212,14 +244,20 @@ export function* solve(phys, place, movers, who, hand, ball, o) {
         const a = rnd() * 6.283,
           r = 0.4 + rnd() * 2.5;
         q = { x: hand.x + Math.cos(a) * r, y: who.y, z: hand.z + Math.sin(a) * r };
-      } else q.y = clamp(q.y, who.y + 0.15, who.y + 5.5 + (first === 'bell' ? 9 : 0));
+      } else if (!first.includes('.')) q.y = clamp(q.y, who.y + 0.15, who.y + 5.5 + (first === 'bell' ? 9 : 0));
     }
     if (Math.hypot(q.x - hand.x, q.z - hand.z) > 24) continue;
-    const v = 4 + rnd() * 12,
+    const v = 4 + rnd() * (first.includes('.') ? 13 : 12),
       lob = rnd() < 0.25,
       d = aimAt(hand, q, v, lob),
       b = launch(hand, d, v, ball, phys.now || 0, (rnd() - 0.5) * 60),
       seq = [];
+    const dt =
+        first.includes('.') || want?.hits.some((s) => s.includes('.'))
+          ? DT
+          : 1 / 120 /* small things need the real ball's steps */,
+      per = Math.round(1 / 120 / dt);
+    let exact = -1; /* which bounce was off the part we went for */
     const j = want ? new Judge(want) : null;
     let bad = false;
     const start = { ...b };
@@ -243,12 +281,13 @@ export function* solve(phys, place, movers, who, hand, ball, o) {
         } else {
           if (FLOOR(e.s) && seq.length && FLOOR(seq[seq.length - 1])) return false;
           if (seq[seq.length - 1] !== e.s) seq.push(e.s);
+          if (exact < 0 && first.includes('.') && covers(first, e.p)) exact = seq.length - 1;
         }
         if (seq.length > 4) return false;
       },
       (s, i) => {
-        if (i % 6) return;
-        const t = i / 120;
+        if (i % (6 * per)) return;
+        const t = i * dt;
         if (want?.sac) return;
         if (want?.into) {
           if (j.ready && t > 0.4) {
@@ -268,10 +307,10 @@ export function* solve(phys, place, movers, who, hand, ball, o) {
           return false;
         }
       },
-      1 / 120,
+      dt,
     );
     if (!got || bad) continue;
-    const hits = want ? want.hits : seq.filter((s) => phys.surf[s].call);
+    const hits = want ? want.hits : seq.map((s, i) => (i === exact ? first : s)).filter((s) => phys.surf[s].call);
     if (!want && (hits.some((s) => s === 'roofs' || s === 'misc') || !hits.some((s) => s !== 'ground'))) continue;
     if (!want && seq.some((s) => !phys.surf[s].call)) continue;
     const call = want || { hits, back: false, spin: false, air: false, jump: false, into: null, sac: false };

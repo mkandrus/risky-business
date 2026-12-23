@@ -87,6 +87,9 @@ export const PLACES = {
       ['d6', 'Off the mural, into the trash can', { hits: ['mural'], into: 'trash' }, 3],
       ['d7', 'Off the 802 while it drives by', { hits: ['bus'] }, 3],
       ['d8', 'Ring the church bell', { hits: ['bell'] }, 4],
+      ['d9', "Off the cat's eye", { hits: ['mural.eye'] }, 2],
+      ['d10', 'Off a streetlight bulb', { hits: ['lamp.bulb'] }, 3],
+      ['d11', "Off the cat's eye, off the ledge", { hits: ['mural.eye', 'ledge'] }, 4],
     ],
   },
   bangkok: {
@@ -179,6 +182,9 @@ export const PLACES = {
       ['b6', 'Off the hotel, off the canal ledge', { hits: ['hotel', 'ledge'] }, 2],
       ['b7', 'Off the longtail boat as it goes by', { hits: ['boat'] }, 4],
       ['b8', 'Bang the temple gong', { hits: ['bell'] }, 4],
+      ['b9', 'Off an exclamation mark', { hits: ['shutter.bang'] }, 2],
+      ['b10', 'Off the L in HOTEL', { hits: ['hsign.l'] }, 3],
+      ['b11', 'Into the neon noodle bowl and out again', { hits: ['sign.bowl'] }, 4],
     ],
   },
   perugia: {
@@ -274,6 +280,8 @@ export const PLACES = {
       ['vs6', 'Through the arch and back, off the Corso', { hits: ['corso'] }, 3],
       ['vs7', 'Off the lantern', { hits: ['lantern'] }, 3],
       ['vs8', 'Ring the wall bell', { hits: ['bell'] }, 4],
+      ['vs9', 'Off the glass of the lantern', { hits: ['lantern.glass'] }, 3],
+      ['vs10', 'Off the keystone of the big arch', { hits: ['arch.key'] }, 2],
     ],
   },
   chapel: {

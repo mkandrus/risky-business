@@ -1,5 +1,6 @@
 // Ball physics. A swept sphere against signed-distance shapes, so nothing fast ever tunnels, plus the
 // Garwin/Cross superball model: grip gives a tangential bounce (ex), so spin turns into direction and back.
+import { hangPictures, partAt, size } from './parts.js';
 export const G = 9.81;
 // What a surface does to a ball. e: how much bounce survives, mu: grip, tone: which sound it makes, label: what people call it.
 // A rough surface is a lot of small slopes, so it tilts the way the ball leaves. The slope belongs to the exact spot the ball lands on: hit the same
@@ -119,10 +120,19 @@ export class Physics {
     this.seaY = place.seaY ?? -11.9;
     for (const c of place.col) this.add(c);
     for (const c of place.more || []) this.add(c); /* small solid details: a ball hits them, but nobody aims at them */
-    this.hit = { d: 0, nx: 0, ny: 0, nz: 0, s: null, m: null };
+    this.hit = { d: 0, nx: 0, ny: 0, nz: 0, s: null, m: null, p: null };
+    this.surf = { ...place.surf };
+    hangPictures(this, place);
+    size(this, place);
   }
-  /** one collider from the town file -> the simple shapes it is made of. A mesh is a skin of triangles */
+  /** one collider from the town file -> the simple shapes it is made of. p: which part of its surface it is, if any */
   static split(c) {
+    const l = Physics.cut(c);
+    for (const k of l) k.p = c.p || null;
+    return l;
+  }
+  /** a mesh is a skin of triangles */
+  static cut(c) {
     if (c.t !== 'mesh') return [Physics.make(c)];
     const out = [],
       v = c.v,
@@ -482,6 +492,7 @@ export class Physics {
     h.d = close ? NEAR : 1e9;
     h.s = null;
     h.m = null;
+    h.p = null;
     const l = (close ? this.fine : this.grid).get(
       (Math.floor(px / g) * 4096 + Math.floor(pz / g) + 2048) * 1024 + Math.floor(py / g) + 512,
     );
@@ -504,6 +515,7 @@ export class Physics {
           h.ny = this.ny;
           h.nz = this.nz;
           h.s = k.s;
+          h.p = k.p;
         }
       }
     }
@@ -529,6 +541,7 @@ export class Physics {
           h.ny = this.ny;
           h.nz = -this.nx * s + this.nz * c;
           h.s = k.s;
+          h.p = k.p;
           h.m = p;
         }
       }
@@ -612,10 +625,16 @@ export class Physics {
     }
   }
   /** what the ball just touched: the surface's own material, unless this patch of it is laid with something else */
-  skin(s, x, y, z, ny = 1) {
+  skin(s, x, y, z, ny = 1, p = null) {
+    const own = p && MATS[(this.surf[p] || {}).mat];
+    if (own) return own;
     const P = this.patches[s];
     if (P && ny > 0.8) for (const p of P) if (x >= p[0] && x <= p[2] && z >= p[1] && z <= p[3]) return MATS[p[4]];
     return MATS[this.skins[s]] || MATS[(this.surf[s] || {}).mat] || MATS.stone;
+  }
+  /** the smallest named thing at a point on surface `s`, like 'mural.eye'. `p` is what the collider says */
+  part(s, p, x, y, z) {
+    return p || this.pics[s] ? partAt(this, s, p, x, y, z) : null;
   }
   bounce(b, h, onHit) {
     let nx = h.nx,
@@ -625,7 +644,7 @@ export class Physics {
       Nx = nx,
       Ny = ny,
       Nz = nz,
-      mt = this.skin(h.s, b.x, b.y, b.z, ny);
+      mt = this.skin(h.s, b.x, b.y, b.z, ny, h.p);
     const pen = b.r - h.d;
     if (pen > 0) {
       b.x += nx * (pen + 1e-4);
@@ -725,6 +744,7 @@ export class Physics {
     if (onHit && -vn > 0.12)
       onHit({
         s: h.s,
+        p: this.part(h.s, h.p, b.x - Nx * b.r, b.y - Ny * b.r, b.z - Nz * b.r),
         n: [Nx, Ny, Nz],
         v: -v0,
         x: b.x - Nx * b.r,
