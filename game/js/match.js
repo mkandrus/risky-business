@@ -316,8 +316,9 @@ export const Match = {
         k.sim = null;
       }
       k.late = (k.late || 0) + dt;
-      if (d > 0.25 && !(d < 0.75 && k.late > 2) && k.late < 9) {
+      if (d > 0.25 && !(d < 0.75 && k.late > 2) && k.late < (this.cf.path ? 25 : 9)) {
         to = k.spot;
+        if (d > 4) run = 5; // nobody wants to wait for a stroll
       } else {
         a.vel.set(0, 0, 0);
         k.think += dt;
@@ -466,7 +467,7 @@ export const Match = {
     } else if (k.goal === 'fetch') {
       if (k.st !== 'loose' || !s) k.goal = null;
       else {
-        to = { x: s.x, z: s.z };
+        to = { x: s.x, y: s.y, z: s.z };
         run = 3.4;
         k.fT = (k.fT || 0) + dt;
         if (Math.hypot(s.x - a.pos.x, s.z - a.pos.z) < 0.5 || k.fT > 6) {
@@ -523,6 +524,7 @@ export const Match = {
         if (Math.random() < 0.22 && this.ui.sayT <= 0 && !this.tut) this.ui.say(k.name, pick(LINES[k.id].idle));
       }
     }
+    if (to && this.cf.path) to = this.cf.path(a.pos, { x: to.x, y: to.y ?? 0, z: to.z });
     if (to) {
       const dx = to.x - a.pos.x,
         dz = to.z - a.pos.z,

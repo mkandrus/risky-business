@@ -60,13 +60,13 @@ export const Scouts = {
   },
   /** somewhere open and level to stand, away from the last place */
   scoutSpot(from, stuck = false) {
-    const p = this.cf.play,
+    const p = this.cf.playAt?.(from) || this.cf.play,
       ph = this.phys,
-      y0 = ph.ground(this.you.a.pos.x, this.you.a.pos.y + 0.75, this.you.a.pos.z, ph.now, 'crew');
+      y0 = ph.ground(from.x, from.y + 0.75, from.z, ph.now, 'crew');
     for (let i = 0; i < 40; i++) {
       const x = p[0] + 1 + Math.random() * (p[1] - p[0] - 2),
         z = p[2] + 1 + Math.random() * (p[3] - p[2] - 2),
-        g = ph.ground(x, 1.2, z, ph.now, 'crew');
+        g = ph.ground(x, y0 + 1.2, z, ph.now, 'crew');
       if (Math.abs(g - y0) > 0.12 || flat({ x, z }, from) < (i < 25 ? 3.5 : 1.5)) continue;
       if ([0.62, 1.2, 1.8].some((h) => ph.near(x, g + h, z, ph.now, this.scout.k.id).d < 0.55)) continue;
       const dx = x - from.x,
