@@ -423,6 +423,7 @@ export const Hud = {
       );
     }
     if (this.sneak && !this.editing) {
+      if (!play || this.sneak.done) ui.grip(-1);
       this.sneak.hud?.();
       return;
     }

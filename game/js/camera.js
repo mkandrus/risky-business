@@ -136,7 +136,9 @@ export const Camera = {
           : damp(this.cArm, safeArm, 9, rdt);
     const arm = Math.min(this.cArm, safeArm);
     this.cp.copy(this.ct).addScaledVector(f, -arm);
-    /* Multi-pass SDF sphere push-out guarantees zero wall/corner backface clipping */
+    const gy = this.phys.ground(this.cp.x, this.cp.y + 0.3, this.cp.z, now, 'crew');
+    this.cp.y = Math.max(this.cp.y, gy + 0.16);
+    /* Multi-pass SDF sphere push-out AFTER floor clamp guarantees zero wall/corner/stair-soffit clipping */
     for (let i = 0; i < 4; i++) {
       const cn = this.phys.near(this.cp.x, this.cp.y, this.cp.z, now, 'view');
       if (cn.d >= 0.22) break;
@@ -145,8 +147,6 @@ export const Camera = {
       this.cp.y += cn.ny * push;
       this.cp.z += cn.nz * push;
     }
-    const gy = this.phys.ground(this.cp.x, this.cp.y + 0.3, this.cp.z, this.phys.now, 'crew');
-    this.cp.y = Math.max(this.cp.y, gy + 0.16);
     c.position.copy(this.cp);
     const t = this.t;
     c.position.x += Math.sin(t * 0.9) * 0.006;

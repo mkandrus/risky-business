@@ -37,7 +37,20 @@ class V3 {
 const V = (x = 0, y = 0, z = 0) => new V3(x, y, z);
 
 const BODY_R = 0.27;
-const NO_CLIMB = new Set(['wire', 'wires', 'washing', 'sheet', 'linen']);
+const NO_CLIMB = new Set([
+  'wire',
+  'wires',
+  'washing',
+  'sheet',
+  'linen',
+  'lantern',
+  'umbrella',
+  'parasol',
+  'tree',
+  'tree.crown',
+  'palm.leaves',
+  'olive.leaves',
+]);
 const WALL_OFF = 0.34;
 const HANG_DROP = 1.56;
 const PLACE_MAX_Y = { perugia: 8.4, chapel: 5.5, bangkok: 7.5, valparaiso: 9.5 };
@@ -164,7 +177,7 @@ export const Climb = {
         const rise = topY - py;
         if (rise < minRise || rise > maxRise) continue;
         const sn = this.phys.near(sx, topY + 0.02, sz, t, 'crew');
-        if (sn.m || sn.ny < 0.52) continue;
+        if (sn.m || NO_CLIMB.has(sn.s) || sn.ny < 0.52) continue;
         const standX = w.x + inX * Math.max(inset, 0.36),
           standZ = w.z + inZ * Math.max(inset, 0.36);
         const standG = this.phys.ground(standX, topY + 0.25, standZ, t, 'crew');
@@ -226,7 +239,7 @@ export const Climb = {
       const rise = y - py;
       if (rise < 0.34 || rise > 1.06) continue;
       const topN = this.phys.near(midX, y + 0.02, midZ, t, 'crew');
-      if (topN.m || topN.ny < 0.45) continue;
+      if (topN.m || NO_CLIMB.has(topN.s) || topN.ny < 0.45) continue;
       if (topY === null || y > topY) {
         topY = y;
         plantIns = ins;
@@ -842,7 +855,7 @@ export const Climb = {
           return true;
         }
       }
-      if (airH > 0.22 && dir.active) {
+      if (airH > 0.22 && dir.active && k.st !== 'fly') {
         if ((k.jv ?? 0) < 2.2) {
           const L = this.findLedge(p.x, p.y, p.z, dir.x, dir.z, 1.1, 2.05, 0.72);
           if (L && L.inBounds && Math.abs(L.topY - (p.y + HANG_DROP)) < 0.45) {
@@ -850,10 +863,13 @@ export const Climb = {
               this.startMantle(k, L, false);
               return true;
             }
-            if (this.startHang(k, L)) return true;
+            const wallEndsAbove =
+              L.clear ||
+              this.phys.ray(p.x, L.topY + 0.35, p.z, -L.nx, 0, -L.nz, 0.92, this.phys.now, 0.03, 'crew') >= 0.82;
+            if (wallEndsAbove && this.startHang(k, L)) return true;
           }
         }
-        if (holdingShift && (k.grip ?? 1) > 0.16 && k.st !== 'fly') {
+        if (holdingShift && (k.grip ?? 1) > 0.16) {
           const w = this.findWall(p.x, p.y, p.z, dir.x, dir.z, 0.62, 0.85, 1.48);
           const hasUpper =
             w && this.phys.ray(p.x, p.y + 1.38, p.z, -w.nx, 0, -w.nz, 0.72, this.phys.now, 0.04, 'crew') < 0.68;

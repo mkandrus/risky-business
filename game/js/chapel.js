@@ -341,7 +341,7 @@ export class Chapel {
               ]
             : []
         : null;
-      g.ui.grip(me.pk?.mode === 'climb' && (me.grip ?? 1) < 0.92 ? me.grip : -1);
+      g.ui.grip(g.mode === 'play' && !this.done && me.pk?.mode === 'climb' && (me.grip ?? 1) < 0.92 ? me.grip : -1);
       g.ui.hint(
         (
           pkH || [

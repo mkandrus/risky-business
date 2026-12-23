@@ -593,7 +593,41 @@ for (const name of ['valparaiso', 'bangkok', 'perugia', 'chapel']) {
   pg.parkourPress();
   assert.equal(pg.me.pk, null, 'st===fly Jump-to-catch must not hijack into mantle/vault');
   assert(pg.me.jv > 3.5, 'st===fly Jump-to-catch must execute a real jump');
-  console.log('✓ wire/sheet exclusion, ground-start sill bypass, and Jump-to-catch protection verified');
+
+  // Repro 6: Airborne Jump-to-catch (st === 'fly') next to Valparaíso wall (-16, 0, -13.5) must NEVER auto-hijack into hang mid-jump
+  vg.me.st = 'fly';
+  vg.me.call = { jump: true };
+  vg.me.a.pos.set(-16, 0, -13.5);
+  vg.me.a.gy = 0;
+  vg.me.a.vel.set(0, 0, 0);
+  vg.me.pk = null;
+  vg.me.grabCd = 0;
+  vg.me.jv = 0;
+  vg.yaw = -Math.PI / 2;
+  vg.me.a.yaw = -Math.PI / 2;
+  vg.keys = { KeyW: 1 };
+  vg.parkourPress();
+  let hijacked = false;
+  for (let i = 0; i < 45; i++) {
+    vg.step(1 / 60);
+    if (vg.me.pk) hijacked = true;
+  }
+  assert(!hijacked, 'st===fly Jump-to-catch must NEVER be auto-hijacked into airborne hang near a wall');
+
+  // Repro 7: Fragile parasol/lantern/umbrella/tree props must NEVER be climbed/mantled
+  pg.me.st = 'hand';
+  pg.me.call = null;
+  pg.me.a.pos.set(4, 1.2, -25);
+  pg.me.a.gy = 1.2;
+  pg.me.pk = null;
+  pg.me.grabCd = 0;
+  pg.yaw = 0;
+  pg.me.a.yaw = 0;
+  pg.keys = { KeyW: 1 };
+  pg.parkourPress();
+  assert(pg.me.pk?.s !== 'parasol', 'Perugia café parasol must NEVER be grabbed/climbed');
+
+  console.log('✓ wire/sheet/parasol exclusion, airborne Jump-to-catch & mid-air sill protection verified');
 }
 
 console.log('ALL CLIMB TESTS OK');
