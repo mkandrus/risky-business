@@ -413,7 +413,7 @@ export const PLACES = {
         'Down the chimney and into the convent kitchen. Thursday is bean soup. Today the beans are very round.',
         'y',
         6.6,
-        (s) => s.y < 7.4 && s.x > 0,
+        (s) => s.y < 7.7 && s.x > 0,
       ],
       drain: [
         'went down the drain',

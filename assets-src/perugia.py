@@ -420,9 +420,9 @@ for i in range(3): block('linen', -8.3 + i * 1.18, -7.25 + i * 1.18, RY + .72, R
 DX, DY, DZ = -6.6, 8.45, S + .42; P.box('matte', C['parabola'], (DX, DY, DZ), (.86, .86, .06), surf='parabola', pitch=-.35); block('parabola', DX - .03, DX + .03, DY - .45, DY - .39, S, S + .30)
 GX, GZ_ = -5.8, 13.6; GH = RY + math.tan(PITCH_) * 3.2; block('gallo', GX - .03, GX + .03, GH, GH + 1.35, GZ_ - .03, GZ_ + .03); block('gallo', GX - .03, GX + .03, GH + 1.35, GH + 1.8, GZ_ - .34, GZ_ + .34)
 # east roof: the chimney that leads to the convent kitchen, the bell over the convent door, a pigeon house, tomatoes
-KX, KZ, KR, KH = 6.7, 9.4, .5, 8.15
+KX, KZ, KR, KH = 6.7, 9.4, .5, 8.3
 for a, b, c, d in ((-KR - .16, KR + .16, -KR - .16, -KR), (-KR - .16, KR + .16, KR, KR + .16), (-KR - .16, -KR, -KR, KR), (KR, KR + .16, -KR, KR)): block('camino', KX + a, KX + b, RY, KH, KZ + c, KZ + d)
-block('fumo', KX - KR, KX + KR, RY, RY + .3, KZ - KR, KZ + KR)
+block('fumo', KX - KR, KX + KR, RY, RY + .85, KZ - KR, KZ + KR)   # higher than the tiles that run through it, or a ball lies on the roof inside the chimney
 QX, QY, QZ = 8.5, RY + 2.75, 15.9; block('squilla', QX - .03, CX, QY + .24, QY + .30, QZ - .03, QZ + .03); P.cyl('matte', C['squilla'], (QX, QY, QZ), .20, .44, surf='squilla', seg=16); P.cyl('matte', C['squilla'], (QX, QY + .25, QZ), .05, .06, surf='squilla', seg=8)
 NZ = 18.6; pane('convent.door', CX, 'z', NZ, RY, RY + 2.05, .5, -1, DOOR)
 for z in (14.4, 21.4): pane('convent.window', CX, 'z', z, RY + 2.9, RY + 4.2, .45, -1, GLASS)
@@ -454,7 +454,7 @@ if BLOCKS:
             if x < -7: x += w; continue                        # leave the valley open in front of the terrace
             block('misc', x, x + w, -30, top + h, z, z + 8, R.choice((C['pale'], C['rose'], C['corner'], C['loggia']))); block('misc', x - .2, x + w + .2, top + h, top + h + .5, z - .2, z + 8.2, '#c9704f'); x += w
     block('misc', 1.5, 5, -30, 9, 90, 93.5, C['pale']); block('misc', 1.2, 5.3, 9, 9.8, 89.7, 93.8, '#c9704f')
-    for r, top, tint in ((150, 7, '#aab6c4'), (230, 19, '#b9c5d3'), (330, 50, '#c8d2de')):   # hills all the way round
+    for r, top, tint in ((150, 7, '#c3d6a4'), (230, 19, '#cfe0cf'), (330, 50, '#dbe6ef')):   # hills all the way round
         for i in range(40): a = i * math.pi / 20; w = r * math.pi / 20; h = top + top * .15 * math.sin(i * 1.3 + r); P.box('matte', tint, (r * math.sin(a), h / 2 - 15, r * math.cos(a)), (w + 2, h + 30, 20), a, surf='misc')
     for z, top in ((-37, 15.5), (-48, 19), (-60, 23)):     # the town goes on up the hill behind the Corso
         x = -52

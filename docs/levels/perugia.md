@@ -201,3 +201,6 @@ Gino outside his bar, Signora Pina at the window over the long stair, Nonno Etto
 - **`Walls` draws only what `eyes` can see.** New places to stand need new eyes, or their walls are missing
 - **A name decides what can be climbed:** only surfaces in `SLOW_CLIMB` in `climb.js`. The ladders are called `scaffold`
 - Two or three bakes at once share one graphics card: a good bake then takes ten minutes instead of three. `./build.sh perugia col` is enough for falls, toys and dares
+- **Look into the bake's log.** When the graphics card runs out of memory Blender carries on and leaves whole materials black (stone and wood, once). `build.sh` prints the error; `grep Memory` finds it
+- **Drop a ball into every hole that should eat one,** in the running game. The roof ran through the inside of the chimney, and no picture showed it
+- `peltAll()` throws from the front. Somebody with a table or a plant bed in front of them needs a throw from the side

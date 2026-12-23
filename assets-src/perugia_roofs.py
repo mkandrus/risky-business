@@ -50,6 +50,7 @@ def roofs(P, L, R, G, lamp):
     # the bell tower gets a proper cap
     P.mute += 1; e = 1.64; x, z, y = (-23.8 + L.TW) / 2, 16.0, 3.2; q = [(x - e, y, z - e), (x + e, y, z - e), (x + e, y, z + e), (x - e, y, z + e)]; P.mute -= 1
     for i in range(4): a, b = q[i], q[(i + 1) % 4]; m = ((a[0] + b[0]) / 2 - x, 0, (a[2] + b[2]) / 2 - z); quad(P, 'coppi', '#ecd9cc', [a, b, (x, y + 1.46, z)], (m[0], 1.2, m[2]))
+    quad(P, 'plaster', '#d9c4a4', q, (0, -1, 0))
     for i in range(4): P.rod('plaster', '#cf8a66', q[i], (x, y + 1.46, z), .07, 7)
     P.rod('metal', IRON, (x, y + 1.3, z), (x, y + 2.2, z), .02, 6); P.rod('metal', IRON, (x, y + 1.95, z - .22), (x, y + 1.95, z + .22), .016, 6)
     # ---- walls that only somebody on a roof sees ----

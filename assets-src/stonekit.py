@@ -177,7 +177,7 @@ def window(P, w, u, v0, v1, half, name=None, shut='open', green='#7d9682', trim=
     if box: planter(P, w, u, v0 + .0, half * .9, d + .13, box)
 def door(P, w, u, v0, v1, half, name=None, tint='#6b4f3a', trim=STONE, d=0., arch=False, glassy=False):
     """a plank door with a stone frame. arch: a half-round light over it"""
-    tint = WOODY(tint); g = d + .014; plate(P, w, u - half, u + half, v0, v1, 0, g, 'wood', tint, '', name=name); n = 2
+    tint = mix(WOODY(tint), '#ffffff', .35); g = d + .014; plate(P, w, u - half, u + half, v0, v1, 0, g, 'wood', tint, '', name=name); n = 2
     for i in range(n):
         a, b = u - half + 2 * half * i / n + .05, u - half + 2 * half * (i + 1) / n - .05
         for lo, hi in ((.06, .34), (.40, .66), (.72, .95)):
