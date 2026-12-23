@@ -246,6 +246,47 @@ export const MURALS = {
     x.stroke();
     worn(x, W, H, 41);
   },
+  /** five cats on a wire, waiting for somebody to drop something */
+  v_gatos(x, W, H) {
+    const g = x.createLinearGradient(0, 0, 0, H);
+    g.addColorStop(0, '#f7c56a');
+    g.addColorStop(1, '#e4572e');
+    fill(x, g, 0, 0, W, H);
+    dot(x, '#ffe9a8', W * 0.24, H * 0.36, H * 0.2);
+    x.strokeStyle = '#26222a';
+    x.lineWidth = H * 0.012;
+    x.beginPath();
+    x.moveTo(0, H * 0.66);
+    x.quadraticCurveTo(W / 2, H * 0.8, W, H * 0.64);
+    x.stroke();
+    for (let i = 0; i < 5; i++) {
+      const X = W * (0.12 + i * 0.19),
+        u = X / W,
+        Y = H * (0.66 * (1 - u) ** 2 + 1.6 * u * (1 - u) + 0.64 * u * u),
+        s = H * (0.2 + 0.03 * (i % 3)),
+        c = ['#26222a', '#f4e9d0', '#8d5a3a', '#3f4f63', '#26222a'][i];
+      dot(x, c, X, Y - s * 0.62, s * 0.42, s * 0.64);
+      dot(x, c, X, Y - s * 1.42, s * 0.36, s * 0.32);
+      x.fillStyle = c;
+      for (const k of [-1, 1]) {
+        x.beginPath();
+        x.moveTo(X + k * s * 0.34, Y - s * 1.46);
+        x.lineTo(X + k * s * 0.32, Y - s * 1.98);
+        x.lineTo(X + k * s * 0.04, Y - s * 1.66);
+        x.fill();
+        dot(x, '#ffd23f', X + k * s * 0.14, Y - s * 1.45, s * 0.085);
+        dot(x, '#15131a', X + k * s * 0.14 + s * 0.03 * (2 - i), Y - s * 1.43, s * 0.035, s * 0.06);
+      }
+      x.strokeStyle = c;
+      x.lineWidth = s * 0.15;
+      x.lineCap = 'round';
+      x.beginPath();
+      x.moveTo(X + s * 0.2, Y - s * 0.08);
+      x.bezierCurveTo(X + s * 0.5, Y + s * 0.3, X - s * 0.1, Y + s * 0.7, X + s * 0.25, Y + s * (0.9 + 0.12 * i));
+      x.stroke();
+    }
+    worn(x, W, H, 51);
+  },
   v_obras(x, W, H) {
     fill(x, '#f2c230', 0, 0, W, H);
     x.save();

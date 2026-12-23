@@ -85,10 +85,11 @@ class Cat {
     root.scale.setScalar(d.size || 1.15);
     g.R.scene.add(root);
     g.phys.surf.gato ||= { label: 'a cat', mat: 'cloth', call: false, risk: 0 };
+    this.at = { x: d.at[0], y: d.at[1], z: d.at[2], yaw: 0, vx: 0, vy: 0, vz: 0 };
     g.phys.addMover({
       id: 'gato',
       crew: true,
-      pose: () => ({ x: d.at[0], y: d.at[1] + this.up, z: d.at[2], yaw: 0, vx: 0, vy: 0, vz: 0 }),
+      pose: () => ((this.at.y = d.at[1] + this.up), this.at),
       col: [{ t: 'cyl', s: 'gato', c: [0, 0.2, 0], r: 0.13, h: 0.2 }],
     });
   }

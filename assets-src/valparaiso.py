@@ -270,7 +270,8 @@ HILL=[(-20.5,-13.0,5.4,7.6,'plaster','#c96f5a','#a8553f'),(-13.0,-6.2,3.4,5.6,'c
 WW=[]
 for i,(z0,z1,y,h,tex,c,rc) in enumerate(HILL):
     w=z1-z0; low=max(0,HILL[i+1][2]+HILL[i+1][3]-y-.4) if i<6 else 0; west=[w3(3.6,3,w)+w3(.9,3,w,1),w3(3.4,3,w)+w3(.9,3,w,2),w3(4.3,3,w),w3(4.2,3,w,1)+[(.8,1.6,1.1,1.5,'win'),(2.7,1.0,1.1,2.2,'door',dict(col='#355c7d')),(4.6,1.6,1.1,1.5,'win')],w3(4.0,3,w)+[(.8,1.2,1.1,1.5,'win'),(2.6,1.0,1.1,2.2,'door',dict(col='#8c2f28')),(4.5,1.2,1.1,1.5,'win')],w3(3.6,3,w,2)+w3(1.0,3,w),w3(2.7,3,w)][i]
-    w0=6.0; WW.append(whole(P,16,22,z0,z1,y,h,tex,c,surf='hill',roof='z',rise=1.25,rc=rc,foot=3.4,sides=dict(w=west,e=('door','shop')[i%2],s=(low,'auto' if y+h>0 and h-low>2.62 else [(w0*.5-.5,.42,1.0,.95,'win'),(w0*.5+1.3,.42,.8,.95,'win'),(w0*.5-2.1,.42,.8,.95,'win')] if h-low>1.5 else 'plain') if i<6 else 'auto',n='plain' if i==0 else None)))
+    w0=6.0; WW.append(whole(P,16,22,z0,z1,y,h,tex,c,surf='hill',roof='z',rise=1.25,rc=rc,foot=3.4,sides=dict(w=west,e=('door','shop')[i%2],s=(low,'auto' if y+h>0 and h-low>2.62 else [(.38,1.02,.85,.66,'win'),(w0-1.23,1.02,.85,.66,'win')] if h-low>1.75 else 'plain') # clear of the neighbour's roof, which is highest in the middle
+         if i<6 else 'auto',n='plain' if i==0 else None)))
 for i,(z0,z1,y,h,tex,c,rc) in enumerate(HILL): # a little round window or a vent under each ridge, on the side that looks down the hill
     if i<6: P.rod('paint','#efe7d6',(19,y+h+.42,z1-.02),(19,y+h+.42,z1+.05),.36,20,surf='hill'); P.poly('glass','#26323c',[(19+.27*math.cos(2*math.pi*k/14),y+h+.42+.27*math.sin(2*math.pi*k/14),z1+.056) for k in range(14)],n=(0,0,1)); P.box('paint','#efe7d6',(19,y+h+.42,z1+.06),(.04,.54,.02)); P.box('paint','#efe7d6',(19,y+h+.42,z1+.06),(.54,.04,.02))
 P.dyn+=[dict(kind='decal',name='v_carros',o=list(WW[6]['w'](.2,.55,.012)),w=5.8,h=1.95,yaw=-math.pi/2)]
@@ -299,7 +300,7 @@ for i,(z0,z1,y,h,tex,c,rc) in enumerate(HILL):
 for i,(col,a,b) in enumerate((('#7fae9f',.3,3.6),('#e0a08a',.2,3.0),('#efc46a',.3,2.7),('#f4e9d0',9,9),('#8fb8d0',.2,2.6),('#e3a4b4',.2,2.6),('#7fc3b8',.3,2.4))): # painted stretches of wall beside the landings
     z0,y=HILL[i][0],HILL[i][2]
     if a<9: P.box('plaster',col,(24.985,y+1.15,z0+(a+b)/2),(.03,2.3,b-a),surf='garden',faces='-x+y+z-z'); P.box('plaster','#f4e9d0',(24.965,y+2.33,z0+(a+b)/2),(.07,.08,b-a+.06),surf='garden',faces='-x+y-y+z-z')
-P.dyn+=[dict(kind='decal',name='v_sardinas',o=[24.985,-7.75,22.75],w=5.4,h=1.75,yaw=-math.pi/2),dict(kind='decal',name='v_escala',o=[24.985,-5.6,16.6],w=3.6,h=2.0,yaw=-math.pi/2)]
+P.dyn+=[dict(kind='decal',name='v_gatos',o=[24.985,2.75,-9.9],w=3.8,h=2.1,yaw=-math.pi/2),dict(kind='decal',name='v_pez',o=[24.985,.35,-3.0],w=1.7,h=2.25,yaw=-math.pi/2),dict(kind='decal',name='v_sardinas',o=[24.985,-7.75,22.75],w=5.4,h=1.75,yaw=-math.pi/2),dict(kind='decal',name='v_escala',o=[24.985,-5.6,16.6],w=3.6,h=2.0,yaw=-math.pi/2)]
 def lanedoor(z,y,col,w=1.05,h=2.15): # a garden door in the long wall
     P.box('conc','#d8d2c6',(24.97,y+h/2+.06,z),(.14,h+.36,w+.42),surf='garden'); P.box('wood',col,(24.89,y+h/2,z),(.06,h,w),surf='garden'); P.box('conc','#c9c4ba',(24.80,y+.05,z),(.4,.10,w+.3),surf='garden')
     for q in (-.25,.25): P.box('wood',tone(col,-.25),(24.855,y+h/2,z+q*w),(.02,h-.2,.03),faces='-x+z-z')
@@ -458,7 +459,7 @@ def antenna(x,y,z,h=1.6):
     P.rod('chrome','#9aa1a4',(x,y,z),(x,y+h,z),.018,6); P.rod('chrome','#9aa1a4',(x-.5,y+h-.1,z),(x+.5,y+h-.1,z),.01,5)
     for i in range(5): P.rod('chrome','#9aa1a4',(x-.4+i*.2,y+h-.1,z-.28+.03*i),(x-.4+i*.2,y+h-.1,z+.28-.03*i),.007,4)
 rooftop()
-for z0,z1,ys in ((-2.05,5.05,(2.86,)),(-9.65,-2.35,(3.4,7.05)),(5.35,12.45,(3.55,6.75))): # bands along the west street
+for z0,z1,ys in ((-2.05,5.05,(3.80,5.74)),(-9.65,-2.35,(4.5,6.44)),(5.35,12.45,(4.3,6.2)),(12.75,20.85,(3.5,5.42)),(21.15,29.85,(3.8,5.76))): # bands along the west street
     for y in ys: P.box('plaster','#efe7d6',(-17.52,y,(z0+z1)/2),(.22,.13,z1-z0),surf='across')
 for x,z in ((-7.4,8.2),(-2.6,11.0),(-4.2,15.6),(.6,20),(4.8,24)): antenna(x,roofy(x,z),z)
 for x,y,z in ((-4.2,7.2,-8.4),(1.9,8.6,-9.4),(6.2,6.3,-14.6),(9.9,7.4,-2.0),(-8.6,7.8,29.6)): antenna(x,y,z,1.9)
@@ -611,9 +612,9 @@ def finish(x,y,z,yaw,w,d,h,c,tx,rc,L,near):
     elif kind<.62: # hipped
         rh=min(w,d)*R.uniform(.22,.34); o=.35; X_,Z_=w/2+o,d/2+o; r_=max(0,w/2-d/2) if w>d else 0; q_=max(0,d/2-w/2) if d>=w else 0; e=-.1; A,B,C_,D_=(-X_,e,Z_),(X_,e,Z_),(X_,e,-Z_),(-X_,e,-Z_); p0,p1=((-r_,rh,0),(r_,rh,0)) if w>d else ((0,rh,q_),(0,rh,-q_))
         for pt in ((A,B,p1,p0),(C_,D_,p0,p1),(B,C_,p1),(D_,A,p0)) if w>d else ((A,B,p0),(C_,D_,p1),(B,C_,p1,p0),(D_,A,p0,p1)): P.poly('wcorr',rc,[L(q[0],h+q[1],q[2]) for q in pt])
-        P.mute+=1; P.poly('wood','#8a7a68',[L(q[0],h+q[1]-.04,q[2]) for q in (A,B,C_,D_)],n=(0,-1,0)); P.mute-=1
+        P.poly('wood','#8a7a68',[L(q[0],h+q[1]-.04,q[2]) for q in (A,B,C_,D_)],n=(0,-1,0))
     elif kind<.78: # one slope, higher at the back
-        rh=w*.16; o=.3; pt=[(-w/2-o,0,d/2+o),(w/2+o,0,d/2+o),(w/2+o,rh+.3,-d/2-o),(-w/2-o,rh+.3,-d/2-o)]; P.poly('wcorr',rc,[L(q[0],h+q[1],q[2]) for q in pt]); P.mute+=1; P.poly('wood','#8a7a68',[L(q[0],h+q[1]-.05,q[2]) for q in pt],n=(0,-1,-.2)); P.mute-=1
+        rh=w*.16; o=.3; pt=[(-w/2-o,0,d/2+o),(w/2+o,0,d/2+o),(w/2+o,rh+.3,-d/2-o),(-w/2-o,rh+.3,-d/2-o)]; P.poly('wcorr',rc,[L(q[0],h+q[1],q[2]) for q in pt]); P.poly('wood','#8a7a68',[L(q[0],h+q[1]-.05,q[2]) for q in pt],n=(0,-1,-.2))
         for s_ in (1,-1): pt=[(s_*w/2,0,d/2),(s_*w/2,0,-d/2),(s_*w/2,rh+.2,-d/2)]; P.poly(tx,c,[L(q[0],h+q[1],q[2]) for q in pt],n=tuple(L(s_,0,0)[k]-L(0,0,0)[k] for k in range(3)))
         P.poly(tx,c,[L(-w/2,h,-d/2),L(w/2,h,-d/2),L(w/2,h+rh+.2,-d/2),L(-w/2,h+rh+.2,-d/2)],n=tuple(L(0,0,-1)[k]-L(0,0,0)[k] for k in range(3)))
     else:

@@ -500,11 +500,17 @@ export class Locals {
         g.phys.surf[s + '.hat'] = { label: d.hat, call: true, risk: 5.5, size: 0.3 };
         col.push({ t: 'cyl', s, p: s + '.hat', c: [0, (d.sits ? 1.33 : 1.75) * S, 0.02], r: 0.12, h: 0.05 });
       }
-      /* they stand where they stand, so a shot that is tried ahead finds them there too */
+      /* they stand where they stand, so a shot that is tried ahead finds them there too. One object, reused: this is asked thousands of times a frame */
+      const at = { x: p.pos.x, y: p.pos.y, z: p.pos.z, yaw: p.yaw, vx: 0, vy: 0, vz: 0 };
       g.phys.addMover({
         id: s,
         crew: true,
-        pose: () => ({ x: p.pos.x, y: p.pos.y, z: p.pos.z, yaw: p.yaw, vx: 0, vy: 0, vz: 0 }),
+        pose: () => {
+          at.x = p.pos.x;
+          at.z = p.pos.z;
+          at.yaw = p.yaw;
+          return at;
+        },
         col,
       });
     }
@@ -596,7 +602,9 @@ export class Locals {
         d = Math.hypot(x, y, z),
         seen = d < 5 || (x * fx + y * fy + z * fz) / d > 0.45;
       p.due = (p.due || 0) + dt;
-      p.root.visible = d < 95 && (!p.ride || p.ride.visible);
+      /* somebody the camera has backed into would fill the whole picture */
+      p.root.visible =
+        d < 95 && (!p.ride || p.ride.visible) && !(p.ride ? 0 : Math.hypot(x, z) < 0.62 && y > -1.6 && y < 1.1);
       /* passengers hold still. The others move every frame close by, and less often further away or behind you */
       const every = p.d.extra ? 1e9 : !seen ? 12 : d < 16 ? 1 : d < 34 ? 2 : 4;
       if (p.root.visible && (this.n + i) % every === 0 && p.due > 0) {

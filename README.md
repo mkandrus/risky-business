@@ -35,7 +35,7 @@ Hold Space (or click) to wind up, let go in the green, tap Space to catch. C cal
   - `camera.js` camera and replay · `hud.js` hints, sheets and the bag · `ui.js` the stickers and tape on screen · `lines.js` things the kids say, dreams and dares
   - `pads.js` game controllers, and Switch 2 ones over Bluetooth
   - `parts.js` exact parts you can call · `shots.js` judging and finding shots · `tapes.js` kept replays · `players.js` settings and group games · `scouts.js` kids who find hard shots · `physics.js` the bounce
-  - `places.js` what makes each place itself · `world.js` street life · `chapel.js` and `art.js` the Sistine Chapel
+  - `places.js` what makes each place itself · `world.js` street life · `locals.js`, `sew.js` and `animals.js` the people and animals who live there · `chapel.js` and `art.js` the Sistine Chapel
   - `people.js`, `moves.js` and `face.js` characters and how they move (`MOVEMENT.md`) · `cloth.js` and `refine.js` the clothes · `ball.js` the balls
   - `render.js` drawing · `fx.js` and `audio.js` feedback · `util.js` small helpers
   - `game.js`, `loop.js`, `catching.js`, `match.js` and the like are parts of one `Game`: each is an object mixed into it at the bottom of `game.js`

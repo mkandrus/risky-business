@@ -46,6 +46,28 @@ Also three cats, four gulls that leave when you come close, and a flock far out 
 - Walls go 6 cm into the ground. That ended the bright line under them
 - High fences at the road works, where there was a barrier you expected to vault
 
+### Measured, third round
+| | Before | After |
+|---|---|---|
+| The town's files (with the people's bodies and clips) | 18.4 MB | 18.0 MB |
+| A whole frame, six views at 2048 x 1536 | 16 to 17 ms | 16 to 18 ms, with other programs running |
+| Residents and animals, of that | | 0.1 to 0.2 ms, 0.06 ms of it their own sums |
+| `holes.mjs`: falls, traps, open horizon | 0, 0, 0 | 0, 0, 0 |
+| Stops at nothing, backs, gaps, blank | 50 m, 486 m2, 62, 12 | 56 m, 515 m2, 38, 15 |
+| Buried windows, dull places | 0, 30 of 494 | 0, 36 of 574 |
+| West street roofs reached with keys only | 0 of 7 (the judge) | 10 of 12 spots, 3 to 9 s |
+
+All twenty dares landed. d7 (the 802) needs the bus in sight: put it there with `before` in `dares()`. Matches on the square and the lower street, scouts on both, a dare run, the walk from the square to the lane, every resident hit once, and the other three towns loaded without errors.
+
+### Weakest things left, third round
+- With your back to a wall you see the view but not yourself, so you can't watch your own throw there
+- The residents' clothes are simpler than the kids' up close: no loose cloth, stiff hands. A skirt keeps its shape when somebody sits
+- They never leave their part of town, and only Nico and Don Tito walk
+- The cable car's operator stands behind a floor at the height of the windows. From a roof you can see that it is a floor
+- Two spots on the tallest house of the west street, under its door frame, are still hard to climb from
+- The lower half of the back lane is as dark as it was
+- The browser counts a WebGL warning every frame ("feedback loop"). It was there before this round, in the ball's or the lens drawing in `render.js`, and shows nothing wrong on screen
+
 ### What should have been written down, third round
 - **Colours without a picture don't need picture coordinates.** Leaving them out saved more than a megabyte, which paid for everything new
 - **A clip that sits or leans works for the arms too:** reactions are laid over the upper body only, so nobody gets up to clap
