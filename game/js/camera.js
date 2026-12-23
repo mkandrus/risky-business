@@ -82,14 +82,14 @@ export const Camera = {
       this.pitch = damp(this.pitch, 0.02, 3, rdt);
     const aim = this.charge >= 0 || this.editing,
       pk = mb.pk,
-      onWall = pk && (pk.mode === 'climb' || pk.mode === 'hang'),
+      onWall = pk && (pk.mode === 'climb' || pk.mode === 'hang' || pk.mode === 'wallrun' || pk.mode === 'lunge'),
       f = V(Math.sin(this.yaw) * Math.cos(this.pitch), Math.sin(this.pitch), Math.cos(this.yaw) * Math.cos(this.pitch)),
       r = V(-Math.cos(this.yaw), 0, Math.sin(this.yaw)),
       up = V().crossVectors(r, f).normalize(),
       into = onWall && pk.nx !== undefined ? clamp(f.x * pk.nx + f.z * pk.nz, 0, 1) : 0,
       lookAway = smooth(0.25, 0.85, into),
-      d = aim ? 1.75 : onWall ? 3.25 : pk ? 2.95 : 2.75,
-      hh = aim ? 1.6 : onWall ? 1.46 + lookAway * 0.24 : pk ? 1.38 : 1.32,
+      d = aim ? 1.75 : onWall ? (pk.mode === 'lunge' || pk.mode === 'wallrun' ? 3.5 : 3.25) : pk ? 2.95 : 2.75,
+      hh = aim ? 1.6 : onWall ? 1.52 + lookAway * 0.22 : pk ? 1.38 : 1.32,
       side = aim ? 0.52 : onWall ? lerp(0.14, 0.64, lookAway) : pk ? 0.26 : 0.4;
     const o = V(a.pos.x, a.pos.y + hh, a.pos.z).addScaledVector(r, side);
     if (onWall && pk.nx !== undefined) {

@@ -426,6 +426,7 @@ export class Game {
           k.grip = 1;
           k.wallKickChain = 0;
           if (impact > 3.2) {
+            if (Math.hypot(a.vel.x, a.vel.z) > 2.6) k.reboundT = 0.16;
             a.landMag = clamp((impact - 2.5) / 6.5, 0.35, 1.35);
             Snd.sfx.step(clamp(impact / 4.5, 0.8, 1.8));
             this.fx.puff(p, V(0, 1, 0), impact > 6 ? 5 : 3, 0.24 + impact * 0.02, '#d9d2c4', 0.28);
@@ -489,7 +490,8 @@ export class Game {
     }
     if (c === 'Act') this.act();
     if (c === 'Mouse2' || c === 'KeyX') {
-      if (k.pk && (k.pk.mode === 'hang' || k.pk.mode === 'climb')) this.releaseParkour(k, 0.3, 0.9);
+      if (k.pk && (k.pk.mode === 'hang' || k.pk.mode === 'climb' || k.pk.mode === 'wallrun'))
+        this.releaseParkour(k, 0.3, 0.9);
       else if (this.charge >= 0) this.cancel();
       else this.lob = this.prefs().lob = !this.lob;
     }

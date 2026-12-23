@@ -282,6 +282,18 @@ export const sfx = {
     ping(d, 170 * 2 ** (Math.min(4, chain - 1) * 0.12), 0.65, 0.12, 'triangle', 0.48);
     ping(d, 380 * 2 ** (Math.min(4, chain - 1) * 0.14), 0.3, 0.09, 'sine', 1.35, 0.02);
   },
+  lunge: () => {
+    if (!A) return;
+    const d = place(0.26, (Math.random() - 0.5) * 0.2);
+    hiss(d, 1250, 0.7, 0.7, 0.095);
+    ping(d, 195, 0.45, 0.1, 'sine', 1.65);
+  },
+  scrape: (k = 0.7) => {
+    if (!A) return;
+    const d = place(0.14 + 0.12 * k, (Math.random() - 0.5) * 0.25);
+    hiss(d, 960 + Math.random() * 280, 1.5, 0.9, 0.06);
+    ping(d, 130 + Math.random() * 25, 0.38 * k, 0.055, 'triangle', 0.6);
+  },
 };
 function ambience() {
   const mk = (f, q, a, lf, dp) => {

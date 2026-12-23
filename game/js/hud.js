@@ -441,18 +441,15 @@ export const Hud = {
       if (me.pk) {
         if (me.pk.mode === 'hang')
           h.push(
-            ...(me.pk.clear ? ['<kbd>W</kbd>Pull up'] : []),
-            '<kbd>A D</kbd>Shimmy',
-            '<kbd>Shift</kbd>Kick off',
+            ...(me.pk.clear
+              ? ['<kbd>W</kbd>Pull up', '<kbd>A D</kbd>Shimmy']
+              : ['<kbd>W</kbd>+<kbd>Shift</kbd>Lunge up', '<kbd>A D</kbd>Shimmy / +<kbd>Shift</kbd>Lunge']),
+            '<kbd>S</kbd>+<kbd>Shift</kbd>Kick off',
             '<kbd>X</kbd>Drop',
           );
+        else if (me.pk.mode === 'wallrun') h.push('<kbd>Shift</kbd>Wall kick');
         else if (me.pk.mode === 'climb')
-          h.push(
-            '<kbd>W A S D</kbd>Climb',
-            '<kbd>W</kbd>+<kbd>Shift</kbd>Hop up',
-            '<kbd>Shift</kbd>Wall kick',
-            '<kbd>X</kbd>Drop',
-          );
+          h.push('<kbd>W A S D</kbd>Slow climb', '<kbd>Shift</kbd>Kick off', '<kbd>X</kbd>Drop');
       } else {
         if (m && m.cur !== me) h.push(`${esc(m.cur.name)}'s turn. Watch this`);
         else if (this.nearDisp() && !m && me.st !== 'fly' && !(this.near && this.near === this.found?.k && !this.taken))
@@ -465,6 +462,9 @@ export const Hud = {
           );
         if (this.pkPrompt === 'vault') h.push('<kbd>Shift</kbd>Vault');
         else if (this.pkPrompt === 'climb') h.push('<kbd>Shift</kbd>Climb up');
+        else if (this.pkPrompt === 'grab') h.push('<kbd>Shift</kbd>Grab ledge');
+        else if (this.pkPrompt === 'slowclimb') h.push('<kbd>Shift</kbd>Slow climb');
+        else if (this.pkPrompt === 'wallrun') h.push('<kbd>Shift</kbd>Wall run');
         if (me.st === 'hand' && me.data && !(m && m.cur !== me)) {
           if (this.charge >= 0)
             h.push(
@@ -490,7 +490,11 @@ export const Hud = {
         else if (me.st === 'loose' && !me.tossed) h.push('<kbd>R</kbd>Ask for it back');
       }
     }
-    ui.grip(play && me.pk?.mode === 'climb' && (me.grip ?? 1) < 0.92 ? me.grip : -1);
+    const showGrip =
+      play &&
+      (me.pk?.mode === 'climb' || (me.pk?.mode === 'hang' && !me.pk.clear) || me.pk?.mode === 'lunge') &&
+      (me.grip ?? 1) < 0.92;
+    ui.grip(showGrip ? me.grip : -1);
     ui.hint(h.map((x) => `<div>${x}</div>`).join(''));
     ui.ball(me.data, `${this.save.coins} coin${this.save.coins === 1 ? '' : 's'}`);
     const cam = P.cam,

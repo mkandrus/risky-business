@@ -1693,22 +1693,80 @@ export class Actor {
           rh = toLoc(pk.handR);
         const sw = Math.sin(pk.shimmyPhase * Math.PI) * 0.06;
         const brh = Math.sin(this.t * 2.4) * 0.012;
-        p[0] = sw;
-        p[1] = -0.04 + brh;
-        p[2] = 0.01;
-        p[3] = -0.05;
+        const dip = pk.struggleT > 0 ? Math.sin((pk.struggleT / 0.24) * Math.PI) * 0.1 : 0;
+        const shiver = !pk.clear && (this.pkGrip ?? 1) < 0.28 ? Math.sin(this.t * 38) * 0.014 : 0;
+        p[0] = sw + shiver;
+        p[1] = -0.04 + brh - dip;
+        p[2] = 0.01 - dip * 0.25;
+        p[3] = -0.05 + dip * 0.7;
         p[4] = sw * 1.4;
         p[5] = -sw * 1.2;
-        p[6] = 0.08;
+        p[6] = 0.08 + dip * 0.85;
         p[7] = sw * 1.5;
         p[8] = 0;
         pkLockL = [...lh, 0, 0.22, 0.96, 0, -0.92, 0.38];
         pkLockR = [...rh, 0, 0.22, 0.96, 0, -0.92, 0.38];
         const ftZ = pk.wallFoot ? 0.22 : -0.06 + Math.sin(this.t * 2.2) * 0.06;
-        pkFootL = W(0.15, pk.wallFoot ? 0.26 : 0.08, ftZ + (pk.wallFoot ? 0.03 : 0));
-        pkFootR = W(-0.15, pk.wallFoot ? 0.16 : 0.04, ftZ - (pk.wallFoot ? 0.02 : 0.04));
+        pkFootL = W(0.15, pk.wallFoot ? 0.26 - dip * 0.5 : 0.08, ftZ + (pk.wallFoot ? 0.03 : 0));
+        pkFootR = W(-0.15, pk.wallFoot ? 0.16 - dip * 0.5 : 0.04, ftZ - (pk.wallFoot ? 0.02 : 0.04));
         p[27] = 0.85;
         p[28] = 0.85;
+      } else if (pk.mode === 'wallrun') {
+        pkWall = true;
+        const st = Math.sin(pk.stepPhase * Math.PI);
+        const ct = Math.cos(pk.stepPhase * Math.PI);
+        p[0] = st * 0.04;
+        p[1] = -0.06 + Math.abs(st) * 0.04;
+        p[2] = 0.06;
+        p[3] = 0.2;
+        p[4] = st * 0.14;
+        p[5] = -st * 0.08;
+        p[6] = 0.22;
+        p[7] = -st * 0.18;
+        p[8] = st * 0.06;
+        /* Both hands reach high & eagerly upward for a window sill / awning / roof edge */
+        pkLockL = [0.24, 1.72 + Math.max(0, st) * 0.09, 0.22, 0, 0.96, 0.26, 0, -0.26, 0.96];
+        pkLockR = [-0.24, 1.72 + Math.max(0, -st) * 0.09, 0.22, 0, 0.96, 0.26, 0, -0.26, 0.96];
+        /* Rapid alternating upward sneaker steps planted against the wall */
+        pkFootL = W(0.16, 0.28 + Math.max(0, ct) * 0.36, 0.22 + Math.max(0, ct) * 0.05);
+        pkFootR = W(-0.16, 0.28 + Math.max(0, -ct) * 0.36, 0.22 + Math.max(0, -ct) * 0.05);
+        p[27] = 0.3;
+        p[28] = 0.3;
+      } else if (pk.mode === 'lunge') {
+        pkWall = true;
+        if (pk.t < pk.coilT) {
+          /* Anticipation coil: crouch down & load knees/elbows before exploding upward! */
+          const cu = ease(0, pk.coilT, pk.t);
+          const lh = toLoc(pk.handL),
+            rh = toLoc(pk.handR);
+          p[1] = -0.04 - cu * 0.14;
+          p[2] = -cu * 0.06;
+          p[3] = 0.14 * cu;
+          p[6] = 0.26 * cu;
+          pkLockL = [...lh, 0, 0.22, 0.96, 0, -0.92, 0.38];
+          pkLockR = [...rh, 0, 0.22, 0.96, 0, -0.92, 0.38];
+          pkFootL = W(0.18, 0.36 + cu * 0.12, 0.22);
+          pkFootR = W(-0.18, 0.3 + cu * 0.12, 0.22);
+          p[27] = 0.85;
+          p[28] = 0.85;
+        } else {
+          /* Ballistic dyno stretch: reaching desperately upward/sideways for the next handhold! */
+          const airU = smooth(0, 0.16, pk.t - pk.coilT);
+          const ls = pk.latSign || 0;
+          p[0] = ls * 0.08 * airU;
+          p[1] = 0.06 * airU;
+          p[2] = 0.02;
+          p[3] = -0.08 * airU;
+          p[5] = -ls * 0.18 * airU;
+          p[6] = -0.1 * airU;
+          p[7] = ls * 0.22 * airU;
+          pkLockL = [0.22 + ls * 0.14, 1.82 + (ls > 0 ? 0.08 : 0), 0.2, 0, 0.96, 0.26, 0, -0.26, 0.96];
+          pkLockR = [-0.22 + ls * 0.14, 1.82 + (ls < 0 ? 0.08 : 0), 0.2, 0, 0.96, 0.26, 0, -0.26, 0.96];
+          pkFootL = W(0.16 - ls * 0.1, 0.28 + (ls > 0 ? 0.22 : -0.06), 0.12);
+          pkFootR = W(-0.16 - ls * 0.1, 0.2 + (ls < 0 ? 0.22 : -0.06), 0.06);
+          p[27] = 0.22;
+          p[28] = 0.22;
+        }
       } else if (pk.mode === 'mantle') {
         pkWall = u < 0.75;
         const lh = toLoc(pk.handL),
@@ -1850,11 +1908,13 @@ export class Actor {
     const mood =
       this.mood ||
       (pk
-        ? (this.pkGrip ?? 1) < 0.25
+        ? (this.pkGrip ?? 1) < 0.25 || (pk.mode === 'hang' && pk.struggleT > 0.05)
           ? 'pain'
           : pk.mode === 'vault'
             ? 'joy'
-            : 'focus'
+            : pk.mode === 'lunge' || pk.mode === 'wallrun'
+              ? 'chase'
+              : 'focus'
         : this.pkKick > 0
           ? 'chase'
           : this.em === 'big' || this.em === 'pump' || this.em === 'clap'

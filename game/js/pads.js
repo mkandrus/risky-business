@@ -294,7 +294,7 @@ const words = (map) =>
       .map(([n, k]) => [KEY[k] || k.replace(/Key|Digit/, ''), INK[n]]),
   );
 const SAY = {
-  play: { ...words(PLAY), 'W A S D': 'Left stick', 'A D': 'Left stick', W: 'Left stick' },
+  play: { ...words(PLAY), 'W A S D': 'Left stick', 'A D': 'Left stick', W: 'Left stick', S: 'Left stick' },
   call: words(CALL),
 };
 /** Turns the keys in a hint into controller buttons. */

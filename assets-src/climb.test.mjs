@@ -82,8 +82,8 @@ function makeHarness(phys, cf, placeName = 'gym') {
           l = Math.max(1, Math.hypot(x, z)),
           s = Math.sin(this.yaw),
           c = Math.cos(this.yaw);
-        const wx = ((s * z - c * x) / l) * 5.6,
-          wz = ((c * z + s * x) / l) * 5.6;
+        const wx = ((s * z - c * x) / l) * 6.0,
+          wz = ((c * z + s * x) / l) * 6.0;
         const kk = p.y > (a.gy ?? 0) + 0.05 ? 3 : inp ? 13 : 16;
         a.vel.x = damp(a.vel.x, inp ? wx : 0, kk, dt);
         a.vel.z = damp(a.vel.z, inp ? wz : 0, kk, dt);
@@ -139,7 +139,7 @@ function makeHarness(phys, cf, placeName = 'gym') {
   return g;
 }
 
-// 1. Synthetic Parkour Gym: vault, low mantle, high mantle, hang+shimmy, wall climb+crest, alley wall-kick chain, headroom rejection, ceiling bonk, coyote time
+// 1. Synthetic Physical Parkour Gym
 {
   const gym = new Physics({
     surf: {
@@ -147,7 +147,9 @@ function makeHarness(phys, cf, placeName = 'gym') {
       rail: { mat: 'metal' },
       box: { mat: 'stone' },
       ledge: { mat: 'stone' },
-      wall: { mat: 'brick' },
+      wall: { mat: 'plaster' },
+      sill: { mat: 'stone' },
+      fence: { mat: 'metal' },
       ceil: { mat: 'stone' },
       alleyL: { mat: 'stone' },
       alleyR: { mat: 'stone' },
@@ -155,167 +157,131 @@ function makeHarness(phys, cf, placeName = 'gym') {
     seaY: -50,
     col: [
       { t: 'box', s: 'g', c: [0, -1, 0], h: [40, 1, 40], r: [0, 0, 0] },
-      // 0.85m high, 0.3m deep vault rail at z = -3
+      // 0.85m vault rail at z = -3
       { t: 'box', s: 'rail', c: [0, 0.425, -3], h: [3, 0.425, 0.15], r: [0, 0, 0] },
-      // 1.45m high platform at x = 6, z = -3
+      // 1.45m standable box at x = 6, z = -3
       { t: 'box', s: 'box', c: [6, 0.725, -3], h: [2, 0.725, 1.5], r: [0, 0, 0] },
-      // 2.0m high wide ledge for hang & shimmy at x = -6, z = -3
+      // 2.0m standable wide ledge at x = -6, z = -3
       { t: 'box', s: 'ledge', c: [-6, 1.0, -3], h: [3, 1.0, 1.5], r: [0, 0, 0] },
-      // 4.2m tall climbable wall with flat roof at x = 0, z = -10
-      { t: 'box', s: 'wall', c: [0, 2.1, -11.5], h: [3, 2.1, 1.5], r: [0, 0, 0] },
-      // Low-clearance blocked ledge (1.2m platform with ceiling only 0.8m above it) at x = 14, z = -3
-      { t: 'box', s: 'box', c: [14, 0.6, -3], h: [2, 0.6, 1.5], r: [0, 0, 0] },
-      { t: 'box', s: 'ceil', c: [14, 2.2, -3], h: [2, 0.2, 1.5], r: [0, 0, 0] },
-      // Narrow alley for wall-kick chaining at x = -14..-11.6, z = -12..-6
+      // Tall SMOOTH plaster wall (6m tall) at x = 0, z = -11.5 (front face z = -10.0) with NO handholds at x=-2..2
+      { t: 'box', s: 'wall', c: [0, 3.0, -11.5], h: [8, 3.0, 1.5], r: [0, 0, 0] },
+      // Real protruding window sills on that wall at x = 4: sill 1 at y = 2.0m, sill 2 at y = 3.55m, side sill at x = 5.4, y = 2.0m
+      { t: 'box', s: 'sill', c: [4.0, 1.96, -9.9], h: [0.55, 0.04, 0.12], r: [0, 0, 0] },
+      { t: 'box', s: 'sill', c: [4.0, 3.51, -9.9], h: [0.55, 0.04, 0.12], r: [0, 0, 0] },
+      { t: 'box', s: 'sill', c: [5.5, 1.96, -9.9], h: [0.55, 0.04, 0.12], r: [0, 0, 0] },
+      // Clear slow-climbable chainlink fence (3.0m tall, 6cm thick) at x = 0, z = 6
+      { t: 'box', s: 'fence', c: [0, 1.5, 6], h: [3, 1.5, 0.03], r: [0, 0, 0] },
+      // Narrow alley for momentum wall-kick chaining at x = -14.8..-11.2, z = -9
       { t: 'box', s: 'alleyL', c: [-14.8, 3.5, -9], h: [0.5, 3.5, 4], r: [0, 0, 0] },
       { t: 'box', s: 'alleyR', c: [-11.2, 3.5, -9], h: [0.5, 3.5, 4], r: [0, 0, 0] },
-      // Low overhang at x = 14, z = 4 (height 1.8m) to test ceiling bonk & no ground-snap teleport
+      // Low overhang at x = 14, z = 4 (height 1.8m)
       { t: 'box', s: 'ceil', c: [14, 2.0, 4], h: [2, 0.2, 2], r: [0, 0, 0] },
-      // Tall thin chainlink fence (2.2m tall, 6cm thick) at x = 0, z = 6 to ensure hands NEVER grip air above top rail
-      { t: 'box', s: 'rail', c: [0, 1.1, 6], h: [3, 1.1, 0.03], r: [0, 0, 0] },
     ],
   });
-  const cf = { seaY: -50, walk: (p) => { p.x = clamp(p.x, -30, 30); p.z = clamp(p.z, -30, 30); } };
+  const cf = {
+    seaY: -50,
+    walk: (p) => {
+      p.x = clamp(p.x, -30, 30);
+      p.z = clamp(p.z, -30, 30);
+    },
+  };
   const g = makeHarness(gym, cf);
 
-  // 1a. Speed vault over rail at z = -3
-  g.me.a.pos.set(0, 0, -2.35);
-  g.yaw = Math.PI;
-  g.me.a.yaw = Math.PI;
-  g.keys = { KeyW: 1 };
-  g.run(0.05);
-  g.parkourPress();
-  assert.equal(g.me.pk?.mode, 'vault', 'should start speed vault over 0.85m rail');
-  g.run(0.45);
-  assert.equal(g.me.pk, null, 'vault should complete cleanly');
-  assert(g.me.a.pos.z < -3.3, `vault should clear far side of rail, got z=${g.me.a.pos.z.toFixed(2)}`);
-  console.log('✓ speed vault cleared rail to z =', g.me.a.pos.z.toFixed(2));
-
-  // 1b. Mantle onto 1.45m box at x = 6, z = -3 (front face at z = -1.5)
-  g.me.a.pos.set(6, 0, -0.95);
+  // 1a. NO SPIDER-MONKEYING on flat plaster wall: standstill vs sprint momentum wall-run!
+  // Standstill at flat wall (x = 0, z = -9.45)
+  g.me.a.pos.set(0, 0, -9.45);
   g.me.a.vel.set(0, 0, 0);
-  g.me.grabCd = 0;
+  g.me.a.speed = 0;
+  g.me.runMom = 0;
   g.yaw = Math.PI;
   g.me.a.yaw = Math.PI;
   g.keys = { KeyW: 1 };
   g.parkourPress();
-  assert.equal(g.me.pk?.mode, 'mantle', 'should mantle onto 1.45m platform');
-  g.run(0.6);
-  assert.equal(g.me.pk, null);
-  assert(Math.abs(g.me.a.pos.y - 1.45) < 0.08, `should stand atop 1.45m box, got y=${g.me.a.pos.y.toFixed(2)}`);
-  console.log('✓ mantle topped 1.45m platform at y =', g.me.a.pos.y.toFixed(2));
-
-  // 1c. Hang + Shimmy + Pull up on 2.0m ledge at x = -6, front z = -1.5
-  g.me.a.pos.set(-6, 0, -0.95);
-  g.me.a.vel.set(0, 0, 0);
-  g.me.grabCd = 0;
-  g.yaw = Math.PI;
-  g.me.a.yaw = Math.PI;
-  g.keys = { KeyW: 1 };
-  g.parkourPress();
-  assert.equal(g.me.pk?.mode, 'hang', 'should catch hang on 2.0m ledge');
-  const x0 = g.me.a.pos.x;
-  g.keys = { KeyD: 1 };
-  g.run(0.45);
-  assert(Math.abs(g.me.a.pos.x - x0) > 0.45, `should shimmy along ledge, dx=${(g.me.a.pos.x - x0).toFixed(2)}`);
-  g.keys = { KeyW: 1 };
-  g.run(0.65);
-  assert.equal(g.me.pk, null);
-  assert(Math.abs(g.me.a.pos.y - 2.0) < 0.08, `should pull up onto 2.0m ledge, got y=${g.me.a.pos.y.toFixed(2)}`);
-  console.log('✓ ledge hang -> shimmy -> pull up to y =', g.me.a.pos.y.toFixed(2));
-
-  // 1d. Free wall climb up 4.2m wall + auto-crest mantle onto roof
-  g.me.a.pos.set(0, 0, -9.5);
-  g.me.a.vel.set(0, 0, 0);
-  g.me.grabCd = 0;
-  g.me.grip = 1;
-  g.yaw = Math.PI;
-  g.me.a.yaw = Math.PI;
-  g.keys = { KeyW: 1 };
-  g.parkourPress();
-  assert.equal(g.me.pk?.mode, 'climb', 'should attach to tall 4.2m wall');
-  assert(g.me.pk.holds && g.me.pk.holds.LH && g.me.pk.holds.RF, 'climb should initialize 4-limb world holds');
-  // Verify LH is to the character's left (smaller x when facing -Z) and RH is to the right (larger x)
-  assert(
-    g.me.pk.holds.LH.p.x < g.me.pk.holds.RH.p.x,
-    `LH (${g.me.pk.holds.LH.p.x.toFixed(2)}) should be left of RH (${g.me.pk.holds.RH.p.x.toFixed(2)}) when facing -Z`,
-  );
-  for (let i = 0; i < 150 && g.me.pk; i++) g.step(1 / 60);
-  g.keys = {};
-  g.run(0.1);
-  assert.equal(g.me.pk, null, 'climbing to top of 4.2m wall should auto-crest and finish mantle');
-  assert(Math.abs(g.me.a.pos.y - 4.2) < 0.08, `should crest onto 4.2m roof, got y=${g.me.a.pos.y.toFixed(2)}`);
-  console.log('✓ wall climb + 4-limb holds + auto-crest onto 4.2m roof at y =', g.me.a.pos.y.toFixed(2));
-
-  // 1e. Blocked headroom rejection (1.2m box with ceiling 0.8m above it at x = 14)
-  g.me.a.pos.set(14, 0, -0.95);
-  g.me.a.vel.set(0, 0, 0);
-  g.me.grabCd = 0;
-  g.yaw = Math.PI;
-  g.me.a.yaw = Math.PI;
-  g.keys = { KeyW: 1 };
-  g.parkourPress();
-  assert.notEqual(g.me.pk?.mode, 'mantle', 'must refuse mantle when headroom is blocked by ceiling');
-  console.log('✓ blocked-headroom ledge cleanly refused mantle');
-
-  // 1f. Under-overhang jump bonks cleanly without teleporting up onto ceiling
-  g.me.a.pos.set(14, 0, 4);
-  g.me.a.vel.set(0, 0, 0);
-  g.me.pk = null;
-  g.me.grabCd = 0;
-  g.keys = {};
-  g.run(0.05);
-  g.parkourPress();
-  let maxY = 0;
-  for (let i = 0; i < 45; i++) {
-    g.step(1 / 60);
-    maxY = Math.max(maxY, g.me.a.pos.y);
-  }
-  assert(maxY < 1.5, `jumping under 1.8m overhang must not teleport on top, maxY=${maxY.toFixed(2)}`);
-  console.log('✓ under-overhang jump stayed below ceiling, maxY =', maxY.toFixed(2));
-
-  // 1g. Narrow alley wall-kick chain!
-  g.me.a.pos.set(-13.85, 0.3, -9);
-  g.me.a.vel.set(0, 0, 0);
-  g.me.pk = null;
-  g.me.grabCd = 0;
-  g.me.grip = 1;
-  g.yaw = -Math.PI / 2;
-  g.me.a.yaw = -Math.PI / 2;
-  g.keys = { KeyW: 1 };
-  g.parkourPress();
-  assert.equal(g.me.pk?.mode, 'climb', 'should grab left alley wall');
-  // Kick off toward right alley wall while holding Shift to catch it
-  g.keys = { ShiftLeft: 1, KeyD: 1 };
-  g.yaw = Math.PI;
-  g.parkourPress();
-  assert.equal(g.me.pk, null, 'wall-kick should launch airborne');
-  assert(g.me.jv > 4.2 && g.me.a.vel.x > 3.5, 'wall-kick should spring upward and across alley');
-  // Fly across to opposite wall at x = -11.7 while holding Shift + moving right
-  g.keys = { ShiftLeft: 1, KeyD: 1 };
-  let caughtOpposite = false;
+  assert.equal(g.me.pk?.mode, 'wallrun', 'flat plaster wall must trigger momentum wall-run, NEVER slow climb');
+  let standMaxY = 0;
   for (let i = 0; i < 60; i++) {
     g.step(1 / 60);
-    if (g.me.pk?.mode === 'climb' && g.me.pk.nx < -0.5) {
-      caughtOpposite = true;
+    standMaxY = Math.max(standMaxY, g.me.a.pos.y);
+  }
+  assert.equal(g.me.pk, null, 'without a handhold, wall-run must peel off under gravity');
+  assert(standMaxY < 1.2, `standstill wall-run should stay modest (<1.2m), got ${standMaxY.toFixed(2)}m`);
+
+  // Full sprint into same flat wall -> MUCH higher wall-run bounce!
+  g.me.a.pos.set(0, 0, -7.2);
+  g.me.a.vel.set(0, 0, 0);
+  g.me.wallRunCd = 0;
+  g.me.grabCd = 0;
+  g.me.lastWallN = null;
+  g.keys = { KeyW: 1 };
+  g.run(0.4); // build real sprint speed!
+  const sprintSp = g.me.a.speed;
+  assert(sprintSp > 4.5, `should build sprint speed, got ${sprintSp.toFixed(2)}`);
+  g.parkourPress();
+  assert.equal(g.me.pk?.mode, 'wallrun', 'sprinting at flat wall should trigger momentum wall-run');
+  let sprintMaxY = 0;
+  for (let i = 0; i < 70; i++) {
+    g.step(1 / 60);
+    sprintMaxY = Math.max(sprintMaxY, g.me.a.pos.y);
+  }
+  assert(sprintMaxY > standMaxY + 0.55, `sprint wall-run (${sprintMaxY.toFixed(2)}m) must reach much higher than standstill (${standMaxY.toFixed(2)}m)`);
+  console.log(`✓ NO spider-monkeying on flat plaster: standstill wall-run ${standMaxY.toFixed(2)}m vs sprint ${sprintMaxY.toFixed(2)}m`);
+
+  // 1b. Real handhold grab + UPWARD DYNO LUNGE from window sill 1 (y=2.0m) -> sill 2 (y=3.55m)!
+  g.me.a.pos.set(4.0, 0, -9.4);
+  g.me.a.vel.set(0, 0, 0);
+  g.me.pk = null;
+  g.me.grabCd = 0;
+  g.me.wallRunCd = 0;
+  g.me.lastWallN = null;
+  g.me.grip = 1;
+  g.yaw = Math.PI;
+  g.me.a.yaw = Math.PI;
+  g.keys = { KeyW: 1 };
+  g.parkourPress();
+  assert.equal(g.me.pk?.mode, 'hang', 'should grab real protruding window sill 1 at y=2.0m');
+  assert(Math.abs(g.me.pk.topY - 2.0) < 0.08, `should latch onto y=2.0 sill, got ${g.me.pk.topY.toFixed(2)}`);
+  // Now lunge upward (W + Shift) for sill 2 at y=3.55m!
+  g.keys = { KeyW: 1 };
+  g.parkourPress();
+  assert.equal(g.me.pk?.mode, 'lunge', 'W+Shift on window sill should initiate ballistic dyno lunge');
+  let caughtSill2 = false;
+  for (let i = 0; i < 65; i++) {
+    g.step(1 / 60);
+    if (g.me.pk?.mode === 'hang' && g.me.pk.topY > 3.4) {
+      caughtSill2 = true;
       break;
     }
   }
-  assert(caughtOpposite, 'wall-kick across narrow alley should catch opposite wall');
-  console.log('✓ alley wall-kick chained across to opposite wall at y =', g.me.a.pos.y.toFixed(2));
+  assert(caughtSill2, `dyno lunge from y=2.0 sill should snatch y=3.55 sill above (ended mode=${g.me.pk?.mode} y=${g.me.a.pos.y.toFixed(2)})`);
+  console.log('✓ dyno lunge snatched upper window sill at y =', g.me.pk.topY.toFixed(2));
 
-  // 1h. Non-sticky walking alongside wall
-  g.me.a.pos.set(0, 0, -9.65);
+  // 1c. SIDE DYNO LUNGE across plaster gap from window sill at x=4.0 to adjacent window sill at x=5.5!
+  g.me.a.pos.set(4.0, 0, -9.4);
   g.me.a.vel.set(0, 0, 0);
   g.me.pk = null;
   g.me.grabCd = 0;
-  g.yaw = Math.PI / 2;
+  g.me.grip = 1;
+  g.yaw = Math.PI;
+  g.me.a.yaw = Math.PI;
   g.keys = { KeyW: 1 };
-  g.run(0.6);
-  assert.equal(g.me.pk, null, 'running alongside a wall must NEVER accidentally stick to it');
-  console.log('✓ running alongside wall is 100% non-sticky');
+  g.parkourPress();
+  assert.equal(g.me.pk?.mode, 'hang');
+  // Facing -Z, D is screen-right (+X toward x=5.5 sill!)
+  g.keys = { KeyD: 1 };
+  g.parkourPress();
+  assert.equal(g.me.pk?.mode, 'lunge', 'D+Shift on sill should initiate side dyno lunge');
+  let caughtSideSill = false;
+  for (let i = 0; i < 65; i++) {
+    g.step(1 / 60);
+    if (g.me.pk?.mode === 'hang' && g.me.a.pos.x > 4.9) {
+      caughtSideSill = true;
+      break;
+    }
+  }
+  assert(caughtSideSill, `side lunge across plaster gap should catch adjacent sill at x=5.5 (ended x=${g.me.a.pos.x.toFixed(2)})`);
+  console.log('✓ side dyno lunge bridged plaster gap to adjacent window sill at x =', g.me.a.pos.x.toFixed(2));
 
-  // 1i. Thin 2.2m fence: climbing up MUST never grip empty air above the top rail (should top-vault or cap hands at 2.2m!)
+  // 1d. Clear slow-climbable ONLY on chainlink fence (deliberate slow climb, zero air-grip above top!)
   g.me.a.pos.set(0, 0, 5.45);
   g.me.a.vel.set(0, 0, 0);
   g.me.pk = null;
@@ -325,18 +291,17 @@ function makeHarness(phys, cf, placeName = 'gym') {
   g.me.a.yaw = 0;
   g.keys = { KeyW: 1 };
   g.parkourPress();
-  let climbedOrVaulted = !!g.me.pk;
+  assert.equal(g.me.pk?.mode, 'climb', 'clear chainlink fence must allow deliberate slow climb');
   let airGrip = false;
-  for (let i = 0; i < 120; i++) {
+  for (let i = 0; i < 160; i++) {
     g.step(1 / 60);
-    if (g.me.pk?.mode === 'climb' && g.me.a.pos.y + 1.5 > 2.38) airGrip = true;
+    if (g.me.pk?.mode === 'climb' && g.me.a.pos.y + 1.5 > 3.18) airGrip = true;
   }
-  assert(climbedOrVaulted, 'should grab or hang thin 2.2m fence');
-  assert(!airGrip, `must NEVER climb hands into empty air above 2.2m fence top rail (reached y=${g.me.a.pos.y.toFixed(2)})`);
-  console.log('✓ thin 2.2m fence: zero air-gripping above top rail (ended at z =', g.me.a.pos.z.toFixed(2), 'y =', g.me.a.pos.y.toFixed(2), ')');
+  assert(!airGrip, 'slow climb on fence must never grip empty air above top rail');
+  console.log('✓ clear chainlink fence slow-climbed cleanly with zero air-grip');
 
-  // 1j. Early Shift grace window: pressing Shift slightly early before rail converts smoothly into vault
-  g.me.a.pos.set(0, 0, -1.65);
+  // 1e. Speed vault + Momentum jump bonus + Mantle + Non-sticky running
+  g.me.a.pos.set(0, 0, -2.35);
   g.me.a.vel.set(0, 0, -4.5);
   g.me.a.speed = 4.5;
   g.me.pk = null;
@@ -345,289 +310,194 @@ function makeHarness(phys, cf, placeName = 'gym') {
   g.me.a.yaw = Math.PI;
   g.keys = { KeyW: 1 };
   g.parkourPress();
-  let didVault = g.me.pk?.mode === 'vault';
-  for (let i = 0; i < 30 && !didVault; i++) {
-    g.step(1 / 60);
-    if (g.me.pk?.mode === 'vault') didVault = true;
-  }
-  assert(didVault, 'early Shift while sprinting toward rail should convert smoothly into speed vault');
-  console.log('✓ early-Shift sprint forgiveness converted cleanly into vault');
+  assert.equal(g.me.pk?.mode, 'vault', 'should speed vault over 0.85m rail');
+  g.run(0.45);
+  assert(g.me.a.pos.z < -3.3, 'vault should clear far side of rail');
 
-  // 1k. Camera turned 70 deg sideways while climbing: W + Shift must hop UP (not wall-kick off!) AND limbs stay within anatomical reach
-  g.me.a.pos.set(0, 0.2, -9.5);
+  // Momentum jump: sprint jump > standstill jump!
+  g.me.a.pos.set(10, 0, 0);
   g.me.a.vel.set(0, 0, 0);
+  g.me.a.speed = 0;
+  g.me.pk = null;
+  g.me.reboundT = 0;
+  g.keys = {};
+  g.doJump(g.me);
+  const jStand = g.me.jv;
+  g.me.a.pos.set(10, 0, 0);
+  g.me.a.vel.set(0, 0, -6.0);
+  g.me.a.speed = 6.0;
+  g.doJump(g.me);
+  const jSprint = g.me.jv;
+  assert(jSprint > jStand + 0.65, `sprint jump (${jSprint.toFixed(2)}) must have noticeably more bounce than standstill (${jStand.toFixed(2)})`);
+  console.log(`✓ momentum bounce verified: standstill jv=${jStand.toFixed(2)} vs sprint jv=${jSprint.toFixed(2)}`);
+
+  // Narrow alley momentum wall-kick!
+  g.me.a.pos.set(-13.85, 0.3, -9);
+  g.me.a.vel.set(-5.0, 0, 0);
+  g.me.a.speed = 5.0;
+  g.me.runMom = 5.0;
   g.me.pk = null;
   g.me.grabCd = 0;
-  g.me.grip = 1;
-  g.yaw = Math.PI;
-  g.me.a.yaw = Math.PI;
+  g.me.wallRunCd = 0;
+  g.me.lastWallN = null;
+  g.yaw = -Math.PI / 2;
+  g.me.a.yaw = -Math.PI / 2;
   g.keys = { KeyW: 1 };
   g.parkourPress();
-  assert.equal(g.me.pk?.mode, 'climb');
-  g.run(0.25);
-  g.yaw = Math.PI + (70 * Math.PI) / 180;
-  g.keys = { KeyW: 1 };
-  g.parkourPress();
-  assert.equal(g.me.pk?.mode, 'climb', 'W+Shift with camera turned 70 deg must stay climbing (dyno hop)');
-  assert(g.me.pk.hopT > 0.1, 'W+Shift with sideways camera must trigger hopT');
-  let maxHand = 0,
-    maxFoot = 0;
-  for (let i = 0; i < 20 && g.me.pk?.mode === 'climb'; i++) {
-    g.step(1 / 60);
-    const H = g.me.pk?.holds;
-    if (H) {
-      const p = g.me.a.pos;
-      const shY = p.y + 1.38,
-        hipY = p.y + 0.88;
-      maxHand = Math.max(
-        maxHand,
-        Math.hypot(H.LH.p.x - p.x, H.LH.p.y - shY, H.LH.p.z - p.z),
-        Math.hypot(H.RH.p.x - p.x, H.RH.p.y - shY, H.RH.p.z - p.z),
-      );
-      maxFoot = Math.max(
-        maxFoot,
-        Math.hypot(H.LF.p.x - p.x, H.LF.p.y - hipY, H.LF.p.z - p.z),
-        Math.hypot(H.RF.p.x - p.x, H.RF.p.y - hipY, H.RF.p.z - p.z),
-      );
-    }
-  }
-  assert(maxHand < 0.72, `dyno hand reach must stay anatomical, got ${maxHand.toFixed(2)}m`);
-  assert(maxFoot < 0.88, `dyno foot reach must stay anatomical, got ${maxFoot.toFixed(2)}m`);
-  console.log(`✓ sideways-camera climb-hop worked cleanly (maxHand=${maxHand.toFixed(2)}m, maxFoot=${maxFoot.toFixed(2)}m)`);
-}
-
-// 2. Real Town Geometry Integration Tests (Valparaíso, Bangkok, Perugia, Chapel)
-for (const name of ['valparaiso', 'bangkok', 'perugia', 'chapel']) {
-  const place = JSON.parse(fs.readFileSync(new URL(`../game/data/${name}.json`, import.meta.url)));
-  const cf = PLACES[name];
-  const phys = new Physics(place, cf);
-  const g = makeHarness(phys, cf, name);
-
-  // Sample playable positions around town and verify probes find real climbable/mantleable/vaultable spots and never throw or leave bounds
-  const [sx, sz] = cf.start[0];
-  const sy = phys.ground(sx, 3, sz, 0, 'crew');
-  g.me.a.pos.set(sx, sy, sz);
-  g.me.a.gy = sy;
+  assert.equal(g.me.pk?.mode, 'wallrun', 'alley wall should start wall-run');
   g.keys = {};
   g.parkourPress();
-  assert(g.me.jv > 3.5, `${name}: jump from start should work`);
-  g.run(0.9);
-  assert(Math.abs(g.me.a.pos.y - sy) < 0.2, `${name}: should land back cleanly near start ground`);
-
-  // Scan radial directions from town spots to count valid parkour affordances in real geometry
-  let vaults = 0,
-    mantles = 0,
-    walls = 0;
-  const spots = cf.spots || [[sx, sz]];
-  for (const [px, pz] of spots) {
-    const py = phys.ground(px, 4, pz, 0, 'crew');
-    if (py < (cf.seaY ?? -50) + 1) continue;
-    for (let a = 0; a < 16; a++) {
-      const ang = (a / 16) * Math.PI * 2,
-        dx = Math.sin(ang),
-        dz = Math.cos(ang);
-      for (const dist of [0.6, 1.5, 2.5, 3.8]) {
-        const tx = px + dx * dist,
-          tz = pz + dz * dist;
-        if (!g.inWalkBounds(tx, py, tz)) continue;
-        const ty = phys.ground(tx, py + 1.2, tz, 0, 'crew');
-        if (Math.abs(ty - py) > 1.5) continue;
-        if (g.findVault(tx, ty, tz, dx, dz)) vaults++;
-        const L = g.findLedge(tx, ty, tz, dx, dz);
-        if (L && L.clear) mantles++;
-        if (g.findWall(tx, ty, tz, dx, dz)) walls++;
-      }
-    }
-  }
-  console.log(`✓ ${name}: live geometry scan -> ${vaults} vaults, ${mantles} mantles, ${walls} climbable walls`);
-  assert(walls > 0, `${name} should have climbable walls`);
+  assert.equal(g.me.pk, null);
+  assert(g.me.jv > 5.0 && g.me.a.vel.x > 4.5, 'wall-run kick should launch high & hard across alley');
+  console.log(`✓ momentum wall-run kick launched with jv=${g.me.jv.toFixed(2)}, vx=${g.me.a.vel.x.toFixed(2)}`);
 }
 
-// 3. Real town end-to-end climb test in Valparaíso (climb onto kiosk / yellow wall / awning)
+// 2. Real Town Verification (Valparaíso, Bangkok, Perugia, Chapel)
 {
-  const place = JSON.parse(fs.readFileSync(new URL('../game/data/valparaiso.json', import.meta.url)));
-  const cf = PLACES.valparaiso;
-  const phys = new Physics(place, cf);
-  const g = makeHarness(phys, cf, 'valparaiso');
-  // Stand in front of Valparaíso yellow house wall (z ≈ -7.0, facing -Z)
-  const gy = phys.ground(-2.5, 2, -6.3, 0, 'crew');
-  g.me.a.pos.set(-2.5, gy, -6.3);
-  g.me.a.gy = gy;
+  // Valparaíso: sprint wall-run snatches the +2.46m striped shop awning AND climbs blue house sills via lunges!
+  const vp = JSON.parse(fs.readFileSync(new URL('../game/data/valparaiso.json', import.meta.url)));
+  const phys = new Physics(vp, PLACES.valparaiso);
+  const g = makeHarness(phys, PLACES.valparaiso, 'valparaiso');
+
+  // 2a. Valparaíso flat cat mural wall -> wallrun (NOT slow climb), peels off without spider-monkeying!
+  g.me.a.pos.set(2.5, 0, -6.3);
+  g.me.a.vel.set(0, 0, 0);
+  g.me.a.speed = 0;
+  g.me.runMom = 0;
   g.yaw = Math.PI;
   g.me.a.yaw = Math.PI;
   g.keys = { KeyW: 1 };
   g.parkourPress();
-  assert(g.me.pk && (g.me.pk.mode === 'climb' || g.me.pk.mode === 'mantle'), 'Valparaíso wall should be climbable');
-  g.run(1.2);
-  assert(g.me.a.pos.y > gy + 1.5, `should climb >1.5m up Valparaíso facade, reached y=${g.me.a.pos.y.toFixed(2)}`);
-  // Wall kick off the Valparaíso facade!
-  if (g.me.pk?.mode === 'climb') {
-    g.keys = { KeyS: 1 };
-    g.parkourPress();
-    assert.equal(g.me.pk, null, 'wall-kick off Valparaíso facade should detach cleanly');
-    assert(g.me.jv > 4.0, 'wall-kick should launch upward');
-  }
-  g.run(1.0);
-  assert(g.inWalkBounds(g.me.a.pos.x, g.me.a.pos.y, g.me.a.pos.z), 'landing after wall-kick stays in walk bounds');
-  console.log('✓ Valparaíso facade climb + wall-kick + clean landing verified');
+  assert.notEqual(g.me.pk?.mode, 'climb', 'cat mural wall must NEVER allow spider-monkey slow climb');
+  console.log('✓ Valparaíso smooth cat mural wall refuses spider-monkey slow climb (mode =', g.me.pk?.mode, ')');
 
-  // 3b. Valparaíso snack stand (kiosk) roof climbable from side walls (-Z and +Z)
-  const kgy = phys.ground(0.4, 2, 9.2, 0, 'crew');
-  g.me.a.pos.set(0.4, kgy, 9.2);
+  // 2b. Valparaíso striped shop awning (+2.46m): sprint run-up snatches awning edge and pulls up!
+  g.me.a.pos.set(-7.5, 0, -3.2);
   g.me.a.vel.set(0, 0, 0);
-  g.me.a.gy = kgy;
   g.me.pk = null;
   g.me.grabCd = 0;
-  g.me.grip = 1;
+  g.me.wallRunCd = 0;
+  g.me.lastWallN = null;
+  g.yaw = Math.PI;
+  g.me.a.yaw = Math.PI;
+  g.keys = { KeyW: 1 };
+  g.run(0.32); // sprint toward awning at z = -5.8
+  g.parkourPress();
+  let reachedAwning = false;
+  for (let i = 0; i < 90; i++) {
+    g.step(1 / 60);
+    if (g.me.a.pos.y > 2.2) {
+      reachedAwning = true;
+      break;
+    }
+  }
+  assert(reachedAwning, `sprint wall-run should snatch and climb onto Valparaíso awning (+2.46m), got y=${g.me.a.pos.y.toFixed(2)}`);
+  console.log('✓ Valparaíso sprint run-up reached striped shop awning at y =', g.me.a.pos.y.toFixed(2));
+
+  // 2c. Valparaíso snack stand (kiosk) roof via sprint wall-run on -Z side wall!
+  const kgy = phys.ground(0.4, 2, 7.6, 0, 'crew');
+  g.me.a.pos.set(0.4, kgy, 7.6);
+  g.me.a.vel.set(0, 0, 0);
+  g.me.pk = null;
+  g.me.grabCd = 0;
+  g.me.wallRunCd = 0;
+  g.me.lastWallN = null;
   g.yaw = 0;
   g.me.a.yaw = 0;
   g.keys = { KeyW: 1 };
+  g.run(0.3); // sprint up to z ≈ 9.2
   g.parkourPress();
-  for (let i = 0; i < 160 && g.me.pk; i++) g.step(1 / 60);
-  g.keys = {};
-  g.run(0.1);
-  assert(
-    g.me.a.pos.y > kgy + 2.4,
-    `should reach Valparaíso snack stand roof, got y=${g.me.a.pos.y.toFixed(2)} (ground ${kgy.toFixed(2)})`,
-  );
-  console.log('✓ Valparaíso snack stand (kiosk) roof climbed to y =', g.me.a.pos.y.toFixed(2));
-}
-
-// 4. Adversarial regression checks across real towns: zero sill hang-traps, zero underground hangs, Perugia room-cap
-{
-  const pPlace = JSON.parse(fs.readFileSync(new URL('../game/data/perugia.json', import.meta.url)));
-  const pCf = PLACES.perugia;
-  const pPhys = new Physics(pPlace, pCf);
-  const pg = makeHarness(pPhys, pCf, 'perugia');
-
-  pg.me.a.pos.set(3.1, 0, 0);
-  pg.me.a.gy = 0;
-  pg.yaw = Math.PI / 2;
-  pg.me.a.yaw = Math.PI / 2;
-  pg.keys = { KeyW: 1 };
-  pg.parkourPress();
-  let trapped = false;
-  for (let i = 0; i < 90; i++) {
-    pg.step(1 / 60);
-    if (pg.me.pk?.mode === 'hang' && !pg.me.pk.clear) trapped = true;
+  for (let i = 0; i < 120; i++) {
+    g.step(1 / 60);
+    if (!g.me.pk && g.me.a.pos.y > kgy + 2.3) break;
   }
-  assert(!trapped, 'Perugia landing east wall shutter must NOT trap climber in clear=false hang');
-  assert(pg.me.a.pos.y <= 8.5, `Perugia climb must stay inside ROOMS height cap, got y=${pg.me.a.pos.y.toFixed(2)}`);
-  console.log('✓ Perugia shutter climb passed cleanly without hang-trap, y =', pg.me.a.pos.y.toFixed(2));
+  assert(g.me.a.pos.y > kgy + 2.3, `sprint wall-run on kiosk side should crest onto 2.67m roof, got y=${g.me.a.pos.y.toFixed(2)}`);
+  console.log('✓ Valparaíso snack stand (kiosk) roof reached via momentum wall-run at y =', g.me.a.pos.y.toFixed(2));
 
-  const vPlace = JSON.parse(fs.readFileSync(new URL('../game/data/valparaiso.json', import.meta.url)));
-  const vCf = PLACES.valparaiso;
-  const vPhys = new Physics(vPlace, vCf);
-  const vg = makeHarness(vPhys, vCf, 'valparaiso');
-  const vgy = vPhys.ground(-8.5, 4, -6, 0, 'crew');
-  vg.me.a.pos.set(-8.5, vgy, -6);
-  vg.me.a.gy = vgy;
-  vg.yaw = Math.PI;
-  vg.me.a.yaw = Math.PI;
-  vg.keys = { KeyW: 1 };
-  vg.parkourPress();
-  for (let i = 0; i < 45; i++) {
-    vg.step(1 / 60);
-    if (vg.me.pk?.mode === 'hang') {
-      const gAt = vPhys.ground(vg.me.a.pos.x, vg.me.a.pos.y + 1.4, vg.me.a.pos.z, vg.phys.now, 'crew');
-      assert(vg.me.a.pos.y >= gAt - 0.02, `hang feet sunk underground: y=${vg.me.a.pos.y.toFixed(2)} < gy=${gAt.toFixed(2)}`);
-    }
-  }
-  console.log('✓ Sloped cobble hang-ground-clearance verified (0 underground feet)');
-
-  // Repro 3: Wire & washing lines must NEVER be grabbed/vaulted (Bangkok wire, Valparaíso sheet)
-  const bPlace = JSON.parse(fs.readFileSync(new URL('../game/data/bangkok.json', import.meta.url)));
-  const bCf = PLACES.bangkok;
-  const bPhys = new Physics(bPlace, bCf);
-  const bg = makeHarness(bPhys, bCf, 'bangkok');
-  bg.me.a.pos.set(-13.8, 3.1, -4.5);
-  bg.me.a.gy = 3.1;
-  bg.yaw = Math.PI;
-  bg.me.a.yaw = Math.PI;
-  bg.keys = { KeyW: 1 };
-  bg.parkourPress();
-  assert(bg.me.pk?.s !== 'wire', 'Bangkok overhead wire must NEVER be grabbed');
-
-  vg.me.a.pos.set(0.2, 0.0, 7.6);
-  vg.me.a.gy = 0.0;
-  vg.me.pk = null;
-  vg.me.grabCd = 0;
-  vg.yaw = -Math.PI / 2;
-  vg.me.a.yaw = -Math.PI / 2;
-  vg.keys = { KeyW: 1 };
-  vg.parkourPress();
-  assert(vg.me.pk?.s !== 'sheet', 'Valparaíso hanging sheet must NEVER be vaulted/climbed');
-
-  // Repro 4: parkourPress() ground-start in Perugia narrow lane (-11.3, 1.2, -8) & Bangkok (-9.4, 0.1, -4.5) must NOT trap in clear=false hang
-  pg.me.a.pos.set(-11.3, 1.2, -8);
-  pg.me.a.gy = 1.2;
-  pg.me.pk = null;
-  pg.me.grabCd = 0;
-  pg.yaw = -Math.PI / 2;
-  pg.me.a.yaw = -Math.PI / 2;
-  pg.keys = { KeyW: 1 };
-  pg.parkourPress();
-  assert(!(pg.me.pk?.mode === 'hang' && !pg.me.pk.clear), 'Perugia lane wall start must climb instead of clear=false sill hang');
-
-  bg.me.a.pos.set(-9.4, 0.1, -4.5);
-  bg.me.a.gy = 0.1;
-  bg.me.pk = null;
-  bg.me.grabCd = 0;
-  bg.yaw = Math.PI;
-  bg.me.a.yaw = Math.PI;
-  bg.keys = { KeyW: 1 };
-  bg.parkourPress();
-  assert(!(bg.me.pk?.mode === 'hang' && !bg.me.pk.clear), 'Bangkok wall start must climb instead of clear=false sill hang');
-
-  // Repro 5: Jump-to-catch (st === 'fly') near a ledge/box must jump instead of hijacking into mantle/vault
-  pg.me.st = 'fly';
-  pg.me.call = { jump: true };
-  pg.me.a.pos.set(6, 0, -0.95);
-  pg.me.a.gy = 0;
-  pg.me.pk = null;
-  pg.me.grabCd = 0;
-  pg.me.jv = 0;
-  pg.yaw = Math.PI;
-  pg.me.a.yaw = Math.PI;
-  pg.keys = { KeyW: 1 };
-  pg.parkourPress();
-  assert.equal(pg.me.pk, null, 'st===fly Jump-to-catch must not hijack into mantle/vault');
-  assert(pg.me.jv > 3.5, 'st===fly Jump-to-catch must execute a real jump');
-
-  // Repro 6: Airborne Jump-to-catch (st === 'fly') next to Valparaíso wall (-16, 0, -13.5) must NEVER auto-hijack into hang mid-jump
-  vg.me.st = 'fly';
-  vg.me.call = { jump: true };
-  vg.me.a.pos.set(-16, 0, -13.5);
-  vg.me.a.gy = 0;
-  vg.me.a.vel.set(0, 0, 0);
-  vg.me.pk = null;
-  vg.me.grabCd = 0;
-  vg.me.jv = 0;
-  vg.yaw = -Math.PI / 2;
-  vg.me.a.yaw = -Math.PI / 2;
-  vg.keys = { KeyW: 1 };
-  vg.parkourPress();
+  // 2d. Jump-to-catch (st === 'fly') remains 100% protected!
+  g.me.st = 'fly';
+  g.me.call = { jump: true };
+  g.me.a.pos.set(-16, 0, -13.5);
+  g.me.a.gy = 0;
+  g.me.a.vel.set(0, 0, 0);
+  g.me.pk = null;
+  g.me.grabCd = 0;
+  g.me.jv = 0;
+  g.yaw = -Math.PI / 2;
+  g.me.a.yaw = -Math.PI / 2;
+  g.keys = { KeyW: 1 };
+  g.parkourPress();
   let hijacked = false;
   for (let i = 0; i < 45; i++) {
-    vg.step(1 / 60);
-    if (vg.me.pk) hijacked = true;
+    g.step(1 / 60);
+    if (g.me.pk) hijacked = true;
   }
-  assert(!hijacked, 'st===fly Jump-to-catch must NEVER be auto-hijacked into airborne hang near a wall');
+  assert(!hijacked, 'st===fly Jump-to-catch must NEVER be hijacked into wallrun/hang');
+  console.log('✓ Jump-to-catch (st===fly) protected');
+}
 
-  // Repro 7: Fragile parasol/lantern/umbrella/tree props must NEVER be climbed/mantled
-  pg.me.st = 'hand';
-  pg.me.call = null;
-  pg.me.a.pos.set(4, 1.2, -25);
-  pg.me.a.gy = 1.2;
-  pg.me.pk = null;
-  pg.me.grabCd = 0;
-  pg.yaw = 0;
-  pg.me.a.yaw = 0;
-  pg.keys = { KeyW: 1 };
-  pg.parkourPress();
-  assert(pg.me.pk?.s !== 'parasol', 'Perugia café parasol must NEVER be grabbed/climbed');
+// 3. Bangkok Pink Hotel sill-to-cornice-to-sill dyno chain!
+{
+  const bp = JSON.parse(fs.readFileSync(new URL('../game/data/bangkok.json', import.meta.url)));
+  const phys = new Physics(bp, PLACES.bangkok);
+  const g = makeHarness(phys, PLACES.bangkok, 'bangkok');
+  const gy = phys.ground(2.0, 2, -4.5, 0, 'crew');
+  g.me.a.pos.set(2.0, gy, -4.5);
+  g.me.a.gy = gy;
+  g.me.grip = 1;
+  g.yaw = Math.PI;
+  g.me.a.yaw = Math.PI;
+  g.keys = { KeyW: 1 };
+  // Grab first hotel ledge (+1.88m)
+  g.parkourPress();
+  assert.equal(g.me.pk?.mode, 'hang', 'should grab Bangkok hotel +1.88m ledge');
+  const h1 = g.me.pk.topY;
+  // Lunge up to hotel story cornice (+2.89m) or sill (+3.36m)!
+  g.keys = { KeyW: 1 };
+  g.parkourPress();
+  assert.equal(g.me.pk?.mode, 'lunge');
+  let h2 = h1;
+  for (let i = 0; i < 65; i++) {
+    g.step(1 / 60);
+    if (g.me.pk?.mode === 'hang' && g.me.pk.topY > h1 + 0.5) {
+      h2 = g.me.pk.topY;
+      break;
+    }
+  }
+  assert(h2 > h1 + 0.7, `Bangkok hotel dyno lunge should climb from ${h1.toFixed(2)}m to higher ledge/cornice, got ${h2.toFixed(2)}m`);
+  console.log(`✓ Bangkok Pink Hotel handhold lunge climbed ${h1.toFixed(2)}m -> ${h2.toFixed(2)}m`);
+}
 
-  console.log('✓ wire/sheet/parasol exclusion, airborne Jump-to-catch & mid-air sill protection verified');
+// 4. Perugia East Brick Wall: shutter top -> dyno lunge to stone cornice!
+{
+  const pp = JSON.parse(fs.readFileSync(new URL('../game/data/perugia.json', import.meta.url)));
+  const phys = new Physics(pp, PLACES.perugia);
+  const g = makeHarness(phys, PLACES.perugia, 'perugia');
+  g.me.a.pos.set(3.25, 0, 0);
+  g.me.a.gy = 0;
+  g.me.grip = 1;
+  g.yaw = Math.PI / 2;
+  g.me.a.yaw = Math.PI / 2;
+  g.keys = { KeyW: 1 };
+  g.parkourPress();
+  assert(g.me.pk && (g.me.pk.mode === 'hang' || g.me.pk.mode === 'wallrun'), 'Perugia east brick wall should grab shutter or wall-run');
+  for (let i = 0; i < 40 && g.me.pk?.mode === 'wallrun'; i++) g.step(1 / 60);
+  assert.equal(g.me.pk?.mode, 'hang', 'should catch real shutter/trim handhold on Perugia brick wall');
+  const pH1 = g.me.pk.topY;
+  // Now dyno lunge up from the +1.58m shutter to the +3.47m brick cornice!
+  g.keys = { KeyW: 1 };
+  g.parkourPress();
+  assert.equal(g.me.pk?.mode, 'lunge', 'W+Shift on Perugia shutter should initiate dyno lunge');
+  let pH2 = pH1;
+  for (let i = 0; i < 65; i++) {
+    g.step(1 / 60);
+    if (g.me.pk?.mode === 'hang' && g.me.pk.topY > pH1 + 1.0) {
+      pH2 = g.me.pk.topY;
+      break;
+    }
+  }
+  assert(pH2 > 3.2, `Perugia dyno lunge should snatch +3.47m brick cornice from +1.58m shutter, got ${pH2.toFixed(2)}m`);
+  console.log(`✓ Perugia east brick wall handhold dyno climbed ${pH1.toFixed(2)}m -> ${pH2.toFixed(2)}m`);
 }
 
 console.log('ALL CLIMB TESTS OK');

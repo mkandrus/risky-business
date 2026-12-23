@@ -327,25 +327,38 @@ export class Chapel {
       const pkH = me.pk
         ? me.pk.mode === 'hang'
           ? [
-              ...(me.pk.clear ? ['<kbd>W</kbd>Pull up'] : []),
-              '<kbd>A D</kbd>Shimmy',
-              '<kbd>Shift</kbd>Kick off',
+              ...(me.pk.clear
+                ? ['<kbd>W</kbd>Pull up', '<kbd>A D</kbd>Shimmy']
+                : ['<kbd>W</kbd>+<kbd>Shift</kbd>Lunge up', '<kbd>A D</kbd>Shimmy / +<kbd>Shift</kbd>Lunge']),
+              '<kbd>S</kbd>+<kbd>Shift</kbd>Kick off',
               '<kbd>X</kbd>Drop',
             ]
-          : me.pk.mode === 'climb'
-            ? [
-                '<kbd>W A S D</kbd>Climb',
-                '<kbd>W</kbd>+<kbd>Shift</kbd>Hop up',
-                '<kbd>Shift</kbd>Wall kick',
-                '<kbd>X</kbd>Drop',
-              ]
-            : []
+          : me.pk.mode === 'wallrun'
+            ? ['<kbd>Shift</kbd>Wall kick']
+            : me.pk.mode === 'climb'
+              ? ['<kbd>W A S D</kbd>Slow climb', '<kbd>Shift</kbd>Kick off', '<kbd>X</kbd>Drop']
+              : []
         : null;
-      g.ui.grip(g.mode === 'play' && !this.done && me.pk?.mode === 'climb' && (me.grip ?? 1) < 0.92 ? me.grip : -1);
+      const showGrip =
+        g.mode === 'play' &&
+        !this.done &&
+        (me.pk?.mode === 'climb' || (me.pk?.mode === 'hang' && !me.pk.clear) || me.pk?.mode === 'lunge') &&
+        (me.grip ?? 1) < 0.92;
+      g.ui.grip(showGrip ? me.grip : -1);
       g.ui.hint(
         (
           pkH || [
-            g.pkPrompt === 'vault' ? '<kbd>Shift</kbd>Vault' : g.pkPrompt === 'climb' ? '<kbd>Shift</kbd>Climb up' : '',
+            g.pkPrompt === 'vault'
+              ? '<kbd>Shift</kbd>Vault'
+              : g.pkPrompt === 'climb'
+                ? '<kbd>Shift</kbd>Climb up'
+                : g.pkPrompt === 'grab'
+                  ? '<kbd>Shift</kbd>Grab ledge'
+                  : g.pkPrompt === 'slowclimb'
+                    ? '<kbd>Shift</kbd>Slow climb'
+                    : g.pkPrompt === 'wallrun'
+                      ? '<kbd>Shift</kbd>Wall run'
+                      : '',
             m === 'fly'
               ? '<kbd>Space</kbd>Catch'
               : m !== 'hand'
