@@ -27,6 +27,10 @@ export const Match = {
     if (!this.editing) {
       this.editing = true;
       this.call = newCall();
+      this.wide = 0;
+      this.leaf = null;
+      this.wideOn = null;
+      this.nearKey = null;
       this.ui.stampT = 0.01;
       Snd.sfx.tick();
       return;
@@ -64,7 +68,6 @@ export const Match = {
       ok = (id) => !!id && !!S[id]?.call,
       small = (q) => ok(q.part) && !(S[q.part].size > 0.9) && q.part,
       under = ok(h.s) ? h.s : null;
-    if (this.tut) return { id: under, next: null };
     let leaf = ok(h.part) ? h.part : null;
     if (!leaf) {
       const c = this.R.cam,

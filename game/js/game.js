@@ -45,6 +45,8 @@ class Kid {
     });
     this.a = new Actor(game.crew[id], id);
     if (human) this.a.wallAhead = (x, y, z, dx, dz) => game.phys.ray(x, y, z, dx, 0, dz, 1, game.phys.now, 0, 'you');
+    this.a.nearAt = (x, y, z) => game.phys.near(x, y, z, game.phys.now, id);
+    this.a.rayAt = (x, y, z, dx, dy, dz, max, r = 0) => game.phys.ray(x, y, z, dx, dy, dz, max, game.phys.now, r, id);
     this.a.groundAt = (x, y, z) => game.phys.ground(x, y, z, game.phys.now, 'crew');
     game.R.scene.add(this.a.root);
     this.ball = new BallMesh(game.R, data);
@@ -398,12 +400,16 @@ export class Game {
     const n = a.mover?.catchUp(dt);
     if (n) (p.x += n[0]), (p.z += n[1]);
     for (let i = 0; i < 2; i++)
-      for (const h of [0.62, 1.2]) {
+      for (const [h, rad] of [
+        [0.62, 0.27],
+        [1.2, 0.27],
+        [1.55, 0.23],
+      ]) {
         const n = this.phys.near(p.x, p.y + h, p.z, this.phys.now, k.id);
-        if (n.d < 0.27 && Math.abs(n.ny) < 0.75) {
+        if (n.d < rad && Math.abs(n.ny) < 0.75) {
           const l = Math.hypot(n.nx, n.nz) || 1;
-          p.x += (n.nx / l) * (0.27 - n.d);
-          p.z += (n.nz / l) * (0.27 - n.d);
+          p.x += (n.nx / l) * (rad - n.d);
+          p.z += (n.nz / l) * (rad - n.d);
         }
       }
     if (!k.human)

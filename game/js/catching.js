@@ -59,7 +59,7 @@ export const Catching = {
     if (far > 0.02)
       plan.room = Math.max(
         0,
-        this.phys.ray(a.pos.x, a.pos.y + 1, a.pos.z, dx / far, 0, dz / far, 1.6, this.phys.now, 0, k.id) - 0.3,
+        this.phys.ray(a.pos.x, a.pos.y + 1, a.pos.z, dx / far, 0, dz / far, 1.6, this.phys.now, 0.12, k.id) - 0.22,
       );
     k.join = { path, dt, t: 0, T: plan.t, then, settle, bobble, real: 0, keys: [] };
     a.meet = plan;

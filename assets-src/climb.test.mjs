@@ -3,6 +3,7 @@ import assert from 'node:assert';
 import { Physics } from '../game/js/physics.js';
 import { PLACES } from '../game/js/places.js';
 import { Climb } from '../game/js/climb.js';
+import { Clips, Mover } from '../game/js/moves.js';
 import { clamp, damp, angleDiff } from '../game/js/util.js';
 
 class V3 {
@@ -667,6 +668,75 @@ function makeHarness(phys, cf, placeName = 'gym') {
   }
   assert.equal(pGlass, 0, `expected 0 glass handhold grabs in Perugia, found ${pGlass}`);
   console.log('✓ Chapel ceiling cap (5.5m) & Perugia zero glass handhold grabs verified');
+}
+
+// 7. Mover wall-clearance: throwing, catching, pre-catch reach & braking near Valparaíso mural never clip into wall
+{
+  const vp = JSON.parse(fs.readFileSync(new URL('../game/data/valparaiso.json', import.meta.url)));
+  const phys = new Physics(vp, PLACES.valparaiso);
+  const clips = new Clips(JSON.parse(fs.readFileSync(new URL('../game/data/moves.json', import.meta.url))));
+  const NAMES = [
+    'hips', 'spine', 'chest', 'neck', 'head',
+    'clavL', 'armL', 'foreL', 'handL', 'clavR', 'armR', 'foreR', 'handR',
+    'legL', 'shinL', 'footL', 'toeL', 'legR', 'shinR', 'footR', 'toeR',
+  ];
+  const B = {}, dir = {}, len = {};
+  for (let i = 0; i < NAMES.length; i++) {
+    const n = NAMES[i];
+    B[n] = { quaternion: { set() { return this; }, normalize() { return this; } }, position: { set() {} } };
+    const child = clips.parent.indexOf(i);
+    if (child >= 0) {
+      const dx = clips.rest[child][0] - clips.rest[i][0],
+        dy = clips.rest[child][1] - clips.rest[i][1],
+        dz = clips.rest[child][2] - clips.rest[i][2],
+        l = Math.hypot(dx, dy, dz) || 1;
+      dir[n] = { x: dx / l, y: dy / l, z: dz / l };
+      len[n] = l;
+    } else {
+      dir[n] = { x: 0, y: 1, z: 0 };
+      len[n] = 0.1;
+    }
+  }
+  const spring = () => ({ to: (v) => v, px: null });
+  const runWallCase = (label, yaw, fn) => {
+    const a = {
+      id: 'you', bones: NAMES, dir, len, B,
+      pos: { x: -1.5, y: 0, z: -6.73 }, vel: { x: 0, y: 0, z: 0 },
+      yaw, heading: yaw, face: yaw, speed: 0, t: 0, wind: 0, swing: 9, grab: 9,
+      ready: 0, wantReady: 0, back: 0, swBack: false, hold: 1, holdL: 0, crouch: 0, sad: 0, spinT: 0, full: 0, rw: 0,
+      sp: { body: spring(), R: spring(), L: spring(), look: spring() },
+      pal: {
+        L: { F: { x: 0, y: 0, z: 1 }, N: { x: 1, y: 0, z: 0 }, inv: { x: 0, y: 0, z: 0, w: 1 } },
+        R: { F: { x: 0, y: 0, z: 1 }, N: { x: -1, y: 0, z: 0 }, inv: { x: 0, y: 0, z: 0, w: 1 } },
+      },
+      nearAt: (x, y, z) => phys.near(x, y, z, 0, 'you'),
+      rayAt: (x, y, z, dx, dy, dz, max, r = 0) => phys.ray(x, y, z, dx, dy, dz, max, 0, r, 'you'),
+      groundAt: (x, y, z) => phys.ground(x, y, z, 0, 'crew'),
+      wallAhead: (x, y, z, dx, dz) => phys.ray(x, y, z, dx, 0, dz, 1, 0, 0, 'you'),
+    };
+    const M = new Mover(a, clips);
+    let minTorso = 9, minLimb = 9;
+    for (let i = 0; i < 65; i++) {
+      a.t += 1 / 60;
+      fn(a, M, i);
+      M.step(1 / 60, 0, { S: Math.sin(a.face), C: Math.cos(a.face), sp: Math.hypot(a.vel.x, a.vel.z), air: false, lean: [0, 0], vy: 0 });
+      for (const [k, isTorso, isFoot] of [[0, 1, 0], [2, 1, 0], [4, 1, 0], [7, 0, 0], [8, 0, 0], [11, 0, 0], [12, 0, 0], [15, 0, 1], [19, 0, 1]]) {
+        const w = M.world(M.X[k]);
+        const d = phys.near(w[0], w[1] + (isFoot ? 0.11 : 0), w[2], 0, 'you').d;
+        if (isTorso && d < minTorso) minTorso = d;
+        if (!isTorso && d < minLimb) minLimb = d;
+      }
+    }
+    assert(minTorso >= 0.19 && minLimb >= 0.08, `${label} clipped wall (torso=${minTorso.toFixed(3)}, limb=${minLimb.toFixed(3)})`);
+  };
+  runWallCase('Throw facing wall', Math.PI, (a, M, i) => { if (i < 25) { a.wind = 1; a.full = i / 25; } else if (i === 25) { a.wind = 0; a.swing = 0.01; } else a.swing += 1 / 60; });
+  runWallCase('Throw back to wall', 0, (a, M, i) => { if (i < 25) { a.wind = 1; a.full = i / 25; } else if (i === 25) { a.wind = 0; a.swing = 0.01; } else a.swing += 1 / 60; });
+  runWallCase('Throw side to wall', Math.PI / 2, (a, M, i) => { if (i < 25) { a.wind = 1; a.full = i / 25; } else if (i === 25) { a.wind = 0; a.swing = 0.01; } else a.swing += 1 / 60; });
+  runWallCase('Overhead throw back to wall', 0, (a, M, i) => { a.back = 1; a.swBack = true; if (i < 25) { a.wind = 1; a.full = i / 25; } else if (i === 25) { a.wind = 0; a.swing = 0.01; } else a.swing += 1 / 60; });
+  runWallCase('Catch lunge into wall', Math.PI, (a, M, i) => { if (i === 5) a.meet = { to: [-1.5, 1.25, -6.92], v: [0, -1, -2], t: 0.25, left: 0.25, flat: 0.35, tall: 0, hand: 'R', two: false, vy: 0, dir: [0, -1], room: 0.5 }; if (a.meet) { a.meet.left = Math.max(0, a.meet.left - 1 / 60); if (a.meet.left === 0) a.meet = null; } });
+  runWallCase('Pre-catch reach into wall', Math.PI, (a) => { a.reach = { x: -1.5, y: 1.25, z: -6.95 }; a.reachV = { x: 0, y: 0, z: -1 }; a.wantReady = 1; });
+  runWallCase('Brake into wall', Math.PI, (a, M, i) => { if (i < 12) { a.vel.z = -5.5; a.speed = 5.5; } else { a.vel.z = 0; a.speed = 0; } });
+  console.log('✓ Mover wall-clearance verified across all 7 throw/catch/brake scenarios (0 clipping)');
 }
 
 console.log('ALL CLIMB TESTS OK');
