@@ -39,7 +39,7 @@ const add = (a, b, k = 1) => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k]
   },
   cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 
-class Sew {
+export class Sew {
   constructor() {
     Object.assign(this, { p: [], n: [], c: [], d: [], f: [], j: [], w: [], i: [] });
   }
@@ -807,16 +807,21 @@ export function dress(k, L) {
 
 const HEADER = 'varying vec3 vR; varying vec4 vD; varying vec2 vF;';
 /** cloth, skin, hair and a drawn face, all in one material */
-export function skinMat(face) {
+export function skinMat(face, lit = 0) {
   const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.86, side: THREE.DoubleSide });
   m.onBeforeCompile = (s) => {
     s.uniforms.uFace = { value: face.tex };
     s.uniforms.uNz = G.noise;
+    s.uniforms.uLit = { value: lit }; /* a lamp of their own, for somebody indoors */
     s.vertexShader = s.vertexShader
       .replace('#include <common>', `#include <common>\nattribute vec4 aD; attribute vec2 aF; ${HEADER}`)
       .replace('#include <begin_vertex>', '#include <begin_vertex>\n vR=position; vD=aD; vF=aF;');
     s.fragmentShader = s.fragmentShader
-      .replace('#include <common>', `#include <common>\n${HEADER} uniform sampler2D uFace,uNz;`)
+      .replace('#include <common>', `#include <common>\n${HEADER} uniform sampler2D uFace,uNz; uniform float uLit;`)
+      .replace(
+        '#include <emissivemap_fragment>',
+        '#include <emissivemap_fragment>\n totalEmissiveRadiance+=diffuseColor.rgb*vec3(1.,.8,.55)*uLit*(.75+.25*normal.y);',
+      )
       .replace(
         '#include <color_fragment>',
         `#include <color_fragment>

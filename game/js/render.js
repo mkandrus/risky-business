@@ -433,14 +433,58 @@ const FLAT = {
   chrome: [0.18, 1],
   leaf: [0.8, 0],
   glow: [1, 0],
+  linen: [0.92, 0],
   vault: [0.9, 0],
   chain: [0.45, 0.7],
 };
 /* materials with stripes: which way they are counted, and how many there are in one picture */
 const RIBS = { corr: ['x', 28], wcorr: ['x', 16], shutter: ['y', 30], roof: ['x', 23] };
 const METALLIC = new Set(['rust', 'corr', 'wcorr', 'shutter']);
+/** What is behind the windows, drawn per pixel: a dark room you can see into, and in front of it curtains, a blind, plants or a cat. No two in a row
+ *  are the same, and it costs no triangles. Panes carry their number in uv.x: 1000 + number + how far across. See pane() in assets-src/place.py */
+const glassy = (s) => {
+  s.vertexShader = s.vertexShader
+    .replace('#include <common>', '#include <common>\nvarying vec2 vPu;')
+    .replace('#include <begin_vertex>', '#include <begin_vertex>\nvPu=uv;');
+  s.fragmentShader = s.fragmentShader
+    .replace(
+      '#include <common>',
+      `#include <common>
+      varying vec2 vPu;
+      float ph(float n){ return fract(sin(n*12.9898)*43758.5453); }
+      vec3 dye(float h){ return h<.2?vec3(.62,.16,.09):h<.4?vec3(.75,.50,.13):h<.6?vec3(.13,.38,.36):h<.8?vec3(.72,.66,.54):vec3(.42,.20,.33); }`,
+    )
+    .replace(
+      '#include <emissivemap_fragment>',
+      `#include <emissivemap_fragment>
+      if(vPu.x>999.){
+        float id=floor(vPu.x), a=ph(id), b=ph(id+.37), c=ph(id+.71), px=fwidth(vPu.y)*2.;
+        vec2 w=vec2(vPu.x-id,vPu.y);
+        vec3 V=normalize(vWp-cameraPosition), N=normalize(cross(dFdx(vWp),dFdy(vWp))); if(dot(N,V)>0.) N=-N;
+        vec3 T=normalize(cross(vec3(0.,1.,0.),N)), d=vec3(dot(V,T),V.y/1.5,max(.04,-dot(V,N)));
+        /* the room: a back wall, side walls, a floor and a ceiling */
+        vec3 r=vec3((d.x>0.?1.7-w.x:-.7-w.x)/(abs(d.x)<1e-4?1e-4:d.x),((d.y>0.?1.2:-.55)-w.y)/(abs(d.y)<1e-4?1e-4:d.y),1.5/d.z);
+        float t=min(r.x,min(r.y,r.z)); vec3 q=vec3(w,0.)+d*t, wall=mix(dye(b),vec3(.55,.5,.42),.55), col;
+        if(t==r.z){ col=wall; vec2 f=abs(q.xy-vec2(.2+.6*c,.62)); if(f.x<.2&&f.y<.14) col=f.x<.17&&f.y<.115?dye(fract(c*7.)):vec3(.3,.2,.12); if(a>.6&&abs(q.x-1.25)<.24&&q.y<.75) col=vec3(.9,.75,.5); }
+        else if(t==r.x) col=wall*.75; else col=q.y<.3?vec3(.20,.13,.09):vec3(.62,.6,.55);
+        float lamp=step(.80,b); col*=mix(.13,.42,lamp)*(1.-.35*q.z/1.5); vec3 glow=lamp*col*vec3(1.,.72,.38)*1.1;
+        /* what hangs or stands right behind the glass */
+        float k=floor(a*12.), on=0.; vec3 m=vec3(0.); float fold=.82+.18*sin(w.x*62.+3.*sin(w.y*3.+id))*smoothstep(.05,.015,px);
+        if(k<3.){ float e=.17+.13*c+.02*sin(w.y*9.+id); on=max(smoothstep(e+px,e-px,w.x),smoothstep(e+px,e-px,1.-w.x)); m=dye(c)*fold; }
+        else if(k<5.){ on=.62+.2*smoothstep(.16,.10,abs(fract(w.x*7.)-.5)+max(0.,w.y-.12)*3.); m=vec3(.80,.78,.72)*fold; }
+        else if(k<7.){ float e=.30+.45*c; on=smoothstep(e-px,e+px,w.y); m=mix(vec3(.76,.70,.56),dye(c),.35)*(.9+.1*smoothstep(.0,.1,abs(fract(w.y*13.)-.5)))*(w.y<e+.035?.6:1.); }
+        else if(k<8.){ on=1.; m=dye(c)*fold; if(abs(w.x-.5)<.012) m*=.3; }
+        else if(k<9.){ on=smoothstep(.46+px,.46-px,w.y+.012*cos(w.x*50.)); m=mix(vec3(.82,.78,.7),dye(c),.5*step(.5,fract(w.x*9.))+.5*step(.5,fract(w.y*13.)))*fold; }
+        else if(k<11.){ for(int i=0;i<3;i++){ float x=.2+.3*float(i), h=ph(id+float(i)*.13); vec2 g=w-vec2(x,.13); if(abs(g.x)<.07-.02*g.y&&w.y<.13){ on=1.; m=vec3(.45,.17,.09); }
+            float l=atan(g.x,g.y+.02), rr=length(g*vec2(1.,1.4)); if(g.y>-.02&&rr<(.14+.16*h)*(.55+.45*abs(sin(l*6.+h*9.)))){ on=1.; m=mix(vec3(.10,.22,.06),vec3(.24,.38,.12),h); if(h>.55&&rr>.12+.1*h) m=vec3(.72,.16,.24); } } }
+        else { vec2 g=(w-vec2(.3+.4*c,.0))*vec2(1.,1.5); float cat=min(length((g-vec2(0.,.15))*vec2(1.25,.85))-.13,length(g-vec2(.0,.34))-.085); cat=min(cat,max(abs(abs(g.x)-.052)-.03+(g.y-.40)*.55,abs(g.y-.415)-.045)); cat=min(cat,length(vec2(max(abs(g.x-.16)-.10,0.),g.y-.03))-.028);
+          on=smoothstep(px,-px,cat); m=b<.5?vec3(.045,.04,.05):vec3(.62,.32,.11); if(length(vec2(abs(g.x)-.034,g.y-.35))<.013) m=vec3(.75,.75,.25); }
+        diffuseColor.rgb=mix(col,m*.62,on); totalEmissiveRadiance+=glow*(1.-on);
+      }`,
+    );
+};
 /** Street materials: tiled PBR + vertex tint + baked light, with large-scale staining so tiling never shows. */
-export function streetMat(name, lm, lmRange, clean = false, box = null) {
+export function streetMat(name, lm, lmRange, clean = false, box = null, panes = 0) {
   if (name === 'neon') {
     const m = new THREE.MeshBasicMaterial({ vertexColors: true });
     m.color.setScalar(box ? 3.1 : 1.6);
@@ -474,7 +518,7 @@ export function streetMat(name, lm, lmRange, clean = false, box = null) {
     o.aoMap = o.roughnessMap;
     if (METALLIC.has(name)) o.metalnessMap = null;
   }
-  if (name === 'leaf') o.side = THREE.DoubleSide;
+  if (name === 'leaf' || name === 'linen') o.side = THREE.DoubleSide;
   if (name === 'chain') {
     o.alphaTest = 0.4;
     o.side = THREE.DoubleSide;
@@ -525,6 +569,20 @@ export function streetMat(name, lm, lmRange, clean = false, box = null) {
       '#include <lights_fragment_begin>',
       THREE.ShaderChunk.lights_fragment_begin.replace(/#if \( NUM_POINT_LIGHTS > 0 \)[^\n]*/, '#if 0'),
     ); // lamps are already baked in
+    if (name === 'glass' && panes) glassy(s);
+    if (name === 'linen') {
+      /* washing: it moves in the wind, more the further it hangs down (uv.y, in metres), and the sun shines through it */
+      s.uniforms.uT = G.time;
+      s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform float uT;').replace(
+        '#include <begin_vertex>',
+        `#include <begin_vertex>
+          { float w=.55+.45*sin(uT*.43+position.x*.21+position.z*.17); transformed+=vec3(normal.x,0.,normal.z)*uv.y*w*(.05+.055*sin(uT*2.1+position.x*2.3+position.z*2.9)+.022*sin(uT*4.7+uv.x*6.+uv.y*5.)); }`,
+      );
+      s.fragmentShader = s.fragmentShader.replace(
+        '#include <emissivemap_fragment>',
+        '#include <emissivemap_fragment>\n totalEmissiveRadiance+=diffuseColor.rgb*.24;',
+      );
+    }
     if (name === 'wet')
       s.fragmentShader = s.fragmentShader.replace(
         '#include <normal_fragment_maps>',
@@ -545,7 +603,7 @@ export function streetMat(name, lm, lmRange, clean = false, box = null) {
           `\n { float occ=clamp(dot(texture2D(lightMap,vLightMapUv).rgb*lightMapIntensity,vec3(.33))*1.5,0.,1.); radiance*=${name === 'wet' ? 'mix(1.,occ,.25)' : 'occ'}; }`,
       );
   };
-  m.customProgramCacheKey = () => name + (lm ? 1 : 0) + clean + (box ? 'b' : '');
+  m.customProgramCacheKey = () => name + (lm ? 1 : 0) + clean + (box ? 'b' : '') + (panes ? 'p' : '');
   return m;
 }
 /** look: another set of files for the same place, such as data/perugia_blocks.json. The sky is shared */
@@ -586,11 +644,12 @@ export async function loadPlace(R, id, look = '', onProgress = () => {}) {
               [-0.8, 2.0, 0.4],
             ]
           : null,
+        d.panes,
       ),
     );
     if (name === 'neon') o.castShadow = o.receiveShadow = false;
-    o.castShadow = !far && name !== 'leaf';
-    o.receiveShadow = !far;
+    o.castShadow = (!far && name !== 'leaf') || name === 'linen';
+    o.receiveShadow = !far || name === 'linen';
     o.name = k;
     o.matrixAutoUpdate = false;
     if (name === 'chain') o.castShadow = false;

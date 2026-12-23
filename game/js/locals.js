@@ -6,6 +6,7 @@ import { Actor } from './people.js';
 import { Clips } from './moves.js';
 import { dress, skinMat, unpack, makeFace, B } from './sew.js';
 import { risk } from './shots.js';
+import { Animals } from './animals.js';
 import * as Snd from './audio.js';
 import { clamp, lerp, smooth, pick, angleDiff } from './util.js';
 const NB = 21,
@@ -48,7 +49,7 @@ class Local {
     });
     const S = d.size || 1;
     this.face = makeFace(d.face || {});
-    this.mesh = new THREE.SkinnedMesh(dress(kit.parts, d.look), skinMat(this.face));
+    this.mesh = new THREE.SkinnedMesh(dress(kit.parts, d.look), skinMat(this.face, d.lit));
     this.bones = kit.clips.rest.map((r, i) => {
       const b = new THREE.Bone(),
         p = kit.clips.parent[i];
@@ -471,6 +472,7 @@ export class Locals {
   }
   constructor(g) {
     Object.assign(this, { g, t: 0, all: [], list: [], hush: 6, todo: [], ms: 0 });
+    this.animals = new Animals(g);
     const L = LOCALS[g.place.name];
     if (!L || !kit) return;
     kit.parts = unpack(kit.raw);
@@ -487,7 +489,7 @@ export class Locals {
         s = p.id;
       g.phys.surf[s] = { label: d.label || d.name, mat: 'body', call: true, risk: d.risk || 3.5, shy: true };
       const col = d.window
-        ? [{ t: 'cyl', s, c: [0, 1.18 * S, 0.32], r: 0.2, h: 0.3 * S }]
+        ? [{ t: 'cyl', s, c: [0, 1.3 * S, 0.34], r: 0.2, h: 0.3 * S }]
         : d.sits
           ? [
               { t: 'cyl', s, c: [0, 0.66 * S, 0], r: 0.2, h: 0.6 * S },
@@ -564,9 +566,10 @@ export class Locals {
     }
   }
   step(dt) {
+    const t0 = performance.now();
+    this.animals.step(dt);
     if (!this.all.length) return;
-    const t0 = performance.now(),
-      g = this.g,
+    const g = this.g,
       c = g.R.cam,
       dir = c.getWorldDirection(v1);
     const fx = dir.x,
@@ -618,6 +621,7 @@ export class Locals {
 // at: where they stand (x, floor, z)   yaw: which way they face, 0 looks south (+z), a quarter turn is pi/2 and looks east
 // does: their round, [clip, seconds, options]. { to: [x, z], face } walks somewhere first
 // says: hit, near, clap, miss, hello, keep (they pocket your ball), back (and return it). Short, silly, never mean
+// lit: how strong the lamp above them is, for somebody indoors
 // returns: surfaces a lost ball can come back from through their hands   minds: something they drive, so it hurts them when you hit it
 // in: they ride this ('bus' or 'car' in world.js), and `at` is inside it   extra: a passenger, who only sits there
 const GREY = '#b9b3aa';
@@ -631,6 +635,7 @@ export const LOCALS = {
       size: 0.97,
       turn: 1.5,
       returns: ['larder'],
+      lit: 0.3,
       does: [
         ['talk', 9, { mood: 'happy' }],
         ['hand', 2.3],
@@ -721,7 +726,7 @@ export const LOCALS = {
       does: [
         ['phone', 11],
         ['listen', 5],
-        ['', 0, { to: [-8.8, 4.4], face: -2.5 }],
+        ['', 0, { to: [-8.8, 3.4], face: -2.5 }],
         ['f_shake', 2.6],
         ['phone', 8],
         ['', 0, { to: [-8.75, 2.6], face: -Math.PI / 2 }],
@@ -754,7 +759,7 @@ export const LOCALS = {
       id: 'marta',
       name: 'Marta',
       label: 'Marta at her window',
-      at: [-5.8, 2.98, -7.62],
+      at: [-6.3, 2.98, -7.4],
       yaw: 0,
       size: 0.98,
       window: 1,
@@ -887,8 +892,8 @@ export const LOCALS = {
       id: 'carmen',
       name: 'Carmen',
       label: 'Carmen and her washing',
-      at: [23.35, -3.7, 8.35],
-      yaw: 0.1,
+      at: [23.12, -3.7, 8.5],
+      yaw: -Math.PI / 2,
       size: 1.0,
       busy: 1,
       does: [
@@ -928,7 +933,7 @@ export const LOCALS = {
       name: 'The 802’s driver',
       in: 'bus',
       minds: 'bus',
-      at: [0.56, 1.34, 2.98],
+      at: [0.56, 0.86, 2.86],
       sits: 1,
       does: [['drive', 60]],
       face: { iris: '#3a2a1c', brow: '#1d1814', bw: 16, stache: '#1d1814', big: 0.95 },
@@ -987,9 +992,9 @@ export const LOCALS = {
       },
     },
     ...[
-      ['bus', [-0.6, 1.34, 1.7], '#5a9a9b', '#e4b13c', 'long'],
-      ['bus', [0.62, 1.34, -0.6], '#c96f5a', '#f4e9d0', 'curls'],
-      ['bus', [-0.62, 1.34, -2.7], '#7a4a7a', '#8fb0a0', 'short'],
+      ['bus', [-0.6, 0.86, 1.62], '#5a9a9b', '#e4b13c', 'long'],
+      ['bus', [0.62, 0.86, -0.58], '#c96f5a', '#f4e9d0', 'curls'],
+      ['bus', [-0.62, 0.86, -2.78], '#7a4a7a', '#8fb0a0', 'short'],
       ['car', [-0.5, 1.27, -0.5], '#e07a9a', '#355c7d', 'long'],
     ].map(([ride, at, a, b, hair], i) => ({
       id: 'rider' + i,

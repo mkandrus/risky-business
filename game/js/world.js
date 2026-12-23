@@ -5,6 +5,7 @@ import { isMuted } from './audio.js';
 import { TAU, rng, clamp, hex01 } from './util.js';
 import { FRESCO } from './art.js';
 import { Patience, ding } from './patience.js';
+import { MURALS } from './murals.js';
 import { PLACES } from './places.js';
 import { BOUNCES, BOWL, CAT, FISH, PEZ, STICKS, WHALE, covers, hangSign, neonSize, size, spots } from './parts.js';
 /** the solid shapes of one of our own models (assets-src/solids.py makes them), named and put where the model stands. */
@@ -1080,6 +1081,7 @@ Object.assign(ART, {
     x.fillText('(non risponde)', W / 2, H * 0.92);
   },
 });
+Object.assign(ART, MURALS);
 function decal(name, w, h) {
   const c = document.createElement('canvas');
   c.width = Math.min(2048, Math.round(w * (name === 'judgment' ? 150 : /^(panel|drape)/.test(name) ? 200 : 340)));
@@ -1756,7 +1758,33 @@ export class World {
         vz: (B.z - A.z) * ds * go,
       };
     };
-    phys.addMover({ id: 'car', pose: this.carPose, col: solids(props.funicular, 'ascensor', [0, -0.2, 0]) });
+    /* boards round its underframe, down to the rails, so nobody can walk in underneath */
+    const boards = [
+      [0, 0.42, 1.38, 0.98, 0.72, 0.04],
+      [0, 0.7, -1.38, 0.98, 0.44, 0.04],
+      [0.96, 0.72, 0, 0.04, 0.42, 1.38],
+      [-0.96, 0.72, 0, 0.04, 0.42, 1.38],
+    ];
+    for (const [x, y, z, a, b, c] of boards) {
+      const n = Math.max(1, Math.round((b * 2) / 0.22));
+      for (let i = 0; i < n; i++) {
+        const m = new THREE.Mesh(
+          new THREE.BoxGeometry(a * 2, (b * 2) / n - 0.012, c * 2),
+          new THREE.MeshStandardMaterial({ color: i % 2 ? '#c8443a' : '#e9dcc0', roughness: 0.6 }),
+        );
+        m.position.set(x, y - b + ((i + 0.5) * b * 2) / n, z);
+        m.castShadow = m.receiveShadow = true;
+        car.add(m);
+      }
+    }
+    phys.addMover({
+      id: 'car',
+      pose: this.carPose,
+      col: [
+        ...solids(props.funicular, 'ascensor', [0, -0.2, 0]),
+        ...boards.map(([x, y, z, ...h]) => ({ t: 'box', s: 'ascensor', c: [x, y - 0.2, z], h, r: [0, 0, 0] })),
+      ],
+    });
     /* the same kind of gate across the rails, where the cable car goes into its station at the top */
     phys.surf.gate = { label: 'the bus gate', mat: 'metal', call: false, risk: 3 };
     {
@@ -1797,9 +1825,9 @@ export class World {
           g2.add(m);
         };
       for (let i = 0; i < 6; i++)
-        for (const y of [0.55, 1.05])
+        for (const y of [0.55, 1.05, 1.55, 2.05, 2.55])
           add(new THREE.BoxGeometry(w / 6, 0.12, 0.05), i % 2 ? '#f4e9d0' : '#d8412f', -(i + 0.5) * (w / 6), y);
-      add(new THREE.BoxGeometry(0.06, 1.0, 0.06), '#2f4858', -w + 0.03, 0.68);
+      for (const x of [-w + 0.03, -w / 2, -0.04]) add(new THREE.BoxGeometry(0.06, 2.5, 0.06), '#2f4858', x, 1.42);
       const pose = (t) => {
         const b = this.busPose(t),
           d = b ? Math.abs(b.z - z) : 99,
@@ -1815,9 +1843,14 @@ export class World {
         id,
         pose,
         col: [
-          bar(0.55),
-          bar(1.05),
-          { t: 'box', s: 'gate', c: [-w + 0.03, 0.68, 0], h: [0.03, 0.5, 0.03], r: [0, 0, 0] },
+          ...[0.55, 1.05, 1.55, 2.05, 2.55].map(bar),
+          ...[-w + 0.03, -w / 2, -0.04].map((x) => ({
+            t: 'box',
+            s: 'gate',
+            c: [x, 1.42, 0],
+            h: [0.03, 1.25, 0.03],
+            r: [0, 0, 0],
+          })),
         ],
       });
     }

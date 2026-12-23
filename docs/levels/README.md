@@ -34,6 +34,7 @@ Put together on 22 December 2026 from the notes of four builders (Valparaiso, Ba
 | Is the town whole from everywhere a player can **climb** to? Falls, see-through walls, sky where town should be, bare walls, dull corners | `node assets-src/holes.mjs <place>` (3 to 5 minutes; `QUICK=1` looks from fewer places; `-v` lists everything; `TOWN_FILE=` reads another build) |
 | Is everything solid? | `node assets-src/solid.test.mjs <place>` |
 | Will the light be sharp? | `./build.sh <place> budget` |
+| Pictures from any point, portraits, a ball at everybody | `town-shots.js` in the browser: `boot()`, `shots()`, `me()`, `peltAll()` |
 | Pictures at every stop, frame time, playing every dare | `town-survey.js` in the browser: `look()`, `cost()`, `dares()` |
 | Walk the loop, call balls back between rooms | `walk-page.js` in the browser: `walkTo`, `recall`, `scoutAt`, `matchAt` |
 | Do two looks play the same? | `node assets-src/looks.mjs` |
@@ -46,6 +47,23 @@ Put together on 22 December 2026 from the notes of four builders (Valparaiso, Ba
 - `yardkit.py`: washing with basket, organ, scaffold, tub, wall fountain, orange tree, scooter, wall bell, sign board
 - `hillkit.py`: things that are whole from behind: `whole` (a house with four sides, roof and foot), `terrace`, `slab`, `arcade`, `bush`, `ivy`, `agave`, `dish`, `fish`
 - `stonekit.py`: dresses plain boxes as real walls: plaster over brick, windows, doors, shops, corner stones, eaves, ivy, pots
+
+## People, animals and signs of life
+Five to nine people are enough: one or two in every part of a town, each busy with something. They look at balls, duck, clap and grumble by themselves.
+
+**To add somebody,** add an entry under your town in `LOCALS` (`game/js/locals.js`; what each word means is written above the list):
+```js
+{ id: 'rosa', name: 'Rosa', at: [0.3, 0, 11], yaw: Math.PI / 2, size: 0.97,
+  does: [['talk', 9], ['hand', 2.3], ['', 0, { to: [2, 11], face: 0 }]],     // clip, seconds; or walk somewhere
+  look: { head: 'juno', fem: 1, skin: '#c98f66', hair: { kind: 'curls', col: '#4a1f1a' }, top: { col: '#f2b134', pat: 'dots' }, legs: { kind: 'skirt' } },
+  says: { hit: [...], near: [...], clap: [...], miss: [...], hello: [...], keep: [...], back: [...] } }
+```
+- **Looks** (`sew.js`): heads you, juno, guard; hair short, bun, curls, long, braid; hats beanie, cap, captain, flat, straw, kerchief; tops plain, stripes, check, dots, knit; skirt, trousers, shorts, apron, scarf, glasses, beard. Give each a different outline, not only different colours
+- **Clips:** those in `assets-src/moves_locals.py` and all of the kids'. To add one: a line there, then `python3 -I assets-src/moves_locals.py`
+- `sits: 1` for a chair, `window: 1` for a window of the kind `'open'` in `facade()`, `in: 'bus'` for a vehicle, `returns: ['larder']` for whoever throws a lost ball back
+- Players may call them as targets, but nobody ever proposes it (`shy`)
+- Cats and gulls: `ANIMALS` in `animals.js`. Washing, ships and boats: `lifekit.py`. Set `P.panes = 1` in the town's script and every window gets a room of its own
+- **Look and test:** `await import('/town-shots.js'); await boot(); await shots('x', game.locals.list.map((p) => at(p, 2.4)))` for portraits, `peltAll()` to hit everybody once, `game.locals.ms` for the cost of a frame
 
 ## Traps
 **Light:** tints only darken, so start from pale textures and pick tints two steps lighter. Bake with `guided=True`. Many tiny loose faces blur every wall: share corners. Things under 15 cm bake black: draw them without baked light. Props are heavy (`plant` is 5,000 triangles); use `pot`. A lamp in a list is not a lamp in the town: look
