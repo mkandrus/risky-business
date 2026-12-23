@@ -1,6 +1,6 @@
 // Bangkok's roofs and back streets: their paintings and neon signs, and the takraw ball that two neighbours keep in the air. world.js calls this.
 import { THREE } from './render.js';
-import { TAU, rng } from './util.js';
+import { TAU, clamp, rng } from './util.js';
 import { TOKAY } from './parts.js';
 /** the signs, drawn with world.js's own brushes: TH writes glowing Thai, tubeBox bends a glass tube round the edge */
 export const soiSigns = ({ TH, tubeBox }) => {
@@ -471,7 +471,7 @@ export function steam(world, at) {
   x.fillStyle = q;
   x.fillRect(0, 0, 64, 64);
   const map = new THREE.CanvasTexture(c),
-    n = 7;
+    n = 4;
   for (const [X, Y, Z, k] of at)
     for (let i = 0; i < n; i++) {
       const m = new THREE.Sprite(
@@ -488,7 +488,9 @@ export function steam(world, at) {
             Z + Math.cos(t * 0.4 + i) * 0.1 * u * k,
           );
           m.scale.setScalar(k * (0.35 + u * 0.95));
-          m.material.opacity = 0.42 * Math.sin(Math.PI * u) ** 1.3;
+          /* never a white sheet right in front of the camera */
+          m.material.opacity =
+            0.42 * Math.sin(Math.PI * u) ** 1.3 * clamp((m.position.distanceTo(world.R.cam.position) - 1.6) / 2);
           return null;
         },
       });

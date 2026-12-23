@@ -377,6 +377,7 @@ F.deck(P,-15,-8.4,-19,-12.4,6.6,'green',walls='w',tint='#a8a89a',gaps=dict(w=[(-
 for k,(z,L) in enumerate(((-17.4,[('sheet','#f2ece0','#d1473c'),('sheet','#e0b33a','#f2ece0'),('sheet','#f2ece0','#3f7fb0'),('towel','#4f9a5a')]),(-15.6,[('shirt','#3f7fb0'),('sheet','#d97fae','#f2ece0'),('shirt','#f2ece0','#d1473c'),('sheet','#f2ece0','#4f9a5a')]))):
     linen(P,(-13.6,8.5,z),(-9.2,8.5,z),L,surf='washing'); [P.rod('metal','#6a6e74',(q,6.6,z),(q,8.6,z),.03,6,surf='misc') for q in (-13.6,-9.2)]
 F.tank(P,-9.5,6.6,-13.4,r=.62,h=1.2); bulb(-13.6,8.75,-15.6,70); bulb(-9.2,8.7,-17.4,60); K.jar(P,-14.3,6.6,-18.3,'jar',.8,'#4a3a2a'); F.planter(P,-11.6,6.6,-18.6,2.4,k=.9); P.box('wood','#8a6a4a',(-12.2,6.78,-13.6),(1.5,.08,.45),surf='misc'); [P.box('wood','#6a4e38',(-12.2+q,6.68,-13.6),(.08,.16,.4),surf='misc') for q in (-.6,.6)]
+P.rail([(-14.92,6.86,-18.9),(-14.92,6.86,-14.75)],.95,'railing',tint='#3f6a5a',bars=.15) # beyond the barrier nobody drops into the street
 # --- the footbridge over the crossing, with the name of the street on it
 for i in range(18): t=(i+.5)/18; P.box('metal','#7a8088',(-24+9*t,6.94-.36*t,-13.85),(.48,.05,1.6))
 a=math.atan2(.36,9); P.solid('skyway',(-19.5,6.70,-13.85),(.8,.12,4.55),E2,a); P.box('metal','#3f6a5a',(-19.5,6.70,-13.85),(1.5,.16,9.1),E2,pitch=a)
@@ -411,7 +412,7 @@ for q in (-1,1):
     for (w,z0,y0,z1,y1) in ((10.2,-4.98,4.35,-7.75,6.15),(8.2,-6.78,6.0,-8.9,7.9)): x=18.95+q*(w/2-.12); P.poly('paint','#a8281f',[(x,y0-.02,z0),(x,y1-.02,z1),(x,y0-.02,z1)],n=(q,0,0)); P.poly('paint','#8c2f28',[(x-q*.02,y0-.02,z0),(x-q*.02,y1-.02,z1),(x-q*.02,y0-.02,z1)],n=(-q,0,0)); P.poly('paint','#c79a2e',[(x+q*.01,y0+.12,z0-.9),(x+q*.01,y1-.45,z1+.12),(x+q*.01,y0+.12,z1+.12)],n=(q,0,0))
     P.box('plaster','#efe6d2',(18.95+q*4.5,2.9,-8.6),(.2,4.6,1.2),surf='hall')
 P.box('plaster','#efe6d2',(18.95,5.6,-8.0),(9.0,1.4,.2),surf='hall'); P.solid('hall',(18.95,5.9,-8.45),(4.4,1.2,.58)) # nobody fits under the upper roof
-F.H.whole(P,13.4,24.9,-14.2,-9.05,0,10.3,'wood','#b8794a','kuti',dict(s=(5.4,[(.9+i*2.2,1.9,1.1,1.5,'win',dict(trim='#c79a2e')) for i in range(5)]),w=(6.6,[(.9,1.0,1.1,1.6,'win',dict(trim='#c79a2e')),(3.1,1.0,1.1,1.6,'win',dict(trim='#c79a2e'))]),e=(0,WIN(5.1,(3.4,6.2),2)),n=None),trim='#8c2f28',roof='x',rise=2.3,rc='tile',out=.45)
+F.H.whole(P,13.4,24.9,-14.2,-9.05,0,10.3,'wood','#b8794a','kuti',dict(s=(5.4,[(.9+i*2.2,1.9,1.1,1.5,'win',dict(trim='#c79a2e')) for i in range(5)]),w=(6.6,[(2.1,1.0,1.1,1.6,'win',dict(trim='#c79a2e')),(3.75,1.0,1.1,1.6,'win',dict(trim='#c79a2e'))]),e=(0,WIN(5.1,(3.4,6.2),2)),n=None),trim='#8c2f28',roof='x',rise=2.3,rc='tile',out=.45)
 F.H.whole(P,24.62,29.6,-13.6,-9.0,-.2,4.2,'plaster','#efe6d2','kuti',dict(s=[(.6,.9,1.1,1.5,'win',dict(trim='#c79a2e')),(2.9,.1,1.1,2.2,'door',dict(col='#8c2f28'))],e='auto',w=None,n=None),trim='#c79a2e',roof='x',rise=1.7,rc='tile')
 for x,z,h,r,c in ((27.0,-6.6,6.4,2.2,'#4f6a34'),(26.6,3.6,5.6,1.9,'#5a7338'),(35.4,-5.5,7.5,2.6,'#4a6432'),(34.8,3.8,6.5,2.2,'#567038')): F.tree(P,x,-.2,z,h,r,c)
 P.box('conc','#8a857c',(31.5,-.35,-2.0),(13.4,.4,14.4),faces='+y+z+x'); P.box('plaster','#e6e0d2',(37.6,1.2,-2.4),(.5,3.0,14),faces='+x-x+y+z'); P.box('roof','#d88a4a',(37.6,2.8,-2.4),(.9,.24,14.2)); P.box('plaster','#e6e0d2',(31,.3,4.7),(13,1.4,.3)); P.box('roof','#d88a4a',(31,1.05,4.7),(13,.16,.6))
