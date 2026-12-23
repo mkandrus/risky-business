@@ -40,7 +40,8 @@ export const Catching = {
     let hit = 0;
     while (path.length < 130) {
       this.phys.step(q, dt, () => hit++);
-      if (hit && (bobble || hit > 2)) break;
+      /* never too short to choose from: the ball may be about to touch down */
+      if (hit && (bobble || hit > 2) && path.length > 6) break;
       path.push([q.x, q.y, q.z, q.vx, q.vy, q.vz]);
     }
     const plan = a.mover.whereToMeet(path, dt, k.jv || 0);

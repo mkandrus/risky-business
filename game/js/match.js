@@ -289,6 +289,23 @@ export const Match = {
       k.spot = { x: s[0] + Math.random() - 0.5, y: 0, z: s[1] + Math.random() - 0.5 };
     } else k.spot = { ...m.spot };
   },
+  /** somebody is about to throw this way: where to step to, or null if they are fine where they are */
+  outOfLine(k) {
+    const me = this.me,
+      a = k.a;
+    if (k.st !== 'hand' || k.pend || !(this.charge >= 0 || (me.st === 'fly' && me.tt <= 0.5))) return null;
+    const scout = this.scouting(k) /* waits right beside the X on purpose */,
+      s = Math.sin(this.yaw),
+      c = Math.cos(this.yaw),
+      dx = a.pos.x - me.a.pos.x,
+      dz = a.pos.z - me.a.pos.z,
+      al = dx * s + dz * c,
+      sd = dx * c - dz * s,
+      close = !scout && Math.hypot(dx, dz) < 2.8;
+    if (!close && !(al > (scout ? 0.2 : -3.6) && al < 9 && Math.abs(sd) < 1.7)) return null;
+    const o = sd < 0 ? -1.5 : 1.5;
+    return { x: a.pos.x + c * o, z: a.pos.z - s * o };
+  },
   ai(k, dt) {
     const a = k.a,
       m = this.match,
@@ -305,8 +322,16 @@ export const Match = {
         : k.ball.position;
     a.wind = damp(a.wind, k.goal === 'wind' || k.winding ? 1 : 0, k.goal === 'wind' || k.winding ? 7 : 24, dt);
     a.wantReady = k.goal === 'chase';
-    if (!k.goal && this.scouting(k)) {
+    const aside = !k.goal && this.outOfLine(k);
+    if (aside) {
+      to = aside;
+      run = 3.4;
+      k.winding = false;
+      if (this.scout?.k === k) this.scout.w = 0; /* a try of their own starts again afterwards */
+    } else if (!k.goal && this.scouting(k)) {
       to = this.scoutStep(k, dt);
+      if (this.me.st === 'fly' && this.me.tt < 5 && !k.pend) to = null; /* watch first, walk later */
+      if (!to && k.st === 'hand' && this.me.st === 'fly') a.vel.set(0, 0, 0);
       run = 2.6;
     } else if (k.goal === 'think') {
       const d = Math.hypot(a.pos.x - k.spot.x, a.pos.z - k.spot.z);
@@ -487,22 +512,8 @@ export const Match = {
           h = { x: b_[0], z: b_[1] };
         if (Math.hypot(h.x - a.pos.x, h.z - a.pos.z) > 0.7) to = h;
       } else if (Math.hypot(k.home.x - a.pos.x, k.home.z - a.pos.z) > 0.8) to = k.home;
-      const busy = this.me.st === 'fly' || this.charge >= 0;
-      /* nobody wanders off while a ball is in the air: they stand and watch it. Out of the way first, if they must */
+      /* nobody wanders off while a ball is in the air: they stand and watch it */
       if (this.me.st === 'fly' && this.me.tt < 5) to = null;
-      if (busy && k.st === 'hand' && !(this.me.st === 'fly' && this.me.tt > 0.5)) {
-        const q = this.me.a.pos,
-          dx = a.pos.x - q.x,
-          dz = a.pos.z - q.z,
-          D = Math.hypot(dx, dz),
-          al = dx * Math.sin(this.yaw) + dz * Math.cos(this.yaw),
-          sd = dx * Math.cos(this.yaw) - dz * Math.sin(this.yaw);
-        if (D < 2.8 || (al > -3.6 && al < 9 && Math.abs(sd) < 1.7)) {
-          const s = sd < 0 ? -1 : 1;
-          to = { x: a.pos.x + Math.cos(this.yaw) * s * 1.5, z: a.pos.z - Math.sin(this.yaw) * s * 1.5 };
-          run = 3.4;
-        }
-      }
       if (!to) {
         a.vel.set(0, 0, 0);
         a.yaw += angleDiff(a.yaw, Math.atan2(bp.x - a.pos.x, bp.z - a.pos.z)) * Math.min(1, dt * 3);

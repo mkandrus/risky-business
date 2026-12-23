@@ -2176,7 +2176,7 @@ export class Mover {
       /* hands already on it stay on it */
       near = this.reachW > 0.5 ? 0.6 : 0.15;
     let best = null;
-    for (let i = 3; i < path.length; i += 2) {
+    for (let i = min(3, path.length - 1); i < path.length; i += 2) {
       const t = i * dt,
         q = path[i],
         y0 = air ? vy * t - 6.25 * t * t : 0,
