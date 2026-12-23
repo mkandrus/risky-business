@@ -764,3 +764,100 @@ export function gait(id = 'you', sec = 1.2) {
     sunk: +(low / N).toFixed(2),
   };
 }
+// ---------- climbing: looks for places to hang, climb and run up, and films each ----------
+export function spots(box = [-14, 14, -9, 8]) {
+  const g = G(),
+    out = { hang: [], climb: [], wall: [] };
+  for (let x = box[0]; x <= box[1]; x += 0.7)
+    for (let z = box[2]; z <= box[3]; z += 0.7)
+      for (const [dx, dz] of [
+        [0, 1],
+        [0, -1],
+        [1, 0],
+        [-1, 0],
+      ]) {
+        const y = g.phys.ground(x, 1.5, z, g.phys.now, 'crew'),
+          w = g.findWall(x, y, z, dx, dz, 0.78, 0.4, 1.4);
+        if (!w || y < -1 || y > 1) continue;
+        if (g.isSlowClimbable(w.s, w.p)) out.climb.push([x, y, z, dx, dz, w.s, w.p]);
+        else out.wall.push([x, y, z, dx, dz, w.s]);
+        for (const up of [1, 1.6, 2.2]) {
+          const H = g.findHandhold(x, y + up, z, dx, dz, y + up + 1.2, y + up + 2.1, 0.88);
+          if (H && H.topY - y > 2) {
+            out.hang.push([x, y + up, z, dx, dz, H]);
+            break;
+          }
+        }
+      }
+  return out;
+}
+/** put the player on one of them. keys: what is held */
+export function onto(kind, s) {
+  const g = G(),
+    k = g.you;
+  if (k.pk) g.releaseParkour(k);
+  quiet([s[0], s[2], s[1]], Math.atan2(s[3], s[4]));
+  k.a.pos.set(s[0], s[1], s[2]);
+  k.a.vel.set(0, 0, 0);
+  k.grip = 1;
+  if (kind === 'hang') return g.startHang(k, s[5]);
+  const w = g.findWall(s[0], s[1], s[2], s[3], s[4], 0.78, 0.4, 1.4);
+  return kind === 'climb' ? g.startSlowClimb(k, w) : g.startWallRun(k, w, 6.2);
+}
+export async function climbStrips(name, rows, { w = 150, h = 210, dist = 3, n = 14 } = {}) {
+  const g = G(),
+    c = document.createElement('canvas'),
+    x = c.getContext('2d'),
+    log = [];
+  c.width = n * w;
+  c.height = rows.length * h;
+  for (const [j, [kind, s, keys, cam, dt, pre]] of rows.entries()) {
+    onto(kind, s);
+    for (let q = 0; q < (pre || 0); q++) (g.keys = keys), g.frame(1 / 60);
+    for (let q = 0; q < n; q++) {
+      if (q) for (let f = 0; f < dt; f++) (g.keys = keys), g.frame(1 / 60);
+      shot(x, q * w, j * h, w, h, g.you.a, cam, dist, g.you.a.face);
+    }
+    x.fillStyle = '#ffd23f';
+    x.font = '700 12px sans-serif';
+    x.fillText(`${kind} ${Object.keys(keys)} ${((dt / 60) * 1000) | 0}ms`, 4, j * h + 12);
+    log.push(g.you.pk?.mode || 'off');
+    g.keys = {};
+    if (g.you.pk) g.releaseParkour(g.you);
+  }
+  const b = await new Promise((r) => c.toBlob(r, 'image/jpeg', 0.85));
+  await fetch('/shot/' + name, { method: 'POST', body: b });
+  return log;
+}
+
+/** hand and foot heights while climbing up, to see who moves when */
+export function climbLog(s, n = 60) {
+  const a = G().you.a,
+    o = [];
+  onto('climb', s);
+  for (let i = 0; i < n; i++) {
+    G().keys = W;
+    G().frame(1 / 60);
+    if (!a.pk?.holds) break;
+    if (i % 3 === 0) o.push(['LH', 'RH', 'LF', 'RF'].map((q) => (a.pk.holds[q].p.y - a.pos.y).toFixed(2)).join(' '));
+  }
+  G().keys = {};
+  return o;
+}
+/** share of frames in which nothing moves by half a millimetre, and the longest such pause */
+export function stillness(sec = 6, id = 'you') {
+  const a = kid(id).a,
+    N = sec * 60;
+  let p0,
+    still = 0,
+    run = 0,
+    most = 0;
+  for (let i = 0; i < N; i++) {
+    G().frame(1 / 60);
+    const p = ['handL', 'handR', 'head', 'hips', 'footL', 'footR'].map((b) => a.B[b].getWorldPosition(new V()));
+    if (p0 && Math.max(...p.map((q, j) => q.distanceTo(p0[j]))) < 0.0005) still++, (most = Math.max(most, ++run));
+    else run = 0;
+    p0 = p;
+  }
+  return { still: Math.round((still / N) * 100) + '%', longest: +(most / 60).toFixed(2) };
+}

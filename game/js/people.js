@@ -1719,7 +1719,9 @@ export class Actor {
       pkFootL = null,
       pkFootR = null,
       pkWall = false,
-      pkRunLeg = false;
+      pkRunLeg = false,
+      kneeOut = null,
+      footTip = 0.55;
     const toLoc = (v) => {
       const dx = v.x - this.pos.x,
         dy = v.y - this.pos.y,
@@ -1736,12 +1738,19 @@ export class Actor {
         const reachDiff = clamp((lh[1] - rh[1]) * 0.6, -0.25, 0.25);
         const shiver = (this.pkGrip ?? 1) < 0.25 ? Math.sin(this.t * 38) * 0.012 : 0;
         p[0] = clamp((lh[0] + rh[0]) * 0.35, -0.09, 0.09) + shiver;
-        p[1] = -0.06 + (pk.hopT > 0 ? 0.07 : 0);
-        p[2] = 0.03;
-        p[3] = 0.08;
+        /* like a ladder: hips off the wall so there is room for the knees, over the foot that is standing */
+        const lf = toLoc(pk.holds.LF.p),
+          rf = toLoc(pk.holds.RF.p),
+          up = clamp((lf[1] - rf[1]) * 1.6, -1, 1);
+        p[0] -= up * 0.045;
+        p[1] = 0.0 + Math.sin(this.t * 1.9) * 0.006 + (pk.hopT > 0 ? 0.07 : 0);
+        p[2] = -0.13;
+        p[3] = 0.16;
+        kneeOut = 0.5;
+        footTip = 0.2;
         p[4] = -reachDiff * 0.45;
-        p[5] = reachDiff * 0.35;
-        p[6] = 0.14;
+        p[5] = reachDiff * 0.35 + up * 0.09;
+        p[6] = 0.1;
         p[7] = -reachDiff * 0.65;
         p[8] = -reachDiff * 0.25;
         pkLockL = [...lh, 0, 0.94, 0.34, 0, -0.34, 0.94];
@@ -1754,46 +1763,86 @@ export class Actor {
         pkWall = true;
         const lh = toLoc(pk.handL),
           rh = toLoc(pk.handR);
-        const sw = Math.sin(pk.shimmyPhase * Math.PI) * 0.06;
-        const brh = Math.sin(this.t * 2.4) * 0.012;
         const dip = pk.struggleT > 0 ? Math.sin((pk.struggleT / 0.24) * Math.PI) * 0.1 : 0;
         const shiver = !pk.clear && (this.pkGrip ?? 1) < 0.28 ? Math.sin(this.t * 38) * 0.014 : 0;
-        p[0] = sw + shiver;
-        p[1] = -0.04 + brh - dip;
-        p[2] = 0.01 - dip * 0.25;
-        p[3] = -0.05 + dip * 0.7;
-        p[4] = sw * 1.4;
-        p[5] = -sw * 1.2;
-        p[6] = 0.08 + dip * 0.85;
-        p[7] = sw * 1.5;
-        p[8] = 0;
-        pkLockL = [...lh, 0, 0.22, 0.96, 0, -0.92, 0.38];
-        pkLockR = [...rh, 0, 0.22, 0.96, 0, -0.92, 0.38];
-        const ftZ = pk.wallFoot ? 0.22 : -0.06 + Math.sin(this.t * 2.2) * 0.06;
-        pkFootL = W(0.15, pk.wallFoot ? 0.26 - dip * 0.5 : 0.08, ftZ + (pk.wallFoot ? 0.03 : 0));
-        pkFootR = W(-0.15, pk.wallFoot ? 0.16 - dip * 0.5 : 0.04, ftZ - (pk.wallFoot ? 0.02 : 0.04));
+        const h = this.dangle(dt, S, C),
+          low = h.low,
+          m = clamp(Math.abs(pk.shimmy || 0) * 1.4),
+          ph = pk.shimmyPhase * Math.PI;
+        /* long arms: the bones carry the weight. Everything below the hands swings a little, always */
+        p[0] = h.x + shiver;
+        p[1] = -low + h.up - dip;
+        p[2] = h.back + h.z;
+        p[3] = 0.1 + h.z * 0.9 + dip * 0.7;
+        p[4] = h.x * 1.2 + h.turn;
+        p[5] = h.x * 1.6;
+        p[6] = -0.05 + h.up * 2 + dip * 0.6;
+        p[7] = h.turn * 1.3;
+        p[8] = -h.x * 1.1;
+        /* one hand at a time comes off, along, and down again */
+        const lf = (q) => Math.max(0, q) * 0.075 * m;
+        pkLockL = [lh[0], lh[1] + lf(Math.cos(ph)) + h.gripL, lh[2], 0, 0.22, 0.96, 0, -0.92, 0.38];
+        pkLockR = [rh[0], rh[1] + lf(-Math.cos(ph)) + h.gripR, rh[2], 0, 0.22, 0.96, 0, -0.92, 0.38];
+        const hip = 0.95 - low - dip;
+        [pkFootL, pkFootR] = ['L', 'R'].map((n, i) => {
+          const s = i ? -1 : 1,
+            wall = h.wall[n],
+            st = m * 0.09 * Math.sin(ph + (i ? 0 : Math.PI));
+          if (wall < 0.72)
+            /* braced: soles on the wall, one a little higher */
+            return W(
+              s * 0.13 + st + h.x * 0.4,
+              hip - (i ? 0.76 : 0.68) + h['kick' + n],
+              wall - 0.13 - h['kick' + n] * 0.8,
+            );
+          /* nothing there: the legs just hang, and follow late */
+          return W(
+            s * 0.1 + h.lx * 1.5,
+            hip - (i ? 0.8 : 0.76) + h['kick' + n] * 0.6,
+            h.back + h.lz * 1.7 - (i ? 0.16 : 0.06),
+          );
+        });
+        kneeOut = 0.42;
+        footTip = h.wall.L < 0.72 ? -0.35 : 0.75;
         p[27] = 0.85;
         p[28] = 0.85;
       } else if (pk.mode === 'wallrun') {
         pkWall = true;
         pkRunLeg = true;
-        const st = Math.sin(pk.stepPhase * Math.PI);
-        const ct = Math.cos(pk.stepPhase * Math.PI);
-        p[0] = st * 0.03;
-        p[1] = -0.02 + Math.abs(st) * 0.04;
-        p[2] = 0.05;
-        p[3] = 0.18;
-        p[4] = st * 0.16;
-        p[5] = -st * 0.06;
-        p[6] = 0.24;
-        p[7] = -st * 0.2;
-        p[8] = st * 0.05;
-        /* Both hands reach high & eagerly upward for a window sill / awning / roof edge */
-        pkLockL = [0.22, 1.74 + Math.max(0, st) * 0.1, 0.22, 0, 0.96, 0.26, 0, -0.26, 0.96];
-        pkLockR = [-0.22, 1.74 + Math.max(0, -st) * 0.1, 0.22, 0, 0.96, 0.26, 0, -0.26, 0.96];
-        /* Tight vertical parkour running stride: one high knee drive planted on wall, trail leg extended down */
-        pkFootL = W(0.12, 0.12 + Math.max(0, ct) * 0.5, 0.06 + Math.max(0, ct) * 0.22);
-        pkFootR = W(-0.12, 0.12 + Math.max(0, -ct) * 0.5, 0.06 + Math.max(0, -ct) * 0.22);
+        const st = Math.sin(pk.stepPhase * Math.PI),
+          ct = Math.cos(pk.stepPhase * Math.PI),
+          /* at the top the run is over: both hands go for the edge */
+          grab = smooth(2.4, 0.9, pk.vy);
+        p[0] = st * 0.04;
+        p[1] = 0.02 + Math.abs(ct) * 0.03;
+        p[2] = -0.12;
+        p[3] = 0.3;
+        p[4] = ct * 0.2;
+        p[5] = -st * 0.07;
+        p[6] = 0.12;
+        p[7] = -ct * 0.3;
+        p[8] = st * 0.06;
+        /* like running, turned on its back: a foot pushes down the wall while the other knee comes up, the arms go against the legs */
+        const hand = (s, up) => {
+          const u = Math.max(grab, 0.5 + 0.5 * up);
+          return [s * 0.23, lerp(1.12, 1.9, u), lerp(0.08, 0.24, Math.min(1, u * 1.5)), 0, 0.96, 0.26, 0, -0.26, 0.96];
+        };
+        pkLockL = hand(1, -ct);
+        pkLockR = hand(-1, ct);
+        const foot = (s, q) => {
+          q = ((q % 2) + 2) % 2;
+          const push = q < 1,
+            u = push ? q : q - 1,
+            e = push ? u : smooth(0, 1, u);
+          return W(
+            s * 0.11,
+            push ? lerp(0.62, 0.02, e) : lerp(0.02, 0.62, e),
+            push ? 0.26 : 0.26 - Math.sin(Math.PI * u) * 0.34,
+          );
+        };
+        pkFootL = foot(1, pk.stepPhase);
+        pkFootR = foot(-1, pk.stepPhase + 1);
+        footTip = 0.1;
         p[27] = 0.3;
         p[28] = 0.3;
       } else if (pk.mode === 'lunge') {
@@ -1986,17 +2035,22 @@ export class Actor {
         t.y += 0.06;
         f.p.copy(pkF);
       }
-      const kneePole = pkRunLeg
+      const kneePole = kneeOut
         ? fwd
             .clone()
-            .multiplyScalar(0.85)
-            .addScaledVector(side, s * 0.22)
-        : pkWall
-          ? side
+            .addScaledVector(side, s * kneeOut)
+            .addScaledVector(UP, 0.45)
+        : pkRunLeg
+          ? fwd
               .clone()
-              .multiplyScalar(s * 0.88)
-              .addScaledVector(fwd, 0.3)
-          : fwd.clone().addScaledVector(side, s * (0.24 + 0.12 * rd));
+              .multiplyScalar(0.85)
+              .addScaledVector(side, s * 0.22)
+          : pkWall
+            ? side
+                .clone()
+                .multiplyScalar(s * 0.88)
+                .addScaledVector(fwd, 0.3)
+            : fwd.clone().addScaledVector(side, s * (0.24 + 0.12 * rd));
       this.limb('leg' + n, 'shin' + n, t, kneePole);
       this.calm('leg' + n, pk ? 28 : 19, dt);
       this.calm('shin' + n, pk ? 32 : 24, dt);
@@ -2004,7 +2058,7 @@ export class Actor {
         'foot' + n,
         this.dir['foot' + n]
           .clone()
-          .applyAxisAngle(V(1, 0, 0), pkWall ? 0.55 : f.pitch)
+          .applyAxisAngle(V(1, 0, 0), pkWall ? footTip : f.pitch)
           .applyAxisAngle(UP, s * (pkWall ? 0.35 : 0.2 - 0.13 * run))
           .applyQuaternion(r.quaternion),
       );
@@ -2123,6 +2177,88 @@ export class Actor {
       this.emote(this.cheer > 1.7 ? 'big' : Math.random() < 0.5 ? 'pump' : 'big', Math.min(1.5, this.cheer));
     this.cheer = 0;
     if (this.em && !this.meet && (this.emT += dt) >= this.emD) this.em = null;
+  }
+  /** hanging from the hands: a pendulum that never quite stops, with legs that follow late, small regrips and kicks */
+  dangle(dt, S, C) {
+    const pk = this.pk,
+      h =
+        pk.h ||
+        (pk.h = {
+          x: 0,
+          z: 0,
+          vx: (Math.random() - 0.5) * 0.7,
+          vz: -0.9,
+          lx: 0,
+          lz: 0,
+          lvx: 0,
+          lvz: 0,
+          n: 1.2,
+          wall: {},
+          back: 0,
+          low: 0.1,
+          px: this.pos.x,
+          pz: this.pos.z,
+          kickL: 0,
+          kickR: 0,
+          gripL: 0,
+          gripR: 0,
+        }),
+      t = this.t,
+      side = (this.pos.x - h.px) * C - (this.pos.z - h.pz) * S,
+      kick = clamp(side / dt, -3, 3);
+    h.px = this.pos.x;
+    h.pz = this.pos.z;
+    h.vx -= (kick - (h.k0 || 0)) * 0.22;
+    h.k0 = kick;
+    /* a breath of its own, so it never looks parked */
+    h.vx += (Math.sin(t * 1.15) * 0.16 + Math.sin(t * 0.53 + 1) * 0.12) * dt * 3;
+    h.vz += Math.sin(t * 0.83 + 2) * 0.12 * dt * 3;
+    for (const [a, v, w, d] of [
+      ['x', 'vx', 21, 1.5],
+      ['z', 'vz', 26, 2.2],
+    ]) {
+      h[v] += (-w * h[a] - d * h[v]) * dt;
+      h[a] = clamp(h[a] + h[v] * dt, -0.13, 0.13);
+      const l = 'l' + a,
+        lv = 'l' + v;
+      h[lv] += (60 * (h[a] - h[l]) - 6 * h[lv]) * dt;
+      h[l] += h[lv] * dt;
+    }
+    h.up = Math.sin(t * 2.3) * 0.012;
+    h.turn = Math.sin(t * 0.71 + 1) * 0.07 + h.x * 0.5;
+    /* what is in front of the hips, knees and feet? Stay off all of it: window sills stick out */
+    if ((h.look = (h.look ?? 0) - dt) <= 0 && this.wallAhead) {
+      h.look = 0.12;
+      const at = (sx, y) =>
+          this.wallAhead(this.pos.x + sx * C - S * 0.12, this.pos.y + y, this.pos.z - sx * S - C * 0.12, S, C) - 0.12,
+        hip = 0.95 - h.low;
+      let near = 9;
+      for (const y of [hip, hip - 0.2, hip - 0.4]) near = Math.min(near, at(0.13, y), at(-0.13, y));
+      h.wantBack = clamp(near - 0.42, -0.34, -0.02);
+      for (const [n, s] of [
+        ['L', 1],
+        ['R', -1],
+      ])
+        h['w' + n] = Math.min(at(s * 0.13, hip - 0.62), at(s * 0.13, hip - 0.75));
+      h.wantLow = clamp(this.pos.y - (this.gy ?? -9) + 0.1, 0.06, 0.33);
+    }
+    h.back = damp(h.back, h.wantBack ?? -0.05, 9, dt);
+    h.low = damp(h.low, h.wantLow ?? 0.3, 7, dt);
+    for (const n of ['L', 'R']) h.wall[n] = damp(h.wall[n] ?? h['w' + n] ?? 1, h['w' + n] ?? 1, 12, dt);
+    /* every few seconds: a better grip, or a foot tries another spot */
+    if ((h.n -= dt) < 0 && !h.do) {
+      h.do = Math.random() < 0.5 ? 'grip' : 'kick';
+      h.do += Math.random() < 0.5 ? 'L' : 'R';
+      h.dt = 0;
+      h.n = 1.1 + Math.random() * 2;
+      h.vx += (h.do.endsWith('L') ? -1 : 1) * 0.18;
+    }
+    if (h.do) {
+      h.dt += dt / 0.34;
+      h[h.do] = h.dt < 1 ? Math.sin(Math.PI * h.dt) * (h.do.startsWith('grip') ? 0.055 : 0.1) : 0;
+      if (h.dt >= 1) h.do = null;
+    }
+    return h;
   }
   /** starting to climb: ease from the pose the clips left, so no joint jumps */
   grabOn() {
