@@ -374,8 +374,9 @@ export class Game {
   // ---------- bodies ----------
   walk(k, dt) {
     const a = k.a,
-      p = a.pos;
-    if (k.human && this.climbWalk(k, dt)) return;
+      p = a.pos,
+      isMe = k === this.me;
+    if (isMe && this.climbWalk(k, dt)) return;
     p.x += a.vel.x * dt;
     p.z += a.vel.z * dt;
     for (let i = 0; i < 2; i++)
@@ -410,7 +411,7 @@ export class Game {
     }
     const wasAir = p.y > g + 0.05 || k.jv > 0;
     if (wasAir) {
-      if (k.human && k.coyote > 0) k.coyote = Math.max(0, k.coyote - dt);
+      if (isMe && k.coyote > 0) k.coyote = Math.max(0, k.coyote - dt);
       k.jv -= 12.5 * dt;
       if (k.jv > 0) {
         const ceil = this.phys.near(p.x, p.y + 1.56 + k.jv * dt, p.z, this.phys.now, 'crew');
@@ -421,7 +422,7 @@ export class Game {
         const impact = -k.jv;
         p.y = g;
         k.jv = 0;
-        if (k.human) {
+        if (isMe) {
           k.grip = 1;
           k.wallKickChain = 0;
           if (impact > 3.2) {
@@ -436,7 +437,7 @@ export class Game {
     } else {
       p.y = damp(p.y, g, 18, dt);
       k.jv = 0;
-      if (k.human) {
+      if (isMe) {
         k.coyote = 0.14;
         k.grip = 1;
         k.wallKickChain = 0;

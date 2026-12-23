@@ -534,6 +534,66 @@ for (const name of ['valparaiso', 'bangkok', 'perugia', 'chapel']) {
     }
   }
   console.log('✓ Sloped cobble hang-ground-clearance verified (0 underground feet)');
+
+  // Repro 3: Wire & washing lines must NEVER be grabbed/vaulted (Bangkok wire, Valparaíso sheet)
+  const bPlace = JSON.parse(fs.readFileSync(new URL('../game/data/bangkok.json', import.meta.url)));
+  const bCf = PLACES.bangkok;
+  const bPhys = new Physics(bPlace, bCf);
+  const bg = makeHarness(bPhys, bCf, 'bangkok');
+  bg.me.a.pos.set(-13.8, 3.1, -4.5);
+  bg.me.a.gy = 3.1;
+  bg.yaw = Math.PI;
+  bg.me.a.yaw = Math.PI;
+  bg.keys = { KeyW: 1 };
+  bg.parkourPress();
+  assert(bg.me.pk?.s !== 'wire', 'Bangkok overhead wire must NEVER be grabbed');
+
+  vg.me.a.pos.set(0.2, 0.0, 7.6);
+  vg.me.a.gy = 0.0;
+  vg.me.pk = null;
+  vg.me.grabCd = 0;
+  vg.yaw = -Math.PI / 2;
+  vg.me.a.yaw = -Math.PI / 2;
+  vg.keys = { KeyW: 1 };
+  vg.parkourPress();
+  assert(vg.me.pk?.s !== 'sheet', 'Valparaíso hanging sheet must NEVER be vaulted/climbed');
+
+  // Repro 4: parkourPress() ground-start in Perugia narrow lane (-11.3, 1.2, -8) & Bangkok (-9.4, 0.1, -4.5) must NOT trap in clear=false hang
+  pg.me.a.pos.set(-11.3, 1.2, -8);
+  pg.me.a.gy = 1.2;
+  pg.me.pk = null;
+  pg.me.grabCd = 0;
+  pg.yaw = -Math.PI / 2;
+  pg.me.a.yaw = -Math.PI / 2;
+  pg.keys = { KeyW: 1 };
+  pg.parkourPress();
+  assert(!(pg.me.pk?.mode === 'hang' && !pg.me.pk.clear), 'Perugia lane wall start must climb instead of clear=false sill hang');
+
+  bg.me.a.pos.set(-9.4, 0.1, -4.5);
+  bg.me.a.gy = 0.1;
+  bg.me.pk = null;
+  bg.me.grabCd = 0;
+  bg.yaw = Math.PI;
+  bg.me.a.yaw = Math.PI;
+  bg.keys = { KeyW: 1 };
+  bg.parkourPress();
+  assert(!(bg.me.pk?.mode === 'hang' && !bg.me.pk.clear), 'Bangkok wall start must climb instead of clear=false sill hang');
+
+  // Repro 5: Jump-to-catch (st === 'fly') near a ledge/box must jump instead of hijacking into mantle/vault
+  pg.me.st = 'fly';
+  pg.me.call = { jump: true };
+  pg.me.a.pos.set(6, 0, -0.95);
+  pg.me.a.gy = 0;
+  pg.me.pk = null;
+  pg.me.grabCd = 0;
+  pg.me.jv = 0;
+  pg.yaw = Math.PI;
+  pg.me.a.yaw = Math.PI;
+  pg.keys = { KeyW: 1 };
+  pg.parkourPress();
+  assert.equal(pg.me.pk, null, 'st===fly Jump-to-catch must not hijack into mantle/vault');
+  assert(pg.me.jv > 3.5, 'st===fly Jump-to-catch must execute a real jump');
+  console.log('✓ wire/sheet exclusion, ground-start sill bypass, and Jump-to-catch protection verified');
 }
 
 console.log('ALL CLIMB TESTS OK');

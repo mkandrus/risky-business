@@ -37,7 +37,7 @@ class V3 {
 const V = (x = 0, y = 0, z = 0) => new V3(x, y, z);
 
 const BODY_R = 0.27;
-const NO_CLIMB = new Set(['wires', 'washing']);
+const NO_CLIMB = new Set(['wire', 'wires', 'washing', 'sheet', 'linen']);
 const WALL_OFF = 0.34;
 const HANG_DROP = 1.56;
 const PLACE_MAX_Y = { perugia: 8.4, chapel: 5.5, bangkok: 7.5, valparaiso: 9.5 };
@@ -437,6 +437,14 @@ export const Climb = {
           );
         }
       }
+      /* Keep interpolated/clamped holds cleanly outside protruding facade trim */
+      const off = id === 'LH' || id === 'RH' ? 0.085 : 0.06;
+      const cn = this.phys.near(h.p.x, h.p.y, h.p.z, this.phys.now, 'crew');
+      if (!cn.m && cn.d < off) {
+        h.p.x += cn.nx * (off - cn.d);
+        h.p.y += cn.ny * (off - cn.d);
+        h.p.z += cn.nz * (off - cn.d);
+      }
     }
 
     /* Diagonal pairs: (LH+RF) alternate with (RH+LF), never releasing both hands at once during normal climb */
@@ -726,9 +734,11 @@ export const Climb = {
     const grounded = p.y <= gy + 0.06;
     const canCoyote = grounded || (k.coyote || 0) > 0;
     const runReach = clamp(0.95 + a.speed * 0.075, 0.95, 1.38);
+    /* Protect Jump-to-catch when the ball is in flight so Shift near a rail/ledge always jumps */
+    const catchJump = k.st === 'fly' && (k.call?.jump || !this.catchDist || this.catchDist(k) < 4.2);
 
     /* 3. Speed Vault (running or facing low shallow obstacle while grounded or low air) */
-    if (p.y - gy < 0.55 && (dir.active || a.speed > 1.0) && (k.grabCd || 0) <= 0) {
+    if (!catchJump && p.y - gy < 0.55 && (dir.active || a.speed > 1.0) && (k.grabCd || 0) <= 0) {
       const v = this.findVault(p.x, p.y, p.z, dir.x, dir.z, runReach);
       if (v) {
         this.startVault(k, v);
@@ -737,14 +747,19 @@ export const Climb = {
     }
 
     /* 4. Mantle onto standable ledge (0.38–2.55m above feet, including kiosk roofs & awnings) */
-    if ((k.grabCd || 0) <= 0) {
+    if (k.st !== 'fly' && (k.grabCd || 0) <= 0) {
       const L = this.findLedge(p.x, p.y, p.z, dir.x, dir.z, 0.38, grounded ? 2.45 : 2.55, runReach);
       if (L) {
         if (L.clear && L.rise <= 1.85) {
           this.startMantle(k, L, false);
           return;
         }
-        if (L.rise >= 1.62 && L.inBounds && this.startHang(k, L)) return;
+        /* Only grab a non-standable ledge if the wall genuinely ends above (never trap on window sills/shutters!) */
+        const wallEndsAbove =
+          L.clear ||
+          this.phys.ray(p.x, L.topY + 0.35, p.z, -L.nx, 0, -L.nz, runReach + 0.25, this.phys.now, 0.03, 'crew') >=
+            runReach + 0.15;
+        if (L.rise >= 1.62 && L.inBounds && wallEndsAbove && this.startHang(k, L)) return;
         if (L.clear && L.rise <= 2.48) {
           /* High standable roof (e.g. snack kiosk): vault/mantle straight up if hang feet would touch ground */
           this.startMantle(k, L, false);
@@ -1296,8 +1311,22 @@ export const Climb = {
       this.pkPrompt = 'vault';
       return;
     }
-    const L = this.findLedge(p.x, p.y, p.z, dir.x, dir.z, 0.42, 2.45, runReach);
-    if (L && (L.clear || (L.inBounds && this.canHangAt(L.lipX + L.nx * WALL_OFF, L.topY, L.lipZ + L.nz * WALL_OFF))))
-      this.pkPrompt = 'climb';
+    const L = this.findLedge(p.x, p.y, p.z, dir.x, dir.z, 0.38, 2.45, runReach);
+    if (L) {
+      if (L.clear && L.rise <= 2.48) {
+        this.pkPrompt = 'climb';
+        return;
+      }
+      const wallEndsAbove =
+        this.phys.ray(p.x, L.topY + 0.35, p.z, -L.nx, 0, -L.nz, runReach + 0.25, this.phys.now, 0.03, 'crew') >=
+        runReach + 0.15;
+      if (
+        L.rise >= 1.62 &&
+        L.inBounds &&
+        wallEndsAbove &&
+        this.canHangAt(L.lipX + L.nx * WALL_OFF, L.topY, L.lipZ + L.nz * WALL_OFF)
+      )
+        this.pkPrompt = 'climb';
+    }
   },
 };

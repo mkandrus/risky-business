@@ -959,7 +959,7 @@ export class Actor {
     o.updateWorldMatrix(false, true);
   }
   /** Arm IK with a real elbow hinge. Every bone is set from two axes (its direction and the hinge), so there is no pose where it can flip. */
-  arm(n, target, pole, dt) {
+  arm(n, target, pole, dt, noPush = false) {
     const s = n === 'R' ? -1 : 1,
       K = this.pal[n],
       up = this.B['arm' + n],
@@ -971,10 +971,12 @@ export class Actor {
     const inv = q3.clone().invert(),
       d = target.clone().sub(sh).applyQuaternion(inv);
     let L = d.length();
-    if (L < 0.36) {
+    if (!noPush && L < 0.36) {
       const u = 1 - L / 0.36;
       d.addScaledVector(V(s * 0.55, -0.1, 0.85).normalize(), u * 0.34);
       L = Math.max(0.2, d.length());
+    } else if (noPush && L < 0.16) {
+      L = 0.16;
     }
     L = Math.min(L, (l1 + l2) * (this.rw > 0.3 ? 0.955 : 0.985));
     d.normalize();
@@ -1765,7 +1767,18 @@ export class Actor {
         const pl = toLoc(pk.plant);
         const gripW = ease(0.06, 0.2, u) * (1 - ease(0.62, 0.82, u));
         if (gripW > 0.02) {
-          const plArr = [pl[0], pl[1], pl[2], 0, -0.4, 0.85, 0, -0.95, 0.2];
+          const base = s > 0 ? p.slice(9, 12) : p.slice(18, 21);
+          const plArr = [
+            lerp(base[0], pl[0], gripW),
+            lerp(base[1], pl[1], gripW),
+            lerp(base[2], pl[2], gripW),
+            0,
+            -0.4,
+            0.85,
+            0,
+            -0.95,
+            0.2,
+          ];
           if (s > 0) pkLockL = plArr;
           else pkLockR = plArr;
         }
@@ -1955,6 +1968,7 @@ export class Actor {
               lerp(lerp(lerp(-0.45, -0.95, run * (1 - w)), -0.1, u), 0.35, c),
             ],
         dt,
+        pkWall,
       );
     }
     const hk = direct ? 40 : this.rw > 0.3 ? 22 : 14;

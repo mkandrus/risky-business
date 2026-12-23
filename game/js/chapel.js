@@ -243,7 +243,7 @@ export class Chapel {
       return;
     }
     this.cough = Math.max(0, this.cough - dt);
-    const placing = at >= 0 && g.keys.KeyE && me.st === 'hand' && !me.pend && g.charge < 0;
+    const placing = at >= 0 && g.keys.KeyE && me.st === 'hand' && !me.pend && !me.pk && p.y < 0.5 && g.charge < 0;
     if (placing) {
       this.put += dt / 2.4;
       me.a.crouch = damp(me.a.crouch, 0.42, 8, dt);
@@ -324,25 +324,46 @@ export class Chapel {
             : 'Somebody is looking'
           : '',
       );
+      const pkH = me.pk
+        ? me.pk.mode === 'hang'
+          ? [
+              ...(me.pk.clear ? ['<kbd>W</kbd>Pull up'] : []),
+              '<kbd>A D</kbd>Shimmy',
+              '<kbd>Shift</kbd>Kick off',
+              '<kbd>X</kbd>Drop',
+            ]
+          : me.pk.mode === 'climb'
+            ? [
+                '<kbd>W A S D</kbd>Climb',
+                '<kbd>W</kbd>+<kbd>Shift</kbd>Hop up',
+                '<kbd>Shift</kbd>Wall kick',
+                '<kbd>X</kbd>Drop',
+              ]
+            : []
+        : null;
+      g.ui.grip(me.pk?.mode === 'climb' && (me.grip ?? 1) < 0.92 ? me.grip : -1);
       g.ui.hint(
-        [
-          m === 'fly'
-            ? '<kbd>Space</kbd>Catch'
-            : m !== 'hand'
+        (
+          pkH || [
+            g.pkPrompt === 'vault' ? '<kbd>Shift</kbd>Vault' : g.pkPrompt === 'climb' ? '<kbd>Shift</kbd>Climb up' : '',
+            m === 'fly'
+              ? '<kbd>Space</kbd>Catch'
+              : m !== 'hand'
+                ? ''
+                : g.charge >= 0
+                  ? g.hadLine
+                    ? 'Let go in the <b class="g">green</b>'
+                    : 'No line. Move your aim'
+                  : '<kbd>Space</kbd>Hold to throw, if nobody is looking',
+            m !== 'hand' || g.charge >= 0 ? '' : me.call ? '' : '<kbd>C</kbd>Call a shot. Dares are in the bag',
+            m !== 'hand' || g.charge >= 0
               ? ''
-              : g.charge >= 0
-                ? g.hadLine
-                  ? 'Let go in the <b class="g">green</b>'
-                  : 'No line. Move your aim'
-                : '<kbd>Space</kbd>Hold to throw, if nobody is looking',
-          m !== 'hand' || g.charge >= 0 ? '' : me.call ? '' : '<kbd>C</kbd>Call a shot. Dares are in the bag',
-          m !== 'hand' || g.charge >= 0
-            ? ''
-            : at >= 0
-              ? `<kbd>E</kbd>Hold to leave ${esc(me.data.name)} here`
-              : 'Find a gold ring to leave it in',
-          this.coughs ? `<kbd>Q</kbd>Teo coughs (${this.coughs})` : '',
-        ]
+              : at >= 0
+                ? `<kbd>E</kbd>Hold to leave ${esc(me.data.name)} here`
+                : 'Find a gold ring to leave it in',
+            this.coughs ? `<kbd>Q</kbd>Teo coughs (${this.coughs})` : '',
+          ]
+        )
           .filter(Boolean)
           .map((x) => `<div>${x}</div>`)
           .join(''),
