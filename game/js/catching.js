@@ -171,7 +171,10 @@ export const Catching = {
           const w = pick([this.juno, this.teo]);
           setTimeout(() => this.ui.say(w.name, pick(LINES[w.id].you)), 700);
         }
-        if (called && r >= 9 && !this.noReplay && !this.run && !m) this.queueReplay = 1.1;
+        if (called && r >= 9 && !this.noReplay && !this.run && !m) {
+          this.queueReplay = 1.1;
+          this.queueTape = this.tapeLabel(k, r);
+        }
         if (called && !m) {
           k.call = this.call = null;
           if (this.run) this.nextDare(0.75);

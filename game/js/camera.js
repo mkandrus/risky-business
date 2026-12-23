@@ -131,7 +131,8 @@ export const Camera = {
     this.recK.hitAt = null;
     if (this.rec.length > 720) this.rec.shift();
   },
-  replay() {
+  /** keep: a label from tapeLabel(), if this one goes on the shelf */
+  replay(keep) {
     if (this.rec.length < 40 || this.charge >= 0 || this.editing || this.ui.open || this.me.pend) return;
     this.keys = {};
     const R = this.rec,
@@ -142,15 +143,37 @@ export const Camera = {
     const cuts = [{ a: 0, k: 'hand' }];
     h.slice(0, 3).forEach((q) => {
       const s = Math.max(0, q.i - 26);
-      if (s > cuts[cuts.length - 1].a + 30) cuts.push({ a: s, k: 'wall', p: q.p });
+      /* always leave room to end on the catch */ if (s > cuts[cuts.length - 1].a + 30 && s < end - 100)
+        cuts.push({ a: s, k: 'wall', p: q.p });
     });
     if (end - 75 > cuts[cuts.length - 1].a + 25) cuts.push({ a: end - 75, k: 'catch' });
-    this.rp = { f: 0, cuts, k, end, wt: this.world.t };
-    this.save.tapes = (this.save.tapes || 0) + 1;
+    // the still for the label is the catch
+    this.rp = { f: 0, cuts, k, end, wt: this.world.t, shotAt: end - 26 };
+    if (keep) this.keepTape(keep);
     Snd.sfx.tape();
     this.ui.tape(true);
     this.world.highlight({});
     this.world.ring.visible = this.world.pin.visible = false;
+  },
+  /** for one cut of the tape: the angle nearest to `want` with nobody and nothing between the camera and the thrower */
+  clearSide(cut, f, who, want, dist) {
+    if (cut.side !== undefined) return cut.side;
+    const A = f.a[who];
+    return (cut.side =
+      [0, -0.7, 0.7, -1.4, 1.4, 2.2, -2.2]
+        .map((d) => want + d)
+        .find((w) => {
+          const sx = Math.sin(A[3] + w),
+            sz = Math.cos(A[3] + w);
+          if (this.phys.ray(A[0], A[1] + 1.1, A[2], sx, 0, sz, dist + 0.2, 0, 0, 'view') < dist + 0.1) return false;
+          return f.a.every((q, i) => {
+            if (i === who || !f.b[i]) return true;
+            const x = q[0] - A[0],
+              z = q[2] - A[2],
+              on = x * sx + z * sz; // how far along the view they stand, and how far beside it
+            return on < -0.3 || on > dist + 0.6 || Math.abs(x * sz - z * sx) > 0.55;
+          });
+        }) ?? want);
   },
   replayStep(dt) {
     const p = this.rp,
@@ -178,7 +201,7 @@ export const Camera = {
       A = f.a[p.k],
       look = V();
     if (q.k === 'hand') {
-      const y = A[3] + 0.9;
+      const y = A[3] + this.clearSide(q, f, p.k, 0.9, 1.5);
       c.position.set(A[0] + Math.sin(y) * 1.5, A[1] + 0.38, A[2] + Math.cos(y) * 1.5);
       look.set(lerp(A[0], B.x, 0.45), lerp(A[1] + 1.25, B.y, 0.45), lerp(A[2], B.z, 0.45));
       this.R.setLens(84, 0.92);
@@ -192,7 +215,7 @@ export const Camera = {
       look.copy(B);
       this.R.setLens(82, 0.9);
     } else {
-      const y = A[3] + 0.35;
+      const y = A[3] + this.clearSide(q, f, p.k, 0.35, 1.35);
       c.position.set(A[0] + Math.sin(y) * 1.35, A[1] + 0.32, A[2] + Math.cos(y) * 1.35);
       look.set(lerp(A[0], B.x, 0.3), lerp(A[1] + 1.2, B.y, 0.35), lerp(A[2], B.z, 0.3));
       this.R.setLens(88, 0.96);
@@ -210,7 +233,7 @@ export const Camera = {
     const s = p.f / 60;
     this.ui.tape(
       true,
-      `${new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }).toUpperCase()}  0:0${Math.floor(s)}:${String(Math.floor((s % 1) * 30)).padStart(2, '0')}`,
+      `${new Date(p.old ? p.tape.id : Date.now()).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }).toUpperCase()}  0:0${Math.floor(s)}:${String(Math.floor((s % 1) * 30)).padStart(2, '0')}${p.old ? `\n${p.tape.title}` : ''}`,
     );
   },
   endReplay() {
@@ -221,5 +244,9 @@ export const Camera = {
     Snd.sfx.tape();
     for (const k of this.kids) k.ball.visible = k.st !== 'none';
     this.rq = null;
+    if (this.rp.old) {
+      this.tapeOver(this.kids[this.rp.k]);
+      this.shelf();
+    }
   },
 };

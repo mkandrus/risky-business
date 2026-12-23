@@ -349,7 +349,7 @@ export const Loop = {
       this.run.n++;
       if (pts > (this.run.top || 0)) {
         this.run.top = pts;
-        this.run.clip = { rec: [...this.rec], k: this.recK };
+        this.run.clip = { rec: [...this.rec], k: this.recK, label: this.tapeLabel(k, r) };
       }
     }
     return pts;
@@ -563,7 +563,7 @@ export const Loop = {
         ) {
           this.rec = r.clip.rec;
           this.recK = r.clip.k;
-          this.replay();
+          this.replay(r.clip.label);
         }
       }, 2600);
   },

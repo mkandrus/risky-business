@@ -10,6 +10,7 @@ import { Chapel } from './chapel.js';
 import { Scouts } from './scouts.js';
 import { Loop, newCall } from './loop.js';
 import { Players } from './players.js';
+import { Tapes } from './tapes.js';
 import { FX } from './fx.js';
 import { PLACES } from './places.js';
 import { Luck } from './luck.js';
@@ -576,7 +577,8 @@ export class Game {
       if (this.mode === 'play' && this.buf > 0 && this.tryCatch(me, true)) this.buf = 0;
     }
     if (this.queueReplay > 0 && (this.queueReplay -= rdt) <= 0) {
-      this.replay();
+      this.replay(this.queueTape);
+      this.queueTape = null;
       this.after(rdt);
       return;
     }
@@ -636,5 +638,5 @@ export class Game {
   }
 }
 // Each of these holds one part of Game. The later one wins if two share a name.
-for (const o of [Catching, Machine, Match, Camera, Hud, Loop, Luck, Scouts, Players])
+for (const o of [Catching, Machine, Match, Camera, Hud, Loop, Luck, Scouts, Players, Tapes])
   Object.defineProperties(Game.prototype, Object.getOwnPropertyDescriptors(o));
