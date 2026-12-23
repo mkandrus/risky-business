@@ -11,6 +11,8 @@ import { DREAMS } from './lines.js';
 import { spots } from './parts.js';
 import { held, canConnect } from './pads.js';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
+/** a place's art style: [file ending, name] */
+const lookOf = (save, id) => PLACES[id].looks.find((q) => q[0] === save.looks?.[id]) || PLACES[id].looks[0];
 export const Hud = {
   // ---------- sheets ----------
   openSheet(html, acts = {}, cls = '') {
@@ -75,7 +77,7 @@ export const Hud = {
               .filter((id) => !PLACES[id].wip || id === this.place.name || location.search.includes('wip'))
               .map(
                 (id) =>
-                  `<li><b>${PLACES[id].title}</b><p>${PLACES[id].blurb}</p>${id === this.place.name ? '<span>You are here</span>' : this.match || this.run ? '' : id === 'chapel' && !this.you.data ? '<span>Bring a ball</span>' : `<button data-t="${id}">Go to ${PLACES[id].title}${id === 'chapel' ? ` with ${esc(this.you.data.name)}` : ''}</button>`}</li>`,
+                  `<li><b>${PLACES[id].title}</b><p>${PLACES[id].blurb}</p>${id === this.place.name ? '<span>You are here</span>' : this.match || this.run ? '' : id === 'chapel' && !this.you.data ? '<span>Bring a ball</span>' : `<button data-t="${id}">Go to ${PLACES[id].title}${id === 'chapel' ? ` with ${esc(this.you.data.name)}` : ''}</button>`}${PLACES[id].looks && !this.match && !this.run && !this.sneak ? `<button data-look="${id}">Look: ${lookOf(this.save, id)[1]}</button>` : ''}</li>`,
               )
               .join('')}</ul>`
       }<h3>Dares around here</h3><ul class="dares">${this.cf.dares
@@ -94,6 +96,21 @@ export const Hud = {
           this.persist();
           this.ui.sheet('');
           this.travel(b.dataset.t);
+        }),
+    );
+    // the same place in another art style. If you are standing in it, it is rebuilt around you
+    e.querySelectorAll('[data-look]').forEach(
+      (b) =>
+        (b.onclick = () => {
+          const id = b.dataset.look,
+            L = PLACES[id].looks,
+            next = L[(L.indexOf(lookOf(S, id)) + 1) % L.length];
+          (S.looks ||= {})[id] = next[0];
+          this.persist();
+          Snd.sfx.tick();
+          if (id !== this.place.name) return void (b.textContent = `Look: ${next[1]}`);
+          this.ui.sheet('');
+          this.travel(id);
         }),
     );
     e.querySelectorAll('[data-r]').forEach(

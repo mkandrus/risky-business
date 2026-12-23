@@ -530,7 +530,9 @@ export function streetMat(name, lm, lmRange, clean = false, box = null) {
   m.customProgramCacheKey = () => name + (lm ? 1 : 0) + clean + (box ? 'b' : '');
   return m;
 }
-export async function loadPlace(R, id, onProgress = () => {}) {
+/** look: another set of files for the same place, such as data/perugia_blocks.json. The sky is shared */
+export async function loadPlace(R, id, look = '', onProgress = () => {}) {
+  const file = look ? `${id}_${look}` : id;
   const get = async (u, k) => {
     const r = await fetch(u);
     if (!r.ok) throw new Error('could not load ' + u);
@@ -538,9 +540,9 @@ export async function loadPlace(R, id, onProgress = () => {}) {
     onProgress(k);
     return j;
   };
-  const d = await get(`data/${id}.json`, 0.3);
+  const d = await get(`data/${file}.json`, 0.3);
   const g = new THREE.Group();
-  const lm = new THREE.Texture(await loadImage(`data/lm_${id}.jpg`));
+  const lm = new THREE.Texture(await loadImage(`data/lm_${file}.jpg`));
   lm.colorSpace = THREE.SRGBColorSpace;
   lm.flipY = true;
   lm.anisotropy = 4;

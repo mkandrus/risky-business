@@ -57,7 +57,7 @@ try {
       }
     const [wear, place, pr, ...crew] = await Promise.all([
       wearD || json('data/garments.json'),
-      loadPlace(R, id).then(
+      loadPlace(R, id, PLACES[id].looks?.some((q) => q[0] === save.looks?.[id]) ? save.looks[id] : '').then(
         step(
           { chapel: 'Dusting the ceiling', bangkok: 'Turning on the neon', perugia: 'Laying the cobblestones' }[id] ||
             'Painting the houses',
