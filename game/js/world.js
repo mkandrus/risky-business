@@ -726,7 +726,7 @@ function decal(name, w, h) {
   c.width = Math.min(2048, Math.round(w * (name === 'judgment' ? 150 : /^(panel|drape)/.test(name) ? 200 : 340)));
   c.height = Math.round((c.width * h) / w);
   const x = c.getContext('2d');
-  const m_ = name.match(/^(panel|drape)(\d)$/);
+  const m_ = name.match(/^(panel|drape|tapestry)(\d)$/);
   if (m_) FRESCO[m_[1]](x, c.width, c.height, +m_[2]);
   else if (FRESCO[name]) FRESCO[name](x, c.width, c.height);
   else ART[name](x, c.width, c.height);
@@ -1397,16 +1397,30 @@ export class World {
       m.material.side = THREE.DoubleSide;
       m.material.needsUpdate = true;
     }
+    const fl = this.place.group.children.find(
+      (o) => o.name === 'plastic',
+    ); /* the floor: painted for half the width, then mirrored */
+    if (fl) {
+      const c = document.createElement('canvas');
+      c.width = 2048;
+      c.height = 2904;
+      FRESCO.floor(c.getContext('2d'), c.width, c.height);
+      const t = new THREE.CanvasTexture(c);
+      t.colorSpace = THREE.SRGBColorSpace;
+      t.wrapS = t.wrapT = THREE.MirroredRepeatWrapping;
+      t.anisotropy = 8;
+      fl.material.map = t;
+      fl.material.needsUpdate = true;
+    }
     for (const o of this.g.children) if (o.material?.map) o.material.envMapIntensity = 0.55;
     this.R.scene.fog = new THREE.FogExp2(new THREE.Color(0.3, 0.24, 0.17), 0.006);
-    this.R.scene.background = new THREE.Color(0.035, 0.028, 0.02);
     const sk = new THREE.MeshBasicMaterial({
       color: new THREE.Color(1.1, 1.35, 1.75),
       side: THREE.DoubleSide,
       fog: false,
     });
     for (const x of [-7.5, 7.5]) {
-      const q = new THREE.Mesh(new THREE.PlaneGeometry(40, 3.6), sk);
+      const q = new THREE.Mesh(new THREE.PlaneGeometry(37.6, 3.6), sk);
       q.rotation.y = Math.PI / 2;
       q.position.set(x, 7.5, -1);
       this.g.add(q);
