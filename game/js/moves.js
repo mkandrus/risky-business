@@ -2299,6 +2299,7 @@ export class Mover {
           go = len(sub([x, y, z], P[s])),
           cost =
             t * 2 +
+            max(0, t - 0.15) * 2.5 +
             (quick ? max(0, t - 0.13) * 25 : 0) +
             (y0 === undefined ? 0 : max(0, abs(q[1] - y0) - 0.35) * 3.5) +
             (bounce && i >= bounce ? 2 : 0) +
