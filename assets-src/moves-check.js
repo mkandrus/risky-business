@@ -725,3 +725,42 @@ export async function catchJob(from = 0, n = 78) {
     running: by((r) => r.run),
   };
 }
+/** how a run is made up: steps a second, share of time with a foot down, length of a step, how much hips go up and down */
+export function gait(id = 'you', sec = 1.2) {
+  const g = G(),
+    k = kid(id),
+    a = k.a;
+  quiet(LANE, Math.PI / 2);
+  step(0.7, () => (g.keys = W));
+  let down = 0,
+    low = 0,
+    lands = 0,
+    lo = 9,
+    hi = 0,
+    d = 0;
+  const was = { L: 0, R: 0 },
+    p0 = a.pos.clone(),
+    N = Math.round(sec * 60);
+  for (let i = 0; i < N; i++) {
+    g.keys = W;
+    p0.copy(a.pos);
+    a.mover.drop > 0.01 && low++;
+    g.frame(1 / 60);
+    d += Math.min(0.2, a.pos.distanceTo(p0));
+    const F = a.mover.foot,
+      o = ['L', 'R'].map((s) => F[s].st === 'plant');
+    down += o[0] || o[1];
+    ['L', 'R'].forEach((s, j) => (o[j] && !was[s] && lands++, (was[s] = o[j])));
+    const h = a.B.hips.position.y;
+    (lo = Math.min(lo, h)), (hi = Math.max(hi, h));
+  }
+  g.keys = {};
+  return {
+    speed: +(d / sec).toFixed(1),
+    steps: +(lands / sec).toFixed(2),
+    down: +(down / N).toFixed(2),
+    step: +(d / lands).toFixed(2),
+    bob: +(hi - lo).toFixed(3),
+    sunk: +(low / N).toFixed(2),
+  };
+}

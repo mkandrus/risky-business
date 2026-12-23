@@ -177,11 +177,14 @@ export class Clips {
   }
   /** walks and runs are counted in strides, from left foot landing to left foot landing, so any two stay in step */
   frame(c, p) {
-    const L = c.L,
+    const { L, R } = c,
       k = ((floor(p) % L.length) + L.length) % L.length,
       a = L[k][0],
-      b = k + 1 < L.length ? L[k + 1][0] : L[0][0] + c.n;
-    return a + (b - a) * (p - floor(p));
+      b = k + 1 < L.length ? L[k + 1][0] : L[0][0] + c.n,
+      u = p - floor(p),
+      /* both steps take equally long, whatever the clip did: nobody limps */
+      m = R?.length === L.length && R[k][0] > a && R[k][0] < b ? R[k][0] : (a + b) / 2;
+    return u < 0.5 ? lerp(a, m, u * 2) : lerp(m, b, u * 2 - 1);
   }
 }
 const blend = (a, b, t) => {
@@ -291,6 +294,198 @@ const WHO = {
 };
 /** flipping the ball in one hand: how long one toss takes, and how high it goes */
 const TOSS = 0.62;
+/** the hand-made runs mark a foot as down for far too short. Frames from landing in which it can stay down: from, to */
+const DOWN = { run_you: [-1.4, 4.7], run_juno: [-0.8, 5.8], run_teo: [-1, 6] };
+/** steps a second at a run: measured runners (MOVEMENT.md), a little quicker for shorter legs */
+const steps = (v) => 2.4 + 0.145 * v;
+// Jumps, as joint angles at moments of the flight: 0 leaving the ground, .5 the top, 1 landing.
+// hip: thigh forward. knee, bend: how far folded. arm: forward. out: sideways. First of each pair: the leg that drives up
+const HOP = {
+    lean: [
+      [0, 0.22],
+      [0.2, 0.0],
+      [0.5, 0.12],
+      [0.85, 0.1],
+      [1, 0.16],
+    ],
+    hip: [
+      [
+        [0, 0.3],
+        [0.2, 0.12],
+        [0.48, 0.95],
+        [0.8, 0.62],
+        [1, 0.42],
+      ],
+      [
+        [0, 0.2],
+        [0.2, -0.16],
+        [0.48, 0.42],
+        [0.8, 0.3],
+        [1, 0.22],
+      ],
+    ],
+    knee: [
+      [
+        [0, 0.5],
+        [0.2, 0.25],
+        [0.48, 1.4],
+        [0.8, 0.65],
+        [1, 0.38],
+      ],
+      [
+        [0, 0.4],
+        [0.2, 0.22],
+        [0.48, 1.25],
+        [0.8, 0.7],
+        [1, 0.4],
+      ],
+    ],
+    foot: [
+      [
+        [0, 0.3],
+        [0.2, 0.75],
+        [0.5, 0.4],
+        [0.85, 0.15],
+        [1, 0.05],
+      ],
+      [
+        [0, 0.3],
+        [0.2, 0.8],
+        [0.5, 0.55],
+        [0.85, 0.3],
+        [1, 0.1],
+      ],
+    ],
+    arm: [
+      [
+        [0, -0.75],
+        [0.2, 1.5],
+        [0.5, 1.25],
+        [0.8, 0.7],
+        [1, 0.35],
+      ],
+      [
+        [0, -0.7],
+        [0.2, 1.9],
+        [0.5, 1.45],
+        [0.8, 0.8],
+        [1, 0.4],
+      ],
+    ],
+    out: [
+      [
+        [0, 0.2],
+        [0.2, 0.25],
+        [0.5, 0.65],
+        [0.8, 0.75],
+        [1, 0.4],
+      ],
+      [
+        [0, 0.2],
+        [0.2, 0.2],
+        [0.5, 0.55],
+        [0.8, 0.7],
+        [1, 0.4],
+      ],
+    ],
+    bend: [
+      [0, 0.25],
+      [0.2, 0.55],
+      [0.5, 0.8],
+      [1, 0.7],
+    ],
+  },
+  LEAP = {
+    lean: [
+      [0, 0.16],
+      [0.5, 0.1],
+      [1, 0.2],
+    ],
+    hip: [
+      [
+        [0, 0.95],
+        [0.2, 1.4],
+        [0.5, 1.15],
+        [0.8, 0.8],
+        [1, 0.58],
+      ],
+      [
+        [0, -0.5],
+        [0.2, -0.45],
+        [0.5, 0.0],
+        [0.8, 0.25],
+        [1, 0.4],
+      ],
+    ],
+    knee: [
+      [
+        [0, 1.3],
+        [0.2, 1.55],
+        [0.5, 1.2],
+        [0.8, 0.5],
+        [1, 0.3],
+      ],
+      [
+        [0, 0.15],
+        [0.2, 0.75],
+        [0.5, 1.4],
+        [0.8, 1.3],
+        [1, 1.15],
+      ],
+    ],
+    foot: [
+      [
+        [0, 0.2],
+        [0.5, 0.3],
+        [0.85, -0.05],
+        [1, -0.05],
+      ],
+      [
+        [0, 0.8],
+        [0.4, 0.7],
+        [1, 0.45],
+      ],
+    ],
+    arm: [
+      [
+        [0, -0.8],
+        [0.25, -0.45],
+        [0.6, 0.15],
+        [1, 0.6],
+      ],
+      [
+        [0, 0.95],
+        [0.25, 1.25],
+        [0.6, 0.6],
+        [1, 0.05],
+      ],
+    ],
+    out: [
+      [
+        [0, 0.25],
+        [0.35, 0.65],
+        [0.7, 0.75],
+        [1, 0.3],
+      ],
+      [
+        [0, 0.1],
+        [0.35, 0.3],
+        [0.7, 0.55],
+        [1, 0.25],
+      ],
+    ],
+    bend: [
+      [0, 1.0],
+      [0.4, 0.75],
+      [1, 1.05],
+    ],
+  };
+/** the value of such a list at u */
+const key = (K, u) => {
+  let i = 1;
+  while (i < K.length - 1 && u > K[i][0]) i++;
+  return lerp(K[i - 1][1], K[i][1], smooth(K[i - 1][0], K[i][0], u));
+};
 const pickOther = (a, last) => {
   const q = a.length > 1 ? a.filter((x) => x !== last) : a;
   return q[floor(Math.random() * q.length)];
@@ -340,6 +535,9 @@ export class Mover {
     this.gazeW = 0;
     this.slide = [0, 0, 0]; /* how far the drawn body is from its place in the game, in the world */
     this.slideV = [0, 0, 0];
+    this.mass = [0, 0]; /* the body arriving later than its feet: too far on after a stop, behind at a start */
+    this.massV = [0, 0];
+    this.vWas = [0, 0];
   }
   // ---------- changing from one clip to another ----------
   /** from here on, melt away the difference between the last pose shown and the new one, so nothing ever jumps */
@@ -455,6 +653,7 @@ export class Mover {
     this.gy = gy;
     this.vyNow = ctx.vy;
     this.lookAhead();
+    this.weigh(dt, ctx);
     /* a kerb or a step lifts the body at once; the hips should take a moment over it */
     if (this.y0 !== undefined && !ctx.air && !this.wasAir)
       this.lag = clamp((this.lag || 0) - (a.pos.y - this.y0), -0.3, 0.3);
@@ -464,7 +663,19 @@ export class Mover {
     const h = a.pos.y - gy;
     this.up = ctx.air && (this.up || ctx.vy > 2 || h > 0.32);
     const air = (ctx.air = this.up);
-    if (this.wasAir && !air) this.melt(0.07);
+    if (air) this.fallV = -ctx.vy;
+    if (this.wasAir && !air) {
+      /* the ground stops the feet, not the hips: they go on down at the same speed until the knees have taken it */
+      this.melt(0.06);
+      this.dipV = -clamp(this.fallV * 1.05, 0.8, 6.5) * (sp > 2.5 ? 0.62 : 1);
+      this.dip ||= 0;
+    }
+    if (this.dip || this.dipV)
+      for (let n = 0; n < 2; n++) {
+        this.dipV += (-150 * this.dip - 18 * this.dipV) * dt * 0.5;
+        this.dip = max(-0.34, this.dip + this.dipV * dt * 0.5);
+        if (abs(this.dip) + abs(this.dipV) < 0.004) this.dip = this.dipV = 0;
+      }
     this.wasAir = air;
     // --- standing or going? ---
     this.slowT = sp < 0.4 ? (this.slowT || 0) + dt : 0;
@@ -475,7 +686,7 @@ export class Mover {
         this.setOff(lx, lz);
         this.gs = max(sp, 1.9);
       } else this.stopT = 0;
-      this.melt(go ? 0.075 : 0.11);
+      this.melt(go ? 0.075 : 0.085);
     }
     this.stopT = go ? 9 : (this.stopT ?? 9) + dt;
     let feet = 3,
@@ -505,22 +716,30 @@ export class Mover {
         base = flip ? -v0 : v0,
         nat = lerp(wc.speed, rc.speed, g),
         beat = lerp(wc.beat, rc.beat, g),
-        rate = clamp((sp / nat) ** (who.kid ? 0.58 : 0.45), 0.72, 1.42);
+        run = fwd && who.kid ? smooth(2.4, 4, gs) : 0,
+        rate = lerp(clamp((sp / nat) ** (who.kid ? 0.58 : 0.45), 0.72, 1.42), (steps(sp) * beat) / 2, run);
       this.warp = damp(this.warp, clamp(angleDiff(base, th), -1.05, 1.05), 16, dt);
       this.phase += (dt * rate) / beat;
       scale = sp / (nat * rate);
       this.gait = g;
-      const p = this.phase + (flip ? 0.5 : 0);
+      /* a runner is on the ground for a bit over half of each step: linger there, hurry through the air */
+      const p = this.phase + (flip ? 0.5 : 0) - (run * 0.34 * sin(TAU * (2 * this.phase - 0.15))) / (2 * TAU);
       if (g < 0.99) feet = K.at(wc, K.frame(wc, p), N, flip);
       if (g > 0.01) {
-        const f = K.at(rc, K.frame(rc, p), g < 0.99 ? this.tmp : N, flip);
+        const fr = K.frame(rc, p),
+          f = K.at(rc, fr, g < 0.99 ? this.tmp : N, flip),
+          D = DOWN[rc.name],
+          dn = (q) => {
+            const d = (((fr - q[0][0]) % rc.n) + rc.n) % rc.n;
+            return d < D[1] || d - rc.n > D[0];
+          };
         if (g < 0.99) blend(N, this.tmp, g);
-        if (g > 0.5) feet = f;
+        if (g > 0.5) feet = D ? (dn(rc.L) ? 1 : 0) | (dn(rc.R) ? 2 : 0) : f;
       }
       /* the recordings are of grown-ups: children bounce more, and take more steps to go as fast */
       if (who.kid) {
         const m = lerp(wc.high, rc.high, g);
-        N[NB * 4 + 1] = m + (N[NB * 4 + 1] - m) * 1.25;
+        N[NB * 4 + 1] = m + (N[NB * 4 + 1] - m) * lerp(1.25, 0.55, run) + 0.02 * run;
       }
     } else {
       this.warp = damp(this.warp, 0, 9, dt);
@@ -788,32 +1007,51 @@ export class Mover {
       this.melt(0.055);
     }
     this.airT += dt;
-    const s = this.shot;
-    if (s?.kind === 'mood' || s?.kind === 'throw' || s?.kind === 'wind') return 0;
-    const u = clamp((this.v0 - ctx.vy) / (2 * this.v0)); /* 0 leaving, .5 at the top, 1 landing */
-    if (this.leap) {
-      const c = K.c.leap;
-      K.at(c, u * (c.n - 1), N, this.drive !== 'L');
-      /* the clip holds one shape. Bring it alive: the knee drives up, then that leg reaches down for the ground while the other swings through */
-      const f = LEG[this.drive],
-        b = LEG[this.drive === 'L' ? 'R' : 'L'],
-        late = smooth(0.42, 1, u),
-        rise = 1 - smooth(0, 0.3, u),
-        sw = sin(PI * clamp((u - 0.25) / 0.7));
-      this.bend(f, 0.55 * late + 0.45 * rise, 0, 0);
-      this.bend(f + 1, -0.75 * late, 0, 0);
-      this.bend(b, -0.75 * late, 0, 0);
-      this.bend(b + 1, 0.75 * sw + 0.35 * late, 0, 0);
-      const o = this.drive === 'L' ? 1 : -1;
-      this.twist(o > 0 ? ARMR : ARML, -0.5 * sin(PI * u), 0, 0);
-      this.twist(o > 0 ? ARML : ARMR, 0.3 * sin(PI * u) - 0.4 * late, 0, o * 0.25 * sin(PI * u));
-    } else {
-      /* half of the clip's tuck: this is a kid hopping for a ball, not a ninja */
-      const c = K.c.hop,
-        T = this.tm2;
-      K.at(c, u * (c.n - 1), T, false);
-      T[NB * 4 + 1] = N[NB * 4 + 1];
-      blend(N, T, 0.55 * (1 - smooth(0.75, 1, u)) + 0.12);
+    const s = this.shot,
+      t = this.airT;
+    if (s?.kind === 'mood') return 0;
+    const u = clamp((this.v0 - ctx.vy) / (2 * this.v0)) /* 0 leaving, .5 at the top, 1 landing */,
+      J = this.leap ? LEAP : HOP,
+      A = this.drive,
+      B = A === 'L' ? 'R' : 'L',
+      fall = smooth(0.8, 1.3, t),
+      sit = this.leap ? 0.06 : 0.2,
+      /* the game lifts off at once; the body is still going down into its knees while the ground is left behind */
+      c = sin(PI * clamp(t / 0.16) ** 0.75) * (ctx.vy > 0.5 ? 1 : 0);
+    N[NB * 4 + 1] = lerp(N[NB * 4 + 1], 0.93, 0.8) - sit * c;
+    slerpTo(N, HIPS * 4, euler(key(J.lean, u) + 0.3 * c * (sit / 0.2), 0, 0), 0.85);
+    if (!s) {
+      slerpTo(N, SPINE * 4, euler(0.1 + 0.25 * c * (sit / 0.2), 0, 0), 0.7);
+      slerpTo(N, CHEST * 4, euler(0.04, 0, 0), 0.7);
+    }
+    for (const [q, f] of [
+      [A, 0],
+      [B, 1],
+    ]) {
+      const side = q === 'L' ? 1 : -1,
+        i = LEG[q];
+      N.set(euler(-lerp(key(J.hip[f], u), 0.35 + f * 0.25, fall), side * 0.06, side * 0.05), i * 4);
+      N.set(euler(lerp(key(J.knee[f], u), 0.6 + f * 0.3, fall), 0, 0), (i + 1) * 4);
+      N.set(euler(key(J.foot[f], u), side * 0.05, 0), (i + 2) * 4);
+      if (s) continue;
+      /* arms: the one across from the driving knee goes with it */
+      const g = 1 - f,
+        j = ARM[q],
+        flap = fall * sin(t * 13 + side) * 0.35,
+        out = side * lerp(key(J.out[g], u), 1.2, fall),
+        q0 = qmul(euler(0, 0, out), qmul(euler(-key(J.arm[g], u) + flap, 0, 0), arc(this.dir[j], [0, -1, 0])));
+      N.set(q0, j * 4);
+      N.set(
+        qmul(
+          inv(q0),
+          qmul(
+            qmul(euler(0, 0, out * 0.8), euler(-key(J.arm[g], u) + flap - key(J.bend, u), 0, 0)),
+            arc(this.dir[j + 1], [0, -1, 0]),
+          ),
+        ),
+        (j + 1) * 4,
+      );
+      N.set([0, 0, 0, 1], (j + 2) * 4);
     }
     return 0;
   }
@@ -832,6 +1070,28 @@ export class Mover {
     N[NB * 4] += b[0];
     N[NB * 4 + 1] += b[1] + this.lag;
     N[NB * 4 + 2] += b[2];
+    const hf = this.heft,
+      hv = hypot(hf[0], hf[1]);
+    const dip = ctx.air ? 0 : -(this.dip || 0);
+    if (dip) {
+      N[NB * 4 + 1] -= dip;
+      N[NB * 4 + 2] -= dip * 0.25;
+      this.twist(HIPS, dip * 1.5, 0, 0);
+      this.twist(SPINE, dip * 1.2, 0, 0);
+      this.twist(HEAD, -dip * 1.2, 0, 0);
+      if (!s0 && dip > 0) {
+        this.twist(ARML, -dip * 1.2, 0, dip * 2);
+        this.twist(ARMR, -dip * 1.2, 0, -dip * 2);
+      }
+    }
+    if (hv > 0.002) {
+      N[NB * 4] += hf[0];
+      N[NB * 4 + 2] += hf[1];
+      N[NB * 4 + 1] -= min(0.13, hv * (go ? 0.5 : 0.95));
+      this.twist(HIPS, -hf[1] * 0.9, 0, hf[0] * 0.9);
+      this.twist(SPINE, -hf[1] * 0.8, 0, hf[0] * 0.7);
+      this.twist(CHEST, -hf[1] * 0.2, 0, hf[0] * 0.3);
+    }
     if (this.warp) {
       /* legs go where the body goes, shoulders face where the eyes are */
       const w = this.warp * 0.8;
@@ -1162,6 +1422,24 @@ export class Mover {
       T[o].p[0] -= lg[0] * 0.3;
       T[o].p[2] -= lg[2] * 0.3;
     }
+    const hf = this.heft,
+      hv = hypot(hf[0], hf[1]);
+    if (!go && !air && hv > 0.02 && this.stopT < 0.7) {
+      /* braking: one foot well out in front to push against, the other stays behind */
+      const f = (s) => {
+          const q = this.local(this.foot[s].p);
+          return q[0] * hf[0] + q[2] * hf[1];
+        },
+        s = this.stopT < dt * 1.5 || !this.front ? (this.front = f('L') > f('R') ? 'L' : 'R') : this.front,
+        o = s === 'L' ? 'R' : 'L';
+      for (const [q, k] of [
+        [s, 1.6],
+        [o, -1.2],
+      ]) {
+        T[q].p[0] += hf[0] * k;
+        T[q].p[2] += hf[1] * k;
+      }
+    }
     if (this.press > 0.05) (T.R.p[2] -= 0.3 * this.press), (T.L.p[2] -= 0.02 * this.press);
     if (!go && !air && a.ready > 0.02 && !this.shot) {
       /* ready for the bounce: feet apart, one a little ahead */
@@ -1215,8 +1493,9 @@ export class Mover {
         else Object.assign(F, { st: 'plant', t: 0, p: [F.p[0], this.floor(G, F.p), F.p[2]] });
       }
       if (F.st === 'plant') {
-        const far = go ? 0.3 + sp * 0.03 : 0.085;
-        if (go && !on && F.t > 0.03) {
+        const far = go ? 0.3 + sp * 0.03 + 0.4 * smooth(2.4, 5, sp) : 0.085;
+        if (go && F.t > 0.03 && (!on || (F.spent && sp > 3))) {
+          F.gone = on; /* not down again in the same step */
           F.st = 'swing';
           F.o = [-ex, F.p[1] - (a.pos.y + t.p[1]), -ez];
           F.oy = angleDiff(face, F.yaw);
@@ -1260,9 +1539,11 @@ export class Mover {
         F.p = [w[0] + F.o[0], fl + max(0, t.p[1] + F.o[1] * 0.5), w[2] + F.o[2]];
         F.yaw = face + F.oy;
         if (!go) Object.assign(F, { st: 'step', t: 0, a: [...F.p], ay: F.yaw, d: 0.15, h: 0.02 });
-        else if (on && F.t > 0.05) {
+        else if (!on) F.gone = false;
+        else if (F.t > 0.05 && !F.gone) {
           F.st = 'plant';
           F.t = 0;
+          F.sink = F.p[1] - this.floor(G, F.p);
           F.p[1] = this.floor(G, F.p);
         }
       } else if (F.st === 'air') {
@@ -1288,6 +1569,7 @@ export class Mover {
         slerpTo(q, 0, qmul([0, sin(y / 2), 0, cos(y / 2)], euler((pitch ?? 0) + this.lift, 0, 0)), F.flat);
       } else F.flat = damp(F.flat ?? 0, 0, 18, dt);
       const ball = this.local(F.p);
+      if (F.st === 'plant' && F.sink > 0.001) ball[1] += F.sink *= exp(-dt / 0.018);
       ball[1] += this.toeY() + (air ? 0 : hop);
       if (hop > 0.005 && !air) q = qmul(this.about(F, min(0.7, hop * 3)), q);
       F.q = q;
@@ -1312,10 +1594,11 @@ export class Mover {
               : 0.12,
           );
       }
+      F.spent = F.st === 'plant' && up > 0.5; /* pushed off as far as the leg goes */
       F.up = damp(F.up || 0, up, up > (F.up || 0) ? 40 : 14, dt);
     }
     if (hop > 0.01 && a.meet) need = 0; /* off the ground: nothing pulls the hips back down */
-    this.drop = damp(this.drop, clamp(need, 0, 0.2), need > this.drop ? 45 : 9, dt);
+    this.drop = damp(this.drop, clamp(need, 0, go && sp > 3 ? 0.05 : 0.2), need > this.drop ? 45 : 9, dt);
     if (this.drop > 0.0005) {
       for (let k = 0; k < NB; k++) this.X[k] = [X[k][0], X[k][1] - this.drop, X[k][2]];
       this.now[NB * 4 + 1] -= this.drop;
@@ -1720,6 +2003,32 @@ export class Mover {
       q[5] = v.z;
     });
     this.soon = this.whereToMeet(path, 1 / 120, this.vyNow || 0);
+  }
+  /** the game starts and stops people in a tenth of a second. Their weight takes longer: it is carried on, and comes back over the feet */
+  weigh(dt, ctx) {
+    const v = this.a.vel,
+      w = this.vWas,
+      m = this.mass,
+      V = this.massV,
+      dx = v.x - w[0],
+      dz = v.z - w[1],
+      k =
+        this.fresh || ctx.air || this.a.spinT > 0 || this.who.kid === false
+          ? 0
+          : 0.5 * min(1, 5 / (hypot(dx, dz) || 1));
+    w[0] = v.x;
+    w[1] = v.z;
+    V[0] -= dx * k;
+    V[1] -= dz * k;
+    for (let n = 0; n < 2; n++)
+      for (let c = 0; c < 2; c++) {
+        V[c] += (-90 * m[c] - 11 * V[c]) * dt * 0.5;
+        m[c] += V[c] * dt * 0.5;
+      }
+    const l = hypot(m[0], m[1]);
+    if (l > 0.2) (m[0] *= 0.2 / l), (m[1] *= 0.2 / l);
+    /* the same in the body's own directions */
+    this.heft = [m[0] * this.C - m[1] * this.S, m[0] * this.S + m[1] * this.C];
   }
   /** lunge, squat or hop by whatever the arm can't cover, so that it all ends when the ball is there */
   shiftBody(dt, ctx) {

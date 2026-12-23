@@ -1208,10 +1208,8 @@ export class Actor {
       const vy = clamp((this.pos.y - (this.py0 ?? this.pos.y)) / dt, -20, 20);
       this.py0 = this.pos.y;
       this.lp.copy(this.pos);
-      /* a landing shows in the knees; harder ones more */
       if (this.land < 0.05 && this.landMag !== 0) {
-        this.sp.body.kick([0, -1.9 * (this.landMag || 0.75), 0, 0.5, 0, 0, 1.1 * (this.landMag || 0.75), 0, 0]);
-        this.landMag = 0;
+        this.landMag = 0; /* the knees do this now: Mover.step */
       } else if (this.land > 0.1) this.landMag = 0.75;
       M.step(dt, groundY, { S, C, sp, air, lean: ln, vy });
       r.updateMatrixWorld(true);
