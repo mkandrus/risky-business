@@ -293,6 +293,26 @@ export const Match = {
   outOfLine(k) {
     const me = this.me,
       a = k.a;
+    if (k.st === 'hand' && !k.pend && !k.join && (me.st === 'fly' || me.join)) {
+      /* a friend gets out of your way when you come running after a ball, and doesn't stand right in front of the picture */
+      const c = this.R.cam.position,
+        p = me.a.pos,
+        v = me.a.vel,
+        sp = Math.hypot(v.x, v.z);
+      for (const [ox, oz, dx, dz, far, wide] of [
+        [p.x, p.z, v.x, v.z, sp > 1.5 ? 0.6 + sp * 0.3 : 0, 0.75],
+        [c.x, c.z, p.x - c.x, p.z - c.z, Math.hypot(p.x - c.x, p.z - c.z) + 0.3, 0.85],
+      ]) {
+        const l = Math.hypot(dx, dz) || 1,
+          x = a.pos.x - ox,
+          z = a.pos.z - oz,
+          on = (x * dx + z * dz) / l,
+          sd = (x * dz - z * dx) / l;
+        if (on < -0.2 || on > far || Math.abs(sd) > wide) continue;
+        const o = sd < 0 ? -1.2 : 1.2;
+        return { x: a.pos.x + (dz / l) * o, z: a.pos.z - (dx / l) * o, now: 1 };
+      }
+    }
     if (k.st !== 'hand' || k.pend || k.join || !(this.charge >= 0 || (me.st === 'fly' && me.tt <= 0.5))) return null;
     const scout = this.scouting(k) /* waits right beside the X on purpose */,
       s = Math.sin(this.yaw),
@@ -325,7 +345,7 @@ export const Match = {
     const aside = !k.goal && this.outOfLine(k);
     if (aside) {
       to = aside;
-      run = 3.4;
+      run = aside.now ? 4.4 : 3.4;
       k.winding = false;
       if (this.scout?.k === k) this.scout.w = 0; /* a try of their own starts again afterwards */
     } else if (!k.goal && this.scouting(k)) {

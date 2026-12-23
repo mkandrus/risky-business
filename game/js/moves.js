@@ -1231,13 +1231,16 @@ export class Mover {
         this.twist(ARMR, -dip * 1.2, 0, -dip * 2);
       }
     }
+    /* braking for a ball: sink and step. Leaning back is for stopping with nothing else to do */
+    const eager = (this.eager = damp(this.eager || 0, a.wantReady || a.meet ? 1 : 0, 12, dt)),
+      sit = hf[1] > 0 ? 1 - 0.85 * eager : 1;
     if (hv > 0.002) {
       N[NB * 4] += hf[0];
-      N[NB * 4 + 2] += hf[1];
-      N[NB * 4 + 1] -= min(0.13, hv * (go ? 0.5 : 0.95));
-      this.twist(HIPS, -hf[1] * 0.9, 0, hf[0] * 0.9);
-      this.twist(SPINE, -hf[1] * 0.8, 0, hf[0] * 0.7);
-      this.twist(CHEST, -hf[1] * 0.2, 0, hf[0] * 0.3);
+      N[NB * 4 + 2] += hf[1] * (1 - 0.35 * eager);
+      N[NB * 4 + 1] -= min(0.13 + 0.05 * eager, hv * (go ? 0.5 : 0.95 + 0.3 * eager));
+      this.twist(HIPS, -hf[1] * 0.9 * sit, 0, hf[0] * 0.9);
+      this.twist(SPINE, -hf[1] * 0.8 * sit, 0, hf[0] * 0.7);
+      this.twist(CHEST, -hf[1] * 0.2 * sit, 0, hf[0] * 0.3);
     }
     if (this.warp) {
       /* legs go where the body goes, shoulders face where the eyes are */
@@ -1290,7 +1293,12 @@ export class Mover {
     this.twist(CHEST, 0, sh * 0.06, sh * -0.045);
     // stopping hard: sit back against it, then come up
     const br = (this.brake = damp(this.brake || 0, go ? 0 : clamp((a.speed - sp) / 3), 14, dt));
-    this.twist(HIPS, b[3] + lean[0] * 0.5 - br * 0.12, b[4], b[5] + lean[1] * 0.55);
+    this.twist(
+      HIPS,
+      b[3] + (lean[0] < 0 ? lean[0] * (1 - 0.8 * eager) : lean[0]) * 0.5 - br * 0.12 * (1 - eager),
+      b[4],
+      b[5] + lean[1] * 0.55,
+    );
     /* the recorded sprinters run bent double; ours want to see where they're going */
     const tall =
       go && !ctx.air && this.sect === 'F' ? smooth(2.5, 5, sp) * (who.tall || 0) : ctx.air && this.leap ? 0.5 : 0;
@@ -1401,19 +1409,21 @@ export class Mover {
       const low = clamp((1.05 - g[1]) * 1.15, 0, a.meet ? 1.12 : 0.6),
         hi = clamp(g[1] - 1.6, 0, 0.45);
       N[NB * 4] += clamp(g[0] * 0.2, -0.13, 0.13) * r;
-      N[NB * 4 + 1] -= (low * 0.27 - hi * 0.08) * r;
+      /* on the run you scoop with bent knees, you don't dive */
+      const dive = go ? 0.5 : 1;
+      N[NB * 4 + 1] -= (low * (go ? 0.33 : 0.27) - hi * 0.08) * r;
       N[NB * 4 + 2] += clamp(g[2] * 0.12, -0.05, 0.1) * r;
       this.lift = max(this.lift, hi * 1.6 * r);
-      this.twist(HIPS, low * 0.35 * r, clamp((g[0] + 0.12) * 0.3, -0.25, 0.25) * r, 0);
+      this.twist(HIPS, low * 0.35 * dive * r, clamp((g[0] + 0.12) * 0.3, -0.25, 0.25) * r, 0);
       this.twist(
         SPINE,
-        (low * 0.35 - hi * 0.25) * r,
+        (low * 0.35 * dive - hi * 0.16) * r,
         clamp((g[0] + 0.12) * 0.45, -0.35, 0.35) * r,
         clamp(g[0] * -0.25, -0.2, 0.2) * r,
       );
       this.twist(
         CHEST,
-        (low * 0.25 - hi * 0.2) * r,
+        (low * 0.25 - hi * 0.14) * r,
         clamp((g[0] + 0.25) * 0.35, -0.3, 0.3) * r,
         clamp(g[0] * -0.2, -0.16, 0.16) * r,
       );
@@ -1638,6 +1648,17 @@ export class Mover {
       ]) {
         T[q].p[0] += hf[0] * k;
         T[q].p[2] += hf[1] * k;
+      }
+    }
+    if (!go && !air) {
+      /* no leg goes further out than a step */
+      const c = lg || [0, 0, 0];
+      for (const s of ['L', 'R']) {
+        const x = T[s].p[0] - c[0] * 0.6,
+          z = T[s].p[2] - c[2] * 0.6,
+          l = hypot(x, z),
+          m = 0.46;
+        if (l > m) (T[s].p[0] -= x * (1 - m / l)), (T[s].p[2] -= z * (1 - m / l));
       }
     }
     if (this.press > 0.05) (T.R.p[2] -= 0.3 * this.press), (T.L.p[2] -= 0.02 * this.press);
@@ -1887,8 +1908,10 @@ export class Mover {
           : at;
       this.ballV = [M0.v[0] * this.C - M0.v[2] * this.S, M0.v[1], M0.v[0] * this.S + M0.v[2] * this.C];
       wish =
-        (1 - smooth(0.16, 0.42, M0.left)) *
+        /* the arm goes up at the last moment, not half a second early, and not for a ball that is still out of reach */
+        (1 - smooth(0.1, 0.3, M0.left)) *
         (1 - smooth(0.6, 1.1, M0.flat)) *
+        (1 - smooth(0.2, 0.55, M0.tall)) *
         lerp(0.45, 1, smooth(0.25, 0.6, M0.to[1] - a.pos.y));
     } else this.ballV = null;
     if (!M) this.reachW = wish > this.reachW ? min(wish, this.reachW + dt / 0.17) : damp(this.reachW, wish, 9, dt);
@@ -2275,7 +2298,7 @@ export class Mover {
             (s === 'L' ? 0.05 : 0) -
             (s === keep ? 0.15 : 0) +
             max(0, -side * x - 0.12) * 0.9;
-        if (!best || cost < best.cost) best = { cost, i, t, hand: s, flat, x, y, z, d };
+        if (!best || cost < best.cost) best = { cost, i, t, hand: s, flat, tall, x, y, z, d };
       }
     }
     const q = path[best.i],
@@ -2290,6 +2313,7 @@ export class Mover {
       t: best.t,
       left: best.t,
       flat: best.flat,
+      tall: best.tall,
       hand: best.hand,
       two: abs(best.x) < 0.3 && best.y < 1.6 && best.z > 0.1 && best.flat < 0.2,
       vy,
@@ -2365,7 +2389,7 @@ export class Mover {
         far = hypot(want[0], want[2]),
         most = a.meet ? min(1.05, M.room) : 0.42;
       if (far > most) (want[0] *= most / far), (want[2] *= most / far);
-      want[1] = clamp(want[1], a.meet ? -0.13 : -0.06, a.meet ? 0.75 : 0.11);
+      want[1] = clamp(want[1], a.meet ? -0.2 : -0.09, a.meet ? 0.75 : 0.11);
       const k = min(1, dt / (left + dt)),
         f = 1 - exp(-45 * dt);
       for (let c = 0; c < 3; c++) {
