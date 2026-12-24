@@ -2,6 +2,7 @@
 //   node assets-src/parts.mjs [town] [part]        for example: node assets-src/parts.mjs valparaiso mural.eye
 // Uses the game's own solver and the game's own meter (Loop.rating in loop.js), with the drawing left out.
 // Things that move or are made while the game runs (wheels, the gong, a guard's hat) are not in here: check those in the browser.
+import { filesOf } from '../game/js/local.js';
 import fs from 'node:fs';
 import { register } from 'node:module';
 const V3 = `class Vector3{constructor(x=0,y=0,z=0){this.x=x;this.y=y;this.z=z}length(){return Math.hypot(this.x,this.y,this.z)}normalize(){const l=this.length()||1;this.x/=l;this.y/=l;this.z/=l;return this}}`;
@@ -29,7 +30,7 @@ const ball = { r: 0.033, e: 0.88, ex: 0.6 },
     return r.value;
   };
 export function town(name) {
-  const place = JSON.parse(fs.readFileSync(new URL(`../game/data/${name}.json`, import.meta.url))),
+  const place = JSON.parse(fs.readFileSync(new URL(`../game/${filesOf(name)}${name}.json`, import.meta.url))),
     phys = new Physics(place, PLACES[name]);
   phys.now = 0;
   for (const d of place.dyn) if (d.kind === 'neon') hangSign(phys, place, d);

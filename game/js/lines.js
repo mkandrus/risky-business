@@ -59,8 +59,12 @@ export const NAMES = [
   'Plum',
   'Captain',
 ];
-export const has = (c, d) =>
+/** c: the shot, d: the dare, did: how it was thrown and caught, for dares from a certain spot (from, leap, off) */
+export const has = (c, d, did = {}) =>
   d.c.hits.every((h, i) => covers(h, c.hits[i])) &&
   c.hits.length >= d.c.hits.length &&
   (!d.c.into || c.into === d.c.into) &&
+  (!d.c.from || did.from === d.c.from) &&
+  (!d.c.leap || did.leap) &&
+  (!d.c.off || did.off === d.c.off) &&
   (!d.c.back || c.back);

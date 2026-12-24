@@ -1,6 +1,7 @@
 // Is everything you can see solid, and is everything solid something you can see?
 //   node assets-src/solid.test.mjs [town] [-v]      -v lists what is wrong, in groups
 // Points are spread over the visible triangles a throw could reach, and measured against the real colliders; then the other way round.
+import { filesOf } from '../game/js/local.js';
 import fs from 'node:fs'; import { Physics, newBall, DT } from '../game/js/physics.js'; import { PLACES } from '../game/js/places.js';
 const args = process.argv.slice(2), loud = args.includes('-v'), only = args.filter(a => a[0] !== '-' && !a.endsWith('.json')), TOP = 14, GAP = .04, AIR = .06;
 const LIMIT = { valparaiso: [.1, .5], bangkok: [.1, .5], chapel: [.1, .2], perugia: [.2, .5], perugia_blocks: [.2, .5] }; /* per cent of the area allowed to be wrong: [not solid, invisible]. A second look of a place has its own file */
@@ -46,7 +47,7 @@ export function speed(name, ph) { name = name.split('_')[0]; const [x, , z] = PL
 if (process.argv[1]?.endsWith('solid.test.mjs')) {
   let ok = true; const from = args.find(a => a.endsWith('.json')), P = process.env.PHYSICS ? (await import(process.env.PHYSICS)).Physics : Physics;
   for (const name of only.length ? only : Object.keys(LIMIT)) {
-    const place = from ? JSON.parse(fs.readFileSync(from)) : read(`../game/data/${name}.json`), a = audit(name, place, P), [m, g] = LIMIT[name], good = a.notSolid <= m && a.invisible <= g; ok &&= good;
+    const place = from ? JSON.parse(fs.readFileSync(from)) : read(`../game/${filesOf(name)}${name}.json`), a = audit(name, place, P), [m, g] = LIMIT[name], good = a.notSolid <= m && a.invisible <= g; ok &&= good;
     console.log(`${name}: ${a.notSolid.toFixed(2)}% of ${a.area.toFixed(0)} m2 not solid, ${a.invisible.toFixed(2)}% invisible walls, ${a.ph.cols.length} shapes, 200 throws in ${speed(name, a.ph).toFixed(0)} ms ${good ? '' : '  <-- TOO MUCH'}`);
     const part = Object.entries(a.small).filter(([k, s]) => s.part > .02).sort((x, y) => y[1].part - x[1].part); if (part.length) console.log('  materials with holes: ' + part.map(([k, s]) => `${k.split('/').pop()} ${(s.part * 100).toFixed(0)}%`).join(', '));
     if (loud) { console.log('  not solid:'); for (const l of clusters(a.miss, a.each)) console.log(l); console.log('  small things:'); for (const [k, s] of part) for (const l of clusters(s.bad, s.each).slice(0, 5)) console.log(l); console.log('  invisible walls:'); for (const l of clusters(a.ghost, a.geach)) console.log(l); }

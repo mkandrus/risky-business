@@ -463,8 +463,19 @@ export const Hud = {
         else if (me.pk.mode === 'climb')
           h.push('<kbd>W A S D</kbd>Slow climb', '<kbd>Shift</kbd>Kick off', '<kbd>X</kbd>Drop');
       } else {
+        if (me.st === 'buried')
+          h.push(
+            this.dug?.near ? 'Hold <kbd>E</kbd>Dig' : 'Your ball is in the snow. Go and dig',
+            '<kbd>R</kbd>Ask a friend',
+          );
         if (m && m.cur !== me) h.push(`${esc(m.cur.name)}'s turn. Watch this`);
-        else if (this.nearDisp() && !m && me.st !== 'fly' && !(this.near && this.near === this.found?.k && !this.taken))
+        else if (
+          this.nearDisp() &&
+          !m &&
+          me.st !== 'fly' &&
+          me.st !== 'buried' &&
+          !(this.near && this.near === this.found?.k && !this.taken)
+        )
           h.push(`<kbd>E</kbd>${this.save.coins > 0 ? 'Get a ball (1 coin)' : 'Ball machine (needs a coin)'}`);
         else if (this.near && me.data && me.st === 'hand' && !me.join && this.charge < 0 && !this.run)
           h.push(
