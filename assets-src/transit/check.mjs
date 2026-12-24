@@ -80,7 +80,7 @@ for (const id of Object.keys(CITIES)) {
   console.log(`  goals that walk out: ${pc(walk, N * 3)}. Of those: passed on ${pc(heir, walk)}, new one ${pc(fresh, walk)}, too late to replace ${pc(walk - heir - fresh - orphan, walk)}, no replacement found ${pc(orphan, walk)}`);
   const share = (m, n) => top(m).map((x) => x[0] + ' ' + pc(x[1], n)).join(', ');
   const gone = (fates.get('gone') || 0) / asked;
-  if (gone < 0.03 || gone > 0.15) count(wrong, 'a ball is lost for good too rarely or too often'), bad++;
+  if (gone < 0.02 || gone > 0.15) count(wrong, 'a ball is lost for good too rarely or too often'), bad++;
   console.log(`  what going wrong costs: ${share(fates, asked)}\n    ways: ${share(ways, asked)}`);
   console.log(`  people: ${share(mood, crowd)}\n  dominoes: 3 or more in a row possible in ${pc(shut, N)} of rides. How they end: ${share(ends, links)}`);
   console.log(`  three goals open on every leg: ${pc(three, N)} of rides. Guard attention 1-5: ${[1, 2, 3, 4, 5].map((l) => pc(levels.get(l) || 0, N)).join(' ')}`);

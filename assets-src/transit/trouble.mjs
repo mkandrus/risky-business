@@ -76,7 +76,7 @@ export function lossFor(ride, g, D, used) {
     if (used.has(L.id) || (L.staffed && guard.remote) || (L.remote && !guard.remote)) continue;
     const own = L.who?.[0] === '=', needs = L.who?.replace('=', '');
     const who = L.who ? (own ? [g.a, g.b].filter(Boolean) : aboard).filter((p) => fits(p.tags, needs) && (!L.temper || p.temper === L.temper) && (!L.leaves || p.off < legs.length - 1)) : [null];
-    const holes = L.hole ? C.holes.filter((h) => !used.has(h) && (!h.leg || legs.slice(g.from, g.to + 1).some((x) => x.tag === h.leg))) : [null];
+    const holes = L.hole ? C.holes.filter((h) => !used.has(h) && (!h.leg || legs.slice(g.from, g.to + 1).some((x) => x.tag === h.leg)) && (!h.at || legs.slice(g.from, g.to + 1).some((x) => h.at.includes(x.to)))) : [null];
     if (who.length && holes.length) l.push([(C.luck[L.id] ?? 1) * (own ? 1.5 : 1), L, D.pick(who), D.pick(holes)]);
   }
   let x = D.rnd() * l.reduce((n, q) => n + q[0], 0);
