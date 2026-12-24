@@ -146,7 +146,7 @@ export const Tapes = {
       all = (await run('readonly', (L) => L.getAll())).sort((a, b) => b.id - a.id);
     } catch {}
     const e = this.openSheet(
-      `<div class="shelf"><h2>Your tapes</h2><p>${all.length ? `Every shot that earned a replay. The newest ${MOST_TAPES} are kept, in this browser.` : 'Nothing yet. Call something ridiculous and land it: a shot worth a replay goes on the shelf by itself.'}</p><div class="row"><button class="hot" data-a="bag">Back to the bag</button></div><ul>${all
+      `<div class="shelf"><h2>Your tapes</h2><p>${all.length ? `Every shot that earned a replay. The newest ${MOST_TAPES} are kept, in this browser.` : 'Nothing yet. Call something ridiculous and land it: a shot worth a replay goes on the shelf by itself.'}</p><div class="row"><button class="hot" data-a="bag">Back to the scrotum</button></div><ul>${all
         .map((t) => {
           const far = t.place !== this.place.name,
             stuck = far && t.place === 'chapel' && !this.you.data;
@@ -180,6 +180,8 @@ export const Tapes = {
     let g = this;
     if (t.place !== this.place.name) {
       this.persist();
+      if (this.strangers(t.place).length)
+        return this.setOff(t.place, async () => (await this.travel(t.place), window.game.watchTape(t)));
       await this.travel(t.place);
       g = window.game;
       if (g.place.name !== t.place) return;

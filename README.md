@@ -15,23 +15,26 @@ and open http://localhost:5188. Best on a laptop, in Chrome, with sound.
 ## How it plays
 Hold Space (or click) to wind up, let go in the green, tap Space to catch. C calls a shot, G starts a dare run, E plays Juno or Teo for letters. WASD runs; the mouse, trackpad or arrow keys aim.
 
-**Controllers.** Ordinary ones just work. Switch 2 Joy-Cons and the Pro Controller 2 connect over Bluetooth from the title screen or the bag (J), in Chrome or Edge: press Connect, hold the small sync button until the lights run, and pick it from the list. Joy-Cons connect one at a time. Don't pair them in the Mac's Bluetooth settings. If one drops out, hold its sync button and the game picks it up again. To keep them across page reloads too, turn on `chrome://flags/#enable-web-bluetooth-new-permissions-backend`, restart the browser and connect them once more. Left stick runs, right stick aims, A or ZR throws and catches, + opens the bag
+**Controllers.** Ordinary ones just work. Switch 2 Joy-Cons and the Pro Controller 2 connect over Bluetooth from the title screen or the scrotum (J, the pouch your balls travel in), in Chrome or Edge: press Connect, hold the small sync button until the lights run, and pick it from the list. Joy-Cons connect one at a time. Don't pair them in the Mac's Bluetooth settings. If one drops out, hold its sync button and the game picks it up again. To keep them across page reloads too, turn on `chrome://flags/#enable-web-bluetooth-new-permissions-backend`, restart the browser and connect them once more. Left stick runs, right stick aims, A or ZR throws and catches, + opens the scrotum
 
 - **Be exact.** While calling, point at the bulb, a window sill or the cat's eye to call just that. X switches to the whole thing. Smaller pays more, and hitting the cheek doesn't count
 - **Loss is real.** A ball that goes into the water has a few seconds. After that it's gone.
+- **Risk is not style.** While you wind up, a word above the ring says how likely this throw is to lose the ball. Water, slopes, height, strength and where you stand all count. Both risk and style bring you closer, risk more
+- **Every ball has a passport.** Where it has bounced, your riskiest shots, close calls and a photo of you two. A ball that hardly knows you won't travel: it waits where you left it
 - **Luck grows with love.** The closer you are to a ball, the more often the world gives it back: a bird, a fisherman, a driver, or a puddle in an alley days later. Odds are at the top of `game/js/luck.js`
-- **Nothing plays itself.** Running under the ball and turning the camera to it are up to you. Both can be switched on in the bag (J), under Settings
+- **Nothing plays itself.** Running under the ball and turning the camera to it are up to you. Both can be switched on in the scrotum (J), under Settings
 - **Play with people.** 2 to 8 of you on one computer, each with your own name, ball and settings. Walk up to Juno or Teo, press E, then Pick the players
 - **Spinning** is running in a full circle while the ball is in the air
-- **Tapes.** A shot worth a replay goes on the shelf, from matches too. Watch it again from the bag: Your tapes
+- **Tapes.** A shot worth a replay goes on the shelf, from matches too. Watch it again from the scrotum: Your tapes
 - **Scouts.** Juno in Valparaíso and Teo in Bangkok look for hard shots and wait by an X. Press E near them to try it
 - **The ground matters.** Marble barely disturbs a bounce, cobbles send it anywhere. Amber on the aiming meter means a rough landing
-- **Places:** Valparaíso, Bangkok and the Sistine Chapel, all from the bag (J). A ball left in the chapel stays there. Everything that makes a place itself is in `game/js/places.js`
+- **Places:** Valparaíso, Bangkok and the Sistine Chapel, all from the scrotum (J). A ball left in the chapel stays there. Everything that makes a place itself is in `game/js/places.js`
 
 ## Where things are
 - `game/` is the whole game: plain JavaScript modules, with three.js from a CDN. No build step
   - `main.js` start-up, keys, travel · `game.js` a place, its kids, throwing, input, the frame loop · `loop.js` aiming, winding up and dare runs
   - `catching.js` catches, results and attachment · `machine.js` buying and naming a ball · `match.js` calling, matches and how the kids think · `luck.js` lost balls coming back
+  - `danger.js` how risky a throw is · `story.js` what each ball remembers, and balls left behind · `passport.js` the scrotum's list and the passports
   - `camera.js` camera and replay · `hud.js` hints, sheets and the bag · `ui.js` the stickers and tape on screen · `lines.js` things the kids say, dreams and dares
   - `pads.js` game controllers, and Switch 2 ones over Bluetooth
   - `parts.js` exact parts you can call · `shots.js` judging and finding shots · `tapes.js` kept replays · `players.js` settings and group games · `scouts.js` kids who find hard shots · `physics.js` the bounce

@@ -1,0 +1,150 @@
+// The scrotum (the pouch your balls travel in) and each ball's passport. What is in a passport is kept by story.js.
+// Mixed into Game.prototype by game.js, so `this` is the game.
+import { traitOf, kindOf } from './ball.js';
+import { esc, level, LEVELS } from './ui.js';
+import { riskWord } from './shots.js';
+import { dangerWord, dangerStep } from './danger.js';
+import { PLACES } from './places.js';
+import { DREAMS } from './lines.js';
+import { storyOf, knows, inBag, isRelic, placeName } from './story.js';
+import * as Snd from './audio.js';
+const day = (t) => new Date(t).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }),
+  n1 = (n, w, many = w + 's') => `${n} ${n === 1 ? w : many}`,
+  cap = (s) => s[0].toUpperCase() + s.slice(1),
+  BALLS = [
+    'cloud',
+    'glitter',
+    'confetti',
+    'half',
+    'starry',
+    'grid',
+    'soccer',
+    'tennis',
+    'heart',
+    'mosaic',
+    'frosted',
+    'marble',
+  ];
+const looks = (b) =>
+  `${/^[aeiou]/.test(kindOf(b).name) ? 'An' : 'A'} ${kindOf(b).name}${BALLS.includes(b.kind) ? ' ball' : ''} from ${esc(b.from)} that ${traitOf(b).label.replace(/^(big|tiny|slightly|way|a )/, 'is $1')}.`;
+/** where a ball is, if it isn't with you */
+const whereabouts = (b) => {
+  const P = PLACES[b.lostAt || 'valparaiso'] || PLACES.valparaiso;
+  if (b.state === 'left') return `Waiting in ${placeName(b.wait?.at)}`;
+  if (b.state === 'abandoned') return `You left it in ${placeName(b.lostAt)}`;
+  if (b.state === 'chapel')
+    return `${b.yard ? 'In the guards’ courtyard, by the Sistine Chapel' : 'Behind a post in the Sistine Chapel'}. Do not tell anyone`;
+  return `It ${b.state === 'sea' ? P.lost[0] : (P.ride[b.state] || ['is out there somewhere'])[0]}`;
+};
+/** a button that asks once more, on itself, before it does something you can't take back */
+const sure = (b, ask, f) =>
+  b &&
+  (b.onclick = () => {
+    if (b.dataset.sure) return f();
+    b.dataset.sure = 1;
+    b.textContent = ask;
+  });
+export const Passport = {
+  /** the list of balls inside the scrotum sheet */
+  ballList() {
+    const S = this.save,
+      busy = this.sneak || this.match || this.run || this.net?.room,
+      pocket = inBag(S).reverse(),
+      left = S.balls.filter((b) => b.state === 'left').reverse(),
+      gone = S.balls.filter((b) => b.state !== 'pocket' && b.state !== 'left').reverse(),
+      relics = gone.filter(isRelic),
+      lost = gone.filter((b) => !isRelic(b) && knows(b)),
+      brief = gone.length - relics.length - lost.length,
+      pic = (b) => (b.thumb ? `<img src="${b.thumb}" alt="">` : ''),
+      star = (b) => (b.id === S.fav ? '<span class="fav" title="Your favorite">★</span> ' : ''),
+      page = (b) => `<button data-p="${b.id}">Passport</button>`;
+    pocket.sort((a, b) => (b.id === S.fav) - (a.id === S.fav));
+    const li = (b) =>
+      `<li>${pic(b)}<div><b>${star(b)}${esc(b.name)}</b><p>${LEVELS[level(b.bond)][1]}. ${looks(b)}</p><div class="row">${this.you.data === b ? '<span>In your hand</span>' : this.sneak ? '' : `<button data-b="${b.id}">Play with ${esc(b.name)}</button>`}${page(b)}${b.dream === 'chapel' && !busy ? (level(b.bond) >= 2 ? `<button class="hot" data-r="${b.id}">Take ${esc(b.name)} to Rome</button>` : '<span>Rome can wait until you are travel buddies</span>') : ''}</div></div></li>`;
+    const wait = (b) =>
+      `<li class="left">${pic(b)}<div><b>${esc(b.name)}</b><p>${whereabouts(b)}.</p><div class="row">${page(b)}${busy ? '' : `<button data-x="${b.id}">Abandon</button>`}</div></div></li>`;
+    const old = (b) =>
+      `<li class="${isRelic(b) ? 'relic' : 'lost'}">${b.story?.pic ? `<img class="photo" src="${b.story.pic}" alt="You and ${esc(b.name)}">` : pic(b)}<div><b>${esc(b.name)}</b><p>${whereabouts(b)}.</p><div class="row">${page(b)}</div></div></li>`;
+    return `<h3>Your balls</h3>${pocket.length + left.length ? `<ul class="balls">${pocket.map(li).join('')}${left.map(wait).join('')}</ul>` : `<p>Empty. ${this.cf.where || ''}</p>`}${relics.length ? `<h3>Relics</h3><p>They got what they dreamed of, and it cost you a ball.</p><ul class="balls">${relics.map(old).join('')}</ul>` : ''}${lost.length || brief ? `<h3>Lost balls</h3>${lost.length ? `<ul class="balls">${lost.map(old).join('')}</ul>` : ''}${brief ? `<p>${lost.length ? 'And ' : ''}${n1(brief, 'ball')} you hardly knew.</p>` : ''}` : ''}`;
+  },
+  bindBalls(e) {
+    const of = (id) => this.save.balls.find((q) => q.id === id);
+    e.querySelectorAll('[data-p]').forEach((b) => (b.onclick = () => this.passport(of(b.dataset.p))));
+    e.querySelectorAll('[data-x]').forEach((b) =>
+      sure(b, 'Abandon for good?', () => {
+        this.abandon(of(b.dataset.x));
+        Snd.sfx.tick();
+        this.journal();
+      }),
+    );
+  },
+  passport(d) {
+    if (!d) return;
+    const s = storyOf(d),
+      S = this.save,
+      with_ = d.state === 'pocket',
+      busy = this.sneak || this.match || this.run || this.net?.room,
+      D = DREAMS.find((q) => q.id === d.dream),
+      been = Object.entries(s.places).sort((a, b) => a[1].first - b[1].first),
+      mins = Math.round(s.secs / 60),
+      hit = [...new Set(d.scuffs.map((q) => q.s))].slice(-6);
+    const e = this.openSheet(
+      `<div class="pass"><h2>${d.id === S.fav ? '<span class="fav">★</span> ' : ''}${esc(d.name)}</h2><p>${LEVELS[level(d.bond)][1]}${with_ ? '' : `. ${whereabouts(d)}`}.</p><div class="faces">${d.thumb ? `<img src="${d.thumb}" width="132" height="132" alt="${esc(d.name)}">` : ''}${s.pic ? `<figure><img src="${s.pic}" alt="You and ${esc(d.name)}"><figcaption>You two in ${placeName(s.picAt)}</figcaption></figure>` : ''}</div><p>${looks(d)}${d.got ? ` You met on ${day(d.got)}.` : ''}</p>${D ? `<p>Dreams ${D.t}${d.dreamed ? '. It did.' : '.'}</p>` : ''}<h3>Bounced in</h3>${been.length ? `<ul class="stamps">${been.map(([id, p], i) => `<li style="--tilt:${[-3, 2, -1, 3][i % 4]}deg"><b>${placeName(id)}</b><span>${esc((PLACES[id]?.from || '').split(', ').pop())}</span><small>${day(p.first)}</small><small>${n1(p.bounces, 'bounce')}</small></li>`).join('')}</ul>` : '<p>Nowhere yet. Throw it at something.</p>'}<h3>Riskiest shots together</h3>${s.shots.length ? `<ol class="shots">${s.shots.map((q) => `<li><span class="risk r${dangerStep(q.danger)}">${dangerWord(q.danger)}</span><p>${esc(cap(q.t))}. ${placeName(q.place)}, ${day(q.at)}.</p></li>`).join('')}</ol>` : '<p>Nothing dangerous yet. It has noticed.</p>'}${d.bestT ? `<h3>Most stylish</h3><p>${esc(cap(d.bestT))}. ${riskWord(d.best)}.</p>` : ''}${
+        s.close.length
+          ? `<h3>Close calls</h3><ul class="plain">${[...s.close]
+              .reverse()
+              .map((q) => `<li>${esc(q.t)}. ${placeName(q.place)}, ${day(q.at)}.</li>`)
+              .join('')}</ul>`
+          : ''
+      }<h3>Together</h3><p>${n1(d.landed, 'shot')} landed, ${n1(d.dropped, 'called shot')} missed${s.brave ? `, ${n1(s.brave, 'brave miss', 'brave misses')}` : ''}. ${n1(s.bounces, 'bounce')}${mins ? ` in ${n1(mins, 'minute')}` : ''}.${hit.length ? ` Scuffed by ${esc(hit.join(', '))}.` : ''}</p><div class="row"><button class="hot" data-a="bag" autofocus>Back to the scrotum</button>${with_ && !busy ? `<button data-fav>${d.id === S.fav ? 'Not my favorite any more' : 'Make it my favorite'}</button>${knows(d) ? '<button data-a="photo">Take a new photo</button>' : ''}<button data-leave>Leave it here</button>` : ''}</div></div>`,
+      {
+        bag: () => this.journal(),
+        photo: () => {
+          s.pic = null;
+        },
+      },
+    );
+    const f = e.querySelector('[data-fav]');
+    if (f)
+      f.onclick = () => {
+        S.fav = d.id === S.fav ? null : d.id;
+        this.persist();
+        Snd.sfx.tick();
+        this.passport(d);
+      };
+    sure(e.querySelector('[data-leave]'), 'Really leave it here?', () => {
+      this.leaveBall(d);
+      this.waitFor = null;
+      if (S.fav === d.id) S.fav = null;
+      this.persist();
+      this.journal();
+    });
+  },
+  /** go somewhere, after saying who can't come. f does the going */
+  setOff(to, f = () => this.travel(to)) {
+    const who = this.strangers(to),
+      go = () => {
+        who.forEach((d) => this.leaveBall(d));
+        this.persist();
+        this.ui.sheet('');
+        return f();
+      };
+    if (to === 'chapel' && this.you.data && !knows(this.you.data))
+      return this.openSheet(
+        `<div><h2>${esc(this.you.data.name)} hardly knows you</h2><p>Nobody goes to Rome with a stranger. Bounce it around first, or do one really risky thing together.</p><div class="row"><button class="hot" data-a="close" autofocus>Back to the street</button></div></div>`,
+      );
+    if (!who.length) return go();
+    const names = who.map((d) => esc(d.name)),
+      list = names.length < 2 ? names[0] : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`,
+      one = who.length === 1,
+      none = who.length === inBag(this.save).length;
+    if (none && !PLACES[to].disp)
+      return this.openSheet(
+        `<div><h2>You need a friend first</h2><p>${list} hardly ${one ? 'knows' : 'know'} you, and there is no ball machine in ${PLACES[to].title}. Get to know a ball here, then bring it along.</p><div class="row"><button class="hot" data-a="close" autofocus>Back to the street</button></div></div>`,
+      );
+    this.openSheet(
+      `<div><h2>${list} ${one ? "isn't" : "aren't"} coming</h2><div class="row">${who.map((d) => (d.thumb ? `<img src="${d.thumb}" width="110" height="110" alt="">` : '')).join('')}</div><p>You hardly know each other. A ball travels with you once you've bounced it around for a while, or done one really risky thing together.</p><p>If you go now, ${one ? 'it waits' : 'they wait'} in ${placeName(this.save.at)}. ${one ? 'It' : 'They'} will probably still be there when you come back.${none ? ' There is a machine where you are going.' : ''}</p><div class="row"><button class="hot" data-a="stay" autofocus>Stay a bit longer</button><button data-go>Go without ${one ? 'it' : 'them'}</button></div></div>`,
+      { stay: null },
+    ).querySelector('[data-go]').onclick = go;
+  },
+};

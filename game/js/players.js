@@ -97,7 +97,7 @@ export const Players = {
     const card = (id, img, name, sub, trait, active) =>
       `<button type="button" class="bcard${active ? ' on' : ''}" data-pick="${esc(id)}"><img src="${img}" alt=""><b>${esc(name)}</b><small>${esc(sub)}</small><span>${esc(trait)}</span></button>`;
     const bagHtml = owned.length
-      ? `<h3>Your bag <small>(real stakes)</small></h3><div class="bgrid">${owned
+      ? `<h3>Your scrotum <small>(real stakes)</small></h3><div class="bgrid">${owned
           .map((b) =>
             card(
               b.id,

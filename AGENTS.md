@@ -7,6 +7,7 @@ Read when needed, not up front:
 - `docs/levels/README.md`: before making or changing any place. The notes on each town are next to it
 - `TINY.md`: the next place, a sketch
 - `PERUGIA.md`: before working on Perugia
+- `RELATIONSHIPS.md`: before touching attachment, risk, dreams or the scrotum (the bag)
 - `CLOTHES.md`: before touching cloth, garments or the character bodies
 - `MOVEMENT.md`: before touching how people move
 - `assets-src/PLAYTEST.md`: driving the game from the console

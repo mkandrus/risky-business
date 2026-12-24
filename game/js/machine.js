@@ -15,7 +15,7 @@ export const Machine = {
   buy() {
     if (this.save.coins < 1) return this.ui.say('Juno', 'You need a coin. Do a dare, or beat one of us.');
     if (this.save.balls.filter((b) => b.state === 'pocket').length >= 8)
-      return this.ui.say('Teo', 'Your bag is full. That is a beautiful problem.');
+      return this.ui.say('Teo', 'Your scrotum is full. That is a beautiful problem.');
     this.coins(-1);
     Snd.sfx.coin();
     this.mode = 'crank';

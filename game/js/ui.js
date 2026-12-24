@@ -15,7 +15,7 @@ export const level = (b) => LEVELS.reduce((a, l, i) => (b >= l[0] ? i : a), 0);
 export class UI {
   constructor() {
     $('#ui').innerHTML =
-      `<div id="hud" hidden><b id="arrow">➤</b><div id="labels"></div><div id="score"></div><div id="call"></div><canvas id="meter" width="360" height="360"></canvas><div id="power"><i></i></div><div id="grip"><i></i></div><div id="runbox"></div><div id="pops"></div><div id="say" aria-live="polite"></div><div id="stamp" aria-live="assertive"></div><div id="spec" hidden></div><div id="ball"></div><div id="hint"></div><div id="chase"></div><div id="task"></div></div><div id="tape" hidden><span id="rec">PLAY ▶</span><span id="tc"></span><span id="skip">Click to skip</span></div><div id="sheet" hidden></div><div id="load"><h1>Risky<br>Business</h1><div class="bar"><i></i></div><p id="lt">Flying to Valparaíso</p></div>`;
+      `<div id="hud" hidden><b id="arrow">➤</b><div id="labels"></div><div id="score"></div><div id="call"></div><canvas id="meter" width="360" height="360"></canvas><div id="power"><i></i></div><div id="danger"></div><div id="grip"><i></i></div><div id="runbox"></div><div id="pops"></div><div id="say" aria-live="polite"></div><div id="stamp" aria-live="assertive"></div><div id="spec" hidden></div><div id="ball"></div><div id="hint"></div><div id="chase"></div><div id="task"></div></div><div id="tape" hidden><span id="rec">PLAY ▶</span><span id="tc"></span><span id="skip">Click to skip</span></div><div id="sheet" hidden></div><div id="load"><h1>Risky<br>Business</h1><div class="bar"><i></i></div><p id="lt">Flying to Valparaíso</p></div>`;
     this.sayT = 0;
     this.stampT = 0;
   }
@@ -229,6 +229,14 @@ export class UI {
       }
     }
     x.restore();
+  }
+  /** how likely this throw is to lose the ball, in a word */
+  danger(word, step = 0) {
+    const e = $('#danger');
+    if (this.dg === word) return;
+    this.dg = word;
+    e.className = word ? `on risk r${step}` : '';
+    if (word) e.textContent = word;
   }
   power(k, spin) {
     const p = $('#power');

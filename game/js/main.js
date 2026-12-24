@@ -254,7 +254,7 @@ try {
       if (
         (e.code === 'KeyJ' || e.code === 'Tab' || e.code === 'Escape') &&
         !e.repeat &&
-        document.querySelector('.dares, .shelf')
+        document.querySelector('.dares, .shelf, .pass')
       ) {
         e.preventDefault();
         g.closeSheet();
@@ -596,6 +596,7 @@ try {
     g.frame(dt);
     R.render(dt, g.focusBall);
     g.tapePicture();
+    g.photoStep();
   };
   requestAnimationFrame(loop);
 } catch (err) {

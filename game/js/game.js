@@ -27,6 +27,8 @@ import { Dogs } from './dogs.js';
 import { Wardrobe, normalizeLook } from './wardrobe.js';
 import { writeSlot } from './saves.js';
 import { Online } from './online.js';
+import { Story } from './story.js';
+import { Passport } from './passport.js';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 class Kid {
   constructor(game, id, name, data, human) {
@@ -244,6 +246,7 @@ export class Game {
       this.runWay = null;
     }
     k.judge = new Judge(k.call || newCall());
+    this.riskThrow(k);
     k.from = { x: k.a.pos.x, y: k.a.pos.y, z: k.a.pos.z, sim: { ...k.sim } };
     k.tt = 0;
     k.far = 0;
@@ -277,6 +280,7 @@ export class Game {
     }
     if (e.s === 'steps' || e.s === 'stairs') k.steps.add(Math.round(e.z * 3));
     const r = k.judge?.feed(e);
+    this.storyHit(k, e);
     this.locals.hit(k, e);
     this.dogs.hit(k, e);
     if (k.st === 'fly' || e.v > 2) this.juiceHit(k, e, r);
@@ -594,6 +598,7 @@ export class Game {
         k.a.hold = 1;
         k.sim = null;
         d.bond += 12;
+        this.closeCall(d, 'Pulled out of the water by hand');
         this.luck = null;
         this.persist();
         Snd.sfx.splash(1, 0);
@@ -720,6 +725,7 @@ export class Game {
     this.locals.step(dt);
     this.dogs.step(dt);
     this.tapeStep(rdt);
+    if (!spec) this.storyStep(rdt);
     if (this.queueReplay > 0 && (this.queueReplay -= rdt) <= 0) {
       this.replay(this.queueTape);
       this.queueTape = null;
@@ -809,5 +815,7 @@ for (const o of [
   Dig,
   Wardrobe,
   Online,
+  Story,
+  Passport,
 ])
   Object.defineProperties(Game.prototype, Object.getOwnPropertyDescriptors(o));

@@ -3,6 +3,7 @@
 import { parent, missBy, nearMiss } from './parts.js';
 import { THREE } from './render.js';
 import { sentence, risk, FLAIR } from './shots.js';
+import { dangerWord } from './danger.js';
 import * as Snd from './audio.js';
 import { esc, level, LEVELS } from './ui.js';
 import { newCall } from './loop.js';
@@ -250,14 +251,14 @@ export const Catching = {
     if (k.human) {
       this.cancel();
       if (good) {
-        const lifted = this.love(k, (called ? 1 : 0.4) * r, did, called),
+        const lifted = this.love(k, this.storyShot(k, did, { style: r, called: !!called, ok: true }), did, called),
           pts = this.score(k, r, !!called);
         if (r < 7) this.murmur(true);
         if (called || r >= 3) k.a.emote(r >= 7 || (called && this.streak >= 4) ? 'big' : 'pump', r >= 7 ? 1.7 : 1.05);
         Snd.sfx.land(r);
         const word = !called
           ? 'Freestyle'
-          : r >= 12
+          : k.danger >= 7
             ? 'Risky business!'
             : r >= 8
               ? 'Unreal!'
@@ -272,6 +273,7 @@ export const Catching = {
           word,
           [
             this.run ? `+${pts}` : '',
+            k.danger >= 3 && k.danger < 7 ? dangerWord(k.danger) : '',
             k.rel === 'pure' ? 'Pure throw' : '',
             k.grade === 2 && why !== 'sac' ? 'Snatched' : '',
             this.streak > 1 && called ? `${this.streak} in a row` : '',
@@ -311,6 +313,7 @@ export const Catching = {
         }
       } else if (called) {
         const lost = this.miss();
+        if (k.data) k.data.bond += this.storyShot(k, did, { style: r, called: true, ok: false });
         this.save.stats.bails++;
         if (k.data) k.data.dropped++;
         Snd.sfx.bail();

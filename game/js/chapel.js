@@ -368,7 +368,7 @@ export class Chapel {
                     ? 'Let go in the <b class="g">green</b>'
                     : 'No line. Move your aim'
                   : '<kbd>Space</kbd>Hold to throw, if nobody is looking',
-            m !== 'hand' || g.charge >= 0 ? '' : me.call ? '' : '<kbd>C</kbd>Call a shot. Dares are in the bag',
+            m !== 'hand' || g.charge >= 0 ? '' : me.call ? '' : '<kbd>C</kbd>Call a shot. Dares are in the scrotum',
             m !== 'hand' || g.charge >= 0
               ? ''
               : at >= 0 && p.y < 0.5

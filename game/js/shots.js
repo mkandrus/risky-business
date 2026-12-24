@@ -1,4 +1,4 @@
-// Calling shots: what counts, how risky it is, and a solver that finds throws by actually simulating them.
+// Calling shots: what counts, how much style it has, and a solver that finds throws by actually simulating them.
 import { DT, G as g } from './physics.js';
 import { clamp } from './util.js';
 import { counts, covers, parent, spots } from './parts.js';
@@ -35,6 +35,7 @@ export function sentence(c, surf, me = 'I') {
 export const same = (a, b) =>
   JSON.stringify([a.hits, !!a.back, !!a.spin, !!a.air, !!a.jump, a.into || null, !!a.sac]) ===
   JSON.stringify([b.hits, !!b.back, !!b.spin, !!b.air, !!b.jump, b.into || null, !!b.sac]);
+/** how hard and how pretty a shot is: its style. How likely it is to lose you the ball is danger.js */
 export function risk(c, surf) {
   let r = 1;
   for (const s of c.hits) r += 0.6 + (surf[s]?.risk ?? 1);
@@ -45,7 +46,7 @@ export function risk(c, surf) {
   return Math.round(r * 10) / 10;
 }
 export const riskWord = (r) =>
-  r < 3 ? 'Warm-up' : r < 5 ? 'Cheeky' : r < 8 ? 'Risky' : r < 12 ? 'Very risky' : 'Risky business';
+  r < 3 ? 'Warm-up' : r < 5 ? 'Cheeky' : r < 8 ? 'Stylish' : r < 12 ? 'Very stylish' : 'Ridiculous';
 /** Watches one throw. feed() contacts, then ask for .state */
 export class Judge {
   constructor(call) {

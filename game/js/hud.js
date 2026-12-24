@@ -1,13 +1,12 @@
-// What the screen tells you: hints, the reticle, sheets, and the bag.
+// What the screen tells you: hints, the reticle, sheets, and the scrotum (the pouch your balls travel in; its list is in passport.js).
 // Mixed into Game.prototype by game.js, so `this` is the game.
 import { THREE } from './render.js';
-import { traitOf, kindOf } from './ball.js';
+import { traitOf } from './ball.js';
 import { simulate, launch, aimAt, meet } from './shots.js';
 import * as Snd from './audio.js';
-import { esc, level, LEVELS } from './ui.js';
+import { esc, level } from './ui.js';
 import { PLACES } from './places.js';
 import { clamp } from './util.js';
-import { DREAMS } from './lines.js';
 import { spots } from './parts.js';
 import { canConnect, remembers, status } from './pads.js';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
@@ -64,14 +63,9 @@ export const Hud = {
   },
   journal() {
     if (this.sneak?.done || (this.me.data && this.me.st !== 'hand') || this.me.pend || this.me.join) return;
-    const S = this.save,
-      li = (b) => {
-        const D = DREAMS.find((q) => q.id === b.dream),
-          cur = this.you.data === b;
-        return `<li class="${b.state === 'pocket' ? '' : 'gone'}">${b.thumb ? `<img src="${b.thumb}" alt="">` : ''}<div><b>${esc(b.name)}</b><p>${LEVELS[level(b.bond)][1]}. ${/^[aeiou]/.test(kindOf(b).name) ? 'An' : 'A'} ${kindOf(b).name}${['cloud', 'glitter', 'confetti', 'half', 'starry', 'grid', 'soccer', 'tennis', 'heart', 'mosaic', 'frosted', 'marble'].includes(b.kind) ? ' ball' : ''} from ${esc(b.from)} that ${traitOf(b).label.replace(/^(big|tiny|slightly|way|a )/, 'is $1')}.</p>${D ? `<p>Dreams ${D.t}${b.dreamed ? '. It did.' : '.'}</p>` : ''}${b.found ? '<p>Once lost, and found in a puddle.</p>' : b.miracles ? '<p>The world has given it back before.</p>' : ''}${b.landed ? `<p>${b.landed} landed. Best: ${esc(b.bestT || '')}.</p>` : ''}${b.scuffs.length ? `<p>Scuffed by ${esc([...new Set(b.scuffs.map((s) => s.s))].slice(-4).join(', '))}.</p>` : ''}${b.state !== 'pocket' && b.state !== 'chapel' ? `<p>It ${b.state === 'sea' ? PLACES[b.lostAt || 'valparaiso'].lost[0] : (PLACES[b.lostAt || 'valparaiso'].ride[b.state] || ['is out there somewhere'])[0]}.</p>` : b.state === 'chapel' ? `<p>${b.yard ? 'In the guards’ courtyard, by the Sistine Chapel.' : 'Behind a post in the Sistine Chapel.'} Do not tell anyone.</p>` : cur ? '<p>In your hand.</p>' : `<button data-b="${b.id}">Play with ${esc(b.name)}</button>`}${b.state === 'pocket' && b.dream === 'chapel' && !this.sneak && !this.match ? (level(b.bond) >= 2 ? `<button class="hot" data-r="${b.id}">Take ${esc(b.name)} to Rome</button>` : '<p>Rome can wait until you are travel buddies.</p>') : ''}</div></li>`;
-      };
+    const S = this.save;
     const e = this.openSheet(
-      `<div><h2>The bag</h2><p>${S.coins} coin${S.coins === 1 ? '' : 's'}. ${S.stats.landed} shot${S.stats.landed === 1 ? '' : 's'} landed, ${S.stats.wins} match${S.stats.wins === 1 ? '' : 'es'} won.</p><div class="row"><button class="hot" data-a="close" autofocus>Back to the street</button>${this.match || this.run || this.sneak ? '' : '<button data-a="studio">Style &amp; character</button><button data-a="tapes">Your tapes</button>'}${this.net?.room ? '<button data-a="leaveRoom">Leave online room</button>' : this.match ? '<button data-a="quit">Leave the match</button>' : ''}${this.sneak ? '<button data-a="home">Leave the chapel</button>' : ''}${this.toTitle && !this.net?.room ? '<button data-a="title">Title menu</button>' : ''}</div><h3>Controls</h3><p><kbd>Space</kbd> or click: hold to wind up, let go in the green, tap to catch <kbd>Trackpad</kbd> or arrow keys: aim <kbd>W A S D</kbd>Run <kbd>G</kbd>Dare run <kbd>C</kbd>Call your own shot <kbd>X</kbd>While calling: the exact part or the whole thing <kbd>B</kbd>Switch ball <kbd>F</kbd>Behind the back <kbd>X</kbd>High or flat arc <kbd>Shift</kbd>Jump, vault, climb <kbd>T</kbd>Watch the tape <kbd>M</kbd>Mute</p><p>To spin yourself, run in a full circle while the ball is in the air.</p><h3>Controller</h3><p>Left stick runs, right stick aims <kbd>A</kbd>or <kbd>ZR</kbd>Throw and catch <kbd>▼</kbd>Use the machine, play a kid <kbd>X</kbd>Call your own shot <kbd>Y</kbd>Dare run <kbd>B</kbd>High or flat arc <kbd>R</kbd>Jump, vault, climb <kbd>◀</kbd>Behind the back <kbd>▲</kbd>Ask for the ball <kbd>▶</kbd>Watch the tape <kbd>−</kbd>Switch ball <kbd>+</kbd>The bag</p>${canConnect() ? `<div class="row"><button data-pad>Connect a Switch 2 controller</button></div><p class="padsay" role="status">${status()}</p>${remembers() ? '' : '<p>This browser forgets controllers when the page reloads. To change that, open <b>chrome://flags/#enable-web-bluetooth-new-permissions-backend</b>, choose Enabled, restart the browser and connect them once more.</p>'}` : '<p>Switch 2 controllers need Chrome or Edge.</p>'}<h3>Settings${this.match?.pl.set ? ` for ${esc(this.match.pl.name)}` : ''}</h3>${this.setRows()}<h3>Your people</h3>${S.balls.length ? `<ul class="balls">${[...S.balls].reverse().map(li).join('')}</ul>` : `<p>Empty. ${this.cf.where || ''}</p>`}${
+      `<div><h2>The scrotum</h2><p>${S.coins} coin${S.coins === 1 ? '' : 's'}. ${S.stats.landed} shot${S.stats.landed === 1 ? '' : 's'} landed, ${S.stats.wins} match${S.stats.wins === 1 ? '' : 'es'} won.</p><div class="row"><button class="hot" data-a="close" autofocus>Back to the street</button>${this.match || this.run || this.sneak ? '' : '<button data-a="studio">Style &amp; character</button><button data-a="tapes">Your tapes</button>'}${this.net?.room ? '<button data-a="leaveRoom">Leave online room</button>' : this.match ? '<button data-a="quit">Leave the match</button>' : ''}${this.sneak ? '<button data-a="home">Leave the chapel</button>' : ''}${this.toTitle && !this.net?.room ? '<button data-a="title">Title menu</button>' : ''}</div>${this.ballList()}<h3>Controls</h3><p><kbd>Space</kbd> or click: hold to wind up, let go in the green, tap to catch <kbd>Trackpad</kbd> or arrow keys: aim <kbd>W A S D</kbd>Run <kbd>G</kbd>Dare run <kbd>C</kbd>Call your own shot <kbd>X</kbd>While calling: the exact part or the whole thing <kbd>B</kbd>Switch ball <kbd>F</kbd>Behind the back <kbd>X</kbd>High or flat arc <kbd>Shift</kbd>Jump, vault, climb <kbd>T</kbd>Watch the tape <kbd>M</kbd>Mute</p><p>To spin yourself, run in a full circle while the ball is in the air.</p><h3>Controller</h3><p>Left stick runs, right stick aims <kbd>A</kbd>or <kbd>ZR</kbd>Throw and catch <kbd>▼</kbd>Use the machine, play a kid <kbd>X</kbd>Call your own shot <kbd>Y</kbd>Dare run <kbd>B</kbd>High or flat arc <kbd>R</kbd>Jump, vault, climb <kbd>◀</kbd>Behind the back <kbd>▲</kbd>Ask for the ball <kbd>▶</kbd>Watch the tape <kbd>−</kbd>Switch ball <kbd>+</kbd>The scrotum</p>${canConnect() ? `<div class="row"><button data-pad>Connect a Switch 2 controller</button></div><p class="padsay" role="status">${status()}</p>${remembers() ? '' : '<p>This browser forgets controllers when the page reloads. To change that, open <b>chrome://flags/#enable-web-bluetooth-new-permissions-backend</b>, choose Enabled, restart the browser and connect them once more.</p>'}` : '<p>Switch 2 controllers need Chrome or Edge.</p>'}<h3>Settings${this.match?.pl.set ? ` for ${esc(this.match.pl.name)}` : ''}</h3>${this.setRows()}${
         this.sneak
           ? ''
           : `<h3>Places</h3><ul class="trips">${[
@@ -106,12 +100,11 @@ export const Hud = {
       },
     );
     this.bindRows(e);
+    this.bindBalls(e);
     e.querySelectorAll('[data-t]').forEach(
       (b) =>
         (b.onclick = () => {
-          this.persist();
-          this.ui.sheet('');
-          this.travel(b.dataset.t);
+          this.setOff(b.dataset.t);
         }),
     );
     // the same place in another art style. If you are standing in it, it is rebuilt around you
@@ -240,15 +233,17 @@ export const Hud = {
       const h = this.aimHand(),
         q = this.aim || this.aimPoint(),
         v = this.speed(),
-        d = aimAt(h, q.p, v, this.lob || this.back),
-        b = launch(h, d, v, me.spec(), this.phys.now, this.spin * 55),
+        at = (v) => launch(h, aimAt(h, q.p, v, this.lob || this.back), v, me.spec(), this.phys.now, this.spin * 55),
+        b = at(v),
         L = level(me.data.bond),
+        risky = me.human ? this.riskAim(at, v) : null,
         max = [1, 1, 2, 3, 5][L],
         tail = [9, 26, 26, 30, 70][L];
       let n = 0,
         left = -1,
         last = null;
       const path = [];
+      if (risky) ui.danger(...risky);
       simulate(
         this.phys,
         b,
@@ -405,6 +400,12 @@ export const Hud = {
         lab.push({ t: to.n, x: clamp(ar.x, 0.1, 0.9), y: ar.y + 0.055, c: 'way' });
       } else if (!to.off) lab.push({ t: to.n, x: u.x, y: u.y - 0.03 + Math.sin(this.t * 5) * 0.006, c: 'way on' });
     }
+    const waits = play && !this.editing && this.charge < 0 && this.waitNear();
+    if (waits) {
+      const u = P.project(V(waits.p.x, waits.p.y + 0.3, waits.p.z));
+      if (u.z > 0 && u.x > 0.02 && u.x < 0.98)
+        lab.push({ t: waits.d.name, x: u.x, y: clamp(u.y, 0.06, 0.94), c: 'way on' });
+    }
     if (this.found && play && !this.editing && me.st === 'hand' && !me.join && this.charge < 0) {
       const S = this.found,
         on = this.taken,
@@ -458,7 +459,7 @@ export const Hud = {
     const h = [];
     if (play && !this.editing) {
       if (this.isSpectating?.()) {
-        h.push('<kbd>1</kbd>–<kbd>4</kbd>React', '<kbd>Arrows</kbd>Orbit camera', '<kbd>J</kbd>The bag');
+        h.push('<kbd>1</kbd>–<kbd>4</kbd>React', '<kbd>Arrows</kbd>Orbit camera', '<kbd>J</kbd>The scrotum');
       } else if (me.pk) {
         if (me.pk.mode === 'hang')
           h.push(
@@ -519,7 +520,7 @@ export const Hud = {
                     : ['<kbd>G</kbd>Dare me', `<kbd>C</kbd>${this.call ? 'Change the call' : 'Call a shot'}`]),
               ...(this.save.balls.filter((b) => b.state === 'pocket').length > 1 ? ['<kbd>B</kbd>Switch ball'] : []),
               `<kbd>X</kbd>${this.lob ? 'High arc' : 'Flat arc'}`,
-              '<kbd>J</kbd>The bag',
+              '<kbd>J</kbd>The scrotum',
             );
         } else if (me.st === 'fly' || me.join) h.push('<kbd>Space</kbd>Catch', '<kbd>Shift</kbd>Jump');
         else if (me.st === 'loose' && !me.tossed) h.push('<kbd>R</kbd>Ask for it back');
@@ -531,7 +532,11 @@ export const Hud = {
       (me.grip ?? 1) < 0.92;
     ui.grip(showGrip ? me.grip : -1);
     ui.hint(h.map((x) => `<div>${x}</div>`).join(''));
-    ui.ball(me.data, `${this.save.coins} coin${this.save.coins === 1 ? '' : 's'}`);
+    if (!(this.charge > 0.03 && play)) ui.danger('');
+    ui.ball(
+      me.data,
+      `${me.data && me.data.id === this.save.fav ? '★ Favorite. ' : ''}${this.save.coins} coin${this.save.coins === 1 ? '' : 's'}`,
+    );
     const cam = P.cam,
       rt = V(1, 0, 0).applyQuaternion(cam.quaternion),
       sp = (p) => {
