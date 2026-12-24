@@ -226,6 +226,11 @@ try {
         g.closeStudio(false);
         return;
       }
+      if (e.code === 'Escape' && !e.repeat && document.querySelector('.bpick')) {
+        e.preventDefault();
+        document.querySelector('.bpick [data-back]')?.click();
+        return;
+      }
       if (e.code === 'Escape' && !e.repeat && g.mode === 'title' && document.querySelector('.saves, .lineup')) {
         e.preventDefault();
         g.showTitle?.();
