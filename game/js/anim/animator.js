@@ -1729,6 +1729,17 @@ export class Animator {
           r.trunk(o);
         }
       }
+    if (m.go && !m.free)
+      for (let i = 0; i < 2; i++) {
+        // running up a stair the hips come down for the foot behind, right onto the one that is lifted, and its knee would turn over
+        // backwards. The lifted foot belongs to nobody yet: it stays under the hips
+        if (F.both[i].st === PLANT) continue;
+        const g = r.legs[i],
+          soft = 0.08 * r.body.step,
+          top = r.wp[g.a][1] - 0.24 * r.body.step - soft,
+          over = g.goal[1] - top;
+        if (over > 0) g.goal[1] = top + soft * (1 - Math.exp(-over / soft));
+      }
     for (let i = 0; i < 2; i++) {
       r.leg(r.legs[i]);
       F.both[i].short = r.legs[i].err;

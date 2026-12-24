@@ -171,12 +171,14 @@ try {
   let locked = false,
     lx = null,
     ly = null;
+  const MAC = /Mac/.test(navigator.platform);
   const lock = () => {
     /* a controller doesn't need the cursor, and a refused capture would open the bag */
     if (locked || ui.pad || ui.open || g.mode !== 'play') return;
     try {
-      // the raw hand movement, without the speeding up that the system adds for its own cursor
-      const p = cv.requestPointerLock?.({ unadjustedMovement: true });
+      // the raw hand movement, without the speeding up that the system adds for its own cursor. Not on a Mac: there people walked on by
+      // themselves after a click, as if the key was never let go
+      const p = cv.requestPointerLock?.(...(MAC ? [] : [{ unadjustedMovement: true }]));
       p?.catch?.((e) => {
         if (e.name === 'NotSupportedError') cv.requestPointerLock()?.catch?.(() => {});
       });

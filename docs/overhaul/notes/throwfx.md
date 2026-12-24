@@ -84,6 +84,6 @@ The simulation sends no `hit` for the wall of Wall, so its spring and sound hang
 
 - `gauge.js` `ball()`: while the ball in your hand is in front of the ring it fades to a third (`fade()` in `veil.js`). It is whole again the moment it leaves the hand.
 - Lost throws: the whole ring gets its ink edge, or it disappears on red and white stripes.
-- `signature.js` `least()`: in the air (and when it rolls away after a miss) the ball is never drawn under 13 px, 15 on an upright phone. In the hand and in the last half metre before a catch it has its own size. `clear()` keeps the bigger picture out of walls, `rim()` is its thin ink edge. The simulation's ball does not change.
+- `signature.js` `least()`: in the air (and when it rolls away after a miss) the ball keeps shrinking with distance, softly towards 4.5 px (6 on an upright phone). It was a fixed 13 px once: from 6 m on it stopped shrinking and looked as if it grew. In the hand and in the last half metre before a catch it has its own size. `clear()` keeps the bigger picture out of walls, `rim()` is its thin ink edge. The simulation's ball does not change.
 - `loose.js`: what has gone from in front of the camera stays away for 0.5 s, so a railing does not blink.
 - Tests: `tools/scenes/throwfx-ring.mjs`, `tools/scenes/throwfx-size.mjs`.

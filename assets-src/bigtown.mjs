@@ -454,6 +454,8 @@ cats[3].at = [-12.78, 0.9, -16.34];
 const gulls = small.gulls.map(([x, y, z]) => (z > 36 ? [x, 2.8, 37.25] : [x < 0 ? -4.3 : x < 15 ? 11.3 : 20.2, -9.38, 36.05]));
 // no two pieces with one name: what the camera looks through goes by name
 {
+  // the small town's chairs and theirs are the same chairs: two in one spot is a jumble of legs
+  for (let i = items.length - 1; i > 0; i--) if (items[i].kind === 'chair' && items.slice(0, i).some((q) => q.kind === 'chair' && Math.hypot(...q.at.map((v, k) => v - items[i].at[k])) < 0.3)) items.splice(i, 1);
   const seen = {};
   for (const it of items) if ((seen[it.id] = (seen[it.id] || 0) + 1) > 1) it.id += ' b' + seen[it.id];
 }

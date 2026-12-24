@@ -24,8 +24,9 @@ const V = () => new THREE.Vector3(),
   E = V(),
   N = V(),
   UP = new THREE.Vector3(0, 1, 0);
-/** the least a ball in the air is across, in pixels of a 720 picture and of an upright phone, and its edge of ink as a part of that */
-const SMALL = { px: 13, phone: 15 },
+/** what a ball in the air shrinks towards when it is very far, in pixels across of a 720 picture and of an upright phone, and its edge of
+ *  ink as a part of that. It never gets there: a ball that stops shrinking looks as if it grows, and you cannot tell how far it is */
+const SMALL = { px: 4.5, phone: 6 },
   RIM = 0.16;
 /** [main, deep, the sign that stands for it or null] */
 const LOOK = {
@@ -596,7 +597,7 @@ export class Signature {
     return this.named(k) || (!!(k.b.sigR || this.id(k)) && !(k.st === 'fly' && soon >= 0 && soon < 0.5));
   }
   /**
-   * How big the ball is drawn. As big as it is, but in the air never smaller than SMALL, in a signature throw a bit more, and 'giant'
+   * How big the ball is drawn. As big as it is, far away a little more so that it is not lost (least), in a signature throw a bit more, and 'giant'
    * is huge. Only the picture: the simulation's ball keeps its size. A ball drawn bigger is kept out of the ground and the walls
    */
   grow(k, dt, play) {
@@ -615,7 +616,7 @@ export class Signature {
         want = clamp(HUGE, px * 60, px * 110);
         // it grows as it leaves, and never swallows whoever throws or catches it
         want = Math.max(r, Math.min(want, 0.55 * Math.hypot(p.x - k.p.x, p.y - k.p.y - 1.2, p.z - k.p.z)));
-      } else want = Math.max(r, px * 13);
+      } else want = least * 1.2;
     }
     s.big = k.st === 'hand' || !s.big ? r : damp(s.big, want, 16, dt);
     if (s.big < r * 1.02) s.big = Math.max(r, want === r ? r : s.big);
@@ -637,16 +638,14 @@ export class Signature {
     const g = this.fx.game.phys.ground(p.x, p.y, p.z);
     if (g > -50) p.y = Math.max(p.y, g + s.big);
   }
-  /** the least it is drawn: its own size near you, and from there on it does not get smaller on the picture. In somebody's reach its own */
+  /** how big it is drawn: its own size, and far away a little more, but always smaller the further it goes. In somebody's reach its own */
   least(k, r) {
     const fx = this.fx,
       p = k.ball.position,
       phone = fx.H > fx.W && fx.W < 500,
       // metres to half of so many pixels, there where it is
       m = p.distanceTo(fx.R.cam.position) * fx.px * (phone ? SMALL.phone / fx.s : SMALL.px) * 0.5,
-      // no corner where the one takes over from the other
-      soft = Math.max(0, 1 - Math.abs(m - r) / (r * 0.4)),
-      far = Math.max(r, m) + soft * soft * r * 0.1,
+      far = Math.cbrt(r ** 3 + m ** 3),
       body = Math.hypot(p.x - k.p.x, Math.max(0, Math.abs(p.y - k.p.y - 1) - 0.6), p.z - k.p.z) - 0.4;
     return lerp(r, far, smooth(0.5, 1.4, Math.min(body, p.distanceTo(k.a.hand))));
   }

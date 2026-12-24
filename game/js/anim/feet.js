@@ -59,6 +59,7 @@ export class Feet {
     this.first = true;
     this.landed = null; // called with (foot, speed) when one touches down
     this.rest = 9;
+    this.fall = 0;
   }
   /** forget everything, stand at home */
   reset(m) {
@@ -175,6 +176,11 @@ export class Feet {
     this.on = go;
     this.rest = go ? 0 : this.rest + dt;
     this.dph = go ? (m.speed * dt) / m.g.stride : 0;
+    // how steeply it goes down, metres per metre: flat is 0. Smooth, though the ground is steps
+    const was = this.lastY ?? m.y,
+      way = m.speed * dt;
+    this.lastY = m.y;
+    if (dt > 0) this.fall = damp(this.fall, go && way > 0.004 ? clamp((m.y - was) / way, -1, 0) : 0, 14, dt);
     if (go) this.phase = (this.phase + this.dph) % 1;
   }
   /** after begin(), and after the pose has said what it wants of the feet */
@@ -285,8 +291,13 @@ export class Feet {
     if (Math.abs(gl - m.y) > 0.55) gl = m.y;
     if (f.fresh) f.y1 = gl;
     f.y1 = damp(f.y1, gl, 25, dt);
-    const base = f.y1 > f.y0 ? lerp(f.y0, f.y1, ease(0, 0.55, u)) : lerp(f.y0, f.y1, ease(0.35, 1, u)),
-      y = base + lift + Math.max(0, f.y1 - f.y0) * 0.35 * Math.sin(Math.PI * Math.min(1, u * 1.15));
+    let base = f.y1 > f.y0 ? lerp(f.y0, f.y1, ease(0, 0.55, u)) : lerp(f.y0, f.y1, ease(0.35, 1, u));
+    // down a stair at a run the body sinks a metre and more during one stride. A foot that waited up there, as it does for a kerb, ended
+    // above the hips with its knee through the back: it keeps to the slope, and is not carried so high
+    const steep = ease(0.08, 0.3, -this.fall);
+    if (steep > 0) base = lerp(base, Math.min(base, m.y + this.fall * ahead * 0.75 + 0.02), steep);
+    const y =
+      base + lift * (1 - 0.55 * steep) + Math.max(0, f.y1 - f.y0) * 0.35 * Math.sin(Math.PI * Math.min(1, u * 1.15));
     if (f.fresh) {
       f.fresh = 0;
       f.u0 = u;
@@ -347,7 +358,12 @@ export class Feet {
       keep = far > 0.3 ? 1 - (1 - 0.3 / far) * (1 - Math.exp(-22 * dt)) : 1;
     f.c[0] *= keep;
     f.c[2] *= keep;
-    set(p, set2[0] + f.c[0], Math.max(y + f.c[1], Math.min(f.y0, f.y1)), set2[2] + f.c[2]);
+    // and never up at the hips, where the knee has nowhere to go but backwards: on a steep stair up, height and lift add up to that
+    const size = m.body.hip / 0.95,
+      top = m.y + 0.42 * size,
+      up = Math.max(y + f.c[1], Math.min(f.y0, f.y1, base)),
+      high = up > top ? top + 0.1 * size * (1 - Math.exp((top - up) / (0.1 * size))) : up;
+    set(p, set2[0] + f.c[0], high, set2[2] + f.c[2]);
     f.pitch = clamp(pitch + f.cp, -35, 115);
     f.yaw = f.ay + wrap(m.face + m.hip + f.s * 0.09 - f.ay) * ease(0, 0.75, u);
     f.late = Math.max(0, f.late - dt);
