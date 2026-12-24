@@ -354,7 +354,8 @@ export const Match = {
       if (!to && k.st === 'hand' && this.me.st === 'fly') a.vel.set(0, 0, 0);
       run = 2.6;
     } else if (k.goal === 'think') {
-      const d = Math.hypot(a.pos.x - k.spot.x, a.pos.z - k.spot.z);
+      const up = k.spot.y - a.pos.y /* the X may be up on something */,
+        d = Math.hypot(a.pos.x - k.spot.x, a.pos.z - k.spot.z, up > 0.45 ? up : 0);
       if (k.st !== 'hand') {
         k.st = 'hand';
         a.hold = 1;
