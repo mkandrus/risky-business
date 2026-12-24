@@ -28,6 +28,7 @@ import { Wardrobe, normalizeLook } from './wardrobe.js';
 import { writeSlot } from './saves.js';
 import { Online } from './online.js';
 import { Story } from './story.js';
+import { Bouncing } from './bouncing.js';
 import { Passport } from './passport.js';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 class Kid {
@@ -281,9 +282,10 @@ export class Game {
     if (e.s === 'steps' || e.s === 'stairs') k.steps.add(Math.round(e.z * 3));
     const r = k.judge?.feed(e);
     this.storyHit(k, e);
+    this.bounceHit(k, e);
     this.locals.hit(k, e);
     this.dogs.hit(k, e);
-    if (k.st === 'fly' || e.v > 2) this.juiceHit(k, e, r);
+    if (k.st === 'fly' || (e.v > 2 && k.st !== 'dribble')) this.juiceHit(k, e, r);
     if (k.human && e.v > 5.5 && k.data && Math.random() < 0.5) {
       const q = k.ball.quaternion.clone().invert(),
         n = V(-e.n[0], -e.n[1], -e.n[2]).applyQuaternion(q);
@@ -564,6 +566,8 @@ export class Game {
       return;
     }
     if (k.join && k.st === 'hand' && /^Key[BCEGTJ]$|^Tab$/.test(c)) return void k.join.keys.push(e);
+    if (this.bounceWait(e)) return;
+    if (c === 'KeyQ') this.bounceTap();
     if (c === 'Act') this.act();
     if (c === 'Mouse2' || c === 'KeyX') {
       if (k.pk && (k.pk.mode === 'hang' || k.pk.mode === 'climb' || k.pk.mode === 'wallrun'))
@@ -695,6 +699,7 @@ export class Game {
     if (dt > 0) {
       if (this.mode !== 'title' && !spec) this.control(dt);
       if (!spec) this.digStep(dt);
+      if (!spec) this.bounceStep(dt);
       for (const k of this.kids) this.pending(k, dt);
       if (!spec) this.walk(me, dt);
       for (const k of [this.juno, this.teo]) {
@@ -816,6 +821,7 @@ for (const o of [
   Wardrobe,
   Online,
   Story,
+  Bouncing,
   Passport,
 ])
   Object.defineProperties(Game.prototype, Object.getOwnPropertyDescriptors(o));

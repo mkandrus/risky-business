@@ -6,6 +6,7 @@ import { counts, nameAt, shout } from './parts.js';
 import * as Snd from './audio.js';
 import { esc, level } from './ui.js';
 import { RELEASE } from './moves.js';
+import { PACE, EASE, TURN } from './rhythm.js';
 import { clamp, lerp, damp, smooth, pick, TAU, angleDiff } from './util.js';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 export const newCall = () => ({
@@ -589,7 +590,9 @@ export const Loop = {
       l = Math.max(1, Math.hypot(x, z)),
       aim = this.charge >= 0;
     this.runT = inp && !aim ? (this.runT || 0) + dt : 0;
-    let sp = aim ? 1.6 : lerp(5.4, 6.7, smooth(0.5, 1.6, this.runT)) * (a.spinT > 0 ? 0.6 : 1);
+    let sp = aim
+      ? 1.6
+      : lerp(5.4, 6.7, smooth(0.5, 1.6, this.runT)) * (k.st === 'dribble' ? PACE : a.spinT > 0 ? 0.6 : 1);
     const s = Math.sin(this.yaw),
       c = Math.cos(this.yaw);
     let wx = ((s * z - c * x) / l) * sp,
@@ -611,7 +614,8 @@ export const Loop = {
         this.assist = true;
       }
     }
-    const kk = a.pos.y > (a.gy ?? 0) + 0.05 ? 3 : inp || this.assist ? 13 : 16;
+    const kk = a.pos.y > (a.gy ?? 0) + 0.05 ? 3 : k.st === 'dribble' ? EASE : inp || this.assist ? 13 : 16;
+    this.wish = inp ? { x: wx, z: wz } : { x: 0, z: 0 }; /* where a ball bounced on the move has to go (bouncing.js) */
     a.vel.x = damp(a.vel.x, inp || this.assist ? wx : 0, kk, dt);
     a.vel.z = damp(a.vel.z, inp || this.assist ? wz : 0, kk, dt);
     const fly = k.st === 'fly' || k.st === 'loose',
@@ -628,7 +632,7 @@ export const Loop = {
             : inp
               ? vd
               : null;
-    if (face !== null) a.yaw += angleDiff(a.yaw, face) * Math.min(1, dt * 13);
+    if (face !== null) a.yaw += angleDiff(a.yaw, face) * Math.min(1, dt * (k.st === 'dribble' ? TURN : 13));
     a.wantReady = k.st === 'fly';
     // a spin is one full turn of the way you run, all the same way round, before the catch
     if (k.st === 'fly' && inp && a.speed > 1.5) {

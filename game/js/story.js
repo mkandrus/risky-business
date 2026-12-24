@@ -80,14 +80,15 @@ export const Story = {
       today = new Date().toDateString();
     s.bounces++;
     (s.places[id] ||= { first: Date.now(), bounces: 0, landed: 0 }).bounces++;
-    /* one throw is only worth so much, however long the ball rattles about */
-    if ((k.bounced = (k.bounced || 0) + EVERYDAY.bounce) <= EVERYDAY.throwMost)
-      grow(k.data, { known: EVERYDAY.bounce });
+    /* one throw is only worth so much, however long the ball rattles about. Bouncing along is counted in bouncing.js */
+    k.bounced = (k.bounced || 0) + EVERYDAY.bounce;
+    if (k.st !== 'dribble' && k.bounced <= EVERYDAY.throwMost) grow(k.data, { known: EVERYDAY.bounce });
     if (been && countries(k.data).length > been) grow(k.data, { known: EVERYDAY.country });
     if (s.day !== today) {
       if (s.day) grow(k.data, { known: EVERYDAY.day });
       s.day = today;
       s.days = (s.days || 0) + 1;
+      s.taps = 0;
     }
   },
   /** a throw is over: what it did for the two of you, and what is worth remembering */
@@ -131,7 +132,16 @@ export const Story = {
       l = level(d.bond);
     s.lvl ??= l;
     this.tellT = Math.max(0, (this.tellT ?? 2.5) - dt);
-    if (d.house || k !== this.you || k.st !== 'hand' || k.join || this.match || this.run || this.sneak || this.cine)
+    if (
+      d.house ||
+      k !== this.you ||
+      !['hand', 'dribble'].includes(k.st) ||
+      k.join ||
+      this.match ||
+      this.run ||
+      this.sneak ||
+      this.cine
+    )
       return;
     if (this.ui.open || this.charge >= 0 || this.editing || this.net?.room)
       return (this.tellT = Math.max(this.tellT, 1));

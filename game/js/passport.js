@@ -112,7 +112,7 @@ export const Passport = {
               .map((q) => `<li>${esc(q.t)}. ${placeName(q.place)}, ${day(q.at)}.</li>`)
               .join('')}</ul>`
           : ''
-      }<h3>Together</h3><p>${n1(d.landed, 'shot')} landed, ${n1(d.dropped, 'called shot')} missed${s.brave ? `, ${n1(s.brave, 'brave miss', 'brave misses')}` : ''}. ${n1(s.bounces, 'bounce')}${mins ? ` in ${n1(mins, 'minute')}` : ''}${s.days > 1 ? `, on ${s.days} different days` : ''}.${hit.length ? ` Scuffed by ${esc(hit.join(', '))}.` : ''}</p><div class="row"><button class="hot" data-a="bag" autofocus>Back to the scrotum</button>${with_ && !busy ? `<button data-fav>${d.id === S.fav ? 'Not my favorite any more' : 'Make it my favorite'}</button>${knows(d) ? '<button data-a="photo">Take a new photo</button>' : ''}<button data-leave>Leave it here</button>` : ''}</div></div>`,
+      }<h3>Together</h3><p>${n1(d.landed, 'shot')} landed, ${n1(d.dropped, 'called shot')} missed${s.brave ? `, ${n1(s.brave, 'brave miss', 'brave misses')}` : ''}. ${n1(s.bounces, 'bounce')}${mins ? ` in ${n1(mins, 'minute')}` : ''}${s.days > 1 ? `, on ${s.days} different days` : ''}.${s.rhythm > 9 ? ` Longest walk: ${s.rhythm} bounces in a row.` : ''}${hit.length ? ` Scuffed by ${esc(hit.join(', '))}.` : ''}</p><div class="row"><button class="hot" data-a="bag" autofocus>Back to the scrotum</button>${with_ && !busy ? `<button data-fav>${d.id === S.fav ? 'Not my favorite any more' : 'Make it my favorite'}</button>${knows(d) ? '<button data-a="photo">Take a new photo</button>' : ''}<button data-leave>Leave it here</button>` : ''}</div></div>`,
       {
         bag: () => this.journal(),
         photo: () => {

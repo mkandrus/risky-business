@@ -112,10 +112,10 @@ export class Chapel {
     });
     /* nothing counts for a dare if a guard saw the ball, or saw you throw it */
     const love = g.love;
-    g.love = (k, n, did, called) => {
+    g.love = (k, did, called) => {
       const seen = called && this.seen;
       if (seen) setTimeout(() => this.here() && g.ui.say('Juno', pick(SEEN), 4), 1500);
-      return love.call(g, k, n, did, called && !seen);
+      return love.call(g, k, did, called && !seen);
     };
     const u = g.you.a;
     u.pos.set(1.2, 0, 15.6);

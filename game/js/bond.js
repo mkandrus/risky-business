@@ -55,8 +55,8 @@ export const worth = ({ style = 0, danger = 0, called = false, ok = true, fresh 
   ok
     ? { risk: 0.5 * danger * fresh, known: (called ? 0.4 : 0.16) * style * fresh }
     : { risk: danger >= 3 ? 0.25 * danger * fresh : 0, known: 0 };
-/** familiarity from simply being around: a bounce, a minute in your hand, another day, another country */
-export const EVERYDAY = { bounce: 0.12, throwMost: 1, minute: 0.5, day: 3, country: 6 };
+/** familiarity from simply being around: a bounce, one of a walking pattern (tap, less as the day goes on), a minute in your hand, another day, another country */
+export const EVERYDAY = { bounce: 0.12, tap: 0.05, throwMost: 1, minute: 0.5, day: 3, country: 6 };
 /** the first catch this dangerous (dangerStep 3) is something neither of you forgets */
 export const BRAVE = 5,
   FIRST = 5;
