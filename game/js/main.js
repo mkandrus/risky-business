@@ -215,6 +215,8 @@ try {
     }
   });
   cv.addEventListener('mousedown', (e) => {
+    e.preventDefault(); // no dragging or selecting: that keeps the keyboard to itself
+    if (document.activeElement !== document.body) document.activeElement?.blur?.();
     if (g.mode === 'title' || ui.open) return;
     Snd.start();
     if (!locked) lock();
@@ -229,27 +231,47 @@ try {
   // Keys that are really down. When frames drop, a late "still held" repeat can arrive after the key was let go;
   // believing it left the player running with nothing pressed.
   const down = new Set();
-  // And sometimes the browser never says that a key was let go, for instance when it captures the cursor on a click: you walked on with
-  // nothing pressed. A key that is held repeats itself. When that stops, and no other key was touched, it was let go.
-  const beat = { code: '', n: 0, t: 0 };
+  // And sometimes the browser never says that a key was let go: a click while it is down can swallow everything that key still had to say,
+  // and you walked on by yourself. But the key pressed last repeats itself for as long as it is held. When that does not come, it was let go.
+  const beat = { code: '', t: 0, n: 0, wait: 500, due: 0, gone: '', sure: true };
+  const letGo = (code) => {
+    down.delete(code);
+    g.keys[code] = 0;
+    if (code !== 'Space') return;
+    g.unpress({ code: g.spaceActs ? 'Act' : 'Space' });
+    if (g.spaceActs) g.keys.mouse = g.spaceActs = 0;
+  };
+  /** a click: from now on the key has to show that it is still there. Shift and the like never repeat, so they are not asked */
+  const doubt = () => {
+    if (!beat.sure || !/^(Key|Arrow)/.test(beat.code) || !down.has(beat.code)) return;
+    const now = performance.now();
+    beat.due = Math.max(now + 200, beat.n ? 0 : beat.t + beat.wait + 150);
+  };
   const watch = (now) => {
     requestAnimationFrame(watch);
-    if (beat.n < 3 || now - beat.t < 700 || document.hidden) return;
-    down.delete(beat.code);
-    g.keys[beat.code] = 0;
-    if (beat.code === 'Space') {
-      g.unpress({ code: g.spaceActs ? 'Act' : 'Space' });
-      if (g.spaceActs) g.keys.mouse = g.spaceActs = 0;
+    if (document.hidden) return;
+    if (beat.due && now > beat.due) {
+      // the others were down during the same click, and nothing more would be heard of them either
+      for (const c of [...down]) if (/^(Key[WASD]|Arrow)/.test(c) || c === beat.code) letGo(c);
+      beat.gone = beat.code;
+      beat.due = beat.n = 0;
+    } else if (beat.n > 2 && now - beat.t > 700) {
+      letGo(beat.code);
+      beat.gone = beat.code;
+      beat.n = 0;
     }
-    beat.n = 0;
   };
   requestAnimationFrame(watch);
   addEventListener('keydown', (e) => {
     if (e.target.tagName === 'INPUT') return;
+    const now = performance.now();
+    if (e.repeat && beat.gone === e.code && !ui.open) down.add(e.code); // it was held after all: go on
     if (e.repeat && !down.has(e.code)) return e.preventDefault();
-    if (!e.repeat || beat.code !== e.code) Object.assign(beat, { code: e.code, n: 0 });
-    beat.n += e.repeat ? 1 : 0;
-    beat.t = performance.now();
+    if (!e.repeat) Object.assign(beat, { code: e.code, n: 0 });
+    else if (beat.code === e.code && !beat.n++) beat.wait = Math.min(2000, Math.max(250, now - beat.t));
+    beat.t = now;
+    beat.due = 0;
+    beat.gone = '';
     down.add(e.code);
     if (ui.open) {
       if (
@@ -282,6 +304,10 @@ try {
   addEventListener('keyup', (e) => {
     down.delete(e.code);
     beat.n = 0; // letting go of one key can stop another from repeating
+    if (e.code === beat.code) beat.due = 0;
+    // it was held all the time and only did not repeat: here silence means nothing, so never ask again
+    if (e.code === beat.gone) beat.sure = false;
+    beat.gone = '';
     if (e.key === 'Meta' || e.key === 'Control' || e.key === 'Alt') {
       g.keys = {};
       down.clear();
@@ -297,6 +323,7 @@ try {
     down.clear();
     g.cancel();
   };
+  for (const n of ['mousedown', 'mouseup']) addEventListener(n, doubt);
   addEventListener('blur', drop);
   document.addEventListener('visibilitychange', drop);
   // leaving the page: write the save now if one is waiting
