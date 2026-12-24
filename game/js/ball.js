@@ -532,7 +532,7 @@ vec4 inside(vec3 p){
     }
   }
   if(uType==21){
-    // Clear Critter (IMG_8301): opaque 3D cartoon bear/cat figurine suspended inside crystal-clear tinted rubber
+    // Clear Critter: opaque 3D cartoon bear/cat figurine suspended inside crystal-clear tinted rubber
     vec3 q=p;
     float head=length(q-vec3(0.,.22,0.))-.27;
     float earL=length(q-vec3(-.20,.44,-.02))-.11;
@@ -692,7 +692,7 @@ vec3 paint(vec3 p){
     return c;
   }
   if(uType==17){
-    // Pirate Skull & Crossbones (IMG_8309 Red / IMG_8310 Yellow)
+    // Pirate Skull & Crossbones (red and yellow)
     vec3 c=uA;
     if(p.z>0.){
       vec2 q=p.xy/(p.z+.55);
