@@ -26,22 +26,42 @@ def stone(P,pts,tint,surf,q,tex='conc',snow=0,round_=.25,view=None,soft=9):
         tris+=[[f[0],a,b] for a,b in zip(f[1:],f[2:])]
         if view and Vector(n).dot(view)<-.35 and n[1]<.5: continue
         g=q.uniform(.78,1.14); w=q.uniform(-.03,.03); c=(base[0]*g+w,base[1]*g,base[2]*g-w); tri(P,tex,f,[Vector(n)*(1-round_)+(Vector(p)-C).normalized()*round_ for p in f],[tuple(v*q.uniform(.94,1.05) for v in c) for _ in f])
-        if snow and n[1]>snow: caps.append((f,n))
+        if snow and n[1]>snow and q.random()<.7: caps.append((f,n))
     P.part(surf,tris)
-    for f,n in caps: pillow(P,f,n,q.uniform(.035,.075),surf)
-def pillow(P,f,n,t,surf=None,inset=.16,tint=SNOW):
-    """snow on one flat face: its edge touches the stone, its top is smaller and higher"""
-    c=sum((Vector(p) for p in f),Vector())/len(f); up=Vector((0,1,0)); lo=[Vector(p).lerp(c,.03)+Vector(n)*.004 for p in f]; mi=[Vector(p).lerp(c,inset*.45)+up*t*.75 for p in f]; hi=[Vector(p).lerp(c,inset*1.6)+up*t for p in f]
-    m=P.mesh('snow'); b=len(m['p']); k=len(f); col=rgb(tint)
-    for ring,u in ((lo,.25),(mi,.9),(hi,4)):
-        for p in ring: o=(p-c); o.y=0; m['p'].append(tuple(p)); m['n'].append(tuple((o.normalized()+up*u).normalized() if o.length>1e-5 else up)); m['uv'].append((0,0)); m['c'].append(col)
-    flip=(Vector(f[1])-Vector(f[0])).cross(Vector(f[2])-Vector(f[0])).y<0; T=[]
-    for r in (0,1):
-        for i in range(k): j=(i+1)%k; e=(b+r*k+i,b+r*k+j,b+(r+1)*k+j,b+(r+1)*k+i); m['f'].append(e[::-1] if flip else e)
-    e=tuple(b+2*k+i for i in range(k)); m['f'].append(e[::-1] if flip else e)
-    for A,B in ((lo,mi),(mi,hi)):
-        for i in range(k): j=(i+1)%k; T+=[[tuple(A[i]),tuple(A[j]),tuple(B[j])],[tuple(A[i]),tuple(B[j]),tuple(B[i])]]
-    T+=[[tuple(hi[0]),tuple(a),tuple(b_)] for a,b_ in zip(hi[1:],hi[2:])]; P.part(surf,T)
+    for f,n in caps: c=sum((Vector(p) for p in f),Vector())/len(f); pillow(P,[tuple(Vector(p).lerp(c,q.uniform(.06,.34))) for p in f],n,q.uniform(.03,.06),surf)
+    return tris
+def mound(P,poly,t,surf=None,tint=SNOW,step=.13,most=7,rough=1.,q=None):
+    """snow on something flat: a low dome whose edge sinks a little below the surface it lies on, so that it has no rim. poly: corners, in order"""
+    q=q or random.Random(int(abs(poly[0][0]*97+poly[0][2]*31))); C=[Vector(p) for p in poly]; c=sum(C,Vector())/len(C); E=[]
+    for a,b in zip(C,C[1:]+C[:1]): n=max(1,min(most,round((b-a).length/step))); E+=[a.lerp(b,i/n) for i in range(n)]
+    n=len(E); up=Vector((0,1,0)); w=[max((p-c).length,1e-4) for p in E]; jit=[q.uniform(-.004,.018)*rough for _ in E]; rim=min(.11,min(w)*.75); L=[]
+    for d,h in ((0,-.014),(.10,.30),(.28,.62),(.60,.90),(1,1)): L.append([p.lerp(c,min(.97,(jit[i]+rim*d)/w[i]))+up*(t*h*(1 if h<0 else q.uniform(.92,1.08)) if h>0 else h) for i,p in enumerate(E)])
+    m=P.mesh('snow'); b=len(m['p']); col=rgb(tint); dh=[.9,.8,.55,.28,.05]
+    for k,ring in enumerate(L):
+        for i,p in enumerate(ring): o=p-c; o.y=0; o=o.normalized() if o.length>1e-6 else Vector(); m['p'].append(tuple(p)); m['n'].append(tuple((o*dh[k]*min(1.6,t/rim*1.4)+up).normalized())); m['uv'].append((0,0)); m['c'].append(col)
+    m['p'].append(tuple(sum(L[-1],Vector())/n+up*t*.05)); m['n'].append((0,1,0)); m['uv'].append((0,0)); m['c'].append(col); z=b+len(L)*n
+    flip=sum(((E[i]-c).cross(E[(i+1)%n]-c)).y for i in range(n))<0; F=lambda *f:m['f'].append(f[::-1] if flip else f)
+    for k in range(len(L)-1):
+        for i in range(n): j=(i+1)%n; F(b+k*n+i,b+k*n+j,b+(k+1)*n+j,b+(k+1)*n+i)
+    for i in range(n): F(b+(len(L)-1)*n+i,b+(len(L)-1)*n+(i+1)%n,z)
+    T=[]; A,B=L[1],L[3]
+    for i in range(0,n): j=(i+1)%n; T+=[[tuple(E[i]),tuple(E[j]),tuple(B[j])],[tuple(E[i]),tuple(B[j]),tuple(B[i])],[tuple(B[i]),tuple(B[j]),m['p'][z]]]
+    P.part(surf,T)
+def pillow(P,f,n,t,surf=None,inset=.16,tint=SNOW): mound(P,[tuple(Vector(p)) for p in f],t*.8,surf,tint,.16,3)
+def soft(P,tex,tint,c,size,yaw=0,surf=None,e=.32,seg=20,rows=10,sag=0,seed=1):
+    """a cushion or a padded thing: a box with everything rounded off, closed all round"""
+    q=random.Random(seed); a,b,d=[v/2 for v in size]; sg=lambda v,k:math.copysign(abs(v)**k,v); cy,sy=math.cos(yaw),math.sin(yaw); R=[]; N=[]
+    for j in range(rows+1):
+        ph=math.pi*j/rows-math.pi/2; r=[]; o=[]
+        for i in range(seg):
+            th=2*math.pi*i/seg; x,y,z=a*sg(math.cos(ph),e)*sg(math.cos(th),e),b*sg(math.sin(ph),e),d*sg(math.cos(ph),e)*sg(math.sin(th),e); y-=sag*(1-(x/a)**2)*(1-(z/d)**2)*(y>0); nx,ny,nz=sg(math.cos(ph),2-e)*sg(math.cos(th),2-e)/a,sg(math.sin(ph),2-e)/b,sg(math.cos(ph),2-e)*sg(math.sin(th),2-e)/d
+            r.append((c[0]+x*cy+z*sy,c[1]+y,c[2]-x*sy+z*cy)); o.append((nx*cy+nz*sy,ny,-nx*sy+nz*cy))
+        R.append(r); N.append(o)
+    import streetkit as K_
+    P.mute+=1; K_.grid(P,tex,tint,R,N); g=P.mesh(tex); k=rows*seg; F=g['f'][-k:]; f=F[k//2]; A,B,C_=[Vector(g['p'][v]) for v in f[:3]]; O=(A+B+C_)/3-Vector(c)
+    if (B-A).cross(C_-A).dot(O)<0: g['f'][-k:]=[t[::-1] for t in F]
+    P.mute-=1; T=[t for j in range(rows) for i in range(seg) for t in ([R[j][i],R[j][(i+1)%seg],R[j+1][(i+1)%seg]],[R[j][i],R[j+1][(i+1)%seg],R[j+1][i]])]
+    for i in range(0,len(T),60): P.part(surf,T[i:i+60])
 def clip(poly,a,n):
     o=[]
     for p,r in zip(poly,poly[1:]+poly[:1]):
@@ -49,7 +69,7 @@ def clip(poly,a,n):
         if d<=0: o.append(p)
         if d*e<0: t=d/(d-e); o.append((p[0]+(r[0]-p[0])*t,p[1]+(r[1]-p[1])*t))
     return o
-def stonewall(P,path,y0,y1,size=.55,surf='rocks',tints=('#8d8371','#75736f','#9a7f5c','#6b6a69','#a08e72','#85704f'),seed=1,depth=.34,lean=.16,snow=.62,tex='conc',back='#2e2a25'):
+def stonewall(P,path,y0,y1,size=.55,surf='rocks',tints=('#8d8371','#75736f','#9a7f5c','#6b6a69','#a08e72','#85704f'),seed=1,depth=.34,lean=.16,snow=.74,tex='conc',back='#2e2a25'):
     """a retaining wall of boulders of all sizes, wedged together. path: (x, z) points with the open side on the right hand of somebody walking it (x east, z south).
     The face is cut up like cells: scattered points, each owning what is nearest to it, bigger ones low down. So stones fit into each other and never line up"""
     q=random.Random(seed); P2=[Vector((a,0,b)) for a,b in path]; S=[0]
@@ -61,7 +81,7 @@ def stonewall(P,path,y0,y1,size=.55,surf='rocks',tints=('#8d8371','#75736f','#9a
         if t>1-f and k+1<len(N): n=N[k].lerp(N[k+1],(t-1+f)/f*.5)
         elif t<f and k>0: n=N[k].lerp(N[k-1],(f-t)/f*.5)
         n.normalize(); p=P2[k].lerp(P2[k+1],t)+n*(o-(y-y0)*lean); return (p.x,y,p.z),n
-    sites=[]
+    sites=[]; ALL=[]
     for _ in range(4000):
         s,y=q.uniform(0,L),q.uniform(0,H); r=size*(1.18-.5*y/H)*q.uniform(.62,1.25)
         if all(math.hypot((s-a)*.86,(y-b)*1.12)>(r+c)*.5 for a,b,c in sites): sites.append((s,y,r))
@@ -73,10 +93,9 @@ def stonewall(P,path,y0,y1,size=.55,surf='rocks',tints=('#8d8371','#75736f','#9a
         cx,cy=sum(p[0] for p in c)/len(c),sum(p[1] for p in c)/len(c); top=max(p[1] for p in c)>H-.02; g=1-.028/size; bulge=depth*q.uniform(.55,1.05); tx,ty=q.uniform(-.25,.25),q.uniform(-.3,.12); pts=[]
         for a,b in c:
             a,b=cx+(a-cx)*g,cy+(b-cy)*g+(q.uniform(-.10,.06) if top and b>H-.02 else 0); pts.append(W(a,y0+b,-.14)[0]); pts.append(W(a,y0+b,bulge*q.uniform(.12,.42))[0]); k=q.uniform(.70,.84); u,v=cx+(a-cx)*k,cy+(b-cy)*k; pts.append(W(u,y0+v,bulge*(1+tx*(a-cx)/size+ty*(b-cy)/size)*q.uniform(.97,1.02))[0])
-        stone(P,pts,q.choice(tints),surf,q,tex,snow,.34,W(cx,y0+cy,0)[1],16)
-    P.mute+=1
-    for k in range(len(N)): a,b=S[k],S[k+1]; P.poly('matte',back,[W(a+.001,y0-.1,-.05)[0],W(b-.001,y0-.1,-.05)[0],W(b-.001,y1-.1,-.05)[0],W(a+.001,y1-.1,-.05)[0]],n=tuple(N[k]))
-    P.mute-=1
+        ALL+=stone(P,pts,q.choice(tints),surf,q,tex,0 if top else snow,.34,W(cx,y0+cy,0)[1],16)
+    for k in range(len(N)): a,b=S[k],S[k+1]; P.of=surf; P.poly('matte',back,[W(a+.001,y0-.1,-.05)[0],W(b-.001,y0-.1,-.05)[0],W(b-.001,y1-.1,-.05)[0],W(a+.001,y1-.1,-.05)[0]],n=tuple(N[k]))
+    P.of=None; return ALL
 def inside(poly,u,v):
     """how far (u, v) is inside a polygon; negative outside"""
     d=9e9; w=False

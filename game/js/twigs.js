@@ -198,7 +198,7 @@ const KIND = {
     stems: 2,
     wide: 0.6,
     every: 9,
-    leaf: [4.5, 1.3, 0.62],
+    leaf: [4.5, 1.3, 0.42],
     leaves: ['#8a917a', '#747c66', '#9ea48e', '#666c58'],
     snow: 0.05,
   }),
@@ -293,9 +293,11 @@ export function growTwigs(cards, scene, tint = {}) {
         ? [1.4, 1.15, 0.52]
         : kind.startsWith('hedge')
           ? [0.52, 0.45, 0.33]
-          : kind === 'pale'
-            ? [1.0, 0.98, 0.8]
-            : [1.25, 1.05, 0.62]),
+          : /sage|seed|rose/.test(kind)
+            ? [0.8, 0.78, 0.62]
+            : kind === 'pale'
+              ? [1.0, 0.98, 0.8]
+              : [1.25, 1.05, 0.62]),
     );
     /* both sides lit alike: a leaf has no back */
     m.onBeforeCompile = (s) => {

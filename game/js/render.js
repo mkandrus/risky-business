@@ -509,10 +509,10 @@ const glassy = (s, night) => {
             : ''
         }
         /* what hangs or stands right behind the glass */
-        float k=floor(a*12.), on=0.; vec3 m=vec3(0.); float fold=.82+.18*sin(w.x*62.+3.*sin(w.y*3.+id))*smoothstep(.05,.015,px);
-        if(k<3.){ float e=.17+.13*c+.02*sin(w.y*9.+id); on=max(smoothstep(e+px,e-px,w.x),smoothstep(e+px,e-px,1.-w.x)); m=dye(c)*fold; }
+        float k=floor(a*12.), on=0.; if(id>1999.) k=id>2999.?5.:b<.62?5.:99.; /* from 2000: only blinds or nothing. From 3000: blinds built into the glass, let down */ vec3 m=vec3(0.); float fold=.82+.18*sin(w.x*62.+3.*sin(w.y*3.+id))*smoothstep(.05,.015,px);
+        if(k>50.) on=0.; else if(k<3.){ float e=.17+.13*c+.02*sin(w.y*9.+id); on=max(smoothstep(e+px,e-px,w.x),smoothstep(e+px,e-px,1.-w.x)); m=dye(c)*fold; }
         else if(k<5.){ on=.62+.2*smoothstep(.16,.10,abs(fract(w.x*7.)-.5)+max(0.,w.y-.12)*3.); m=vec3(.80,.78,.72)*fold; }
-        else if(k<7.){ float e=.30+.45*c; on=smoothstep(e-px,e+px,w.y); m=mix(vec3(.76,.70,.56),dye(c),.35)*(.9+.1*smoothstep(.0,.1,abs(fract(w.y*13.)-.5)))*(w.y<e+.035?.6:1.); }
+        else if(k<7.){ float e=id>2999.?.02:id>1999.?.08+.6*c*c:.30+.45*c, sl=id>1999.?34.:13.; vec3 bc=id>1999.?vec3(1.32,1.31,1.26):mix(vec3(.76,.70,.56),dye(c),.35); on=smoothstep(e-px,e+px,w.y); m=bc*(id>1999.?mix(.80,.62+.38*smoothstep(.02,.34,abs(fract(w.y*sl)-.5)),smoothstep(.5,.2,px*sl*.5)):.9+.1*smoothstep(.0,.1,abs(fract(w.y*13.)-.5)))*(w.y<e+.035?.6:1.); }
         else if(k<8.){ on=1.; m=dye(c)*fold; if(abs(w.x-.5)<.012) m*=.3; }
         else if(k<9.){ on=smoothstep(.46+px,.46-px,w.y+.012*cos(w.x*50.)); m=mix(vec3(.82,.78,.7),dye(c),.5*step(.5,fract(w.x*9.))+.5*step(.5,fract(w.y*13.)))*fold; }
         else if(k<11.){ for(int i=0;i<3;i++){ float x=.2+.3*float(i), h=ph(id+float(i)*.13); vec2 g=w-vec2(x,.13); if(abs(g.x)<.07-.02*g.y&&w.y<.13){ on=1.; m=vec3(.45,.17,.09); }
