@@ -21,6 +21,8 @@ Hold Space (or click) to wind up, let go in the green, tap Space to catch. C cal
 - **Loss is real.** A ball that goes into the water has a few seconds. After that it's gone.
 - **Risk is not style.** While you wind up, a word above the ring says how likely this throw is to lose the ball. Water, slopes, height, strength and where you stand all count. Both risk and style bring you closer, risk more
 - **Go and find it.** A ball you miss rolls off and stays where it stops. R asks around: only somebody it bounced past, or who stands near it, can tell you
+- **The bug net.** Hold E near a ball that lies behind or under something, and turn until the hoop is over it
+- **Mind the gutters.** They take a ball for good. Under a grate you can still see it, but you need a drain hook, and you have to find one first
 - **Every ball has a secret** of its own, made from what you two did, where you were and what you called it. Dare something, or be good to it in quiet ways, and it tells you
 - **Places remember.** Chalk marks where a ball was lost, or told you its dream
 - **Bounce as you walk.** Tap Q each time the ball comes up. Stop tapping to hold it. It is the easy way to get to know a ball
@@ -40,6 +42,7 @@ Hold Space (or click) to wind up, let go in the green, tap Space to catch. C cal
 - `game/` is the whole game: plain JavaScript modules, with three.js from a CDN. No build step
   - `main.js` start-up, keys, travel · `game.js` a place, its kids, throwing, input, the frame loop · `loop.js` aiming, winding up and dare runs
   - `catching.js` catches, results and attachment · `machine.js` buying and naming a ball · `match.js` calling, matches and how the kids think · `luck.js` lost balls coming back
+  - `reach.js` where you can stand and what you can get hold of · `net-tool.js` the bug net · `holes.js` and `drains.js` gutters, grates and the hook
   - `search.js` looking for a ball · `secrets.js` what balls dream of · `goodbyes.js` what is said when one is gone · `marks.js` chalk on the ground
   - `bouncing.js` and `rhythm.js` bouncing as you walk · `relics.js` ascending, the shelf in Rome · `junior.js` a ball's child
   - `danger.js` how risky a throw is · `bond.js` risk and familiarity, the two sides of a relationship · `story.js` what each ball remembers, and balls left behind · `passport.js` the scrotum's list and the passports

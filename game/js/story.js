@@ -72,6 +72,8 @@ export const Story = {
     }
     this.waitStep(dt);
     this.watchStep(dt);
+    this.reachStep();
+    this.drainStep(dt);
     this.markStep(dt);
     this.homeStep();
     this.riseStep(dt);
@@ -79,6 +81,9 @@ export const Story = {
   },
   // ---------- remembering ----------
   storyHit(k, e) {
+    /* touching the street over a hole, however briefly. e.v: how hard */
+    if (!e.m && k.sim && !k.fell) this.drainCheck(k, { ...k.sim, vy: -e.v });
+    if (k.st === 'loose' && !e.m) k.landed = true;
     if (!k.human || !k.data || e.v < 0.8) return;
     const s = storyOf(k.data),
       id = this.place.name,
@@ -512,7 +517,8 @@ export const Story = {
     /* just: only this one, put down a moment ago. It stays put until you have walked away and come back */
     const here = just ? [just] : this.save.balls.filter((b) => b.state === 'left' && b.wait?.at === this.place.name);
     here.forEach((d, i) => {
-      if (!just && Math.random() > THERE) {
+      /* under a grate nobody moves it */
+      if (!just && !d.wait.grate && Math.random() > THERE) {
         setTimeout(
           () =>
             window.game === this &&
@@ -553,7 +559,7 @@ export const Story = {
       const D = Math.hypot(me.x - w.p.x, me.z - w.p.z);
       if (w.near && D > 2.2) w.near = false;
       if (D > 3) w.told = false;
-      if (w.near) continue;
+      if (w.near || w.d.wait?.grate) continue;
       if (D > 0.9 || Math.abs(me.y - w.p.y) > 1.2) continue;
       if (inBag(this.save).length >= 8) {
         if (!w.told) this.ui.say('Teo', `${w.d.name} would love to come. Your scrotum is full.`, 4);

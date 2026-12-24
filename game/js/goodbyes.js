@@ -57,6 +57,10 @@ export function story(d, c) {
   if (s.like !== undefined && s.like < 0.1 && close >= 2)
     say(6.5, 'You shrugged when you met it. Nobody is shrugging now.');
   if (s.days > 1) say(4 + Math.min(3, s.days / 4), `You played together on ${s.days} different days.`);
+  if (s.grate)
+    say(6.2, 'You had already hooked it out from under a grate once. The streets wanted it more than you knew.');
+  if (s.secs > 180) say(2.8, `You had it with you for ${Math.round(s.secs / 60)} minutes, all told. It felt longer.`);
+  if (close >= 1) say(1, 'Nobody else will notice that it is gone. You did, at once.');
   if (s.bounces > 60) say(3, `It bounced ${s.bounces} times beside you.`);
   if (d.landed > 3) say(2.5, `Together you landed ${n1(d.landed, 'shot')}.`);
   if (close < 1)

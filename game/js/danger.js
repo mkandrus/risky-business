@@ -3,6 +3,7 @@
 // Water, long slopes, height and hard throws all count without any town having to say where they are.
 import { simulate } from './shots.js';
 import { clamp } from './util.js';
+import { swallowed } from './holes.js';
 const STEP = 1 / 120,
   LONG = 8; /* seconds an imagined ball is followed */
 const wobble = (n) => 1 + (Math.random() - 0.5) * 2 * n;
@@ -29,7 +30,10 @@ export function imagine(phys, cf, b0) {
     phys,
     b,
     LONG,
-    (e) => void (last = e.s),
+    (e) => {
+      last = e.s;
+      if (cf.holes && !e.m && swallowed(cf.holes, { ...b, vy: -e.v })?.kind === 'gutter') lost = true;
+    },
     (q) => {
       low = Math.min(low, q.y);
       const r = cf.ride?.[last];

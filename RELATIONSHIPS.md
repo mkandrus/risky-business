@@ -54,8 +54,16 @@ All in `bond.js`. `bond` is still the total, so old saves and any `d.bond += n` 
 - Pace (`node assets-src/bond.test.mjs`): 5 throws to the first level for an ordinary player, 15 to the second, 45 to the third. Needs people's opinion
 
 ## Looking for your ball
-`search.js`. A ball you miss rolls until it stops, often 8 to 24 m away, and lies there. R asks around, and only a **witness** can answer: somebody it bounced past (4.5 m, in plain sight, not counting friends beside you as it leaves) or who stands near where it lies (6 m). They name a landmark, then point: their name and the ball light up for 5 seconds. Somebody standing by it can also hand it over. If nobody saw it, nobody knows; after 75 s a friend helps anyway, in case it is out of reach. J, "Stop looking" leaves it where it lies, waiting like any ball you left. Going away or taking another ball does the same. "Show me where my ball is" is a setting, off by default.
+`search.js`. A ball you miss rolls until it stops, often 8 to 24 m away, and lies there. R asks around, and only a **witness** can answer: somebody it bounced past (4.5 m, in plain sight, not counting friends beside you as it leaves) or who stands near where it lies (6 m). They name a landmark, then point: their name and the ball light up for 5 seconds. Somebody standing by it can also hand it over. If nobody saw it, nobody knows, and nobody comes to help. J, "Stop looking" leaves it where it lies, waiting like any ball you left. Going away or taking another ball does the same. "Show me where my ball is" is a setting, off by default.
 It still comes back by itself in matches, dare runs, online rooms, Rome and a new player's first lesson, where searching would stop the game.
+
+A loose ball stays where people can get to. `reach.js` walks each town once in the mind (a little per frame) to know every place you can stand. A bounce that heads for nowhere bounces back this way, and a ball that stops out of reach slips out. No invisible walls, and throws in the air are never touched. Water, buses, chimneys and gutters still take balls.
+
+**Bug net** (`net-tool.js`): hold E near a ball lying up to 2.7 m away, turn until the hoop is over it. For balls behind, under or on top of things. You always have it.
+
+**Gutters and grates** (`holes.js` for where and when, `drains.js` for how they look and work). A gutter takes a slow ball, or one that drops in, for good: no miracle brings it back. Streets run towards them a little. Under a grate the ball waits where you can see it, and neither hand nor net fits. That takes the **drain hook**: one leans on a wall in every town, and once found it is yours everywhere (`save.tools.hook`). Hold E to lift the grate.
+
+Checks: `node assets-src/reach.test.mjs` (where missed balls end up, per town) and `node assets-src/holes.test.mjs` (are the holes in good places).
 
 ## Secrets
 `secrets.js`. A dream is put together from parts: a **deed** (20 kinds: touch, pair, again, far, walk, home, found...), a **thing or place** from the ball's own history (`story.seen`, its shots, its marks, its parent), sometimes a **twist** (behind your back, without touching the ground), and a **reason** it tells you. One ball in three towns has a few hundred to choose from.
@@ -74,7 +82,7 @@ It still comes back by itself in matches, dare runs, online rooms, Rome and a ne
 `marks.js`, kept in `save.marks`, at most 40. Chalk on the ground where a ball was lost, told you its dream, had it come true, ascended or waited. Stand there with another ball and it says something; throw from there and your friends do. Balls that hardly knew you leave no mark.
 
 ## For whoever merges
-New logic is in new files: `danger.js`, `bond.js`, `story.js`, `passport.js`, `rhythm.js`, `bouncing.js`, `relics.js`, `junior.js`, `search.js`, `secrets.js`, `goodbyes.js`, `marks.js`. Elsewhere there are only hooks: `game.js`, `loop.js` (walking pace), `machine.js`, `chapel.js`, `catching.js`, `luck.js`, `hud.js` (the ball list moved to `passport.js`), `tapes.js`, `ui.js`, `main.js`. In the code `risk()` and `riskWord()` in `shots.js` still mean **style**; rename them once all branches are in.
+New logic is in new files: `danger.js`, `bond.js`, `story.js`, `passport.js`, `rhythm.js`, `bouncing.js`, `relics.js`, `junior.js`, `search.js`, `secrets.js`, `goodbyes.js`, `marks.js`, `reach.js`, `net-tool.js`, `holes.js`, `drains.js`. Elsewhere there are only hooks: `game.js`, `loop.js` (walking pace), `machine.js`, `chapel.js`, `catching.js`, `luck.js`, `hud.js` (the ball list moved to `passport.js`), `tapes.js`, `ui.js`, `main.js`. In the code `risk()` and `riskWord()` in `shots.js` still mean **style**; rename them once all branches are in.
 
 ## Playtests
 `assets-src/diary.js` plays the real game in words. How: `docs/playtest/HOW.md`. Reports, the discussion and **the proposals the owner still has to decide on** (`PROPOSALS.md`) are next to it.

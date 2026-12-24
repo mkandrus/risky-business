@@ -11,6 +11,7 @@ const town = (id) => PLACES[id]?.title || 'that place',
   LOOK = ['mural', 'whale', 'catfish', 'griffin', 'elephant', 'naga', 'gull', 'cat', 'gallo', 'clock', 'fish'];
 /** ways to go that cost you the ball: [what it wants, first hint, second hint] */
 const RIDES = {
+  gutter: ['to find out what is under the city', 'It likes the sound of dripping.', 'It asked where the gutters go.'],
   bus: ['to ride the 802 to the last stop', 'It waves at drivers.', 'It asked where the 802 goes at night.'],
   larder: [
     'to find out what is inside an empanada',
@@ -500,7 +501,7 @@ export const dreamOf = (d) => (d.dream ? d.wish || OLD[d.dream] || null : null);
 /** does going like this cost you the ball and make its dream come true? how: 'sea', or what it left on */
 export const wantsToGo = (d, how) => {
   const w = !d.dreamed && dreamOf(d);
-  return !!w && (how === 'sea' ? w.cost === 'sea' : w.cost === 'bus' && (!w.ride || w.ride === how));
+  return !!w && (how === 'sea' ? w.cost === 'sea' : w.cost === 'bus' && (w.ride ? w.ride === how : how !== 'gutter'));
 };
 
 /** did this make the dream come true?

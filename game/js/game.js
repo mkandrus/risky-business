@@ -32,6 +32,8 @@ import { Bouncing } from './bouncing.js';
 import { Relics } from './relics.js';
 import { Search } from './search.js';
 import { Marks } from './marks.js';
+import { NetTool } from './net-tool.js';
+import { Drains } from './drains.js';
 import { Passport } from './passport.js';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 class Kid {
@@ -337,6 +339,7 @@ export class Game {
     }
     const s = k.sim;
     k.ball.position.set(s.x, s.y, s.z);
+    if ((k.fell || this.drainCheck(k)) && this.drainFall(k)) return;
     if (k.join && k.join.t >= k.join.T) this.joined(k);
     if (k.st === 'fly' && k.tt < k.offT) {
       const q = k.tt / k.offT;
@@ -548,7 +551,7 @@ export class Game {
       if (c === 'KeyM') Snd.setMute(!Snd.isMuted());
       return;
     }
-    if (c === 'KeyE' && this.relicUse()) return;
+    if (c === 'KeyE' && (this.relicUse() || this.netCan() || this.drainUse())) return;
     if (this.sneak && c !== 'KeyJ' && c !== 'Tab' && c !== 'KeyM' && this.sneak.press(c)) return;
     if (this.editing) {
       const q = this.call;
@@ -710,6 +713,7 @@ export class Game {
       if (this.mode !== 'title' && !spec) this.control(dt);
       if (!spec) this.digStep(dt);
       if (!spec) this.bounceStep(dt);
+      if (!spec) this.netStep(dt);
       for (const k of this.kids) this.pending(k, dt);
       if (!spec) this.walk(me, dt);
       for (const k of [this.juno, this.teo]) {
@@ -835,6 +839,8 @@ for (const o of [
   Relics,
   Search,
   Marks,
+  NetTool,
+  Drains,
   Passport,
 ])
   Object.defineProperties(Game.prototype, Object.getOwnPropertyDescriptors(o));

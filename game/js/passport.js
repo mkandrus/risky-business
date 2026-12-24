@@ -36,6 +36,7 @@ const whereabouts = (b) => {
   if (b.state === 'relic') return 'It ascended. It has a cushion in the courtyard by the Sistine Chapel';
   if (isRelic(b) && b.state !== 'chapel')
     return `Last seen in ${placeName(b.lostAt)}. Nobody can explain how it got to Rome`;
+  if (b.state === 'left' && b.wait?.grate) return `Under a grate in ${placeName(b.wait.at)}`;
   if (b.state === 'left') return `Waiting in ${placeName(b.wait?.at)}`;
   if (b.state === 'abandoned') return `You left it in ${placeName(b.lostAt)}`;
   if (b.state === 'chapel')

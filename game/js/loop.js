@@ -684,7 +684,9 @@ export const Loop = {
         k.st === 'loose' &&
         Math.hypot(s.x - a.pos.x, s.z - a.pos.z) < (k.tossed ? 1.0 : 0.85) &&
         Math.abs(s.y - a.pos.y) < (k.tossed ? 1.9 : 1.4) &&
-        Math.hypot(s.vx, s.vy, s.vz) < (k.tossed ? 14 : 4.5)
+        Math.hypot(s.vx, s.vy, s.vz) < (k.tossed ? 14 : 4.5) &&
+        !this.bugnet &&
+        this.handCan(k)
       ) {
         this.pickUp(k, () => {
           Snd.sfx.catch();

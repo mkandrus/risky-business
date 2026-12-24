@@ -5,11 +5,11 @@
 // Mixed into Game.prototype by game.js, so `this` is the game.
 import { clamp, pick } from './util.js';
 import { grow, storyOf } from './bond.js';
+import { Reach, seedsOf, keepIn, hop } from './reach.js';
 import * as Snd from './audio.js';
 const POINT = 5 /* seconds somebody points */,
   PAST = 4.5 /* metres: it bounced by them */,
   BY = 6 /* metres: they stand near where it lies */,
-  GIVEUP = 75 /* seconds until a friend helps to look, seen or not, in case it is somewhere nobody can get to */,
   LONG = 30; /* seconds of rolling about before it is called still */
 export const Search = {
   searching(k = this.me) {
@@ -24,6 +24,13 @@ export const Search = {
       !this.net?.room
     );
   },
+  /** find out where one can stand in this town: a little every frame, so that it is known before the first ball is missed */
+  reachStep() {
+    if (this.sneak || this.reach?.done) return;
+    this.reach ||= new Reach(this.phys, this.cf, seedsOf(this.cf));
+    const t = performance.now();
+    while (performance.now() - t < 1.5 && !this.reach.grow(8));
+  },
   /** every step of a loose ball that nobody throws back. Returns true if it is lying still */
   lookStep(k, dt) {
     const s = k.sim,
@@ -33,24 +40,44 @@ export const Search = {
     L.t += dt;
     L.point = Math.max(0, L.point - dt);
     if (k.rest === s) return true;
-    /* over the edge of town: somebody drops it back inside, but not into your hands */
+    const R = (this.reach ||= new Reach(this.phys, this.cf, seedsOf(this.cf))).finish();
+    /* over the edge of town: somebody throws it back inside, but not into your hands */
     if (Math.abs(s.z) > cf.bounds[1] || Math.abs(s.x) > cf.bounds[0] || s.y < -30) {
-      const f = cf.safe;
-      Object.assign(s, { x: clamp(s.x, f[0], f[1]), z: clamp(s.z, f[2], f[3]), y: k.a.pos.y + 3, vy: 0, wet: false });
-      s.vx = (Math.random() - 0.5) * 4;
-      s.vz = (Math.random() - 0.5) * 4;
+      if (cf.ride[k.lastS]) return false;
+      const to = R.nearest(s);
+      if (s.y < to.y - 3) Object.assign(s, { x: to.x, y: to.y + 3, z: to.z, vx: 0, vy: 0, vz: 0 });
+      else
+        Object.assign(
+          s,
+          { x: clamp(s.x, -cf.bounds[0], cf.bounds[0]), z: clamp(s.z, -cf.bounds[1], cf.bounds[1]) },
+          hop(s, to),
+        );
+      s.wet = false;
       s.wx = s.wy = s.wz = 0;
       k.lastS = null;
-      this.ui.say(cf.help[0], 'Hey! That nearly left town. I threw it back over there somewhere.', 4);
+      if (!L.edge) this.ui.say(cf.help[0], 'Hey! That nearly left town. I threw it back over there somewhere.', 4);
+      L.edge = 1;
       return false;
     }
+    /* a bounce that would take it somewhere nobody can go bounces back this way instead */
+    if (k.landed && !cf.ride[k.lastS]) keepIn(R, s, L);
+    k.landed = false;
     L.still = sp < 0.3 ? (L.still || 0) + dt : 0;
     if (L.still > 0.7 || (L.t > LONG && sp < 1.2)) {
+      L.still = 0;
+      L.how = R.how(s);
+      /* stuck where neither a hand nor the net could get it: it slips out */
+      if (!L.how && keepIn(R, s, L, true) !== 'stay') return false;
+      L.how ||= 'hand';
       k.rest = s;
       s.vx = s.vy = s.vz = s.wx = s.wy = s.wz = 0;
       L.at = [s.x, s.y, s.z];
     }
     return false;
+  },
+  /** near enough to pick up, and nothing in between */
+  handCan(k) {
+    return !this.searching(k) || !this.reach?.done || this.reach.hand(k.a.pos, k.sim);
   },
   /** what it is lying next to, for somebody who saw it from far away */
   landmark(s) {
@@ -120,16 +147,12 @@ export const Search = {
     L.last = L.t;
     const w = this.witness(k),
       friend = pick(['Juno', 'Teo']);
-    if (!w) {
-      if (L.t < GIVEUP)
-        return this.ui.say(
-          friend,
-          pick(['Did not see it. Sorry.', 'It never came past me.', 'No idea. Which way did you throw it?']),
-          3,
-        );
-      this.ui.say(friend, 'Still nothing? Wait. ... Got it! Do not ask where it was.', 3.5);
-      return this.fetchIt(k);
-    }
+    if (!w)
+      return this.ui.say(
+        friend,
+        pick(['Did not see it. Sorry.', 'It never came past me.', 'No idea. Which way did you throw it?']),
+        3,
+      );
     const near = this.landmark(w.at),
       d = Math.hypot(w.at.x - p.x, w.at.z - p.z),
       dy = w.at.y - p.y,
@@ -181,7 +204,10 @@ export const Search = {
       d = k.data;
     if (!this.searching(k) || !d) return;
     const s = k.sim;
-    this.leaveBall(d, [s.x, s.y - s.r, s.z]);
+    this.netAway();
+    /* by the time you are back somebody has rolled it out from behind there */
+    const c = k.look?.how === 'hand' ? null : this.reach?.nearest(s);
+    this.leaveBall(d, c ? [c.x, c.y, c.z] : [s.x, s.y - s.r, s.z]);
     k.look = k.rest = null;
     if (this.waitFor === this.save) this.waitSet(d);
     this.persist();

@@ -471,9 +471,11 @@ export const Hud = {
     } else if (play && !this.sneak) {
       const s = me.sim;
       ui.chase(
-        me.st === 'loose' && s && this.cf.danger(s)
-          ? `${esc(me.data?.name || 'It')} is heading for ${this.cf.sea}. Run!`
-          : '',
+        this.bugnet
+          ? this.bugnet.say || ''
+          : me.st === 'loose' && s && !me.rest && this.cf.danger(s)
+            ? `${esc(me.data?.name || 'It')} is heading for ${this.cf.sea}. Run!`
+            : '',
       );
     }
     if (this.sneak && !this.editing) {
@@ -510,6 +512,8 @@ export const Hud = {
             this.dug?.near ? 'Hold <kbd>E</kbd>Dig' : 'Your ball is in the snow. Go and dig',
             '<kbd>R</kbd>Ask a friend',
           );
+        const drain = this.drainHint();
+        if (drain) h.push(drain);
         const dog = this.dogs?.offer();
         if (dog) h.push(dog.t);
         if (me.st === 'mouth') h.push('<kbd>R</kbd>Call them over');
@@ -563,6 +567,7 @@ export const Hud = {
           h.push(
             `<kbd>R</kbd>${['Ask if anybody saw it', 'Ask them to point', 'Ask them for it'][Math.min(2, me.look?.asked || 0)]}`,
             '<kbd>J</kbd>Stop looking',
+            ...(this.netCan() ? ['Hold <kbd>E</kbd>Bug net'] : []),
           );
         else if (me.st === 'loose' && !me.tossed) h.push('<kbd>R</kbd>Ask for it back');
       }
