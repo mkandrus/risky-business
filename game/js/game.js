@@ -23,6 +23,7 @@ import { Hud } from './hud.js';
 import { Climb } from './climb.js';
 import { Dig } from './dig.js';
 import { Locals } from './locals.js';
+import { Dogs } from './dogs.js';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 class Kid {
   constructor(game, id, name, data, human) {
@@ -167,6 +168,7 @@ export class Game {
     R.sun.target.position.set(0, 0, 0);
     if (place.name === 'chapel') this.sneak = new Chapel(this);
     this.locals = new Locals(this);
+    this.dogs = new Dogs(this, cf.dogs);
   }
   coins(n = 0) {
     this.save.coins = Math.max(0, this.save.coins + n);
@@ -248,6 +250,7 @@ export class Game {
     if (e.s === 'steps' || e.s === 'stairs') k.steps.add(Math.round(e.z * 3));
     const r = k.judge?.feed(e);
     this.locals.hit(k, e);
+    this.dogs.hit(k, e);
     if (k.st === 'fly' || e.v > 2) this.juiceHit(k, e, r);
     if (k.human && e.v > 5.5 && k.data && Math.random() < 0.5) {
       const q = k.ball.quaternion.clone().invert(),
@@ -282,7 +285,7 @@ export class Game {
       k.ball.quaternion.premultiply(new THREE.Quaternion().setFromAxisAngle(V(1, 0, 0), dt * 0.5));
       return;
     }
-    if (!k.sim || k.st === 'none' || k.st === 'sea' || k.st === 'buried') return;
+    if (!k.sim || k.st === 'none' || k.st === 'sea' || k.st === 'buried' || k.st === 'mouth') return;
     if (k.gift) return this.giftStep(k, dt);
     k.tt += dt;
     k.acc += dt;
@@ -538,6 +541,8 @@ export class Game {
     if (c === 'KeyB' && !k.pk) this.swapBall();
     if (c === 'KeyR' && k.st === 'loose') this.toss(k, this.inPlay(k.sim));
     if (c === 'KeyR' && k.st === 'buried') this.askDig(k);
+    if (c === 'KeyR' && k.st === 'mouth') this.dogs.give(this.dogs.list.find((d) => d.ball === k));
+    if (c === 'KeyE' && this.dogs.use()) return;
     if (c === 'KeyT' && !k.pk && this.rec.length > 30 && k.st === 'hand' && !m) this.replay();
     if (c === 'KeyJ' || c === 'Tab') this.journal();
     if (c === 'KeyM') Snd.setMute(!Snd.isMuted());
@@ -650,6 +655,7 @@ export class Game {
       if (this.mode === 'play' && this.buf > 0 && this.tryCatch(me, true)) this.buf = 0;
     }
     this.locals.step(dt);
+    this.dogs.step(dt);
     this.tapeStep(rdt);
     if (this.queueReplay > 0 && (this.queueReplay -= rdt) <= 0) {
       this.replay(this.queueTape);
