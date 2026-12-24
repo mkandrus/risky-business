@@ -227,9 +227,27 @@ try {
   // Keys that are really down. When frames drop, a late "still held" repeat can arrive after the key was let go;
   // believing it left the player running with nothing pressed.
   const down = new Set();
+  // And sometimes the browser never says that a key was let go, for instance when it captures the cursor on a click: you walked on with
+  // nothing pressed. A key that is held repeats itself. When that stops, and no other key was touched, it was let go.
+  const beat = { code: '', n: 0, t: 0 };
+  const watch = (now) => {
+    requestAnimationFrame(watch);
+    if (beat.n < 3 || now - beat.t < 700 || document.hidden) return;
+    down.delete(beat.code);
+    g.keys[beat.code] = 0;
+    if (beat.code === 'Space') {
+      g.unpress({ code: g.spaceActs ? 'Act' : 'Space' });
+      if (g.spaceActs) g.keys.mouse = g.spaceActs = 0;
+    }
+    beat.n = 0;
+  };
+  requestAnimationFrame(watch);
   addEventListener('keydown', (e) => {
     if (e.target.tagName === 'INPUT') return;
     if (e.repeat && !down.has(e.code)) return e.preventDefault();
+    if (!e.repeat || beat.code !== e.code) Object.assign(beat, { code: e.code, n: 0 });
+    beat.n += e.repeat ? 1 : 0;
+    beat.t = performance.now();
     down.add(e.code);
     if (ui.open) {
       if (
@@ -261,6 +279,7 @@ try {
   /* any click or key in play captures the cursor; menus let it go */ addEventListener('click', () => setTimeout(lock));
   addEventListener('keyup', (e) => {
     down.delete(e.code);
+    beat.n = 0; // letting go of one key can stop another from repeating
     if (e.key === 'Meta' || e.key === 'Control' || e.key === 'Alt') {
       g.keys = {};
       down.clear();
