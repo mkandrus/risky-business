@@ -18,6 +18,7 @@ export const fits = (tags, needs) =>
   needs.split(' ').every((n) => (n[0] === '!' ? !tags.includes(n.slice(1)) : n.split('|').some((t) => tags.includes(t))));
 
 // a, b: who is needed. leg: something the ride must do while they are aboard. guard: attentiveness it makes sense for. helps: what makes a good moment.
+// staffed: needs a guard who is really there, not a voice. loses: its own ending already costs you the ball, and this is where it goes.
 // twist: the same goal turns out differently when the person also has another tag. The first that fits replaces those texts. Most of the jokes live here.
 // In the texts: c.a and c.b are names, c.G the guard, c.hat what the guard wears, c.ride 'bus', c.of('a','open') the thing of a's with that tag.
 export const RULES = [
@@ -38,7 +39,7 @@ export const RULES = [
       ['standing', { title: (c) => `Bounce once all the way round ${c.a}, who is asleep standing up.`, how: (c) => `Eight soft bounces make a circle. The last three are the ones ${c.G} can see.` }],
       ['stern', { wrong: (c) => `${c.a} wakes, says nothing, and pats the seat beside them. You sit there now.` }],
     ] },
-  { id: 'blame', a: 'suspect !asleep', cheek: 4, helps: ['dark', 'jolt'],
+  { id: 'blame', staffed: 1, a: 'suspect !asleep', cheek: 4, helps: ['dark', 'jolt'],
     title: (c) => `Get ${c.a} told off for your ball.`,
     how: (c) => `Off ${c.G}'s ${c.hat}, back to your hand, into your pocket. Then stand behind ${c.a} and look let down.`,
     wrong: (c) => `${c.a} points at you. With the whole arm.`,
@@ -47,7 +48,7 @@ export const RULES = [
       ['phone', { wrong: (c) => `${c.a} describes you to the phone, in detail. The phone would like a word with your mother.` }],
       ['asleep|music', { wrong: (c) => `${c.a} can prove it: both hands were busy, and half the ${c.ride} was watching them.` }],
     ] },
-  { id: 'lodge', a: 'open', cheek: 3, helps: ['jolt'],
+  { id: 'lodge', loses: 'office', a: 'open', cheek: 3, helps: ['jolt'],
     title: (c) => `Let the ball ride one whole stop in ${c.a}'s ${c.of('a', 'open')}.`,
     how: () => `A soft lob in. Wait for the doors to open and close. Then fish it out while they look elsewhere.`,
     wrong: (c) => `${c.off ? `${c.a} gets off at ${c.off}` : `${c.a} moves down the ${c.ride}`}, and so does your ball. Neither of them knows.`,
@@ -55,7 +56,7 @@ export const RULES = [
       ['music loud', { title: (c) => `Let the ball ride one whole stop in ${c.a}'s ${c.of('a', 'open')}, music and all.`, wrong: () => `The low notes go missing. Then the ball comes out, on the high one.` }],
       ['asleep', { wrong: (c) => `${c.a} turns over and hugs the ${c.of('a', 'open')}. Your ball is in there. So is your arm.` }],
     ] },
-  { id: 'disguise', a: 'round', cheek: 3, helps: ['dark'],
+  { id: 'disguise', staffed: 1, a: 'round', cheek: 3, helps: ['dark'],
     title: (c) => `Get the ball past ${c.G} as one of ${c.a}'s ${c.of('a', 'round')}.`,
     how: (c) => `Slip it in among them, stand well back, and let ${c.G} walk by. Don't whistle.`,
     wrong: (c) => `${c.a} counts them, is delighted to have one more, and offers it to ${c.G}.`,
@@ -75,7 +76,7 @@ export const RULES = [
       ['phone', { wrong: (c) => `The voice on the phone asks who the drummer is. ${c.a} turns the phone round so it can see.` }],
       ['stern', { wrong: (c) => `${c.a} objects. ${c.a} has eleven objections and starts with the first.` }],
     ] },
-  { id: 'holdon', a: 'phone', cheek: 2, helps: [],
+  { id: 'holdon', loses: 'aboard', a: 'phone', cheek: 2, helps: [],
     title: (c) => `Make ${c.a} say "hold on" into the phone three times.`,
     how: () => `Bounce close enough to be interesting, never close enough to touch. By the third, the caller is asking about you.`,
     wrong: (c) => `${c.a} hands you the phone. You have to explain it yourself, and the ball waits in their pocket.` },
@@ -93,7 +94,7 @@ export const RULES = [
     twist: [
       ['stern', { title: (c) => `Tip ${c.a}'s ${c.of('a', 'hat')} while ${c.a} is disapproving of somebody else.` }],
     ] },
-  { id: 'oops', a: 'kind !asleep', cheek: 1, helps: [],
+  { id: 'oops', loses: 'aboard', a: 'kind !asleep', cheek: 1, helps: [],
     title: (c) => `"Drop" the ball so ${c.a} hands it back. Three times.`,
     how: () => `Let it roll to their feet and look helpless. Each time has to look like the first.`,
     wrong: (c) => `The third time ${c.a} keeps it, kindly, so you have both hands free to hold on.`,
@@ -127,11 +128,11 @@ export const RULES = [
     title: (c) => `Ting ${c.a}'s ${c.of('a', 'drink')}. Not a drop spilled.`,
     how: () => `The gentlest called shot there is, between two jolts. The rim pays double.`,
     wrong: (c) => `Too loud: the whole ${c.ride} goes quiet and waits for your speech. ${c.a} raises the ${c.of('a', 'drink')}. You will have to give one.` },
-  { id: 'smuggler', a: 'animal', b: 'food !asleep !animal', cheek: 3, helps: [],
+  { id: 'smuggler', staffed: 1, a: 'animal', b: 'food !asleep !animal', cheek: 3, helps: [],
     title: (c) => `Have ${c.a} carry the ball past ${c.G}. Buy it back with ${c.b}'s ${c.of('b', 'food')}.`,
     how: (c) => `Roll it to ${c.a}: nobody searches ${c.a}. Then knock a corner off the ${c.of('b', 'food')} to trade.`,
     wrong: (c) => `${c.a} eats the payment and keeps the ball.` },
-  { id: 'service', guard: [1, 3], cheek: 3, helps: [],
+  { id: 'service', staffed: 1, guard: [1, 3], cheek: 3, helps: [],
     title: (c) => `Get ${c.G} to hand you your own ball and wish you a nice day.`,
     how: (c) => `Let it roll to ${c.G}'s shoes from far away. Arrive late, out of breath, very grateful.`,
     wrong: () => `There is a form. There is always a form. You ride one stop filling it in.` },
@@ -139,7 +140,7 @@ export const RULES = [
     title: (c) => `Roll the ball the length of the ${c.ride}, past ${c.a}'s feet, and have it come home.`,
     how: () => `Don't throw. Put it down when the floor tilts, and be standing there when it tilts back.`,
     wrong: (c) => `${c.a} puts a foot on it without looking down, and waits to see who comes.` },
-  { id: 'doors', leg: 'doors', cheek: 4, helps: [],
+  { id: 'doors', loses: 'office', leg: 'doors', cheek: 4, helps: [],
     title: (c) => `At ${c.stop}: out of the door, off the ${c.outside}, back in before we leave.`,
     how: (c) => `You have ${c.open} seconds. Throw through the people getting on, not at them.`,
     wrong: (c) => `The ${c.ride} leaves and the ball doesn't. It watches you go. Lost property has it by evening.` },
