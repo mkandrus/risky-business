@@ -131,27 +131,41 @@ vec3 rbSkin(vec3 b) {
   return mix(rbShade(b), s, smoothstep(.12, .35, (b.r - b.b) / max(m, .001)) * step(b.g, b.r) * smoothstep(.1, .22, l));
 }
 #ifdef K_STUCCO
-// Plaster put on with a trowel. x: which tone a patch has, -1 to 1. y: a ridge the trowel left, its lit back 1, its lower edge -1.
-// The patches are the brush's own strokes, a metre long and read from a small, soft picture: nothing fine is ever there to flicker
-float rbTrowel(vec2 q, float px, float seed, float often) {
-  vec2 c = vec2(1.7, 1.15), i = floor(q / c + seed), f = (fract(q / c + seed) - .5) * c;
-  if (rbHash(i + seed * 7.) > often) return 0.;
-  float h = rbHash(i.yx + 3.7 + seed), g = rbHash(i + 11.3), a = (h - .5) * 1.5, L = .26 + .2 * g;
-  f -= vec2(g - .5, h - .5) * vec2(.6, .4); f = mat2(cos(a), -sin(a), sin(a), cos(a)) * f;
-  float t = f.x / L; if (abs(t) > 1.) return 0.;
-  float d = f.y + (h > .5 ? .5 : -.5) * f.x * f.x - .05 * t, w = .038 * sqrt(1. - t * t) * (.75 + .25 * t), e = max(px * .8, .006);
-  return smoothstep(-e, e, d) * (1. - smoothstep(w - e, w + e, d)) - smoothstep(-w * .8 - e, -w * .8 + e, d) * (1. - smoothstep(-e, e, d));
+// Plaster put on with a trowel, the way it is painted by hand: the wall stays one colour, and over it lie swipes of the trowel, each a flat tone with
+// one crisp edge that runs out on the other side. They overlap, and come in groups with calm wall between. x: tone, -1 cool and dark to 1 warm
+// and light. y: the lip along the crisp edge, lit where it looks at the light
+vec2 rbSwipes(vec2 q, vec2 lit, vec2 cell, float seed, float many, float px, vec2 o) {
+  vec2 i = floor(q / cell);
+  // row by row, so two swipes lie over each other the same way whichever pixel asks
+  for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) {
+    vec2 c = i + vec2(x, y); float g = rbHash(c + seed), h = rbHash(c.yx + seed * 1.7 + 5.3), k = rbHash(c + seed * 2.3 + 17.1);
+    // in groups, and more at the foot of the wall; asked at the middle of a swipe, so that none is cut in half
+    vec2 at = (c + .5) * cell; float most = many * (.24 + .52 * smoothstep(.36, .56, rbBlob(at * vec2(.5, .75) + 3.)) + .24 * (1. - smoothstep(.2, 1.1, at.y)));
+    if (g > most) continue;
+    float a = (h - .5) * 1.15, L = cell.x * (.5 + .26 * k), W = cell.y * (.42 + .26 * h), s = sin(a), z = cos(a);
+    vec2 f = q - (c + .5 + (vec2(k, h) - .5) * .7) * cell; f = vec2(z * f.x + s * f.y, z * f.y - s * f.x);
+    float t = f.x / L; if (abs(t) > 1.) continue;
+    float up = k > .35 ? 1. : -1., e = max(px * .7, .003);
+    // the hand is not a ruler: the edge bows and wavers a little
+    float v = up * f.y + (h - .5) * .5 * f.x * f.x / L + (rbBlob(vec2(f.x * 13., g * 40.)) - .5) * .03, d = W * sqrt(1. - pow(abs(t), 3.6)) * .5 - v;
+    if (d < -e || d > W) continue;
+    float on = smoothstep(-e, e, d) * (1. - smoothstep(W * .45, W, d)) * (1. - smoothstep(.45, 1., -t * (fract(g * 57.) > .5 ? 1. : -1.)));
+    o.x = mix(o.x, k > .55 ? .55 + .45 * h : -.5 - .5 * h, on);
+    float lip = smoothstep(-e, e, d) * (1. - smoothstep(.007, .007 + 2. * e + .006, d)) * on, face = dot(vec2(-s, z) * up, lit);
+    o.y = mix(o.y * (1. - on), face > 0. ? .35 + .65 * face : -.35 + .65 * face, lip);
+  }
+  return o;
 }
-vec2 rbStucco(vec3 p, vec3 n, float open, float px) {
+vec2 rbStucco(vec3 p, vec3 n, float px) {
   // the posts and beams of the porch are smooth
-  if (p.z < -8.12 || abs(n.y) > .5) return vec2(0.);
-  vec2 q = abs(n.x) > abs(n.z) ? vec2(p.z * sign(n.x) + 3.1, p.y) : vec2(p.x * sign(n.z), p.y);
-  float a = textureLod(uStroke, q * vec2(.115, .155), 3.4).r, b = textureLod(uStroke, q.yx * vec2(.17, .13) + .37, 3.4).r;
-  float m = smoothstep(.60, .70, a) - smoothstep(.40, .30, a) + .4 * (smoothstep(.66, .76, b) - smoothstep(.34, .24, b));
-  // more of it at the foot of the wall and in the corners, where the hand turns round
-  float more = max(1. - smoothstep(.2, 1.1, p.y), 1. - smoothstep(.75, .95, open));
-  float near = 1. - smoothstep(.03, .10, px), r = rbTrowel(q, px, .0, .5 + .3 * more) + rbTrowel(q, px, .53, .36 + .3 * more);
-  return vec2(clamp(m, -1.2, 1.2) * near * (1. + .25 * more), clamp(r, -1., 1.) * (1. - smoothstep(.012, .03, px)));
+  if (p.z < -8.12 && p.y < 5.8 || abs(n.y) > .5) return vec2(0.);
+  bool side = abs(n.x) > abs(n.z);
+  vec2 q = side ? vec2(p.z * sign(n.x) + 3.1, p.y) : vec2(p.x * sign(n.z), p.y);
+  vec2 lit = normalize(vec2(side ? uSunDir.z * sign(n.x) : uSunDir.x * sign(n.z), uSunDir.y + .25));
+  vec2 o = rbSwipes(q, lit, vec2(.92, .46), .0, 1., px, vec2(0.)); // a whole arm
+  if (px < .02) o = mix(o, rbSwipes(q + .31, lit, vec2(.5, .25), 31., .55, px, o), 1. - smoothstep(.01, .02, px)); // the wrist, only from close by
+  // where the lips are too thin to draw, the tones say it a little louder
+  return o * vec2((1. + .7 * smoothstep(.007, .02, px)) * (1. - smoothstep(.045, .12, px)), 1. - smoothstep(.008, .024, px));
 }
 #endif
 float rbDark = 0.; // how much of this pixel is out of the sun, for the last pass
@@ -185,7 +199,7 @@ vec3 rbPaint(inout vec4 dc, vec3 N, vec3 glow, float faceDir) {
     tone = mix(tone, vec3(1.075, .985, .90), b * uKind.z * uBrush.z * (1. - smoothstep(.05, .25, length(fwidth(q)))));
   }
 #ifdef K_STUCCO
-  vec2 st = rbStucco(P, rbVn, rbVo, px); tone *= mix(vec3(1.), vec3(1.075, 1.05, 1.0), st.x); // light patches a little warmer, dark ones a little cooler
+  vec2 st = rbStucco(P, rbVn, px); tone *= st.x > 0. ? mix(vec3(1.), vec3(1.13, 1.085, .98), st.x) : mix(vec3(1.), vec3(.885, .88, .955), -st.x); // light swipes warm, dark ones towards lilac
 #endif
 #ifdef K_SKIN
   vec3 S = rbSkin(base);
