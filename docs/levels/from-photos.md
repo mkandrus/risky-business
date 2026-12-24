@@ -62,6 +62,15 @@ So more triangles or a sharper bake would not have helped. **Count the area that
 - Cars: a skin with shared corners over 25 slices. Loose faces each get their own scrap of light map and look like patchwork
 - The first view counts: `look` and `start` of the place, chosen like a photo of the house
 
+## Size: how it was wrong, and how it was found
+Somebody who knew the place walked through and said "everything is significantly scaled down". They were right, for three reasons at once:
+
+1. **One wrong "known size" bent everything.** The fit took the garage door for the common 2.13 m. It is 2.44 m. The camera height was a guess too (1.55 m; the person who held it is tall: 1.64). The fit cannot notice: cameras and house shrink together, and the picture still lies on top of the photo to 2 pixels. With tape on five things (door, window sill, window, awning, rock) and the map's outline held at the same time, everything agreed at once: door 5.5 x 2.44 m, which is a standard size, eyes at 1.64 m, outline within 3% of the map
+2. **Heights don't fix distances along the ground.** A slope seen from its foot had the right height and two thirds of its length. One paced distance ("14 of my steps") settled it
+3. **Life size feels small in a game.** The camera is wide and close behind somebody who runs 6 m/s and is drawn 1.79 m tall with a child's proportions. So the whole place is drawn 1.25 times life size: beside it the players stand like children of 1.43 m. One number (`BIG` in the builder, `SIZE` in `index.js`), with everything else in measured numbers. Pictures that show things of a certain size (bricks, blocks) grow with them; all others keep their dots a metre
+
+**So, before fitting:** ask for two or three sizes from a tape, one paced distance, and one photo with a person of known height standing at a wall, with how far from the wall they stood. **After fitting:** free each known size in turn (`refit.py`) and see whether the others still agree. And put the player beside a door, a garage door and a table, and look.
+
 ## Snow
 - `ice` (packed snow): bounce 0.90, grip 0.03. A ball keeps 94% of its speed along the ground (56% on concrete) and spin does a quarter of what it does on concrete. Bare patches are laid over it with `patches`: they are where throws work, and players find that out
 - `powder` (deep): `stick` takes 80% of all movement at every touch, so a ball stops dead

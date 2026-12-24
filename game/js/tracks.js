@@ -6,8 +6,13 @@ import { G } from './render.js';
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 export class Tracks {
   /** rect [x0, x1, z0, z1] in metres, px dots a metre, ground: colour of the bare ground */
-  constructor(rect, px, ground = [0.2, 0.195, 0.185], seed = 41) {
-    Object.assign(this, { rect, ground, px });
+  constructor(rect, px, ground = [0.2, 0.195, 0.185], seed = 41, size = 1) {
+    Object.assign(this, {
+      rect: rect.map((v) => v * size),
+      ground,
+      px,
+      foot: 1 / size,
+    }); /* size: how much bigger the place is than the numbers it is drawn with */
     let s = seed;
     this.r = () => ((s = (s * 16807) % 2147483647), s / 2147483647);
     const [x0, x1, z0, z1] = rect,
@@ -118,14 +123,14 @@ export class Tracks {
     h.globalAlpha = b.globalAlpha = 1;
   }
   /** somebody walked from a to b */
-  feet(a, b_, wild = 0.08, deep = 1, size = 1) {
+  feet(a, b_, wild = 0.08, deep = 1, size = this.foot) {
     const { h, b, r } = this,
       l = Math.hypot(b_[0] - a[0], b_[1] - a[1]),
       n = Math.round(l / (0.36 * size)),
       an = Math.atan2(b_[1] - a[1], b_[0] - a[0]);
     for (let i = 0; i < n; i++) {
-      const s = i % 2 ? 0.1 : -0.1,
-        t = an + (r() - 0.5) * 0.4 + s,
+      const s = (i % 2 ? 0.1 : -0.1) * size,
+        t = an + (r() - 0.5) * 0.4 + (i % 2 ? 0.1 : -0.1),
         x = a[0] + ((b_[0] - a[0]) * i) / n - Math.sin(an) * s + (r() - 0.5) * wild,
         z = a[1] + ((b_[1] - a[1]) * i) / n + Math.cos(an) * s + (r() - 0.5) * wild,
         put = (q, col, al, g) => {

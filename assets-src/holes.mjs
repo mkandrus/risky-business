@@ -11,6 +11,7 @@
 //   BACKS     surfaces seen from behind. They are drawn on one side only, so the player looks straight through them. Scanned props (crates,
 //             chairs) have open insides and are not counted
 //   GAPS      looking at or below the horizon and seeing nothing: sky, or sea under the town
+//   SLOTS     a narrow opening between two pieces of the same kind of wall, at the same distance: walls that should meet and don't
 //   OPEN      directions with nothing at all standing up from the horizon, where the town should be closed (see OPEN_SEA)
 //   BLANK     big walls (3.6 x 3.6 m and more) with nothing on them, close enough to notice
 //   BURIED    windows and shutters with a wall drawn in front of them: facade() needs 17 cm of nothing behind it
@@ -396,7 +397,7 @@ const open = OPEN_SEA[name.split('_')[0]],
   at = [];
 for (const s of floor.slice().sort((a, b) => phys.near(b.x, b.y + 1.2, b.z).d - phys.near(a.x, a.y + 1.2, a.z).d))
   if (!at.some((q) => Math.hypot(q.x - s.x, (q.y - s.y) * 1.6, q.z - s.z) < (process.env.QUICK ? 5 : 2.4))) at.push(s);
-const cells = { BACKS: new Map(), GAPS: new Map(), OPEN: new Map(), BLANK: new Map() },
+const cells = { BACKS: new Map(), GAPS: new Map(), SLOTS: new Map(), OPEN: new Map(), BLANK: new Map() },
   note = (kind, k, p, eye, deg, what) => {
     const m = cells[kind],
       c = m.get(k);
@@ -445,6 +446,43 @@ function blank(o, d, h, eye, deg) {
   note('BLANK', k, p, eye, deg, M[h.id]);
 }
 let rays = 0;
+const WALLS = /plaster|stucco|brick|block|conc|vault|siding|rubble|mattone|ashlar|damaged/;
+/** look round in steps of one degree: wall, a gap of less than 90 cm with something much further away in it, and the same wall again */
+function slots(o) {
+  for (const el of [3, 12, 24]) {
+    const c = Math.cos((el * Math.PI) / 180),
+      H = [];
+    for (let deg = 0; deg < 360; deg++) {
+      const y = (deg * Math.PI) / 180,
+        d = [Math.sin(y) * c, Math.sin((el * Math.PI) / 180), Math.cos(y) * c],
+        h = cast(o, d);
+      rays++;
+      H.push({
+        d: h ? h.d : 1e3,
+        m: h ? M[h.id].replace('far:', '') : 'sky',
+        p: h && o.map((v, i) => v + d[i] * h.d),
+        deg,
+      });
+    }
+    for (let i = 0; i < 360; i++) {
+      const a = H[i];
+      const wide = (q, e) =>
+        [1, 2, 3, 4].every((k) =>
+          ((r) => r.m === q.m && Math.abs(r.d - q.d) < 1)(H[(i + e + 360 * 2 + (e ? k : -k)) % 360]),
+        ); /* a wall, not a trunk */
+      if (!a.p || a.d > 16 || !WALLS.test(a.m) || !wide(a, 0)) continue;
+      for (let n = 2; n < 14; n++) {
+        const b = H[(i + n) % 360];
+        if (H.slice(i + 1, i + n).some((q) => q.d < a.d + 2.5)) break;
+        if (!b.p || b.m !== a.m || Math.abs(b.d - a.d) > 1.6 || !wide(b, n)) continue;
+        const w = Math.hypot(b.p[0] - a.p[0], b.p[2] - a.p[2]);
+        if (i + n < 360 && w < 0.9)
+          note('SLOTS', a.p.map((v) => Math.round(v * 1.5)).join(), a.p, o, a.deg, `${a.m} ${(w * 100).toFixed(0)} cm`);
+        break;
+      }
+    }
+  }
+}
 for (const s of at) {
   const eyes = [[s.x, s.y + 1.5, s.z]];
   if (!process.env.QUICK)
@@ -455,6 +493,7 @@ for (const s of at) {
     }
   eyes.forEach((o, e) => {
     if (phys.near(...o, 0, 'view').d < 0.05) return;
+    if (!e) slots(o);
     const A = e ? 10 : 5;
     for (let deg = 0; deg < 360; deg += A) {
       const y = (deg * Math.PI) / 180;
@@ -477,12 +516,21 @@ for (const s of at) {
         }
         if (top === null) top = el;
         const p = [o[0] + d[0] * h.d, o[1] + d[1] * h.d, o[2] + d[2] * h.d];
-        if (h.back && h.d < 90) M[h.id].startsWith('ph:') || note('BACKS', p.map((v) => Math.round(v)).join(), p, o, deg, M[h.id]);
+        if (h.back && h.d < 90)
+          M[h.id].startsWith('ph:') || note('BACKS', p.map((v) => Math.round(v)).join(), p, o, deg, M[h.id]);
         else if (h.d < 22 && el < 40) blank(o, d, h, o, deg);
       }
       for (const [el, wet, x, z] of run)
-        note('GAPS', [...o.map((v) => Math.round(v / 3)), Math.round(deg / 15)].join(), wet ? [x, sea, z] : o, o, deg, `${wet ? 'water' : 'sky'} at ${el.toFixed(0)} deg`);
-      if (!e && !free(deg) && (top === null || top < 4)) note('OPEN', `${s.id},${deg}`, o, o, deg, `skyline at ${top?.toFixed(0) ?? 'nothing'}`);
+        note(
+          'GAPS',
+          [...o.map((v) => Math.round(v / 3)), Math.round(deg / 15)].join(),
+          wet ? [x, sea, z] : o,
+          o,
+          deg,
+          `${wet ? 'water' : 'sky'} at ${el.toFixed(0)} deg`,
+        );
+      if (!e && !free(deg) && (top === null || top < 4))
+        note('OPEN', `${s.id},${deg}`, o, o, deg, `skyline at ${top?.toFixed(0) ?? 'nothing'}`);
     }
   });
 }
@@ -498,7 +546,8 @@ for (let i = 0; i < N; i++) {
   if (l < 0.3 || Math.abs(n[1]) > l * 0.3) continue;
   const p = [0, 1, 2].map((x) => C[i * 3 + x]),
     h = cast(p.map((v, x) => v + (n[x] / l) * 0.4), n.map((v) => -v / l), 0.37); // prettier-ignore
-  if (h && ['plaster', 'corr', 'damaged', 'brick', 'rubble', 'conc'].includes(M[h.id])) buried.push({ p, what: M[h.id] });
+  if (h && ['plaster', 'corr', 'damaged', 'brick', 'rubble', 'conc'].includes(M[h.id]))
+    buried.push({ p, what: M[h.id] });
 }
 /* things to throw at */
 const dull = [];
@@ -545,24 +594,72 @@ const F = clump(P3(falls), 2.5);
 /* how somebody got there, the last few steps */
 const way = (s) => {
   const L = [];
-  for (let q = s; q && L.length < 9; q = q.by) L.unshift(`${q.pk ? q.pk.mode + ' ' : ''}${[q.x, q.y, q.z].map(r1).join(',')}`);
+  for (let q = s; q && L.length < 9; q = q.by)
+    L.unshift(`${q.pk ? q.pk.mode + ' ' : ''}${[q.x, q.y, q.z].map(r1).join(',')}`);
   return L.join(' > ');
 };
-show('FALLS out of the world', falls.length, 'ways', F, (c) => `${c.length}x from ${span(c)}   for example ${way(c[0].q[5])}`);
-const TR = clump(traps.map((s) => ({ p: [s.x, s.y, s.z] })), 1.6);
+show(
+  'FALLS out of the world',
+  falls.length,
+  'ways',
+  F,
+  (c) => `${c.length}x from ${span(c)}   for example ${way(c[0].q[5])}`,
+);
+const TR = clump(
+  traps.map((s) => ({ p: [s.x, s.y, s.z] })),
+  1.6,
+);
 show('TRAPS', traps.length, 'places with no way back', TR, (c) => `${c.length}  ${span(c)}`);
-const seenStop = new Map(stops.map((q) => [q.slice(0, 3).map((v) => Math.round(v / 0.5)).join(), q]));
-show('STOPS at nothing', (seenStop.size * 0.5).toFixed(0), 'm', clump(P3([...seenStop.values()]), 1.6), (c) => `${(c.length * 0.5).toFixed(1)} m  ${span(c)}  heading ${Math.round(c[0].q[3])}`);
+const seenStop = new Map(
+  stops.map((q) => [
+    q
+      .slice(0, 3)
+      .map((v) => Math.round(v / 0.5))
+      .join(),
+    q,
+  ]),
+);
+show(
+  'STOPS at nothing',
+  (seenStop.size * 0.5).toFixed(0),
+  'm',
+  clump(P3([...seenStop.values()]), 1.6),
+  (c) => `${(c.length * 0.5).toFixed(1)} m  ${span(c)}  heading ${Math.round(c[0].q[3])}`,
+);
 const kinds = [
   ['BACKS', 'BACKS seen through', 'm2', 2.5],
   ['GAPS', 'GAPS below the skyline', 'views', 4],
+  ['SLOTS', 'SLOTS between walls that should meet', 'places', 1.5],
   ['OPEN', 'OPEN horizon where there should be town', 'views of 5 degrees', 6],
   ['BLANK', 'BLANK walls', 'patches of 1.8 m', 2.7],
 ];
 for (const [k, title, unit, gap] of kinds) {
   const L = [...cells[k].values()];
-  show(title, L.length, unit, clump(L, gap), (c) => `${c.length}  ${most(c.map((q) => q.what))}  ${span(c)}  ${see(c.sort((a, b) => b.n - a.n)[0])}`);
+  show(
+    title,
+    L.length,
+    unit,
+    clump(L, gap),
+    (c) => `${c.length}  ${most(c.map((q) => q.what))}  ${span(c)}  ${see(c.sort((a, b) => b.n - a.n)[0])}`,
+  );
 }
-show('BURIED windows', buried.length, 'halves', clump(buried, 1.2), (c) => `${c.length}  behind ${most(c.map((q) => q.what))}  ${span(c)}`);
-show('DULL standing places', `${dull.length} of ${at.length}`, 'lookouts', clump(dull.map((q) => ({ p: [q.s.x, q.s.y, q.s.z], q })), 5), (c) => `${c.length}  ${span(c)}  only: ${[...new Set(c.flatMap((q) => q.q.ids))].join(', ') || 'nothing'}`);
-console.log(`\nSUM ${name}: falls ${falls.length}, traps ${traps.length}, stops ${(seenStop.size * 0.5).toFixed(0)} m, backs ${cells.BACKS.size} m2, gaps ${cells.GAPS.size}, open ${cells.OPEN.size}, blank ${cells.BLANK.size}, buried ${buried.length}, dull ${dull.length}/${at.length}`);
+show(
+  'BURIED windows',
+  buried.length,
+  'halves',
+  clump(buried, 1.2),
+  (c) => `${c.length}  behind ${most(c.map((q) => q.what))}  ${span(c)}`,
+);
+show(
+  'DULL standing places',
+  `${dull.length} of ${at.length}`,
+  'lookouts',
+  clump(
+    dull.map((q) => ({ p: [q.s.x, q.s.y, q.s.z], q })),
+    5,
+  ),
+  (c) => `${c.length}  ${span(c)}  only: ${[...new Set(c.flatMap((q) => q.q.ids))].join(', ') || 'nothing'}`,
+);
+console.log(
+  `\nSUM ${name}: falls ${falls.length}, traps ${traps.length}, stops ${(seenStop.size * 0.5).toFixed(0)} m, backs ${cells.BACKS.size} m2, gaps ${cells.GAPS.size}, slots ${cells.SLOTS.size}, open ${cells.OPEN.size}, blank ${cells.BLANK.size}, buried ${buried.length}, dull ${dull.length}/${at.length}`,
+);

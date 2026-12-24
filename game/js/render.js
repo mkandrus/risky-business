@@ -509,10 +509,10 @@ const glassy = (s, night) => {
             : ''
         }
         /* what hangs or stands right behind the glass */
-        float k=floor(a*12.), on=0.; vec3 m=vec3(0.); float fold=.82+.18*sin(w.x*62.+3.*sin(w.y*3.+id))*smoothstep(.05,.015,px);
-        if(k<3.){ float e=.17+.13*c+.02*sin(w.y*9.+id); on=max(smoothstep(e+px,e-px,w.x),smoothstep(e+px,e-px,1.-w.x)); m=dye(c)*fold; }
+        float k=floor(a*12.), on=0.; if(id>1999.) k=id>2999.?5.:b<.62?5.:99.; /* from 2000: only blinds or nothing. From 3000: blinds built into the glass, let down */ vec3 m=vec3(0.); float fold=.82+.18*sin(w.x*62.+3.*sin(w.y*3.+id))*smoothstep(.05,.015,px);
+        if(k>50.) on=0.; else if(k<3.){ float e=.17+.13*c+.02*sin(w.y*9.+id); on=max(smoothstep(e+px,e-px,w.x),smoothstep(e+px,e-px,1.-w.x)); m=dye(c)*fold; }
         else if(k<5.){ on=.62+.2*smoothstep(.16,.10,abs(fract(w.x*7.)-.5)+max(0.,w.y-.12)*3.); m=vec3(.80,.78,.72)*fold; }
-        else if(k<7.){ float e=.30+.45*c; on=smoothstep(e-px,e+px,w.y); m=mix(vec3(.76,.70,.56),dye(c),.35)*(.9+.1*smoothstep(.0,.1,abs(fract(w.y*13.)-.5)))*(w.y<e+.035?.6:1.); }
+        else if(k<7.){ float e=id>2999.?.02:id>1999.?.08+.6*c*c:.30+.45*c, sl=id>1999.?34.:13.; vec3 bc=id>1999.?vec3(1.32,1.31,1.26):mix(vec3(.76,.70,.56),dye(c),.35); on=smoothstep(e-px,e+px,w.y); m=bc*(id>1999.?mix(.80,.62+.38*smoothstep(.02,.34,abs(fract(w.y*sl)-.5)),smoothstep(.5,.2,px*sl*.5)):.9+.1*smoothstep(.0,.1,abs(fract(w.y*13.)-.5)))*(w.y<e+.035?.6:1.); }
         else if(k<8.){ on=1.; m=dye(c)*fold; if(abs(w.x-.5)<.012) m*=.3; }
         else if(k<9.){ on=smoothstep(.46+px,.46-px,w.y+.012*cos(w.x*50.)); m=mix(vec3(.82,.78,.7),dye(c),.5*step(.5,fract(w.x*9.))+.5*step(.5,fract(w.y*13.)))*fold; }
         else if(k<11.){ for(int i=0;i<3;i++){ float x=.2+.3*float(i), h=ph(id+float(i)*.13); vec2 g=w-vec2(x,.13); if(abs(g.x)<.07-.02*g.y&&w.y<.13){ on=1.; m=vec3(.45,.17,.09); }
@@ -631,10 +631,10 @@ export function streetMat(name, lm, lmRange, clean = false, box = null, panes = 
         .replace(
           '#include <color_fragment>',
           `#include <color_fragment>
-          { near_=1.-smoothstep(5.,38.,length(cameraPosition-vWp)); vec3 fn=normalize(cross(dFdx(vWp),dFdy(vWp))); up_=smoothstep(.3,.75,abs(fn.y)); float flat_=smoothstep(.985,.998,abs(fn.y));
+          { near_=1.-smoothstep(5.,38.,length(cameraPosition-vWp)); vec3 fn=normalize(cross(dFdx(vWp),dFdy(vWp))); up_=smoothstep(.3,.75,abs(fn.y)); float flat_=smoothstep(.985,.998,abs(fn.y)), slope_ok=smoothstep(.84,.90,abs(fn.y));
             vec2 a=(vWp.xz-uTa0.xy)*uTa0.zw, b=(vWp.xz-uTa1.xy)*uTa1.zw; vec3 of=uTg0; tr_=vec4(.502,.502,.627,0.);
             if(vWp.y<.35){ if(all(greaterThan(a,vec2(.001)))&&all(lessThan(a,vec2(.999)))) tr_=texture2D(uTr0,a); else if(all(greaterThan(b,vec2(.001)))&&all(lessThan(b,vec2(.999)))){ tr_=texture2D(uTr1,b); of=uTg1; } }
-            tr_=mix(vec4(.502,.502,.627,0.),tr_,flat_);
+            /* tracks also run down a hill, but it stays white */ tr_.a*=flat_*smoothstep(.9988,.9996,abs((vec4(normalize(vNormal),0.)*viewMatrix).y)); /* only the ground itself: snow lying on things has normals that lean */ tr_=mix(vec4(.502,.502,.627,0.),tr_,slope_ok);
             vec4 n1=texture2D(uNz,vWp.xz*.37), n2=texture2D(uNz,vWp.xz*1.9+.3), n3=texture2D(uNz,vWp.xz*7.3);
             float e=tr_.a+((n1.r-.5)*.20+(n2.g-.5)*.26+(n3.r-.5)*.16)*step(.02,tr_.a)*(.3+.7*near_); bare_=smoothstep(.44,.52,e); press_=(.627-tr_.b)*1.6; slope_=(tr_.rg-.502)*5.*(1.-bare_*.8);
             float rim=smoothstep(.30,.46,e)*(1.-bare_), wet=smoothstep(.46,.86,e+(n1.g-.5)*.5); /* slush at the edge, wet next to it, drying further in */
