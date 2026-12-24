@@ -1007,6 +1007,9 @@ export const Wardrobe = {
     next.gy = old.gy;
     next.hold = old.hold;
     next.speed = old.speed;
+    /* a ball may be on its way into this hand while the turn changes */
+    next.meet = old.meet;
+    next.look = old.look;
     if (this.cf?.night && this.R.env?.texture) {
       next.root.traverse((o) => {
         const m = o.material;

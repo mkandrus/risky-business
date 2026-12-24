@@ -78,7 +78,7 @@ export const Catching = {
     m.real += this.rdt || 0;
     m.t = Math.min(m.T, m.t + dt);
     if (m.T - m.t < dt * 0.35) m.t = m.T;
-    k.a.meet.left = m.T - m.t;
+    if (k.a.meet) k.a.meet.left = m.T - m.t;
   },
   /** where the ball is on its way to the hand */
   joinBall(k, out) {
