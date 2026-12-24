@@ -54,7 +54,7 @@ All in `bond.js`. `bond` is still the total, so old saves and any `d.bond += n` 
 - Pace (`node assets-src/bond.test.mjs`): 5 throws to the first level for an ordinary player, 15 to the second, 45 to the third. Needs people's opinion
 
 ## Looking for your ball
-`search.js`. A ball you miss rolls until it stops, often 8 to 24 m away, and lies there. R asks friends: first a landmark, then they point, then somebody fetches it. J, "Stop looking" leaves it where it lies, waiting like any ball you left. Going away or taking another ball does the same. "Show me where my ball is" is a setting, off by default.
+`search.js`. A ball you miss rolls until it stops, often 8 to 24 m away, and lies there. R asks around, and only a **witness** can answer: somebody it bounced past (4.5 m, in plain sight, not counting friends beside you as it leaves) or who stands near where it lies (6 m). They name a landmark, then point: their name and the ball light up for 5 seconds. Somebody standing by it can also hand it over. If nobody saw it, nobody knows; after 75 s a friend helps anyway, in case it is out of reach. J, "Stop looking" leaves it where it lies, waiting like any ball you left. Going away or taking another ball does the same. "Show me where my ball is" is a setting, off by default.
 It still comes back by itself in matches, dare runs, online rooms, Rome and a new player's first lesson, where searching would stop the game.
 
 ## Secrets

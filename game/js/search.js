@@ -1,11 +1,15 @@
 // A ball you don't catch is not thrown back to you. It bounces off, rolls, comes to rest somewhere, and lies there until you find it.
-// R asks your friends: first they say where they saw it, then they point, and in the end somebody fetches it.
+// R asks around. Only somebody it bounced past, or who stands near where it lies, can tell you, then point, and hand it over if it is
+// at their feet. If nobody saw it, nobody knows.
 // Not in matches, dare runs, online rooms or Rome, where waiting for you would spoil it: there it still comes back by itself.
 // Mixed into Game.prototype by game.js, so `this` is the game.
 import { clamp, pick } from './util.js';
 import { grow, storyOf } from './bond.js';
 import * as Snd from './audio.js';
-const POINT = 5 /* seconds a friend points */,
+const POINT = 5 /* seconds somebody points */,
+  PAST = 4.5 /* metres: it bounced by them */,
+  BY = 6 /* metres: they stand near where it lies */,
+  GIVEUP = 75 /* seconds until a friend helps to look, seen or not, in case it is somewhere nobody can get to */,
   LONG = 30; /* seconds of rolling about before it is called still */
 export const Search = {
   searching(k = this.me) {
@@ -64,41 +68,93 @@ export const Search = {
     }
     return best;
   },
+  /** everybody who could notice a ball: your friends and the people of this town */
+  people() {
+    return [
+      ...[this.juno, this.teo].map((k) => ({ name: k.name, pos: k.a.pos })),
+      ...(this.locals?.list || [])
+        .filter((p) => !p.d.in && p.d.name)
+        .map((p) => ({ name: p.d.name, pos: p.pos, turn: () => p.notice(this.you.ball) })),
+    ];
+  },
+  /** is it within r metres of them, with nothing in between? */
+  inSight(o, s, r) {
+    const x = s.x - o.pos.x,
+      y = s.y + 0.05 - (o.pos.y + 1.45),
+      z = s.z - o.pos.z,
+      l = Math.hypot(x, y, z);
+    return (
+      Math.hypot(x, z) < r &&
+      Math.abs(y) < 5 &&
+      this.phys.ray(o.pos.x, o.pos.y + 1.45, o.pos.z, x / l, y / l, z / l, l, this.phys.now, 0, 'crew') > l - 0.25
+    );
+  },
+  /** while it flies and rolls: who does it pass? Your friends beside you seeing it leave doesn't count */
+  watchStep(dt) {
+    const k = this.you,
+      s = k.sim;
+    if (!s || !['fly', 'loose'].includes(k.st) || k.rest === s || (this.watchT = (this.watchT || 0) + dt) < 0.08)
+      return;
+    this.watchT = 0;
+    k.saw ||= new Map();
+    if (k.from && Math.hypot(s.x - k.from.x, s.z - k.from.z) < 4) return;
+    for (const o of this.people())
+      if (this.inSight(o, s, PAST)) k.saw.set(o.name, { t: this.t, x: s.x, y: s.y, z: s.z });
+  },
+  /** who can tell you: somebody standing by it first, then whoever saw it last */
+  witness(k) {
+    const s = k.sim,
+      all = this.people(),
+      by = all.filter((o) => this.inSight(o, s, BY)).sort((a, b) => a.pos.distanceTo(s) - b.pos.distanceTo(s))[0];
+    if (by) return { ...by, by: true, at: s };
+    const last = all.filter((o) => k.saw?.has(o.name)).sort((a, b) => k.saw.get(b.name).t - k.saw.get(a.name).t)[0];
+    return last ? { ...last, by: false, at: k.saw.get(last.name) } : null;
+  },
   /** R: did anybody see it? */
   askWhere(k) {
     const L = k.look,
       s = k.sim,
-      p = k.a.pos,
-      who = pick(['Juno', 'Teo']);
+      p = k.a.pos;
     if (!L || !s) return;
     if (L.t - (L.last ?? -9) < 1.5) return;
     L.last = L.t;
-    const d = Math.hypot(s.x - p.x, s.z - p.z),
-      dy = s.y - p.y,
-      near = this.landmark(s),
-      far = d < 5 ? 'It is right near you' : d < 14 ? 'It went that way, not far' : 'It went a good way off';
+    const w = this.witness(k),
+      friend = pick(['Juno', 'Teo']);
+    if (!w) {
+      if (L.t < GIVEUP)
+        return this.ui.say(
+          friend,
+          pick(['Did not see it. Sorry.', 'It never came past me.', 'No idea. Which way did you throw it?']),
+          3,
+        );
+      this.ui.say(friend, 'Still nothing? Wait. ... Got it! Do not ask where it was.', 3.5);
+      return this.fetchIt(k);
+    }
+    const near = this.landmark(w.at),
+      d = Math.hypot(w.at.x - p.x, w.at.z - p.z),
+      dy = w.at.y - p.y,
+      far = `${d < 5 ? 'right near you' : d < 14 ? 'not far from you' : 'a good way off'}${dy < -1.5 ? ', further down' : dy > 2 ? ', higher up' : ''}`;
     L.asked++;
     if (L.asked === 1)
       return this.ui.say(
-        who,
-        `${far}${dy < -1.5 ? ', and down' : dy > 2 ? ', and up' : ''}. ${near ? `I last saw it by ${near}.` : 'Nothing there to describe, sorry.'}`,
+        w.name,
+        w.by
+          ? `It is over here by me${near ? `, near ${near}` : ''}. ${far[0].toUpperCase() + far.slice(1)}.`
+          : `It bounced right past me${near ? `, by ${near}` : ''}. That was ${far}.`,
         5,
       );
-    if (L.asked === 2) {
+    if (L.asked === 2 || !w.by) {
       L.point = POINT;
-      return this.ui.say(who, 'There. No, THERE. Follow my finger.', 3.5);
+      L.who = w;
+      w.turn?.();
+      return this.ui.say(w.name, w.by ? 'There, look. By my feet, nearly.' : 'That way! It was still going.', 3.5);
     }
+    this.ui.say(w.name, pick(['Here, catch!', 'Fine. Heads up!', 'It was not even hiding. Here!']), 3);
+    this.fetchIt(k);
+  },
+  fetchIt(k) {
     k.rest = null;
-    this.ui.say(
-      who,
-      pick([
-        'Fine. I will get it. You owe me.',
-        'Stay there. I have longer arms.',
-        'Found it! It was not even hiding.',
-      ]),
-      3,
-    );
-    L.fetched = 1;
+    k.look.fetched = 1;
     this.toss(k, true);
   },
   /** it is in your hand again */

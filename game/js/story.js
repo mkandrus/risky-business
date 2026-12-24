@@ -71,6 +71,7 @@ export const Story = {
       if (me.st === 'hand' && !me.pk) (this.spotRisk ||= new Spot(this.phys, this.cf)).think(me.a.pos, me.spec());
     }
     this.waitStep(dt);
+    this.watchStep(dt);
     this.markStep(dt);
     this.homeStep();
     this.riseStep(dt);
@@ -367,7 +368,7 @@ export const Story = {
   /** how this throw began, in case it is the last one */
   howThrown(k) {
     if (!k.human) return;
-    k.look = k.rest = null;
+    k.look = k.rest = k.saw = null;
     k.how = {
       kind: this.run ? 'dare' : this.match ? 'match' : 'throw',
       shot: k.call ? sentence(k.call, this.phys.surf) : '',

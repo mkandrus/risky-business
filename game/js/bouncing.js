@@ -41,6 +41,8 @@ export const Bouncing = {
     k.lastS = null;
     k.gap = null;
     k.how = { kind: 'stroll', n: 0 };
+    k.saw = null;
+    k.from = { x: p.x, y: p.y, z: p.z };
     k.dr = { m: 0, was: k.a.pos.clone(), n: 0, want: 0, hit: 0, back: q.e * 0.98, dip: 0, then: null };
     /* from a run you ease down to walking pace */
     if (this.wish) (this.wish.x *= PACE), (this.wish.z *= PACE);
@@ -141,6 +143,7 @@ export const Bouncing = {
   },
   bounceLost(k) {
     const n = k.dr.n;
+    k.from = { x: k.a.pos.x, y: k.a.pos.y, z: k.a.pos.z };
     k.dr = null;
     k.a.job = null;
     k.st = 'loose';

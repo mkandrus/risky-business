@@ -20,7 +20,7 @@ Hold Space (or click) to wind up, let go in the green, tap Space to catch. C cal
 - **Be exact.** While calling, point at the bulb, a window sill or the cat's eye to call just that. X switches to the whole thing. Smaller pays more, and hitting the cheek doesn't count
 - **Loss is real.** A ball that goes into the water has a few seconds. After that it's gone.
 - **Risk is not style.** While you wind up, a word above the ring says how likely this throw is to lose the ball. Water, slopes, height, strength and where you stand all count. Both risk and style bring you closer, risk more
-- **Go and find it.** A ball you miss rolls off and stays where it stops. R asks your friends if they saw it
+- **Go and find it.** A ball you miss rolls off and stays where it stops. R asks around: only somebody it bounced past, or who stands near it, can tell you
 - **Every ball has a secret** of its own, made from what you two did, where you were and what you called it. Dare something, or be good to it in quiet ways, and it tells you
 - **Places remember.** Chalk marks where a ball was lost, or told you its dream
 - **Bounce as you walk.** Tap Q each time the ball comes up. Stop tapping to hold it. It is the easy way to get to know a ball

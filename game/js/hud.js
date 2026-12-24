@@ -422,6 +422,16 @@ export const Hud = {
       const u = P.project(chalk.p);
       if (u.z > 0 && u.x > 0.02 && u.x < 0.98) lab.push({ t: chalk.t, x: u.x, y: clamp(u.y, 0.06, 0.94), c: 'alt' });
     }
+    /* somebody points: who it is, and the ball itself */
+    const L = me.look;
+    if (play && L?.point > 0 && this.searching(me)) {
+      const tag = (q, y, t) => {
+        const u = P.project(V(q.x, q.y + y, q.z));
+        if (u.z > 0 && u.x > 0.02 && u.x < 0.98) lab.push({ t, x: u.x, y: clamp(u.y, 0.06, 0.94), c: 'way on' });
+      };
+      tag(L.who.pos, 2.05, `${L.who.name} saw it`);
+      tag(me.sim, 0.25, me.data.name);
+    }
     const waits = play && !this.editing && this.charge < 0 && this.waitNear();
     if (waits) {
       const u = P.project(V(waits.p.x, waits.p.y + 0.3, waits.p.z));
@@ -551,7 +561,7 @@ export const Hud = {
         else if (me.st === 'fly' || me.join) h.push('<kbd>Space</kbd>Catch', '<kbd>Shift</kbd>Jump');
         else if (this.searching(me))
           h.push(
-            `<kbd>R</kbd>${['Ask if anybody saw it', 'Ask them to point', 'Ask somebody to fetch it'][Math.min(2, me.look?.asked || 0)]}`,
+            `<kbd>R</kbd>${['Ask if anybody saw it', 'Ask them to point', 'Ask them for it'][Math.min(2, me.look?.asked || 0)]}`,
             '<kbd>J</kbd>Stop looking',
           );
         else if (me.st === 'loose' && !me.tossed) h.push('<kbd>R</kbd>Ask for it back');
