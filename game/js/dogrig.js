@@ -141,6 +141,41 @@ const furMat = (c, u) => {
   m.customProgramCacheKey = () => 'fur' + (c.soft ? 1 : 0);
   return m;
 };
+/* a sculpted dog: colours and bumps come from pictures, and a few thin layers of short fuzz soften the outline */
+const skinMat = (d, u) => {
+  const pic = (src, srgb) => {
+      const t = new THREE.TextureLoader().load(src);
+      if (srgb) t.colorSpace = THREE.SRGBColorSpace;
+      t.anisotropy = 4;
+      return t;
+    },
+    m = new THREE.MeshStandardMaterial({ map: pic(d.map, 1), normalMap: pic(d.nor), roughness: 1, metalness: 0 });
+  m.alphaToCoverage = true;
+  m.onBeforeCompile = (s) => {
+    Object.assign(s.uniforms, u);
+    s.vertexShader = s.vertexShader
+      .replace('#include <common>', `#include <common>\n${PUSH}\nvarying vec3 vR; varying float vH,vLe,vG;`)
+      .replace(
+        '#include <begin_vertex>',
+        'float hh=1.-float(gl_InstanceID)/max(uN-1.,1.); vec3 transformed=position+grow(hh); vR=position; vH=hh; vLe=len; vG=mask.x;',
+      );
+    s.fragmentShader = s.fragmentShader
+      .replace(
+        '#include <common>',
+        '#include <common>\nprecision highp sampler3D; uniform sampler3D uHair; uniform vec4 uCoat; uniform float uDeep; varying vec3 vR; varying float vH,vLe,vG;',
+      )
+      .replace(
+        '#include <map_fragment>',
+        `#include <map_fragment>
+ vec4 hr=texture(uHair,vR*uCoat.x); float tall=.5+.5*hr.g, left=1.-vH/tall, fw=fwidth(hr.r)+.02;
+ float al=vH<.001?1.:(left<=0.||vLe<.0006?0.:clamp((uCoat.w*pow(max(left,0.),.36)-hr.r)/fw+.5,0.,1.)); if(al<.12) discard; diffuseColor.a=al;
+ float fuzz=smoothstep(.001,.006,vLe); diffuseColor.rgb*=mix(1.,mix(uDeep,1.1,smoothstep(0.,.8,vH/tall))*(.92+.16*hr.g),fuzz);`,
+      )
+      .replace('float roughnessFactor = roughness;', 'float roughnessFactor = clamp(vG,.05,1.);');
+  };
+  m.customProgramCacheKey = () => 'dogskin';
+  return m;
+};
 const bitsMat = () => {
   const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1 });
   m.onBeforeCompile = (s) => {
@@ -172,6 +207,7 @@ const geo = (d, fur) => {
   at('normal', bytes(d.n, Int8Array), 3, true);
   at('skinIndex', bytes(d.k, Uint8Array), 4);
   at('skinWeight', bytes(d.w, Uint8Array), 4, true);
+  if (d.uv) at('uv', bytes(d.uv, Uint16Array), 2, true);
   if (fur) {
     at('comb', bytes(d.c, Int8Array), 3, true);
     at(
@@ -188,7 +224,7 @@ const geo = (d, fur) => {
   g.setIndex(new THREE.BufferAttribute(bytes(d.i, Uint16Array), 1));
   return g;
 };
-const HEAD = new Set('head jaw tongue lidL lidR earL earL2 earR earR2'.split(' '));
+const HEAD = new Set('head jaw tongue lidL lidR earL earL2 earR earR2 browL browR'.split(' '));
 const STAND = {
   hy: 0,
   cy: 0,
@@ -362,7 +398,7 @@ export class DogRig {
       uTurn: { value: new THREE.Matrix3() },
     };
     const g = geo(d.fur, true),
-      f = (this.fur = new THREE.SkinnedMesh(g, furMat(c, this.u))),
+      f = (this.fur = new THREE.SkinnedMesh(g, d.map ? skinMat(d, this.u) : furMat(c, this.u))),
       e = (this.bits = new THREE.SkinnedMesh(geo(d.bits), bitsMat()));
     const dm = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking });
     dm.onBeforeCompile = (s) => {
@@ -567,9 +603,9 @@ export class DogRig {
       f.free = true;
     });
   }
-  bone(n, p, q) {
+  bone(n, p, q, k = 1) {
     const i = this.i[n];
-    this.b[i].matrix.compose(p, q, _v.setScalar(HEAD.has(n) ? this.c.head || 1 : 1));
+    this.b[i].matrix.compose(p, q, _v.setScalar((HEAD.has(n) ? this.c.head || 1 : 1) * k));
     return i;
   }
   limb(n, hipP, bodyQ, restBody) {
@@ -746,23 +782,27 @@ export class DogRig {
         ),
       ),
       jq = Q()
-        .setFromAxisAngle(X, lerp(-0.13, this.c.gape || 0.42, open))
+        .setFromAxisAngle(X, lerp(this.c.shut ?? -0.13, this.c.gape || 0.42, open))
         .premultiply(q);
     this.bone('jaw', at('jaw'), jq);
     const tg = clamp(B.tongue) * clamp(open * 3),
       tp = V().copy(J.tongue).sub(J.jaw).multiplyScalar(hs).applyQuaternion(jq).add(at('jaw'));
-    tp.add(_v.set(0, -0.006 + 0.002 * tg, -0.022 + 0.056 * tg).applyQuaternion(jq));
+    /* a sculpted tongue is made hanging out: it shrinks back into the mouth */
+    const made = this.d.map;
+    if (!made) tp.add(_v.set(0, -0.006 + 0.002 * tg, -0.022 + 0.056 * tg).applyQuaternion(jq));
     this.bone(
       'tongue',
       tp,
       Q()
-        .setFromAxisAngle(X, 0.1 + tg * 0.6 + Math.sin(this.t * 13) * 0.06 * tg)
+        .setFromAxisAngle(X, (made ? 0 : 0.1 + tg * 0.6) + Math.sin(this.t * 13) * 0.06 * tg)
         .premultiply(jq),
+      made ? lerp(0.3, 1, tg) : 1,
     );
     this.blink -= dt;
     if (this.blink < -0.14) this.blink = 1.6 + Math.random() * 4;
     const lid =
-      Math.max(B.lid, this.blink < 0 ? 1 : 0, this.shake > 0 ? 1 : 0, this.c.lid || 0) * 1.15 + this.gaze[1] * 0.12;
+      Math.max(B.lid, this.blink < 0 ? 1 : 0, this.shake > 0 ? 1 : 0, this.c.lid || 0) * (this.c.swing || 1.15) +
+      this.gaze[1] * 0.12;
     for (const n of ['lidL', 'lidR'])
       this.bone(
         n,
@@ -771,6 +811,18 @@ export class DogRig {
           .setFromAxisAngle(X, (this.c.lidUp || 0) + lid * (1 - (this.c.lidUp || 0)))
           .premultiply(q),
       );
+    /* brows: up when it listens, sad when it is sorry */
+    if (this.i.browL !== undefined) {
+      this.brow = damp(this.brow || 0, clamp(B.ear, -1, 1) * 0.8 + this.gaze[1] * -0.5, 9, dt);
+      for (const n of ['browL', 'browR'])
+        this.bone(
+          n,
+          at(n).add(_v.set(0, Math.abs(this.brow) * 0.0035 - lid * 0.0012, 0).applyQuaternion(q)),
+          Q()
+            .setFromAxisAngle(Z, (n === 'browL' ? -1 : 1) * Math.max(0, -this.brow) * 0.22)
+            .premultiply(q),
+        );
+    }
     // ---------- ears and tail on springs ----------
     const hw = this.toWorld(V().copy(hd)),
       vel = V().copy(hw).sub(this.last).divideScalar(Math.max(dt, 1e-3));
@@ -828,7 +880,7 @@ export class DogRig {
           .applyQuaternion(q1)
           .add(p1),
         Q()
-          .setFromEuler(E.set(e.x * 0.7, 0, e.z * 0.7))
+          .setFromEuler(E.set(e.x * (this.c.tip ?? 0.7), 0, e.z * (this.c.tip ?? 0.7)))
           .multiply(q1),
       );
     });
@@ -889,7 +941,26 @@ export class DogRig {
     if (cam) {
       const D = cam.position.distanceTo(this.pos) * (cam.fov / 50);
       this.u.uN.value = this.fur.geometry.instanceCount =
-        this.shells || (D < 1.6 ? 24 : D < 3 ? 16 : D < 5 ? 9 : D < 9 ? 5 : 3);
+        this.shells ||
+        (this.d.map
+          ? D < 1.6
+            ? 10
+            : D < 3
+              ? 8
+              : D < 5
+                ? 5
+                : D < 9
+                  ? 3
+                  : 2
+          : D < 1.6
+            ? 24
+            : D < 3
+              ? 16
+              : D < 5
+                ? 9
+                : D < 9
+                  ? 5
+                  : 3);
       this.near = D;
     }
   }
