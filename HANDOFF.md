@@ -17,6 +17,9 @@ Branch `swarm/both`: everything of `main` at `9ad840c`, with our versions leadin
 | Climbing: over, up, hanging | In. Wall runs, poles, climbing camera come next | `mover.md` |
 | Dogs: chase, find, sit, be petted | In and switched on | `dogs.md` |
 
+**Changed while merging (24 December, on a Mac):** the throw meter swings up and down while you hold (`sim/throw.js`) · legs stay under the hips on stairs (`anim/feet.js`, `anim/animator.js`) · balls keep their own size far away (`throwfx/signature.js`, `balls/look.js`) · a click that swallows a key release no longer keeps you walking (`doubt` in `main.js`) · doubled chairs in Valparaíso gone · the two dog dares of the snow house are hidden until a dog can carry a ball (`snowhouse/index.js`).
+**Open tests:** `dogs.test` (slow out of your aim), `clear.test` (arms and sleeves a little too close to the body for six of the first eight people on this Mac). `tools/look.mjs` needs Chrome: set `CHROME` to its path.
+
 **Next:** wall runs, wall kicks, poles, climbing camera · dogs carrying the ball, dogs online · an editor in the game and a gym · the new look for Bangkok, Perugia and the chapel · catch grades.
 
 **Needs people:** two homes online, a real phone, a real controller, the sounds.
