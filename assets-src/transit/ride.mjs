@@ -2,6 +2,8 @@
 import { pathToFileURL } from 'node:url';
 import { RULES, ATTENTION, LEGS, FAIR, fits } from './rules.mjs';
 import { CITIES } from './cities.mjs';
+import { bothered, temper, chain, lossFor } from './trouble.mjs';
+import { size } from './plan.mjs';
 
 /** same words, same numbers */
 function dice(s) {
@@ -24,8 +26,8 @@ export function makeRide(id, seed) {
   const stops = line.slice(at, at + LEGS + 1), ev = D.mix(C.events);
   const legs = Array.from({ length: LEGS }, (_, i) => ({ from: stops[i], to: stops[i + 1], secs: D.int(...C.secs), what: ev[i][0], tag: ev[i][1] }));
   /* the guard. The city decides roughly how awake they are, the day decides the rest */
-  const [name, role, hat, habit] = D.pick(C.guards), level = Math.max(1, Math.min(5, C.attention + D.pick([-2, -1, 0, 0, 0, 1, 1, 2])));
-  const guard = { name, role, hat, habit, level, why: C.why[level] };
+  const [name, role, hat, habit, remote] = D.pick(C.guards), level = Math.max(1, Math.min(5, C.attention + D.pick([-2, -1, 0, 0, 0, 1, 1, 2])));
+  const guard = { name, role, hat, habit, remote, level, why: C.why[level] };
   const custom = D.pick(C.customs);
   const ride = { id, seed, C, legs, guard, custom, mood: D.pick(C.moods) };
   /* now and then a crowd hasn't got three goals in it. Then that bus was full, and we take the next one */
@@ -33,18 +35,24 @@ export function makeRide(id, seed) {
     ride.people = boardAll(C, D);
     ride.slots = pickGoals(ride, D);
   } while (ride.slots.some((s) => !s.length));
+  /* about two goals in three go wrong by losing the ball, each in its own way. The rest only cost you your dignity */
+  const used = new Set();
+  for (const g of ride.slots.flat()) g.loss = !g.rule.loses && D.rnd() < 0.68 ? lossFor(ride, g, D, used) : null;
+  /* the longest row of dominoes standing at any moment */
+  ride.chains = legs.flatMap((_, leg) => ride.people.filter((p) => p.on <= leg && leg <= p.off && !p.tags.includes('asleep')).map((p) => ({ leg, ...chain(ride, leg, p) })));
   return ride;
 }
 
 /** who rides: `on` and `off` are their first and last leg. Somebody gets on at every stop, in a place that is free, with something nobody else has */
 function boardAll(C, D) {
-  const people = [], queue = D.mix(C.people), left = (l, taken) => l.filter((x) => !taken.includes(x));
+  const people = [], free = (l, taken) => l.filter((q) => !taken.includes(q[0])), queue = D.mix(C.people), left = (l, taken) => l.filter((x) => !taken.includes(x));
   const board = (leg) => {
     const [name, tags, does, has, line] = queue.pop(), [doing, more] = D.pick(does), carried = people.map((p) => p.has);
     const mine = D.pick(left(has, carried.filter((h) => h !== 'none'))) || 'none', thing = C.things[mine];
     const off = Math.min(LEGS - 1, leg + D.pick([1, 1, 2, 3, 3])), taken = people.filter((p) => p.off >= leg).map((p) => p.spot);
-    const spot = D.pick(left(more.includes('standing') ? C.stands : C.seats, taken));
-    people.push({ name, doing, line, has: mine, thing, spot, on: leg, off, tags: [...new Set(`${tags} ${more} ${thing?.[2] || ''}`.trim().split(/\s+/))] });
+    const [spot, x, z] = D.pick(free(more.includes('standing') ? C.stands : C.seats, taken)) || D.pick(free([...C.seats, ...C.stands], taken)), S = size(C);
+    const all = [...new Set(`${tags} ${more} ${thing?.[2] || ''}`.trim().split(/\s+/))];
+    people.push({ name, doing, line, has: mine, thing, spot, at: [(x * S[0]) / 2, (z * S[1]) / 2], on: leg, off, tags: all, temper: temper(all, D), way: D.rnd() });
   };
   for (let i = 0; i < C.aboard; i++) board(0);
   for (let leg = 1; leg < LEGS; leg++) board(leg);
@@ -54,6 +62,7 @@ function boardAll(C, D) {
 /** every way to fill a rule's parts from `leg` on that lasts long enough */
 function castings(ride, rule, leg, busy) {
   if (rule.guard && (ride.guard.level < rule.guard[0] || ride.guard.level > rule.guard[1])) return [];
+  if (rule.staffed && ride.guard.remote) return [];
   const who = (needs) => ride.people.filter((p) => p.on <= leg && p.off >= leg + FAIR - 1 && !busy.has(p) && fits(p.tags, needs.replace('@stirs', ride.custom.stirs)));
   let l = rule.a ? who(rule.a).map((a) => ({ a })) : [{}];
   if (rule.b) l = l.flatMap((c) => who(rule.b).filter((b) => b !== c.a).map((b) => ({ ...c, b })));
@@ -102,8 +111,8 @@ export function words(ride, g) {
   const c = { a: low(g.a?.name), b: low(g.b?.name), G: guard.name, hat: guard.hat, ride: C.ride, custom: ride.custom, stop: g.stop, outside: C.outside, open: C.open,
     off: last < LEGS - 1 && g.a && legs[g.a.off].to, of: (r, tag) => (g[r].thing?.[2].split(' ').includes(tag) ? g[r].thing[1] : undefined) };
   const T = { ...g.rule, ...g.rule.twist?.find(([needs]) => fits(g.a.tags, needs))?.[1] };
-  const near = [g.a, g.b].some((p) => p?.spot === C.seats[0]), moment = legs.slice(g.from, g.to + 1).find((l) => g.rule.helps.includes(l.tag));
-  return { title: up(T.title(c)), how: up(T.how(c)), wrong: up(T.wrong(c)), says: g.a && `${g.a.name}: ${g.a.line[0] === '(' ? g.a.line : `“${g.a.line}”`}`,
+  const near = [g.a, g.b].some((p) => p?.spot === C.seats[0][0]), moment = legs.slice(g.from, g.to + 1).find((l) => g.rule.helps.includes(l.tag));
+  return { title: up(T.title(c)), how: up(T.how(c)), wrong: up(g.loss ? g.loss.t : T.wrong(c)).replace('The Voice turns round', 'The Voice breathes in'), back: g.loss && up(g.loss.back), fate: g.loss ? g.loss.fate : g.rule.loses, says: g.loss ? '' : g.a && `${g.a.name}: ${g.a.line[0] === '(' ? g.a.line : `“${g.a.line}”`}`,
     moment: moment && `after ${moment.from} (${moment.what})`, near, cheek: Math.min(5, g.rule.cheek + (guard.level > 3) + near) };
 }
 
@@ -111,19 +120,24 @@ export function print(ride) {
   const { C, legs, guard, people } = ride, A = ATTENTION[guard.level], out = [], say = (s = '') => out.push(s);
   say(`${C.title.toUpperCase()}, ride ${ride.seed}. ${C.vehicle}: ${ride.mood}.`);
   say(`Today: ${ride.custom.n}`);
+  const [w, l, h] = size(C);
+  say(`Inside: ${w.toFixed(1)} x ${l.toFixed(1)} m, ${h.toFixed(1)} high. ${C.fear}`);
   say(`\nSTOPS. ${C.rhythm}`);
   for (const l of legs) say(`  ${l.from} > ${l.to}, ${l.secs} s: ${l.what}`);
   say(`\nABOARD`);
-  for (const p of people) say(`  ${p.name}, ${p.doing}. ${p.thing ? `Has ${p.thing[0]}. ` : ''}${p.spot[0].toUpperCase() + p.spot.slice(1)}. ${p.on ? `Gets on at ${legs[p.on].from}` : 'Aboard'}, ${p.off < LEGS - 1 ? `off at ${legs[p.off].to}` : 'stays on'}. [${p.tags.join(', ')}]`);
+  for (const p of people) say(`  ${p.name}, ${p.doing}. ${p.thing ? `Has ${p.thing[0]}. ` : ''}${p.spot[0].toUpperCase() + p.spot.slice(1)}. ${p.on ? `Gets on at ${legs[p.on].from}` : 'Aboard'}, ${p.off < LEGS - 1 ? `off at ${legs[p.off].to}` : 'stays on'}.${p.tags.includes('asleep') ? '' : ` Bothered: ${bothered(p)}.`} [${p.tags.join(', ')} / ${p.temper}]`);
   say(`\nGUARD  ${guard.name}, ${guard.role}. Attention ${guard.level}/5, ${A.word}: ${guard.why}.`);
   say(`  Looks up every ${A.looks} s, hears ${A.hears}x, ${A.strikes} strikes. Habit: ${guard.habit}. Caught: the ball goes to ${C.lost}.`);
+  const best = [...ride.chains].sort((a, b) => b.steps.length - a.steps.length)[0];
+  if (best?.steps.length) say(`\nDOMINOES  After ${legs[best.leg].from}, startle ${best.first.name.replace(/^The /, 'the ')}: ${best.steps.map((x, i) => (i ? x.replace(/^The /, 'the ') : x)).join(' > ')}.`.replace(/(shushes|louder than) The /g, '$1 the '));
   say(`\nTO DO`);
   ride.slots.forEach((s, i) => s.forEach((g, k) => {
     const w = words(ride, g);
     if (k) say(`     Then ${g.rule === s[0].rule ? 'the same goal finds somebody new' : 'it is crossed out and a new one is scribbled in'}:`);
     say(`  ${k ? ' >' : i + 1 + '.'} ${w.title}  (cheek ${w.cheek}${w.near ? ', right under the guard’s nose' : ''})`);
     say(`     How: ${w.how}${w.moment ? ` Best moment: ${w.moment}.` : ''}`);
-    say(`     Goes wrong: ${w.wrong}${w.says ? ' ' + w.says : ''}`);
+    say(`     ${g.loss ? 'You lose it' : 'Goes wrong'}: ${w.wrong}${w.says ? ' ' + w.says : ''}`);
+    if (w.back) say(`     Getting it back (${w.fate}): ${w.back}`);
     if (g.to < LEGS - 1 && g.a) say(`     Until ${legs[g.to].to}, where ${[g.a, g.b].filter((p) => p?.off === g.to).map((p) => p.name).join(' and ')} gets off. They start packing up one stop before, and from then on it pays double.`);
   }));
   return out.join('\n');

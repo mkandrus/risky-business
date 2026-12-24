@@ -9,6 +9,9 @@ From Joice's design talk, 24 December 2026. Nothing is in the game yet. Read bef
 - Stereotypes only of the silly, affectionate kind
 - Other legs of a trip, such as the way to the airport and flights, are a loading screen
 - **Passengers react to each other,** not only to you. The story you tell afterwards matters more than ticking off the list
+- **Going wrong mostly means losing the ball,** not only disapproval: a dog, a child, the guard or the person themselves takes it, or somebody is called over. Some disapproval stays
+- Bothered people differ: some don't react or just stare, some are annoyed, some are mad, some join in
+- Fewer people than on the real thing where that is packed
 - Some passengers are truly asleep
 - People get on and off by being swapped while the doors are shut
 - The first version uses the normal loading screen after the ride
@@ -32,6 +35,28 @@ node assets-src/transit/check.mjs
 ```
 The check makes 2000 rides a city and looks for goals nobody aboard can fulfil, and for repeats. It says nothing about physics, difficulty or fun. Facts to look up are under `unsure` in `cities.mjs`.
 
+`trouble.mjs` has tempers, dominoes and ways to lose the ball; `plan.mjs` sizes and furniture; `bounce.mjs` tries throws in each vehicle with the game's own physics.
+
+- **Tempers.** Everybody awake has one for the ride: still, annoyed, mad or joins. Tags push it (a kind person is never mad, a stern one never joins)
+- **Dominoes.** A fuss goes to the nearest person who hasn't reacted yet: a sleeper wakes, a stern one shushes, a nosy one asks everybody. It ends when somebody takes the ball, joins in, forgives you, stares or calls the guard. The first tags in `NEXT` that fit decide
+- **Losing the ball.** Ten ways, plus goals that cost it by themselves. Each says how to get it back and where it is: on board, in lost property, or gone. About a quarter of goals only cost dignity
+
+## Three vehicles
+1.5 times life size across and up, life size along. The same rule for all, so they keep their sizes against each other.
+
+| | Valparaíso, the 802 | Bangkok, the skytrain | Perugia, the MiniMetrò |
+|---|---|---|---|
+| In the game | 3.6 x 11.6 m, 3.1 high | 4.3 x 21.7 m, 3.2 high | 3.1 x 5.0 m, 3.2 high |
+| Real people | 45 seats | about 300 in a car | up to 50, few seats |
+| People here at the start | 7 | 9 | 4 |
+| In the way | rows of seats with backs, an aisle | long benches, glass by the doors, poles | seats at the ends, a pole, a bicycle |
+| What you are afraid of | it leaves: windows, steps, a hole in the floor | it rolls away, past everybody, and the guard is awake | hands: whatever you do, you do to everybody |
+| Lost for good, share of goals | about 1 in 9 | about 1 in 28 | never |
+
+Simulated throws that come back to the hand, from three places in the aisle: 45%, 41% and 53% with furniture and people. Without furniture 32%, 29% and 41%, so **furniture helps**. Making the cars 1.5 times longer changes little in the bus and costs 5 to 7 points in the other two. This replaces an earlier test in empty boxes that blamed length. It says nothing about feel, the camera or walking.
+
+Sizes are outside sizes of the real ones, made a little smaller for the walls. The bus is measured from a sister bus in the USA; how wide and high the Perugia cabin is, is a guess. Nobody rides along to guard the real Perugia cabins, hence The Voice in the ceiling: it has no hands and has to ask passengers to take your ball.
+
 ## What the code allows (read and measured in Node, never tried in a browser)
 | Part | State |
 |---|---|
@@ -41,7 +66,7 @@ The check makes 2000 rides a city and looks for goals nobody aboard can fulfil, 
 | A guard outside Rome | Real work: sight, hearing and naps have to come out of `chapel.js` |
 | Next town loads during the ride | Real work: `enter()` in `main.js` clears the old place first. First version: the normal loading screen after the ride |
 | Lost property | Small change: a ball that waits in a town (`left`) |
-| Size | Simulated in empty boxes, standing in the middle, random throws. **Length matters most:** at 1.5 times life size (4.2 m wide, 3.3 m high), 11% of throws come back when the car is 24 m long and 48% when it is 11 m. A ceiling costs some too. Facing across, the camera has 1.04 m of its 2.75 m at life size, 1.74 at 1.5 times, 2.44 at 2 times. So: wide, tall and short. Seats, poles and people will change this |
+| Size | See "Three vehicles" |
 
 - Don't call it `ride` in the game: `cf.ride` already means ways to lose a ball
 - Keep it in new files with one-line hooks: `overhaul` changes most of the shared ones, and has no nonchalant bounce

@@ -37,16 +37,30 @@ function faults(r) {
     const spots = r.people.filter((p) => p.on <= leg && leg <= p.off).map((p) => p.spot);
     if (new Set(spots).size < spots.length) f.push('two people in one place');
   }
+  for (const g of goals.filter((q) => q.loss)) {
+    const k = g.loss.k;
+    if (k && (k.on > g.from || k.off < g.to)) f.push('lost to somebody who is not there');
+    if (r.guard.remote && ['called'].includes(g.loss.id)) f.push('a voice with hands');
+    if (!g.loss.back || !['aboard', 'office', 'gone'].includes(g.loss.fate)) f.push('no word on getting it back');
+  }
+  if (r.guard.remote && goals.some((g) => g.rule.staffed)) f.push('a goal that needs a guard who is there');
+  for (const c of r.chains) if (new Set(c.steps).size < c.steps.length) f.push('somebody falls twice');
   if (/undefined|null|NaN|@/.test(print(r))) f.push('a hole in the text');
   return f;
 }
 for (const id of Object.keys(CITIES)) {
   const sets = new Map(), kinds = new Map(), titles = new Map(), rules = new Map(), wrong = new Map(), levels = new Map();
-  let twists = 0, walk = 0, heir = 0, fresh = 0, orphan = 0, three = 0;
+  const fates = new Map(), ways = new Map(), ends = new Map(), mood = new Map();
+  let shut = 0, asked = 0, links = 0, crowd = 0, twists = 0, walk = 0, heir = 0, fresh = 0, orphan = 0, three = 0;
   for (let s = 1; s <= N; s++) {
     const r = makeRide(id, s);
     if (print(r) !== print(makeRide(id, s))) count(wrong, 'not the same twice');
     for (const f of new Set(faults(r))) count(wrong, f);
+    for (const g of r.slots.flat()) asked++, count(fates, g.loss?.fate || g.rule.loses || 'dignity only'), count(ways, g.loss ? g.loss.id : g.rule.loses ? 'its own way' : 'dignity only');
+    const best = Math.max(0, ...r.chains.map((c) => c.steps.length));
+    if (best >= 3) shut++;
+    for (const c of r.chains) links++, count(ends, c.steps.length ? c.end : 'nobody near');
+    for (const p of r.people) crowd++, count(mood, p.tags.includes('asleep') ? 'asleep' : p.temper);
     const first = r.slots.map((x) => x[0]).filter(Boolean), t = first.map((g) => words(r, g).title);
     count(sets, [...t].sort().join(' / '));
     count(kinds, first.map((g) => g.rule.id).sort().join('+'));
@@ -64,6 +78,9 @@ for (const id of Object.keys(CITIES)) {
   console.log(`  goals: ${titles.size} different. Most repeated: "${t[0]}" in ${pc(t[1], N)} of rides. With a twist: ${pc(twists, N * 3)}`);
   console.log(`  kinds, share of rides: ${R.map((x) => x[0] + ' ' + pc(x[1], N)).join(', ')}`);
   console.log(`  goals that walk out: ${pc(walk, N * 3)}. Of those: passed on ${pc(heir, walk)}, new one ${pc(fresh, walk)}, too late to replace ${pc(walk - heir - fresh - orphan, walk)}, no replacement found ${pc(orphan, walk)}`);
+  const share = (m, n) => top(m).map((x) => x[0] + ' ' + pc(x[1], n)).join(', ');
+  console.log(`  what going wrong costs: ${share(fates, asked)}\n    ways: ${share(ways, asked)}`);
+  console.log(`  people: ${share(mood, crowd)}\n  dominoes: 3 or more in a row possible in ${pc(shut, N)} of rides. How they end: ${share(ends, links)}`);
   console.log(`  three goals open on every leg: ${pc(three, N)} of rides. Guard attention 1-5: ${[1, 2, 3, 4, 5].map((l) => pc(levels.get(l) || 0, N)).join(' ')}`);
 }
 console.log(bad ? `${bad} FAULTS` : 'All good.');
