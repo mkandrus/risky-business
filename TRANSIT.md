@@ -13,6 +13,7 @@ From Joice's design talk, 24 December 2026. Nothing is in the game yet. Read bef
 - People get on and off by being swapped while the doors are shut
 - The first version uses the normal loading screen after the ride
 - Trains and buses are 1.5 to 2 times life size, all by about the same factor, so they keep their sizes against each other
+- Every vehicle has a ceiling. The exception would be the top of an open double-decker in London, if London is ever added
 - No mending balls, no practice mode on board, and balls don't tell you where to go next
 
 ## Ideas, not decided
