@@ -1552,7 +1552,7 @@ export class World {
           x = -51 + s2 * k;
         return x > 51
           ? null
-          : { x, y: -1.75 + Math.sin(t * 1.3) * 0.03, z: 9.1, yaw: Math.PI / 2, vx: s2, vy: 0, vz: 0 };
+          : { x, y: -1.75 + Math.sin(t * 1.3) * 0.03, z: 8.8, yaw: Math.PI / 2, vx: s2, vy: 0, vz: 0 };
       },
       { h: 1.6, box: [2, 0.3, 0.6] },
     );
