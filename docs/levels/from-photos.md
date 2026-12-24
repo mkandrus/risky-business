@@ -5,17 +5,19 @@
 **In short:** the phone writes down where it stood, which way it looked and through which lens. With that, about 100 corners read off 12 photos by eye, and a small sum that fits everything together, the place comes out measured to roughly half a metre on the map and 10 to 20 cm in heights. The reading was done from shrunken photos. That is enough: put the game's camera where the phone was, and the pictures lie on top of each other.
 
 ## The steps
-| Step | In | Out | Done by a script | Needed an eye | Time | Tokens, roughly |
-|---|---|---|---|---|---|---|
-| 1. Sort | photos | upright small copies, contact sheets | conversion, positions, headings, lens (`mdls`, `sips`) | what is where, which photos matter | 5 min | 25,000 |
-| 2. Map | OpenStreetMap | footprints in metres, turned so the house stands square | all of it | choosing the house | 2 min | 3,000 |
-| 3. Read corners | 12 photos | about 100 points: "left edge of the garage door, top" | rulers drawn on crops | all of it | 10 min | 20,000 |
-| 4. Fit | points, phone data, known sizes | sizes, positions, true cameras, an error for each | all of it, 4 s a run | odd results: a misread corner stands out at once | 8 min | 15,000 |
-| 5. Build | the numbers | one Blender script, whole place, dressed | geometry, bake, solids | writing it | 15 min | 45,000 |
-| 6. Compare | the fitted cameras | photo beside game, same view | pictures | what is wrong | 3 rounds, 5 min each | 8,000 a round |
-| 7. Play | the running game | dares, matches, losses, holes | the usual tools | which finding matters | 30 min | 60,000 |
+Clock: 20 minutes from the first command to the first baked place, without the thinking in between, then about 45 minutes of looking, playing and fixing. Tokens are estimates.
 
-Reading the project's own code and notes first cost about as much as steps 1 to 5 together (100,000).
+| Step | In | Out | Done by a script | Needed an eye | Tokens, roughly |
+|---|---|---|---|---|---|
+| 1. Sort | photos | upright small copies, contact sheets | conversion, positions, headings, lens (`mdls`, `sips`) | what is where, which photos matter | 25,000 |
+| 2. Map | OpenStreetMap | footprints in metres, turned so the house stands square | all of it | choosing the house | 3,000 |
+| 3. Read corners | 12 photos | about 100 points: "left edge of the garage door, top" | rulers drawn on crops | all of it | 20,000 |
+| 4. Fit | points, phone data, known sizes | sizes, positions, true cameras, an error for each | all of it, 4 s a run | odd results: a misread corner stands out at once | 15,000 |
+| 5. Build | the numbers | one Blender script, the whole place, dressed | geometry, bake, solids | writing it | 45,000 |
+| 6. Compare | the fitted cameras | photo beside game, same view | the pictures | what is wrong | 8,000 a round, 5 rounds |
+| 7. Play | the running game | dares, matches, losses, holes | the usual tools | which finding matters | 60,000 |
+
+Reading the project's own code and notes first cost about as much as steps 1 to 5 together.
 
 ## How well the cameras matched
 - **Reading error:** median 2 to 3 pixels in pictures 800 wide, or a third of a degree, over 12 photos and about 100 points. Everything over 9 pixels was a corner I had misread or two things I had taken for one
@@ -32,7 +34,9 @@ Reading the project's own code and notes first cost about as much as steps 1 to 
 - **Snow has no features**, so nothing on the ground can be matched, and photogrammetry would have found nothing. Shadows of people, trees and fences help the eye but not the sum
 - **A rock can't be built from corners.** It took four tries: rings with noise looked like cheese, then like a gem. What worked was laying one blanket of snow over it as a height field, as in the photo
 - **A shader that doesn't compile draws nothing, without stopping the game.** Read the console before judging a picture
-- **A floor made of many pieces leaks.** Balls fell through three slots. Put one deep slab under everything, fill houses with solid boxes, and shoot 4,000 balls at it
+- **A floor made of many pieces leaks.** Balls fell through three slots. Put one deep slab under everything, fill houses with solid boxes, and shoot 5,000 balls at it
+
+- **Kids walk in straight lines** from the far side of one door to the far side of the next. Seven tables, trees and posts stood on those lines. Walk one kid from every room to every other, by script, before calling a place done
 
 ## Snow
 - `ice` (packed snow): bounce 0.90, grip 0.03. A ball keeps 94% of its speed along the ground (56% on concrete) and spin does a quarter of what it does on concrete. Bare patches are laid over it with `patches`: they are where throws work, and players find that out
@@ -48,7 +52,7 @@ Reading the project's own code and notes first cost about as much as steps 1 to 
 | Reading corners | mostly | an AI that sees well reads them at about 3 pixels. Ask for named things from a fixed list (door, eave, ridge, post, fence foot), show it the fit's misses, let it look again |
 | Walls, roofs, fences, trees, cars from numbers | yes | one maker each, already written once. This is where the town maker's code should be used |
 | Colours | half | sample wall, roof and wood in sun and in shade. The renderer still darkens them, so compare after a bake |
-| Which thing is dear to somebody | no | ask. The favourite thing in this place was a rock I had made 40 cm high in the wrong corner |
+| Which thing is dear to somebody | no | ask. The favourite thing in this place was a rock that I had made knee-high and put in the wrong corner |
 
 ## Taking the photos next time
 - Walk once round everything, a picture every 5 m, phone level, wide lens. Two or three known things in every picture

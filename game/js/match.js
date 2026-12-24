@@ -581,6 +581,10 @@ export const Match = {
       a.vel.x = damp(a.vel.x, (ux / ul) * v, 9, dt);
       a.vel.z = damp(a.vel.z, (uz / ul) * v, 9, dt);
       if (l > 0.2) a.yaw += angleDiff(a.yaw, Math.atan2(a.vel.x, a.vel.z)) * Math.min(1, dt * 10);
+      /* the X is up on something: hop onto it */
+      const up = k.goal === 'think' && k.spot ? k.spot.y - a.pos.y : 0;
+      if (up > 0.45 && up < 1.4 && !(k.jv > 0) && a.pos.y < (a.gy ?? 0) + 0.03)
+        if (Math.hypot(k.spot.x - a.pos.x, k.spot.z - a.pos.z) < 1.5) k.jv = 4 + up * 1.4;
     }
   },
 };
