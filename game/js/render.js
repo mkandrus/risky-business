@@ -2,6 +2,8 @@
 import { filesOf } from './local.js';
 import * as THREE from 'three';
 import { growTwigs } from './twigs.js';
+/* where pictures called own:<name> come from: the folder of the place that is being loaded */
+let ownDir = 'local/';
 export { THREE };
 const LIN = new Uint16Array(256);
 for (let i = 0; i < 256; i++) {
@@ -561,7 +563,7 @@ export function streetMat(name, lm, lmRange, clean = false, box = null, panes = 
     o.metalnessMap = o.roughnessMap;
     o.aoMap = o.roughnessMap;
   } else if (own) {
-    const p = `local/tex/${name.slice(4)}`;
+    const p = `${ownDir}tex/${name.slice(4)}`;
     Object.assign(o, {
       map: tex(p + '_c.jpg', true),
       normalMap: tex(p + '_n.jpg'),
@@ -735,6 +737,7 @@ export async function loadPlace(R, id, look = '', onProgress = () => {}) {
     onProgress(k);
     return j;
   };
+  ownDir = filesOf(id);
   const d = await get(`${filesOf(id)}${file}.json`, 0.3);
   const g = new THREE.Group();
   const lm = new THREE.Texture(await loadImage(`${filesOf(id)}lm_${file}.jpg`));
