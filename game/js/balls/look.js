@@ -16,7 +16,6 @@ define('ballLook', 'Balls: how they look', {
   gain: [1, 0.2, 4, 'Brightness', 'x'],
   night: [0.62, 0, 1, 'How bright they stay in the dark'],
   tint: [0.35, 0, 1, 'How much they take the colour of the light'],
-  least: [5.2, 1, 14, 'Never smaller on screen than', 'px'],
   aura: [true, 'bool', 'Dabs circling rare balls'],
   dab: [0.06, 0.02, 0.3, 'Size of those dabs', 'balls'],
 });
@@ -198,7 +197,6 @@ export class BallMesh extends THREE.Mesh {
     }
     const d = u.uMid.value.distanceTo(cam.position),
       px = (this.scale.x / (d * Math.tan((cam.fov * Math.PI) / 360))) * H * 0.5;
-    u.uGrow.value = this.noGrow ? 1 : Math.max(1, Math.min(2.6, q.least / Math.max(px * (1440 / H), 0.5)));
     const g = geo(px < 14 ? 6 : this.shaped && px > 40 ? 30 : 14);
     if (this.geometry !== g) this.geometry = g;
     if (this.look === 'eyeball' || this.look === 'old-eyeball') this.peek(dt, cam);
@@ -316,7 +314,6 @@ export function thumbOf(R, d, n = 192) {
       c: document.createElement('canvas'),
     };
     stage.c.width = stage.c.height = n;
-    stage.m.noGrow = true;
     stage.sc.add(stage.m);
   }
   const { m, cam, rt, sc, c } = stage;

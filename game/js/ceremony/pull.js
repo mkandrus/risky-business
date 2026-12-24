@@ -289,7 +289,6 @@ export class Pull {
     document.body.classList.add('pulling');
     this.splashTo = null;
     this.show ||= new BallMesh(this.R);
-    this.show.noGrow = true;
     this.R.scene.add(this.show);
     this.show.visible = false;
     g.show = this.show;
@@ -1568,7 +1567,6 @@ export class Pull {
       from = b.position.clone(),
       tw = (this.twin ||= new BallMesh(this.R)),
       w = WORLDS[e.id] || WORLDS.dragon;
-    tw.noGrow = true;
     tw.dress({ ...d, scuffs: [] });
     tw.aura.on = false;
     tw.castShadow = false;

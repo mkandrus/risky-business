@@ -333,7 +333,6 @@ export class Chapel {
       me.a.hold = 0;
       b.position.set(s.x, me.ball.scale.x, s.z);
       b.visible = true;
-      b.noGrow = true;
       this.at = s;
       const sx = s.x < 0 ? 1 : -1;
       me.a.pos.set(s.x + sx * 1.5, 0, s.z - 2.5);
