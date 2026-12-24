@@ -416,6 +416,8 @@ class Dog {
       const to = (me.a.vel.x * (p.x - mp.x) + me.a.vel.z * (p.z - mp.z)) / (ms * dm + 0.01);
       if (to > 0.85) this.scare(mp);
     }
+    if (this.bold && dm < 5 && by && !this.ball)
+      (r.extra.jaw = Math.max(r.extra.jaw || 0, 0.45)), (r.extra.tongue = Math.max(r.extra.tongue || 0, 0.7));
     /* what flies is what you look at */
     const s = me.sim && (me.st === 'fly' || me.st === 'loose') ? me.sim : null;
     if (s && flat(s, p) < 16) r.look = V(s.x, s.y, s.z);
@@ -457,8 +459,8 @@ class Dog {
     r.look = null;
     const w = this.t * 21;
     r.airOf = {
-      FL: [0, 0.1 + 0.16 * Math.max(0, Math.sin(w)), 0.25 + 0.3 * Math.cos(w)],
-      FR: [0, 0.1 + 0.16 * Math.max(0, -Math.sin(w)), 0.25 - 0.3 * Math.cos(w)],
+      FL: [0, 0.08 + 0.3 * Math.max(0, Math.sin(w)), 0.3 + 0.45 * Math.cos(w)],
+      FR: [0, 0.08 + 0.3 * Math.max(0, -Math.sin(w)), 0.3 - 0.45 * Math.cos(w)],
     };
     if ((S.b = (S.b || 0) - dt) < 0) {
       S.b = 0.13;

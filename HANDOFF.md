@@ -199,3 +199,9 @@ The owner liked it, and it is now one of two looks: `perugia_stone.py` dresses t
 - Shell commands: a stray `cat >` waiting for input hung for two minutes. Run slow things side by side
 - The page is private. Say "updated", not "published"
 - `sources/` (Blender source files) and `previews/` aren't in git
+
+## Dogs (branch `dogs`)
+- `game/js/dogrig.js`: a dog's body (fur in layers, gaits, paws that stay planted, springs in ears and tail). `game/js/dogs.js`: what they want and do. A place turns them on with `dogs: { file, yard, seed, barks, perches, hides, list }`; without it nothing loads
+- Small hooks in `game.js`, `main.js` and `hud.js`, sounds in `audio.js` (`Snd.dog`). A ball in a dog's mouth has `st === 'mouth'`; it always comes back, and R calls it back at once
+- Checked: ten simulated minutes without leaving the yard, fetch, digging, petting, tug, a match, the other towns
+- Next: a look on a slower computer, and tuning how often they do things after somebody has played with them

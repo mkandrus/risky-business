@@ -136,6 +136,11 @@ const bitsMat = () => {
     s.fragmentShader = s.fragmentShader
       .replace('#include <common>', '#include <common>\nvarying float vG;')
       .replace('float roughnessFactor = roughness;', 'float roughnessFactor = max(vG,.03);')
+      /* dark eyes stay dark: snow and sky all round would turn them grey */
+      .replace(
+        '#include <lights_fragment_end>',
+        '#include <lights_fragment_end>\nif(vG<.1) reflectedLight.indirectSpecular*=.12;',
+      )
       .replace('#include <color_fragment>', 'diffuseColor.rgb*=pow(vColor.rgb*4.,vec3(2.2));');
   };
   m.customProgramCacheKey = () => 'dogbits';
@@ -731,12 +736,12 @@ export class DogRig {
     this.bone('jaw', at('jaw'), jq);
     const tg = clamp(B.tongue) * clamp(open * 3),
       tp = V().copy(J.tongue).sub(J.jaw).multiplyScalar(hs).applyQuaternion(jq).add(at('jaw'));
-    tp.add(_v.set(0, -0.006 + 0.004 * tg, -0.022 + 0.034 * tg).applyQuaternion(jq));
+    tp.add(_v.set(0, -0.006 + 0.002 * tg, -0.022 + 0.056 * tg).applyQuaternion(jq));
     this.bone(
       'tongue',
       tp,
       Q()
-        .setFromAxisAngle(X, 0.1 + tg * 0.35 + Math.sin(this.t * 13) * 0.06 * tg)
+        .setFromAxisAngle(X, 0.1 + tg * 0.6 + Math.sin(this.t * 13) * 0.06 * tg)
         .premultiply(jq),
     );
     this.blink -= dt;
@@ -855,7 +860,7 @@ export class DogRig {
     if (cam) {
       const D = cam.position.distanceTo(this.pos) * (cam.fov / 50);
       this.u.uN.value = this.fur.geometry.instanceCount =
-        this.shells || (D < 2 ? 22 : D < 4 ? 16 : D < 8 ? 10 : D < 16 ? 6 : 4);
+        this.shells || (D < 1.6 ? 20 : D < 3 ? 14 : D < 5 ? 9 : D < 9 ? 5 : 3);
       this.near = D;
     }
   }
