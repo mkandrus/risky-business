@@ -767,7 +767,21 @@ export class Mover {
     this.melt(half);
   }
   // ---------- every frame ----------
+  /** hands that are busy with something near the ground: digging, petting, holding a rope. Whoever wants that sets
+   * a.job = { R, L, low, lean, palm, t } on every frame: where each hand goes in the world, how deep to crouch. When nobody
+   * does any more, the person lets go and stands up by themselves */
+  work(dt) {
+    const a = this.a;
+    if (a.job && (a.job.t = (a.job.t ?? 0.1) - dt) < 0) a.job = null;
+    const j = a.job;
+    if (j) this.jobLast = j;
+    this.jobW = damp(this.jobW || 0, j ? 1 : 0, j ? 11 : 8, dt);
+    if (j) a.crouch = damp(a.crouch, j.low || 0, 9, dt);
+    else if (this.jobW > 0.004) a.crouch = damp(a.crouch, 0, 9, dt);
+    else if (this.jobLast) (a.crouch = 0), (this.jobLast = null), (this.jobAt = null), (this.jobW = 0);
+  }
   step(dt, gy, ctx) {
+    this.work(dt);
     const a = this.a,
       K = this.k,
       who = this.who,
@@ -1409,6 +1423,7 @@ export class Mover {
       this.bend(HIPS, a.crouch * 0.7, 0, 0);
       this.bend(SPINE, a.crouch * 0.5, 0, 0);
       this.lift = max(this.lift, a.crouch * 1.3);
+      if (this.jobLast) this.bend(SPINE, (this.jobLast.lean || 0) * this.jobW, 0, 0);
     }
     const sad = clamp(a.sad);
     if (sad > 0.01) {
@@ -2131,6 +2146,23 @@ export class Mover {
           palW = max(palW, g.w * 0.9);
         }
       }
+      if (this.jobLast && this.jobW > 0.004) {
+        const J = this.jobLast,
+          to = J[s];
+        if (to) {
+          this.jobAt ||= {};
+          const g = this.local([to.x, to.y, to.z]);
+          this.jobAt[s] = this.jobAt[s] ? mix3(this.jobAt[s], g, 1 - exp(-30 * dt)) : g;
+          t = mix3(t, this.jobAt[s], this.jobW);
+          w = max(w, this.jobW);
+          pole = mix3(pole, [side * 0.9, 0.1, -0.5], this.jobW);
+          pal = J.palm || [
+            [0, -0.3, 1],
+            [0, -1, -0.2],
+          ];
+          palW = max(palW, this.jobW);
+        }
+      }
       const kick = len(k);
       if (kick > 0.004) t = add(t, k, 1 - exact);
       w = max(w, clamp(kick * 20));
@@ -2180,7 +2212,7 @@ export class Mover {
         t = add(t, sub(M ? this.meetAt() : this.goal, this.palmAt(s)), exact);
       }
       /* keep hands, palms, forearms and elbows out of nearby walls — sphere-ray from cleared shoulder stops thin-wall crossing */
-      if (a.nearAt) {
+      if (a.nearAt && !(this.jobW > 0.2)) {
         const hr = M ? 0.08 : 0.11,
           pr = M ? 0.05 : 0.08,
           er = 0.1;

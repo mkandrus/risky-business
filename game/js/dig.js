@@ -106,7 +106,7 @@ export const Dig = {
       m.geometry.dispose();
       m.material.dispose();
     }
-    k.a.reach = null;
+    k.a.job = null;
     k.st = 'hand';
     k.a.hold = 1;
     k.sim = null;
@@ -148,8 +148,6 @@ export const Dig = {
     B.near = d < NEAR && Math.abs(p.y - B.y) < 1.6 && !k.pk;
     if (!B.near || !this.keys.KeyE || this.mode !== 'play') {
       B.h = Math.max(0, B.h - dt * 2);
-      a.crouch = damp(a.crouch, 0, 7, dt);
-      if (B.dig) a.reach = null;
       B.dig = 0;
       if (B.t > 7 && !B.told && !m) {
         B.told = 1;
@@ -169,12 +167,29 @@ export const Dig = {
       B.face = f;
     }
     a.vel.set(0, 0, 0);
-    a.crouch = damp(a.crouch, 0.44, 9, dt);
     a.yaw = a.face = B.face;
     B.h += dt / SCOOP;
-    const w = Math.sin(B.h * 19),
-      y = B.y + 0.1;
-    a.reach = V(B.at.x, y + w * 0.13, B.at.z);
+    const y = B.y + 0.1,
+      sf = Math.sin(B.face),
+      cf = Math.cos(B.face),
+      far = clamp(Math.hypot(B.at.x - p.x, B.at.z - p.z), 0.42, 0.66),
+      /* like a dog: in at the front, through the snow towards you, out and back over the top. The other hand half a turn behind */
+      hand = (side, turn) => {
+        const u = (B.w || 0) * 13 + turn,
+          f = far + Math.cos(u) * 0.15;
+        return V(p.x + sf * f + cf * side, B.y + 0.05 + Math.sin(u) * 0.12, p.z + cf * f - sf * side);
+      };
+    B.w = (B.w || 0) + dt;
+    a.job = {
+      R: hand(-0.12, 0),
+      L: hand(0.12, Math.PI),
+      low: 0.5,
+      lean: 0.45,
+      palm: [
+        [0, -0.75, 0.65],
+        [0, -0.55, -0.8],
+      ],
+    };
     if ((B.fly = (B.fly || 0) - dt) < 0) {
       B.fly = 0.11;
       const back = V(p.x - B.at.x, 1.1, p.z - B.at.z).normalize();

@@ -811,9 +811,7 @@ export class Dogs {
       d.want = 0;
       const hold = g.keys.KeyE && dm < 1.5 && g.mode === 'play' && !me.pk;
       if (!hold) {
-        me.a.reach = null;
         S.off = (S.off || 0) + dt;
-        me.a.crouch = damp(me.a.crouch, 0, 7, dt);
         if (S.off > 0.6) d.bold ? d.set('shake', 1.1) : d.set('follow', 12, { who: mp });
         return true;
       }
@@ -821,7 +819,8 @@ export class Dogs {
       S.t = 60;
       d.trust = clamp(d.trust + dt * 0.12);
       me.a.vel.set(0, 0, 0);
-      me.a.crouch = damp(me.a.crouch, 0.46, 9, dt);
+      /* close enough to touch */
+      if (dm > 0.62) mp.lerp(V(p.x, mp.y, p.z), Math.min(1, dt * 3) * (1 - 0.6 / dm));
       me.a.yaw = me.a.face = Math.atan2(p.x - mp.x, p.z - mp.z);
       r.pose = d.bold && S.a > 1.2 ? 'belly' : 'lean';
       if (r.pose === 'lean') d.turnTo(mp, dt);
@@ -830,7 +829,8 @@ export class Dogs {
       const h = r.pose === 'belly' ? V(p.x, p.y + 0.24, p.z) : r.headPoint(0, 0.07, -0.02);
       h.x += Math.sin(d.t * 7) * 0.05;
       h.z += Math.cos(d.t * 7) * 0.03;
-      me.a.reach = h;
+      /* with the hand that has no ball in it */
+      me.a.job = { [me.a.hold ? 'L' : 'R']: h, low: 0.5, lean: 0.3, t: 0.1 };
       if (d.bold && r.pose === 'belly' && S.a > 2) {
         /* the leg that kicks by itself */
         const w = Math.sin(d.t * 38) * 0.1;
@@ -1061,7 +1061,7 @@ export class Dogs {
     const hold = g.keys.KeyE && !g.me.pk;
     if (!hold) {
       S.p = Math.max(0, (S.p || 0) - dt);
-      if (S.held) (g.me.a.reach = null), (S.held = 0);
+      S.held = 0;
       r.pose = 'bow';
       r.extra.jaw = -0.3;
       r.extra.tongue = -1;
@@ -1077,17 +1077,16 @@ export class Dogs {
     const a = g.me.a;
     a.vel.set(0, 0, 0);
     a.yaw = a.face = Math.atan2(d.pos.x - mp.x, d.pos.z - mp.z);
-    a.crouch = damp(a.crouch, 0.25, 8, dt);
-    a.reach = V(
+    const at = V(
       mp.x + Math.sin(a.yaw) * (0.42 + Math.sin(d.t * 5) * 0.05),
       mp.y + 0.62,
       mp.z + Math.cos(a.yaw) * (0.42 + Math.sin(d.t * 5) * 0.05),
     );
-    lay(a.hand || a.reach);
+    a.job = { R: at, L: V(at.x, at.y, at.z).lerp(m, 0.2), low: 0.25, lean: 0.12, t: 0.1 };
+    lay(at);
     if ((S.b = (S.b || 0) - dt) < 0) (S.b = 0.55), d.voice('growl', 0.35);
     if (S.p > 3.6) {
       S.won = 1;
-      a.reach = null;
       a.emote?.('pump', 1.2);
       d.trust = 1;
       g.ui.say(d.d.name, pick(d.d.wins || ['Grr! Mine!']), 2.4);
