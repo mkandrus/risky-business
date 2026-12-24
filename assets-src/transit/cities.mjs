@@ -1,7 +1,7 @@
 // What makes a city's ride its own: people, sounds, layout, rhythm. No rules in here.
 // people: [name, tags, [[what they are doing, tags], ...], [things they may carry], what they say when it goes wrong]
 // real: inside of the real vehicle in metres, [across, along, up]. `scale` in plan.mjs makes it the size in the game. seats and stands: [where, x, z], from -1 to 1 across and along.
-// carries: metres, how far a fuss is noticed by the next person. fixed: what else stands in there, for bounces. fear: what this vehicle makes you afraid of. luck: which ways to lose a ball are likely (1 is normal). holes: places that swallow one.
+// carries: metres, how far a fuss is noticed by the next person. fixed: what else stands in there, for bounces. fear: what this vehicle makes you afraid of. luck: which ways to lose a ball are likely (1 is normal). holes: places that swallow one, `at`: only at these stops.
 // things: [as you see it, short name, tags]. (?) in `unsure`: facts somebody should check.
 export const CITIES = {
   valparaiso: {
@@ -51,7 +51,7 @@ export const CITIES = {
       ['Señora Berta', 'wary nosy', [['holding a surprise party’s only cake', 'wary'], ['ringing eleven guests to say act natural', 'phone talker']], ['cake'], 'Forty candles. FORTY. By hand.'],
       ['The Súper 8 seller', 'kind talker', [['selling chocolate bars in one breath', 'standing'], ['counting coins and losing count', 'busy standing']], ['none', 'captain'], 'Two for the price of an apology.'],
     ],
-    unsure: ['real 802 stop order', 'dogs and sellers on board today', 'the size inside: taken from a sister bus in the USA'],
+    unsure: ['the 802 follows Avenida Colón between Plaza Victoria and Avenida Argentina: Plaza Italia may belong to the 801', 'dogs and sellers on board today', 'the size inside: taken from a sister bus in the USA'],
   },
   bangkok: {
     title: 'Bangkok', ride: 'train', vehicle: 'The skytrain', aboard: 9, /* the real one takes about 300 in a car: far fewer here, or there is no floor to bounce on */
@@ -100,7 +100,7 @@ export const CITIES = {
       ['The mascot', 'suspect kind', [['a giant shrimp, off shift, still in the suit', 'standing'], ['a giant shrimp, trying to use a phone with claws', 'phone']], ['pork', 'none'], '(muffled) I can’t see anything in here.'],
       ['Khun Lek', 'busy', [['doing full make-up between two stations, never a smudge', 'wary'], ['winning an argument in a group chat', 'busy']], ['boxes', 'fishballs'], 'I had one eyebrow to go.'],
     ],
-    unsure: ['station order from memory', 'whether guards ride in the cars or only stand on platforms', 'food and drink ban wording'],
+    unsure: ['whether guards ride in the cars or only stand on platforms', 'food and drink ban wording'],
   },
   perugia: {
     title: 'Perugia', ride: 'cabin', vehicle: 'The MiniMetrò', aboard: 4, /* fifty may ride the real one, which is five metres long */
@@ -111,7 +111,7 @@ export const CITIES = {
       { t: 'The cabin tips back and the ball goes straight to the low end, where all the shopping is.', back: 'Everybody helps you look. Everybody finds something else first.', fate: 'aboard', leg: 'slope' },
       { t: 'Into the basket of the bicycle nobody owns. At the next stop, somebody owns it.', back: 'It was somebody honest. It is at Pincetto.', fate: 'office' },
       { t: 'The doors open, it hops out, looks at the view, and the doors close.', back: 'The next cabin is a minute behind. Whoever is in it now has a ball.', fate: 'office' },
-      { t: 'Out of the doors, across the platform and over the edge. This station is on stilts. Far below, something bounces twice among the olive trees.', back: 'It doesn’t. It has a better view than you do now.', fate: 'gone' },
+      { t: 'Out of the doors, across the platform and over the edge. This station is on stilts. Far below, something bounces twice among the olive trees.', back: 'It doesn’t. It has a better view than you do now.', fate: 'gone', at: ['Cortonese', 'Madonna Alta'] /* the low end of the line is on a viaduct */ },
       { t: 'It stops on the little shelf above the door. There has never been anything on that shelf.', back: 'You need the tallest person aboard. You have not been nice to them.', fate: 'aboard' },
     ], outside: 'platform', open: 5, attention: 3,
     moods: ['one small cabin, one large conversation', 'no driver, eleven opinions on how it is being driven', 'as big as a kitchen, and treated like one'],
@@ -149,6 +149,6 @@ export const CITIES = {
       ['Chiara', 'kind suspect', [['handing out chocolate samples, one each, she remembers faces', 'standing'], ['singing under her breath, then not under it', 'music']], ['chocolates', 'strawhat'], 'You already had one. And now a ball.'],
       ['The tour guide', 'kind proper', [['umbrella up, tour group on the previous cabin', 'talker standing'], ['asleep, umbrella still up', 'asleep']], ['fedora', 'books'], 'And on your left, somebody with no manners.'],
     ],
-    unsure: ['station order from memory', 'how wide and high the cabin is inside', 'nobody rides along to guard the real cabins: Baldelli and Volpi are invented'],
+    unsure: ['how wide and high the cabin is inside', 'nobody rides along to guard the real cabins: Baldelli and Volpi are invented'],
   },
 };

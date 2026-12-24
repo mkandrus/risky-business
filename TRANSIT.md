@@ -18,6 +18,8 @@ From Joice's design talk, 24 December 2026. Nothing is in the game yet. Read bef
 - The first version uses the normal loading screen after the ride
 - Trains and buses are 1.5 to 2 times life size, all by about the same factor, so they keep their sizes against each other
 - Every vehicle has a ceiling. The exception would be the top of an open double-decker in London, if London is ever added
+- **Real transit maps,** so that you learn the city by playing. Two or three stations a city are places you can walk around in; the others are names you pass
+- **An airport terminal is where the game loads and where you look at your balls and their memories**
 - No mending balls, no practice mode on board, and balls don't tell you where to go next
 
 ## Ideas, not decided
@@ -52,11 +54,25 @@ The check makes 2000 rides a city and looks for goals nobody aboard can fulfil, 
 | People here at the start | 7 | 9 | 4 |
 | In the way | rows of seats with backs, an aisle | long benches, glass by the doors, poles | seats at the ends, a pole, a bicycle |
 | What you are afraid of | it leaves: windows, steps, a hole in the floor | it rolls away, past everybody, and the guard is awake | hands: whatever you do, you do to everybody. And the stations on stilts |
-| Lost for good, share of goals | about 1 in 9 | about 1 in 28 | about 1 in 21 |
+| Lost for good, share of goals | about 1 in 9 | about 1 in 28 | about 1 in 30 |
 
 Simulated throws that come back to the hand, from three places in the aisle: 45%, 41% and 53% with furniture and people. Without furniture 32%, 29% and 41%, so **furniture helps**. Making the cars 1.5 times longer changes little in the bus and costs 5 to 7 points in the other two. This replaces an earlier test in empty boxes that blamed length. It says nothing about feel, the camera or walking.
 
 Sizes are outside sizes of the real ones, made a little smaller for the walls. The bus is measured from a sister bus in the USA; how wide and high the Perugia cabin is, is a guess. Nobody rides along to guard the real Perugia cabins, hence The Voice in the ceiling: it has no hands and has to ask passengers to take your ball.
+
+## Real maps
+Draw our own from facts (order, names, colours of lines, where you change). Don't copy an operator's map or logo: that artwork is theirs. OpenStreetMap needs its credit.
+
+An idea for which stations to build, not decided: the ones where something **changes**.
+
+| | Lines | Changes at | Then a loading screen or the terminal |
+|---|---|---|---|
+| Bangkok | Sukhumvit Line | Siam: the other green line. Phaya Thai: the Airport Rail Link | Airport Rail Link to Suvarnabhumi |
+| Perugia | MiniMetrò, seven stations | Pian di Massiano: the big car park. Fontivegge: the railway station. Pincetto: escalators up to the old town | train from Fontivegge |
+| Valparaíso | 802, Aduana to Avenida Argentina and Barón | Aduana: the end of the line. Plaza Sotomayor: the port. Avenida Argentina: near the coach terminal | coach to Santiago and its airport |
+
+- What happens on board should fit the map: only Perugia's low end is on a viaduct, so only there can a ball fall off a platform (`at` in `cities.mjs`)
+- The terminal has to load too. Today `enter()` in `main.js` clears a place before it fetches the next, so a terminal you can walk around in while a town loads is real work. First version: the loading screen drawn as a gate, with your ball to turn round
 
 ## What the code allows (read and measured in Node, never tried in a browser)
 | Part | State |
