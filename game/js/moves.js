@@ -1800,7 +1800,7 @@ export class Mover {
       /* keep shoes (both toes/ball AND heel/ankle) outside vertical walls — ray from cleared hips stops thin-wall crossing */
       if (a.rayAt) {
         const hp = this.world(X[HIPS]),
-          fy = F.p[1] + 0.11,
+          fy = F.p[1] + 0.17 /* clear of the ground by more than the ray is thick, or the ground counts as a wall */,
           dx = F.p[0] - hp[0],
           dz = F.p[2] - hp[2],
           dl = hypot(dx, dz);
