@@ -86,7 +86,7 @@ const server = http.createServer((q, r) => {
   const f =
     cleanUrl === '/autoplay.js'
       ? path.resolve('assets-src/autoplay.js')
-      : /^.(review|review-boot|town-survey|town-shots|walk-page|moves-check).js$/.test(cleanUrl)
+      : /^.(review|review-boot|town-survey|town-shots|walk-page|moves-check|diary).js$/.test(cleanUrl)
         ? path.resolve('assets-src' + cleanUrl)
         : path.join(root, decodeURIComponent(cleanUrl).replace(/\/$/, '/index.html'));
   // private places (game/local): for this computer and for whoever has the invite key. Everybody else gets an empty list
@@ -102,7 +102,7 @@ const server = http.createServer((q, r) => {
   if (
     !(
       f.startsWith(root) ||
-      /assets-src\/(autoplay|review|review-boot|town-survey|town-shots|walk-page|moves-check)\.js$/.test(f)
+      /assets-src\/(autoplay|review|review-boot|town-survey|town-shots|walk-page|moves-check|diary)\.js$/.test(f)
     ) ||
     !fs.existsSync(f)
   ) {
