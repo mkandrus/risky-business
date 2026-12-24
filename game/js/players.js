@@ -85,13 +85,15 @@ export const Players = {
     return b;
   },
   /** Visual ball picker for multiplayer: pick from your bag (real stakes) or any of the 24 2015 Collection balls. */
-  pickBallFor(playerIdx, kids, opts) {
+  pickBallFor(playerIdx, kids, opts = {}) {
     const S = this.save,
       P = (S.people ||= []),
       p = P[playerIdx],
-      who = p?.name || `Player ${playerIdx + 1}`,
+      who = opts.who || p?.name || `Player ${playerIdx + 1}`,
       owned = pockets(this),
-      curBall = this.resolvePlayerBall(p, playerIdx);
+      curBall = opts.curBallId
+        ? this.resolvePlayerBall({ ball: opts.curBallId }, playerIdx)
+        : this.resolvePlayerBall(p, playerIdx);
     const card = (id, img, name, sub, trait, active) =>
       `<button type="button" class="bcard${active ? ' on' : ''}" data-pick="${esc(id)}"><img src="${img}" alt=""><b>${esc(name)}</b><small>${esc(sub)}</small><span>${esc(trait)}</span></button>`;
     const bagHtml = owned.length
@@ -117,14 +119,16 @@ export const Players = {
     e.querySelectorAll('[data-pick]').forEach(
       (b) =>
         (b.onclick = () => {
+          Snd.sfx.tick();
+          if (opts.onPick) return opts.onPick(b.dataset.pick);
           p.ball = b.dataset.pick;
           this.persist();
-          Snd.sfx.tick();
           this.lineUp(kids, [playerIdx, '[data-ball]'], opts);
         }),
     );
     e.querySelector('[data-back]').onclick = () => {
       Snd.sfx.tick();
+      if (opts.onBack) return opts.onBack();
       this.lineUp(kids, [playerIdx, '[data-ball]'], opts);
     };
   },
@@ -140,7 +144,11 @@ export const Players = {
       room = MOST - P.length,
       ks = kids.slice(0, Math.max(0, room));
     const e = this.openSheet(
-      `<div class="lineup"><h2>${opts.fromTitle ? 'Multiplayer' : "Who's playing?"}</h2><p>Up to ${MOST}, passing the controls around. Pick everyone's character and ball — choose from the 2015 Collection or risk your own bag.${owned.length ? ' A ball from your bag that gets lost is lost for real.' : ''}</p>${
+      `<div class="lineup">${
+        opts.fromTitle
+          ? `<div class="chips mp-mode"><button type="button" data-mode="local" aria-pressed="true">Same screen</button><button type="button" data-mode="online">Online room</button></div>`
+          : ''
+      }<h2>${opts.fromTitle ? 'Multiplayer' : "Who's playing?"}</h2><p>Up to ${MOST}, passing the controls around. Pick everyone's character and ball — choose from the 2015 Collection or risk your own bag.${owned.length ? ' A ball from your bag that gets lost is lost for real.' : ''}</p>${
         opts.fromTitle
           ? `<div class="mp-town"><b>Street</b><div class="chips">${TOWNS.map(
               (id) =>
@@ -156,6 +164,12 @@ export const Players = {
       )}</ol><div class="row">${P.length + ks.length < MOST ? '<button data-add>Add a player</button>' : ''}${['juno', 'teo'].map((k) => (ks.includes(k) || P.length + ks.length < MOST ? `<button data-kid="${k}" aria-pressed="${ks.includes(k)}">${this[k].name}: ${ks.includes(k) ? 'In' : 'Out'}</button>` : '')).join('')}</div><div class="row"><button class="hot" data-go>Play for letters</button><button class="txt" data-back>${opts.fromTitle ? 'Back to title' : 'Not now'}</button></div></div>`,
     );
     const redo = (to, kk = ks, nextOpts = opts) => (this.persist(), Snd.sfx.tick(), this.lineUp(kk, to, nextOpts));
+    const onBtn = e.querySelector('[data-mode="online"]');
+    if (onBtn)
+      onBtn.onclick = () => {
+        Snd.sfx.tick();
+        this.openOnlineMenu?.();
+      };
     e.querySelectorAll('[data-town]').forEach(
       (b) => (b.onclick = () => redo([-1, `[data-town="${b.dataset.town}"]`], ks, { ...opts, town: b.dataset.town })),
     );

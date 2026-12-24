@@ -15,7 +15,7 @@ export const level = (b) => LEVELS.reduce((a, l, i) => (b >= l[0] ? i : a), 0);
 export class UI {
   constructor() {
     $('#ui').innerHTML =
-      `<div id="hud" hidden><b id="arrow">➤</b><div id="labels"></div><div id="score"></div><div id="call"></div><canvas id="meter" width="360" height="360"></canvas><div id="power"><i></i></div><div id="grip"><i></i></div><div id="runbox"></div><div id="pops"></div><div id="say" aria-live="polite"></div><div id="stamp" aria-live="assertive"></div><div id="ball"></div><div id="hint"></div><div id="chase"></div><div id="task"></div></div><div id="tape" hidden><span id="rec">PLAY ▶</span><span id="tc"></span><span id="skip">Click to skip</span></div><div id="sheet" hidden></div><div id="load"><h1>Risky<br>Business</h1><div class="bar"><i></i></div><p id="lt">Flying to Valparaíso</p></div>`;
+      `<div id="hud" hidden><b id="arrow">➤</b><div id="labels"></div><div id="score"></div><div id="call"></div><canvas id="meter" width="360" height="360"></canvas><div id="power"><i></i></div><div id="grip"><i></i></div><div id="runbox"></div><div id="pops"></div><div id="say" aria-live="polite"></div><div id="stamp" aria-live="assertive"></div><div id="spec" hidden></div><div id="ball"></div><div id="hint"></div><div id="chase"></div><div id="task"></div></div><div id="tape" hidden><span id="rec">PLAY ▶</span><span id="tc"></span><span id="skip">Click to skip</span></div><div id="sheet" hidden></div><div id="load"><h1>Risky<br>Business</h1><div class="bar"><i></i></div><p id="lt">Flying to Valparaíso</p></div>`;
     this.sayT = 0;
     this.stampT = 0;
   }
@@ -322,6 +322,23 @@ export class UI {
   }
   get open() {
     return !$('#sheet').hidden;
+  }
+  spec(info, onReact) {
+    const e = $('#spec');
+    if (!e) return;
+    if (!info) {
+      e.hidden = true;
+      e.innerHTML = '';
+      return;
+    }
+    e.hidden = false;
+    e.innerHTML = `<div class="sp-who"><b>Watching ${esc(info.who)}</b><span>${esc(info.phase)}</span></div><div class="sp-rx">${info.reacts
+      .map(
+        ([em, lbl], i) =>
+          `<button type="button" data-rx="${em}" title="${esc(lbl)} (${i + 1})">${em}<kbd>${i + 1}</kbd></button>`,
+      )
+      .join('')}</div>`;
+    e.querySelectorAll('[data-rx]').forEach((b) => (b.onclick = () => onReact?.(b.dataset.rx)));
   }
   task(h, call) {
     h = this.ink(h, call);

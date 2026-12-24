@@ -26,6 +26,11 @@ Read when needed, not up front:
 - Generated, so never edit by hand: `game/data/*.json`, `game/data/lm_*.jpg`
 
 ## Working rules
+- **One folder per helper.** The main folder (`Risky Business`) always stays on `main` and is for playing: never edit, commit or switch branches there. Gemini works in `Risky Business - Gemini`, Claude in `.claude/worktrees/`. Two helpers never share a folder
+- Start every job from the newest finished work: `git merge main` first. Small commits. When done: tests, `HANDOFF.md`, commit, stop. Claude merges the branches, or whoever the owner asks
+- Ports: 5218 is the owner's game, from the main folder. Gemini uses 5190 (`PORT=5190 node serve.mjs`)
+- **Private places** (`game/local/`, `private/`) are never committed, and never put on a website or a public server. `serve.mjs` gives them only to this computer and to people with the key from `share.mjs`: keep that check
+- `.github/workflows/pages.yml` runs only by hand. Don't make it run by itself, and don't switch GitHub Pages on: that is the owner's decision
 - Ask before pushing, deploying or changing who can see something. Work on a branch
 - `Inspo/` holds family photos. Never commit it
 - No Google Street View for building maps: its terms don't allow it. Use OpenStreetMap and openly licensed photos

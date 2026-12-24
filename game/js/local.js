@@ -6,7 +6,12 @@
 const url = new URL('../local/index.js', import.meta.url);
 const there = async () => {
   if (globalThis.process?.versions?.node) return (await import(/* @vite-ignore */ 'node:fs')).existsSync(url);
-  /* only ask a server on this very computer: serve.mjs answers with an empty list if there is nothing */
+  /* somebody with an invite link (?key=...) may see them too: serve.mjs checks the key */
+  try {
+    if (new URLSearchParams(location.search).has('key')) sessionStorage.setItem('rb-invited', '1');
+    if (sessionStorage.getItem('rb-invited')) return true;
+  } catch {}
+  /* otherwise only ask a server on this very computer: it answers with an empty list if there is nothing */
   return /^(localhost|127\.0\.0\.1|\[::1\])$/.test(globalThis.location?.hostname || '');
 };
 export const LOCAL = {};

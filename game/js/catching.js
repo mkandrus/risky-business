@@ -71,8 +71,8 @@ export const Catching = {
   joinStep(k, dt) {
     const m = k.join;
     if (!m) return;
-    if (k.pk || k.a.pk || (m.bobble ? k.st !== 'fly' : k.st !== 'hand')) {
-      if (k.st === 'hand') return (m.t = m.T), this.joined(k);
+    if (!k.a.meet || k.pk || k.a.pk || (m.bobble ? k.st !== 'fly' : k.st !== 'hand')) {
+      if (k.st === 'hand' && k.a.meet) return (m.t = m.T), this.joined(k);
       k.join = k.a.meet = null;
       m.settle?.(); /* something else took the ball: the shot still counts for what it was */
       return;
@@ -390,6 +390,7 @@ export const Catching = {
       k.goal = k.st === 'loose' ? 'fetch' : null;
     }
     if (m && m.cur === k && (called || !k.human)) {
+      if (this.isOnline?.() && this.onlineOnResult?.(k, ok, why, called, did)) return;
       k.call = null;
       if (k.human) this.call = null;
       m.wait = (good && k.human && r >= 6 ? 3.4 : 2.0) - lag;
