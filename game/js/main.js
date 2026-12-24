@@ -6,7 +6,7 @@ import { Game } from './game.js';
 import { Locals } from './locals.js';
 import { UI } from './ui.js';
 import * as Snd from './audio.js';
-import { PLACES } from './places.js';
+import { PLACES, TOWNS } from './places.js';
 import { openSaves } from './saves.js';
 import { openMenu, savesPage } from './ui/menu.js';
 import { door, textSize } from './ui/bag.js';
@@ -165,7 +165,7 @@ try {
   hints.listen(() => ui.open || !g);
   ui.progress(0.02, 'Concrete');
   await loadTextures();
-  const home = () => (['bangkok', 'perugia'].includes(save.at) ? save.at : 'valparaiso');
+  const home = () => (TOWNS.includes(save.at) ? save.at : 'valparaiso');
   await enter(home());
   const cv = document.getElementById('c');
   let locked = false,

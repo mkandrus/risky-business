@@ -2,7 +2,7 @@
 // Same words and the same data-* hooks as before (data-b play with a ball, data-t travel, data-r Rome, data-look art style).
 import { esc, level, LEVELS } from '../ui.js';
 import { brief } from './el.js';
-import { PLACES } from '../places.js';
+import { PLACES, TOWNS } from '../places.js';
 import { canConnect, remembers, status, inked } from '../pads.js';
 import { capsule, coin } from './shapes.js';
 import { draw } from './glyphs.js';
@@ -110,7 +110,7 @@ export function bagHtml(g) {
   }</section>${
     g.sneak
       ? ''
-      : `<section data-panel="places"><ul class="trips">${['valparaiso', 'bangkok', 'perugia', 'chapel']
+      : `<section data-panel="places"><ul class="trips">${[...TOWNS, 'chapel']
           .filter((id) => !PLACES[id].wip || id === g.place.name || location.search.includes('wip'))
           .map(
             (id) =>
