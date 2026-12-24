@@ -234,12 +234,14 @@ export const Match = {
   },
   /** end a match whatever state everybody is in */
   dropMatch() {
+    const hadLook = this.match?.players?.some((p) => p.human && p.look);
     this.match = null;
     this.editing = false;
     this.ui.score(null);
     this.world.x.visible = false;
     this.call = this.you.call = null;
     this.you.name = 'You';
+    if (hadLook && this.save.look) this.applyLook(this.save.look, false);
     for (const k of [this.juno, this.teo]) {
       Object.assign(k, { goal: null, call: null, gen: null, solved: null, pend: null, plan: null, pl: null });
       k.a.back = 0;
@@ -253,11 +255,13 @@ export const Match = {
     }
   },
   endMatch(w) {
+    const hadLook = this.match?.players?.some((p) => p.human && p.look);
     this.match = null;
     this.world.x.visible = false;
     this.call = this.you.call = null;
     this.ui.score(null);
     this.you.name = 'You';
+    if (hadLook && this.save.look) this.applyLook(this.save.look, false);
     if (w.human) {
       this.crowd();
       this.you.a.cheer = 2;

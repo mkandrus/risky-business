@@ -310,6 +310,7 @@ export class UI {
   sheet(html) {
     const e = $('#sheet');
     e.hidden = !html;
+    e.className = '';
     if (html) {
       e.innerHTML = html;
       const f = e.querySelector('[autofocus]') || e.querySelector('button');

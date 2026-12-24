@@ -22,6 +22,66 @@ export const Camera = {
       L.u.uTape.value = 0.0;
       return;
     }
+    if (this.mode === 'studio' && this.studio) {
+      const st = this.studio;
+      if (st.baseYaw === undefined) {
+        /* Pick the clearest sunlit camera direction around the player so alleys/walls never block the portrait */
+        const bestDir = [0, 0.7, -0.7, 1.57, -1.57, Math.PI].reduce(
+          (best, ang) => {
+            const d = this.phys.ray(
+              a.pos.x,
+              a.pos.y + 1.2,
+              a.pos.z,
+              Math.sin(ang),
+              0,
+              Math.cos(ang),
+              3.4,
+              this.phys.now,
+              0.22,
+              'view',
+            );
+            return d > best.d ? { ang, d } : best;
+          },
+          { ang: 0, d: -1 },
+        );
+        st.camAng = bestDir.ang;
+        st.baseYaw = bestDir.ang;
+      }
+      st.yaw = damp(st.yaw, st.targetYaw, 10, rdt);
+      a.yaw = a.face = a.heading = st.baseYaw + st.yaw;
+      const close = st.view === 'face',
+        ang = st.camAng,
+        fx = Math.sin(ang),
+        fz = Math.cos(ang),
+        /* Right vector of camera looking back toward player along (-fx, 0, -fz) is F x Up = (+fz, 0, -fx) */
+        rx = fz,
+        rz = -fx,
+        wantDist = close ? 1.15 : 2.65,
+        clear = Math.max(
+          0.95,
+          this.phys.ray(a.pos.x, a.pos.y + 1.2, a.pos.z, fx, 0, fz, wantDist + 0.35, this.phys.now, 0.22, 'view') -
+            0.22,
+        ),
+        dist = Math.min(wantDist, clear),
+        /* Shift camera & target right so the character stands cleanly centered in the clear left half beside #sheet.right */
+        shiftR = close ? 0.26 : 0.66 * (dist / wantDist),
+        ty = a.pos.y + (close ? 1.56 : 0.96),
+        cy = a.pos.y + (close ? 1.6 : 1.16),
+        p = V(a.pos.x + fx * dist + rx * shiftR, cy, a.pos.z + fz * dist + rz * shiftR),
+        q = V(a.pos.x + rx * shiftR, ty, a.pos.z + rz * shiftR);
+      if (!st.camReady) {
+        this.cp.copy(p);
+        this.ct.copy(q);
+        st.camReady = true;
+      } else {
+        this.cp.lerp(p, 1 - Math.exp(-10 * rdt));
+        this.ct.lerp(q, 1 - Math.exp(-11 * rdt));
+      }
+      c.position.copy(this.cp);
+      c.lookAt(this.ct);
+      L.setLens(damp(L.lens.fov, close ? 38 : 44, 6, rdt), damp(L.lens.fish, close ? 0.06 : 0.1, 6, rdt));
+      return;
+    }
     if (this.mode === 'crank' || this.mode === 'meet') {
       const D = this.world.disp,
         p = D.localToWorld(V(this.mode === 'meet' ? 0.1 : 0.35, 0.98, 0.98)),

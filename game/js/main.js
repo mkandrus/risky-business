@@ -223,6 +223,11 @@ try {
     if (e.repeat && !down.has(e.code)) return e.preventDefault();
     down.add(e.code);
     if (ui.open) {
+      if (e.code === 'Escape' && !e.repeat && g.mode === 'studio') {
+        e.preventDefault();
+        g.closeStudio(false);
+        return;
+      }
       if (
         (e.code === 'KeyJ' || e.code === 'Tab' || e.code === 'Escape') &&
         !e.repeat &&
@@ -344,10 +349,18 @@ try {
     }
   };
   const touch = matchMedia('(pointer:coarse)').matches;
-  const e = ui.sheet(
-    `<div><h1>Risky<br>Business</h1><p>Find a bouncy ball. Give it a name. Then say something ridiculous out loud, like "off the mural, off the lamp post, and I catch it behind my back", and actually do it.</p>${touch ? '<p>This one needs a keyboard, or a game controller.</p>' : ''}<div class="row"><button class="hot" id="go">${save.balls.length ? 'Back to the street' : 'Hit the street'}</button>${canConnect() ? '<button data-pad>Connect a Switch 2 controller</button>' : ''}</div><p class="padsay" role="status"></p><p>Best with sound on.</p></div>`,
-  );
-  e.querySelector('#go').onclick = go;
+  const showTitle = () => {
+    const e = ui.sheet(
+      `<div><h1>Risky<br>Business</h1><p>Find a bouncy ball. Give it a name. Then say something ridiculous out loud, like "off the mural, off the lamp post, and I catch it behind my back", and actually do it.</p>${touch ? '<p>This one needs a keyboard, or a game controller.</p>' : ''}<div class="row"><button class="hot" id="go">${save.balls.length ? 'Back to the street' : 'Hit the street'}</button><button id="style">Character</button>${canConnect() ? '<button data-pad>Connect a Switch 2 controller</button>' : ''}</div><p class="padsay" role="status"></p><p>Best with sound on.</p></div>`,
+    );
+    e.querySelector('#go').onclick = go;
+    e.querySelector('#style').onclick = () => {
+      Snd.start();
+      g.openStudio('title');
+    };
+  };
+  g.showTitle = showTitle;
+  showTitle();
   recall({
     lost: (k) => {
       say(status());

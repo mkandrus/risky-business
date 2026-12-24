@@ -22,6 +22,7 @@ import { Camera } from './camera.js';
 import { Hud } from './hud.js';
 import { Climb } from './climb.js';
 import { Locals } from './locals.js';
+import { Wardrobe, normalizeLook } from './wardrobe.js';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 class Kid {
   constructor(game, id, name, data, human) {
@@ -43,7 +44,8 @@ class Kid {
       plan: null,
       wait: 0,
     });
-    this.a = new Actor(game.crew[id], id);
+    const look = id === 'you' ? normalizeLook(game.save.look) : null;
+    this.a = new Actor(look ? game.crew[look.fit] || game.crew.you : game.crew[id], id, look, game.crew);
     if (human) this.a.wallAhead = (x, y, z, dx, dz) => game.phys.ray(x, y, z, dx, 0, dz, 1, game.phys.now, 0, 'you');
     this.a.nearAt = (x, y, z) => game.phys.near(x, y, z, game.phys.now, id);
     this.a.rayAt = (x, y, z, dx, dy, dz, max, r = 0) => game.phys.ray(x, y, z, dx, dy, dz, max, game.phys.now, r, id);
@@ -575,6 +577,17 @@ export class Game {
     this.rdt = rdt;
     const w = this.world,
       me = this.me;
+    if (this.mode === 'studio') {
+      this.t += rdt;
+      this.world.update(rdt);
+      this.locals.step(rdt);
+      this.you.a.vel.set(0, 0, 0);
+      this.you.a.speed = 0;
+      this.you.a.update(rdt, this.you.a.gy ?? 0, false);
+      this.camera(rdt, rdt);
+      this.after(rdt);
+      return;
+    }
     if (this.mode === 'replay') {
       this.replayStep(rdt);
       this.locals.step(rdt);
@@ -718,5 +731,5 @@ export class Game {
   }
 }
 // Each of these holds one part of Game. The later one wins if two share a name.
-for (const o of [Catching, Machine, Match, Camera, Hud, Loop, Luck, Scouts, Players, Tapes, Climb])
+for (const o of [Catching, Machine, Match, Camera, Hud, Loop, Luck, Scouts, Players, Tapes, Climb, Wardrobe])
   Object.defineProperties(Game.prototype, Object.getOwnPropertyDescriptors(o));

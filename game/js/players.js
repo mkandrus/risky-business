@@ -3,6 +3,7 @@
 import * as Snd from './audio.js';
 import { esc } from './ui.js';
 import { traitOf } from './ball.js';
+import { PRESETS, presetOf, normalizeLook } from './wardrobe.js';
 export const MOST = 8;
 const AIM = ['Slow', 'Normal', 'Fast'],
   AIMS = [0.6, 1, 1.6];
@@ -61,12 +62,14 @@ export const Players = {
     while (P.length < 2) P.push({ name: '', set: {} });
     const bag = pockets(this),
       ballOf = (p) => bag.find((b) => b.id === p.ball) || this.you.data || bag[0],
+      lookChoices = ['mine', ...PRESETS.map((q) => q.id)],
+      lookLabel = (id) => (!id || id === 'mine' ? normalizeLook(S.look).name + ' (Yours)' : presetOf(id).name),
       room = MOST - P.length,
       ks = kids.slice(0, Math.max(0, room));
     const e = this.openSheet(
-      `<div class="lineup"><h2>Who's playing?</h2><p>Up to ${MOST}, passing the controls around. Everyone gets their own ball and settings. A ball you lose is lost for real.</p><ol>${P.map(
+      `<div class="lineup"><h2>Who's playing?</h2><p>Up to ${MOST}, passing the controls around. Everyone gets their own look, ball and settings. A ball you lose is lost for real.</p><ol>${P.map(
         (p, i) =>
-          `<li data-i="${i}"><div class="top"><input maxlength="12" value="${esc(p.name)}" placeholder="Player ${i + 1}" aria-label="Name of player ${i + 1}" autocomplete="off">${P.length > 2 ? `<button data-out aria-label="Remove player ${i + 1}">Remove</button>` : ''}</div><div class="chips"><button data-ball aria-label="Ball">Ball: ${esc(ballOf(p)?.name || 'none')}</button><button data-speed>Aim: ${AIM[p.set.aim ?? 1]}</button>${SETS.map(([k, , , t]) => `<button data-k="${k}" aria-pressed="${!!p.set[k]}">${t}: ${p.set[k] ? 'On' : 'Off'}</button>`).join('')}</div></li>`,
+          `<li data-i="${i}"><div class="top"><input maxlength="12" value="${esc(p.name)}" placeholder="Player ${i + 1}" aria-label="Name of player ${i + 1}" autocomplete="off">${P.length > 2 ? `<button data-out aria-label="Remove player ${i + 1}">Remove</button>` : ''}</div><div class="chips"><button data-look aria-label="Character">Look: ${esc(lookLabel(p.look))}</button><button data-ball aria-label="Ball">Ball: ${esc(ballOf(p)?.name || 'none')}</button><button data-speed>Aim: ${AIM[p.set.aim ?? 1]}</button>${SETS.map(([k, , , t]) => `<button data-k="${k}" aria-pressed="${!!p.set[k]}">${t}: ${p.set[k] ? 'On' : 'Off'}</button>`).join('')}</div></li>`,
       ).join(
         '',
       )}</ol><div class="row">${P.length + ks.length < MOST ? '<button data-add>Add a player</button>' : ''}${['juno', 'teo'].map((k) => (ks.includes(k) || P.length + ks.length < MOST ? `<button data-kid="${k}" aria-pressed="${ks.includes(k)}">${this[k].name}: ${ks.includes(k) ? 'In' : 'Out'}</button>` : '')).join('')}</div><div class="row"><button class="hot" data-go>Play for letters</button></div><button class="txt" data-a="close">Not now</button></div>`,
@@ -81,6 +84,10 @@ export const Players = {
         };
       li.querySelector('input').oninput = (ev) => (p.name = ev.target.value.trim());
       on('[data-out]', () => P.splice(i, 1));
+      on('[data-look]', () => {
+        const cur = lookChoices.indexOf(p.look || 'mine');
+        p.look = lookChoices[(cur + 1) % lookChoices.length];
+      });
       on('[data-speed]', () => (p.set.aim = ((p.set.aim ?? 1) + 1) % 3));
       on('[data-ball]', () => bag.length && (p.ball = bag[(bag.indexOf(ballOf(p)) + 1) % bag.length].id));
       for (const [k] of SETS) on(`[data-k="${k}"]`, () => (p.set[k] = !p.set[k]));
@@ -98,7 +105,12 @@ export const Players = {
       this.persist();
       this.startMatch(
         ks.map((k) => this[k]),
-        P.map((p, i) => ({ name: p.name || `Player ${i + 1}`, set: p.set, ball: ballOf(p) })),
+        P.map((p, i) => ({
+          name: p.name || `Player ${i + 1}`,
+          set: p.set,
+          ball: ballOf(p),
+          look: !p.look || p.look === 'mine' ? normalizeLook(S.look) : presetOf(p.look),
+        })),
       );
     };
     if (focus) {
@@ -121,6 +133,7 @@ export const Players = {
       return;
     }
     m.pass = false;
+    if (p.look) this.applyLook(p.look, false);
     if (p.ball && p.ball !== b) p.ball = b;
     if (k.data === b) return;
     k.equip(b);

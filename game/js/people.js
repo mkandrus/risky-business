@@ -4,6 +4,16 @@ import { clamp, lerp, damp, smooth, TAU, angleDiff } from './util.js';
 import { Face, MOODS } from './face.js';
 import { Outfit, onTop, WRAP } from './cloth.js';
 import { Mover } from './moves.js';
+import {
+  faceConfig,
+  drawTeeArt,
+  recolorSkin,
+  recolorSolid,
+  recolorShoes,
+  buildSewHair,
+  buildSewHat,
+  buildSewGlasses,
+} from './wardrobe.js';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z),
   Q = () => new THREE.Quaternion();
 const tmp = V(),
@@ -485,8 +495,10 @@ const ease = (a, b, x) => smooth(a, b, x),
 export class Actor {
   /** the recorded moves, set once at load. Without them people fall back to the old formulas, which climbing still uses */
   static clips = null;
-  constructor(d, id) {
+  constructor(d, id, look = null, crewAll = null) {
     this.id = id;
+    this.style = look;
+    const fitId = look ? look.fit : id;
     this.root = new THREE.Group();
     this.bones = d.bones.map((b) => {
       const o = new THREE.Bone();
@@ -517,7 +529,7 @@ export class Actor {
     this.skel = new THREE.Skeleton(this.bones);
     this.sway = { value: V() };
     this.flut = { value: 0 };
-    this.face_ = new Face(id);
+    this.face_ = new Face(look ? { ...faceConfig(look), hiRes: 1 } : id);
     const cloth = (m, a, b, amp) => {
       m.onBeforeCompile = (s) => {
         s.uniforms.uSway = this.sway;
@@ -628,14 +640,43 @@ export class Actor {
           0.55,
         ),
       sleeve: () =>
-        knit(plain({ normalMap: rep('jersey_n', 8), roughness: 0.92, color: id === 'you' ? '#b4b9c4' : '#ffffff' })),
+        knit(
+          plain({
+            normalMap: rep('jersey_n', 8),
+            roughness: 0.92,
+            color: look ? '#ffffff' : id === 'you' ? '#b4b9c4' : '#ffffff',
+          }),
+        ),
       socks: () => plain({ roughness: 0.95 }),
-      hat: () => plain({ normalMap: rep(id === 'you' ? 'jersey_n' : 'denim_n', 9), roughness: 0.95 }),
-      hair: () => cloth(plain({ roughness: 0.5 }), 1.68, 1.5, 0.8),
+      hat: () =>
+        plain({
+          normalMap: rep(
+            (look ? look.hat === 'beanie' || look.hat === 'pom' : id === 'you') ? 'jersey_n' : 'denim_n',
+            9,
+          ),
+          roughness: 0.95,
+          side: THREE.DoubleSide,
+        }),
+      hair: () => cloth(plain({ roughness: 0.5, side: THREE.DoubleSide }), 1.68, 1.5, 0.8),
       shoes: () => plain({ roughness: 0.55 }),
       bag: () => plain({ roughness: 0.6 }),
-      glasses: () => plain({ roughness: 0.18, metalness: 0.3 }),
-      lens: () => plain({ roughness: 0.06, transparent: true, opacity: 0.26, depthWrite: false }),
+      glasses: () =>
+        plain({
+          roughness: look?.glasses === 'bold' ? 0.36 : 0.18,
+          metalness: look?.glasses === 'bold' ? 0.05 : 0.3,
+        }),
+      lens: () =>
+        look?.glasses === 'shades'
+          ? plain({
+              vertexColors: false,
+              color: '#14161e',
+              roughness: 0.08,
+              metalness: 0.35,
+              transparent: true,
+              opacity: 0.88,
+              depthWrite: false,
+            })
+          : plain({ roughness: 0.06, transparent: true, opacity: 0.26, depthWrite: false }),
       limbs: () => wrapSkin(plain({ roughness: 0.52 })),
       head: () => ink(plain({ roughness: 0.5 })),
       neck: () => wrapSkin(plain({ roughness: 0.52 })),
@@ -701,11 +742,41 @@ export class Actor {
     }
     const wear = d.wear,
       skip = new Set(wear ? ['tee', 'pants', 'bag'] : []);
-    for (const [k, p] of Object.entries(d.parts)) {
+    /* Assemble part list: when customizing a character, mix sculpted & procedural hair/hats/glasses/shoes seamlessly! */
+    const rawParts = { ...d.parts };
+    let headGeoRef = null;
+    if (look && crewAll) {
+      delete rawParts.hair;
+      delete rawParts.hat;
+      delete rawParts.glasses;
+      delete rawParts.lens;
+      if (crewAll.teo?.parts?.shoes) rawParts.shoes = crewAll.teo.parts.shoes;
+      const hMap = { shaggy: 'you', bob: 'juno', bowl: 'teo' };
+      if (hMap[look.hair] && crewAll[hMap[look.hair]]?.parts?.hair) rawParts.hair = crewAll[hMap[look.hair]].parts.hair;
+      const hatMap = { beanie: 'you', bucket: 'juno' };
+      if (hatMap[look.hat] && crewAll[hatMap[look.hat]]?.parts?.hat) rawParts.hat = crewAll[hatMap[look.hat]].parts.hat;
+      if ((look.glasses === 'round' || look.glasses === 'shades') && crewAll.teo?.parts?.glasses) {
+        rawParts.glasses = crewAll.teo.parts.glasses;
+        if (crewAll.teo.parts.lens) rawParts.lens = crewAll.teo.parts.lens;
+      } else if (look.glasses === 'bold' && crewAll.teo?.parts?.lens) {
+        rawParts.lens = crewAll.teo.parts.lens;
+      }
+    }
+    for (const [k, p] of Object.entries(rawParts)) {
       if (skip.has(k)) continue;
       const g = decodeGeo(p),
         Q0 = g.attributes.position,
         uv = new Float32Array(Q0.count * 2);
+      if (k === 'head') headGeoRef = g;
+      if (look) {
+        if (k === 'head' || k === 'neck') recolorSkin(g, look.skin, false);
+        else if (k === 'limbs') recolorSkin(g, look.skin, true);
+        else if (k === 'hair') recolorSolid(g, look.hairCol, 0.52, 1.18);
+        else if (k === 'hat') recolorSolid(g, look.hatCol, 0.62, 1.15);
+        else if (k === 'sleeve') recolorSolid(g, look.sleeveCol, 0.72, 1.12);
+        else if (k === 'glasses') recolorSolid(g, look.glassCol, 0.7, 1.12);
+        else if (k === 'shoes') recolorShoes(g, look.shoeCol, look.shoeAcc);
+      }
       for (let i = 0; i < Q0.count; i++) {
         const x = Q0.getX(i),
           y = Q0.getY(i),
@@ -753,7 +824,7 @@ export class Actor {
           else if (k === 'neck') dz[i] = 0.095 * z01(0.062, 0.08, Math.abs(x));
           else if (Math.abs(x) < 0.24 && y < 0.6)
             dz[i] = 0.1 * (k === 'shoes' ? 0 : hem > 0.15 ? z01(hem - 0.06, hem + 0.01, y) : z01(0.16, 0.22, y));
-          else if (k === 'limbs' && id !== 'juno' && y > 0.99) dz[i] = 0.022 * z01(0.995, 1.025, y);
+          else if (k === 'limbs' && fitId !== 'juno' && y > 0.99) dz[i] = 0.022 * z01(0.995, 1.025, y);
           else if (y > 0.9) {
             const h = this.rest['arm' + n],
               D = this.dir['arm' + n],
@@ -782,7 +853,7 @@ export class Actor {
       m.frustumCulled = false;
       if (k === 'lens') m.renderOrder = 3;
       this.root.add(m);
-      if ((id === 'teo' || id === 'you') && k === 'limbs') {
+      if (!look && (fitId === 'teo' || fitId === 'you') && k === 'limbs') {
         const C = g.attributes.color;
         for (let i = 0; i < Q0.count; i++)
           if (Math.abs(Q0.getX(i)) < 0.24 && Q0.getY(i) > 0.07 && Q0.getY(i) < 0.62)
@@ -819,9 +890,9 @@ export class Actor {
           for (let j = 0; j < 3; j++) {
             const v = I[i + j],
               y = Q0.getY(v);
-            if (Math.abs(Q0.getX(v)) > 0.24 || y < hem + (id === 'teo' ? 0.004 : 0.15)) hid = false;
+            if (Math.abs(Q0.getX(v)) > 0.24 || y < hem + (fitId === 'teo' ? 0.004 : 0.15)) hid = false;
           }
-          if (id === 'teo' && !hid)
+          if (fitId === 'teo' && !hid)
             for (let j = 0; j < 3; j++) {
               const v = I[i + j];
               if (Math.abs(Q0.getX(v)) < 0.24 && Q0.getY(v) > hem + 0.012) hid = true;
@@ -831,14 +902,37 @@ export class Actor {
         g.setIndex(keep);
       }
     }
+    /* Add procedural Sew hair/hat/glasses when a custom look selects one of them */
+    if (look && headGeoRef) {
+      const addExtra = (geo, kind) => {
+        if (!geo) return;
+        const m = new THREE.SkinnedMesh(geo, (M[kind] || plain)());
+        m.bind(this.skel, new THREE.Matrix4());
+        m.castShadow = true;
+        m.receiveShadow = true;
+        m.frustumCulled = false;
+        this.root.add(m);
+      };
+      addExtra(buildSewHair(look, headGeoRef), 'hair');
+      addExtra(buildSewHat(look, headGeoRef), 'hat');
+      addExtra(buildSewGlasses(look), 'glasses');
+    }
     if (wear) {
-      const c0 = { you: '#4d5a3c', juno: '#e9e4d8', guard: '#000' }[id],
-        pc = { you: '#5d6b4a', juno: '#86a6d8', teo: '#d9cfb8', guard: '#1d2740' }[id],
+      const c0 = look ? look.strapCol : { you: '#4d5a3c', juno: '#e9e4d8', guard: '#000' }[id],
+        pc = look ? look.pantsCol : { you: '#5d6b4a', juno: '#86a6d8', teo: '#d9cfb8', guard: '#1d2740' }[id],
+        isDenim = look ? look.pantsMat === 'denim' : id === 'juno',
+        isCord = look ? look.pantsMat === 'cord' : id !== 'juno' && id !== 'guard',
+        teeTrim = look
+          ? look.teeStyle === 'fc' || look.teeStyle === 'ringer'
+            ? look.teeAcc
+            : null
+          : id === 'teo' && '#22305a',
         solid = (o, tint) =>
           new THREE.MeshStandardMaterial({ color: tint, side: THREE.DoubleSide, roughness: 0.92, ...o });
       let bag = null;
       if (wear.bag) {
         const bg = decodeGeo(wear.bag);
+        if (look) recolorSolid(bg, look.bagCol, 0.68, 1.14);
         bag = new THREE.Mesh(bg, onTop(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6 }), 0.014));
         bag.castShadow = bag.receiveShadow = true;
       }
@@ -848,15 +942,15 @@ export class Actor {
         wear,
         {
           tee: sewn(
-            solid({ map: teeArt(id), normalMap: rep('jersey_n', 5) }, '#ffffff'),
+            solid({ map: look ? drawTeeArt(look) : teeArt(id), normalMap: rep('jersey_n', 5) }, '#ffffff'),
             1,
             0,
-            id === 'teo' && '#22305a',
+            teeTrim,
           ),
           pants: sewn(
             solid(
               {
-                ...(id === 'juno'
+                ...(isDenim
                   ? { map: rep('denim_c', 4, true), normalMap: rep('denim_n', 3) }
                   : { normalMap: rep('jersey_n', 4) }),
                 normalScale: new THREE.Vector2(0.35, 0.35),
@@ -865,11 +959,11 @@ export class Actor {
               pc,
             ),
             0,
-            id !== 'juno' && id !== 'guard',
+            isCord,
           ),
           bag,
         },
-        { side: id === 'juno' ? -1 : 1, strap: c0 },
+        { side: fitId === 'juno' ? -1 : 1, strap: c0 },
       );
     }
     this.pal = {};
@@ -2387,6 +2481,18 @@ export class Actor {
     for (const b of this.bones) b.quaternion.set(o[k++], o[k++], o[k++], o[k++]);
     r.updateMatrixWorld(true);
     this.outfit?.update(dt);
+  }
+  /** Cleanly free GPU geometries, materials, and per-actor canvas textures when swapping character looks. */
+  dispose() {
+    this.face_?.tex?.dispose?.();
+    this.root.traverse((o) => {
+      o.geometry?.dispose?.();
+      for (const m of [].concat(o.material || [])) {
+        if (m.map && m.map.isCanvasTexture) m.map.dispose();
+        if (m.userData?.cloth?.tM?.value) m.userData.cloth.tM.value.dispose();
+        m.dispose?.();
+      }
+    });
   }
 }
 const reps = new Map();
