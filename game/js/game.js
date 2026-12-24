@@ -280,7 +280,7 @@ export class Game {
     if (e.s === 'bell' && e.v > 1) {
       this.world.ringBell(e.v * 0.22);
     }
-    if (e.s === 'steps' || e.s === 'stairs') k.steps.add(Math.round(e.z * 3));
+    if (e.s === 'steps' || e.s === 'stairs') (k.steps ||= new Set()).add(Math.round(e.z * 3));
     const r = k.judge?.feed(e);
     this.storyHit(k, e);
     this.bounceHit(k, e);
@@ -604,8 +604,7 @@ export class Game {
         k.st = 'hand';
         k.a.hold = 1;
         k.sim = null;
-        d.bond += 12;
-        this.closeCall(d, 'Pulled out of the water by hand', 12);
+        this.closeCall(d, 'Pulled out of the water by hand', this.rescue(d, 12));
         this.luck = null;
         this.persist();
         Snd.sfx.splash(1, 0);

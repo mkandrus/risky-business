@@ -71,9 +71,10 @@ export const Relics = {
     this.persist();
     Snd.sfx.land(14);
     const s = storyOf(d);
+    this.nextBall();
     this.openSheet(
       `<div><h2>${esc(d.name)} ascended</h2><div class="row">${d.thumb ? `<img src="${d.thumb}" width="150" height="150" alt="${esc(d.name)}">` : ''}</div><p>${d.landed} shot${d.landed === 1 ? '' : 's'}, ${s.bounces} bounces, and one dream that came true. There was nothing left to teach it.</p><p>It is a relic now. You will find it on a cushion in the courtyard of the Sistine Chapel, where the guard sleeps.</p><p>Something is left in your hand: a warm golden token. It looks like it would fit a ball machine.</p><div class="row"><button class="hot" data-a="on" autofocus>Look up a little longer</button></div></div>`,
-      { on: () => this.nextBall() },
+      { on: null },
     );
   },
   /** hands are empty: the next ball, or a coin for one */

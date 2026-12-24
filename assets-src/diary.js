@@ -32,7 +32,10 @@ const listen = () => {
       return el;
     };
   }
-  game.persist = game.flush = () => {};
+  game.noReplay = 1; /* these throws don't wait for a replay to end */
+  /* nothing is saved, but the game still has to know which ball is in your hand */
+  game.persist = () => void (game.save.cur = game.you.data?.id ?? null);
+  game.flush = () => {};
 };
 const news = () => {
   const l = log.slice(read);

@@ -108,7 +108,7 @@ export const Passport = {
       D = DREAMS.find((q) => q.id === d.dream),
       been = Object.entries(s.places).sort((a, b) => a[1].first - b[1].first),
       mins = Math.round(s.secs / 60),
-      hit = [...new Set(d.scuffs.map((q) => q.s))].slice(-6);
+      hit = [...new Set(d.scuffs.map((q) => q.s))].filter((q) => q !== 'something').slice(-6);
     const e = this.openSheet(
       `<div class="pass"><h2>${d.id === S.fav ? '<span class="fav">★</span> ' : ''}${esc(d.name)}</h2><p>${relation(d)}${with_ ? '' : `. ${whereabouts(d)}`}.</p><div class="faces">${d.thumb ? `<img src="${d.thumb}" width="132" height="132" alt="${esc(d.name)}">` : ''}${s.pic ? `<figure><img src="${s.pic}" alt="You and ${esc(d.name)}"><figcaption>You two in ${placeName(s.picAt)}</figcaption></figure>` : ''}</div><p>${looks(d)}${d.got ? ` You met on ${day(d.got)}.` : ''}</p>${d.parent ? `<p>The child of ${esc(d.parent.name)}.</p>` : ''}${s.like !== undefined ? `<p>When you first saw it: "${feeling(s.like)}".</p>` : ''}${knows(d) ? `<p>${natureOf(d).t}.</p>` : ''}${meters(d)}${D ? `<p>Dreams ${D.t}${d.dreamed ? '. It did.' : '.'}${d.dreamed && with_ ? (canAscend(d) ? ' It has done what it came for, and could go up now. You would lose it, and always know where it is.' : ' One day, when you are best friends, it can ascend.') : ''}</p>` : dreamNote(d, with_)}<h3>Bounced in</h3>${been.length ? `<ul class="stamps">${been.map(([id, p], i) => `<li style="--tilt:${[-3, 2, -1, 3][i % 4]}deg"><b>${placeName(id)}</b><span>${esc((PLACES[id]?.from || '').split(', ').pop())}</span><small>${day(p.first)}</small><small>${n1(p.bounces, 'bounce')}</small></li>`).join('')}</ul>` : '<p>Nowhere yet. Throw it at something.</p>'}<h3>Riskiest shots together</h3>${s.shots.length ? `<ol class="shots">${s.shots.map((q) => `<li><span class="risk r${dangerStep(q.danger)}">${dangerWord(q.danger)}</span><p>${esc(cap(q.t))}. ${placeName(q.place)}, ${day(q.at)}.</p></li>`).join('')}</ol>` : '<p>Nothing dangerous yet. It has noticed.</p>'}${d.bestT ? `<h3>Most stylish</h3><p>${esc(cap(d.bestT))}. ${riskWord(d.best)}.</p>` : ''}${
         s.close.length
@@ -139,7 +139,7 @@ export const Passport = {
       };
     sure(e.querySelector('[data-leave]'), 'Really leave it here?', () => {
       this.leaveBall(d);
-      this.waitFor = null;
+      if (this.waitFor === this.save) this.waitSet(d);
       if (S.fav === d.id) S.fav = null;
       this.persist();
       this.journal();

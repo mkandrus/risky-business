@@ -20,6 +20,9 @@ Hold Space (or click) to wind up, let go in the green, tap Space to catch. C cal
 - **Be exact.** While calling, point at the bulb, a window sill or the cat's eye to call just that. X switches to the whole thing. Smaller pays more, and hitting the cheek doesn't count
 - **Loss is real.** A ball that goes into the water has a few seconds. After that it's gone.
 - **Risk is not style.** While you wind up, a word above the ring says how likely this throw is to lose the ball. Water, slopes, height, strength and where you stand all count. Both risk and style bring you closer, risk more
+- **Bounce as you walk.** Tap Q each time the ball comes up. Stop tapping to hold it. It is the easy way to get to know a ball
+- **Mash for a ball you like** when the machine gives it to you
+- **Balls can ascend.** When its dream has come true and you are best friends, let it go up. You can visit it in Rome, and it leaves you a golden token for a junior
 - **Every ball has a passport.** Where it has bounced, your riskiest shots, close calls and a photo of you two. A ball that hardly knows you won't travel: it waits where you left it
 - **Luck grows with risk.** The more you have dared with a ball, the more often the world gives it back: a bird, a fisherman, a driver, or a puddle in an alley days later. Odds are at the top of `game/js/luck.js`
 - **Nothing plays itself.** Running under the ball and turning the camera to it are up to you. Both can be switched on in the scrotum (J), under Settings
@@ -34,6 +37,7 @@ Hold Space (or click) to wind up, let go in the green, tap Space to catch. C cal
 - `game/` is the whole game: plain JavaScript modules, with three.js from a CDN. No build step
   - `main.js` start-up, keys, travel · `game.js` a place, its kids, throwing, input, the frame loop · `loop.js` aiming, winding up and dare runs
   - `catching.js` catches, results and attachment · `machine.js` buying and naming a ball · `match.js` calling, matches and how the kids think · `luck.js` lost balls coming back
+  - `bouncing.js` and `rhythm.js` bouncing as you walk · `relics.js` ascending, the shelf in Rome · `junior.js` a ball's child
   - `danger.js` how risky a throw is · `bond.js` risk and familiarity, the two sides of a relationship · `story.js` what each ball remembers, and balls left behind · `passport.js` the scrotum's list and the passports
   - `camera.js` camera and replay · `hud.js` hints, sheets and the bag · `ui.js` the stickers and tape on screen · `lines.js` things the kids say, dreams and dares
   - `pads.js` game controllers, and Switch 2 ones over Bluetooth

@@ -107,6 +107,8 @@ export const Story = {
     if (ok && danger >= BRAVE && !s.dared) {
       s.dared = 1;
       grow(d, { risk: FIRST });
+      /* "one really risky thing" is the promise, whatever kind of ball it is */
+      if (!knows(d)) d.bond = s.risk = Math.max(d.bond, 10);
     }
     s.top = Math.max(s.top || 0, danger);
     if (ok) {
@@ -119,11 +121,19 @@ export const Story = {
       }
     } else if (danger >= 3) s.brave++;
   },
-  /** nearly lost. risk: how much of what it just did for your bond was the danger */
+  /** the first rescue is worth everything. After that it is a habit, and falling in must never pay better than landing it */
+  rescue(d, n) {
+    const s = storyOf(d);
+    s.saved = (s.saved || 0) + 1;
+    return n / s.saved ** 1.5;
+  },
+  /** nearly lost. risk: what it does for the two of you */
   closeCall(d, t, risk = 0) {
     const s = storyOf(d);
     if (risk) {
-      s.risk = Math.min(d.bond, (s.risk ?? (d.bond - risk) / 2) + risk);
+      sides(d);
+      d.bond += risk;
+      s.risk += risk;
       s.top = Math.max(s.top || 0, BRAVE);
     }
     s.close = [...s.close, { t, place: this.place.name, at: Date.now() }].slice(-8);
@@ -156,7 +166,13 @@ export const Story = {
           ? `You can see further into ${d.name}'s bounces now`
           : luckOf(d) > (s.luck ?? 0)
             ? `The world is likelier to give ${d.name} back now`
-            : `${d.name} is starting to trust you`;
+            : [
+                '',
+                `${d.name} is starting to trust you`,
+                `${d.name} would go anywhere with you`,
+                `${d.name} would pick you out of a crowd`,
+                `Nothing left to prove to ${d.name}`,
+              ][l];
       s.lvl = l;
       this.ui.stamp(relation(d), more, 'good', 3.2);
       Snd.sfx.land(9);
@@ -229,7 +245,7 @@ export const Story = {
       far = Math.max(0.8, room(y) - 0.15);
     c.position.set(p.x + Math.sin(y) * far, p.y + 1.35, p.z + Math.cos(y) * far);
     c.lookAt((p.x + b.x) / 2, p.y + 1.18, (p.z + b.z) / 2);
-    R.setLens(62, 0.35);
+    R.setLens(far < 1.35 ? 84 : 62, 0.35); /* close to a wall: wider, so nobody loses their head */
     R.render(0, this.focusBall);
     const s = R.r.domElement,
       m = document.createElement('canvas'),
@@ -287,12 +303,13 @@ export const Story = {
     this.waiting = (this.waiting || []).filter((w) => !w.off);
   },
   /** once per visit: put them out where you left them. Sometimes one has rolled off, and may be back next time */
-  waitSet() {
-    this.waitClear();
+  waitSet(just) {
+    if (!just) this.waitClear();
     this.waitFor = this.save;
-    const here = this.save.balls.filter((b) => b.state === 'left' && b.wait?.at === this.place.name);
+    /* just: only this one, put down a moment ago. It stays put until you have walked away and come back */
+    const here = just ? [just] : this.save.balls.filter((b) => b.state === 'left' && b.wait?.at === this.place.name);
     here.forEach((d, i) => {
-      if (Math.random() > THERE) {
+      if (!just && Math.random() > THERE) {
         setTimeout(
           () =>
             window.game === this &&
@@ -318,7 +335,7 @@ export const Story = {
         pose: () => ({ x: p.x, y: p.y, z: p.z, yaw: 0, vx: 0, vy: 0, vz: 0 }),
         col: [{ t: 'ball', s: id, c: [0, 0, 0], r }],
       });
-      this.waiting.push({ d, p, ball, mover });
+      (this.waiting ||= []).push({ d, p, ball, mover, near: !!just, just: !!just });
     });
   },
   waitStep(dt) {
@@ -330,21 +347,28 @@ export const Story = {
       if (this.match || this.run || this.ui.open || this.cine || this.me !== this.you) continue;
       if (!(this.you.st === 'hand' || (this.you.st === 'none' && !this.you.data)) || this.you.join || this.charge >= 0)
         continue;
-      if (Math.hypot(me.x - w.p.x, me.z - w.p.z) > 0.9 || Math.abs(me.y - w.p.y) > 1.2) continue;
+      const D = Math.hypot(me.x - w.p.x, me.z - w.p.z);
+      if (w.near && D > 2.2) w.near = false;
+      if (D > 3) w.told = false;
+      if (w.near) continue;
+      if (D > 0.9 || Math.abs(me.y - w.p.y) > 1.2) continue;
       if (inBag(this.save).length >= 8) {
         if (!w.told) this.ui.say('Teo', `${w.d.name} would love to come. Your scrotum is full.`, 4);
         w.told = true;
         continue;
       }
-      this.reunite(w.d);
+      this.reunite(w.d, !w.just);
     }
   },
-  reunite(d) {
+  reunite(d, trip) {
     this.waitClear(d);
     d.state = 'pocket';
-    d.bond += 3;
     delete d.wait;
-    this.closeCall(d, 'Left behind, and still there when you came back');
+    /* only if you really went away */
+    if (trip) {
+      d.bond += 3;
+      this.closeCall(d, 'Left behind, and still there when you came back');
+    }
     if (!this.you.data) {
       this.you.equip(d);
       this.you.a.hold = 1;
@@ -352,7 +376,7 @@ export const Story = {
     this.persist();
     Snd.sfx.land(8);
     this.you.a.emote('pump', 1.2);
-    this.ui.stamp(d.name, 'It waited for you', 'big', 3);
+    this.ui.stamp(d.name, trip ? 'It waited for you' : 'Back in your hand', trip ? 'big' : 'good', trip ? 3 : 1.6);
   },
   /** the nearest one you could walk to, for the label on screen */
   waitNear() {

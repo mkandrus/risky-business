@@ -126,7 +126,10 @@ export const Machine = {
   },
   nameIt() {
     const d = this.newB;
-    const sug = [...NAMES].sort(() => Math.random() - 0.5).slice(0, 4);
+    const used = this.save.balls.map((b) => b.name),
+      sug = NAMES.filter((n) => !used.includes(n))
+        .sort(() => Math.random() - 0.5)
+        .slice(0, 4);
     if (d.inspoName && !sug.includes(d.inspoName)) sug[0] = d.inspoName;
     else if (d.called) sug[0] = d.called;
     else if (!this.save.balls.length && !sug.includes('Michelangelo')) sug[0] = 'Michelangelo';

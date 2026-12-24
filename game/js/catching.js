@@ -4,7 +4,7 @@ import { parent, missBy, nearMiss } from './parts.js';
 import { THREE } from './render.js';
 import { sentence, risk, FLAIR } from './shots.js';
 import { dangerWord } from './danger.js';
-import { grow } from './bond.js';
+import { grow, storyOf } from './bond.js';
 import * as Snd from './audio.js';
 import { esc } from './ui.js';
 import { newCall } from './loop.js';
@@ -14,6 +14,11 @@ import { LINES, DREAMS, DARES, has } from './lines.js';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 /** seconds after a catch in which the button does nothing: whoever pressed it still meant to catch. Held longer, it winds up */
 const CALM = 0.4;
+/** for a ball you never landed a shot with: it may still have walked a long way with you */
+const metLine = (d) => {
+  const n = storyOf(d).bounces;
+  return n > 20 ? `It bounced ${n} times beside you.` : 'You had only just met.';
+};
 export const Catching = {
   // ---------- catching ----------
   reachOf(k) {
@@ -343,11 +348,13 @@ export const Catching = {
                     .join(', ')
                 : why === 'binned'
                   ? 'Wrong target'
-                  : why === 'caughtbin'
-                    ? `It had to go in ${L(called.into)}`
-                    : j.ready
-                      ? 'So close. You had it'
-                      : never('the target')) + (lost > 2 ? `. ${lost} in a row, gone` : ''),
+                  : why === 'wet'
+                    ? `Straight into ${this.cf.sea}`
+                    : why === 'caughtbin'
+                      ? `It had to go in ${L(called.into)}`
+                      : j.ready
+                        ? 'So close. You had it'
+                        : never('the target')) + (lost > 2 ? `. ${lost} in a row, gone` : ''),
           'bad',
           near ? 2.4 : 1.35,
         );
@@ -441,7 +448,7 @@ export const Catching = {
     const D = d.dream && !d.dreamed ? d.dream : null;
     if (
       D &&
-      ((D === 'bell' && did.hits.some((h) => parent(h) === 'bell')) ||
+      ((D === 'bell' && did.hits.some((h) => ['bell', 'shipbell'].includes(parent(h)))) ||
         (D === 'steps' && k.steps.size >= 15) ||
         (D === 'far' && k.far >= 20) ||
         (D === 'funi' && did.hits.some((h) => this.cf.moving.includes(parent(h)))) ||
@@ -482,7 +489,7 @@ export const Catching = {
       }, 1800);
       return;
     }
-    if (k.st === 'fly') this.result(k, false, 'dropped');
+    if (k.st === 'fly') this.result(k, false, 'wet');
     k.st = 'sea';
     this.water(k);
   },
@@ -536,7 +543,7 @@ export const Catching = {
   },
   farewell(d, how, dream) {
     this.openSheet(
-      `<div><h2>${dream ? `${esc(d.name)} did it` : `${esc(d.name)} ${how === 'sea' ? this.cf.lost[0] : this.cf.ride[how][0]}`}</h2><div class="row">${d.thumb ? `<img src="${d.thumb}" width="150" height="150" alt="${esc(d.name)}">` : ''}</div><p>${dream ? `All ${esc(d.name)} ever wanted was ${DREAMS.find((q) => q.id === d.dream).t}. You got it there. It will turn up in Rome, among the relics. And look: it left you a golden token for the ball machine.` : how === 'sea' ? this.cf.lost[1] : this.cf.ride[how][1]}</p><p>${d.landed ? `Together you landed ${d.landed} shot${d.landed > 1 ? 's' : ''}.${d.bestT ? ` The best was ${esc(d.bestT)}.` : ''}` : 'You had only just met.'}${d.scuffs.length ? ` It carried a scuff from ${esc(d.scuffs[d.scuffs.length - 1].s)}.` : ''}</p>${dream ? '' : '<p>You knew the risk. That was the point of it.</p>'}<div class="row"><button class="hot" data-a="close">Say goodbye</button></div></div>`,
+      `<div><h2>${dream ? `${esc(d.name)} did it` : `${esc(d.name)} ${how === 'sea' ? this.cf.lost[0] : this.cf.ride[how][0]}`}</h2><div class="row">${d.thumb ? `<img src="${d.thumb}" width="150" height="150" alt="${esc(d.name)}">` : ''}</div><p>${dream ? `All ${esc(d.name)} ever wanted was ${DREAMS.find((q) => q.id === d.dream).t}. You got it there. It will turn up in Rome, among the relics. And look: it left you a golden token for the ball machine.` : how === 'sea' ? this.cf.lost[1] : this.cf.ride[how][1]}</p><p>${d.landed ? `Together you landed ${d.landed} shot${d.landed > 1 ? 's' : ''}.${d.bestT ? ` The best was ${esc(d.bestT)}.` : ''}` : metLine(d)}${d.scuffs.length ? ` It carried a scuff from ${esc(d.scuffs[d.scuffs.length - 1].s)}.` : ''}</p>${dream ? '' : '<p>You knew the risk. That was the point of it.</p>'}<div class="row"><button class="hot" data-a="close">Say goodbye</button></div></div>`,
       {
         close: () => {
           if (!this.save.balls.some((b) => b.state === 'pocket') && this.save.coins < 1) {

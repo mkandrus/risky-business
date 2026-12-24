@@ -126,7 +126,7 @@ export const dangerWord = (d) => ['Safe', 'A bit risky', 'Risky', 'Very risky', 
 
 /** The risk of one throw, worked out a little every frame so nothing stutters */
 export class Danger {
-  constructor(phys, cf, b, spot = 0, aim = 0, n = 24) {
+  constructor(phys, cf, b, spot = 0, aim = 0, n = 40) {
     Object.assign(this, { phys, cf, b: { ...b }, spot, aim, n, list: [], speed: Math.hypot(b.vx, b.vy, b.vz) });
   }
   think(k = 2) {

@@ -39,9 +39,13 @@ const NAMES = [
   ['Part of you', 'Family', 'Ride or die'],
 ];
 export function relation(d) {
-  const { risk } = sides(d),
+  const s = storyOf(d),
+    { risk } = sides(d),
     part = d.bond > 0 ? risk / d.bond : 0.5;
-  return NAMES[level(d.bond)][part > 0.67 ? 2 : part < 0.33 ? 0 : 1];
+  /* a name you were given holds until the balance has clearly changed */
+  if (s.lean === undefined || (s.lean === 2 ? part < 0.58 : s.lean === 0 ? part > 0.42 : part > 0.72 || part < 0.28))
+    s.lean = part > 0.67 ? 2 : part < 0.33 ? 0 : 1;
+  return NAMES[level(d.bond)][s.lean];
 }
 
 /** the same trick again and again means less each time */

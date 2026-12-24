@@ -14,18 +14,21 @@ From McKane and Joice's talk, 24 December 2026. Read before touching attachment,
 ## Steps
 1. **Done: memory and passport.** `story.js` keeps it, `passport.js` shows it
 2. **Done: two sides, and later dreams.** See below
-3. Mash the button at the machine to show how much you like a new ball. Your character celebrates to match
-4. A nonchalant bounce while walking, on its own button: tap, tap, tap. Cobbles still throw it off
-5. **Done early: get acquainted or leave it behind.** It needs step 4 to feel fair, as bouncing around is meant to be the easy way in
-6. Ascension: a ball whose dream came true, and who is close to you, can go to the Sistine Chapel. Relics can be visited and played with there, and return to their spot if lost
-7. Ascending gives a token for the machine: out comes the ball's junior. Similar, not a copy, and it doesn't know you yet
+3. **Done: mash at the machine.** `machine.js`. All your heart is 16 taps, worth 4 familiarity. The ball remembers: at Best friends it brings up a big love or a shrug
+4. **Done: the nonchalant bounce.** Q, or L on a controller. `bouncing.js` and `rhythm.js`
+5. **Done: get acquainted or leave it behind**
+6. **Done: ascension and relics.** `relics.js`. A deed dream come true and Best friends: "Let it ascend" in its passport. Relics sit on a shelf in the courtyard in Rome. E picks one up; a lost relic goes home by itself. Dreams that cost you the ball make relics without asking
+7. **Done: juniors.** `junior.js`. Every relic leaves a golden token (`save.tokens`). The child has the same kind, drifted colors, an even chance of the parent's bounce, one inherited mark, and starts as a stranger
+
+## The nonchalant bounce
+The ball really bounces. The hand knows where you are heading and aims for smooth ground, so what the real ground does is up to the ground: about 6 cm off on paving, 30 cm on cobbles, where roughly one bounce in five gets away. You ease and turn slowly while bouncing, so setting off is safe and turning on your heel isn't. Stop tapping and the hand takes the ball; that is ending it, not playing it for you. Not in matches, dare runs, online rooms or Rome. Numbers: top of `rhythm.js`. Check: `node assets-src/bounce.test.mjs`
 
 ## How risk works
 `danger.js` gives 0 to 10. It imagines throws with nobody there to catch them, using the game's own physics and each town's own rules for losing a ball, so a new town needs nothing extra.
 
 | Part | Up to |
 |---|---|
-| This throw, 24 times, each a little off: how often is it lost? | 4 |
+| This throw, 40 times, each a little off: how often is it lost? | 4 |
 | This spot: balls leaving it in every direction, because these balls bounce back | 1.75 |
 | This aim at every strength: how many go wrong? | 1.5 |
 | Speed | 1.5 |
@@ -38,7 +41,7 @@ All in `bond.js`. `bond` is still the total, so old saves and any `d.bond += n` 
 
 | | Grows with | Gives you |
 |---|---|---|
-| Risk | dangerous catches, brave misses, close calls, a first very risky catch | lost balls come back more often |
+| Risk | dangerous catches, brave misses, close calls (the first rescue 12, then 4, 2, 1.5), a first very risky catch | lost balls come back more often |
 | Familiarity | style, bounces, minutes in your hand, another day, another country | you see further into its bounces |
 
 - The name of a relationship depends on which side is ahead: Daily driver, Travel buddies or Partners in crime, up to Part of you, Family or Ride or die
@@ -48,4 +51,7 @@ All in `bond.js`. `bond` is still the total, so old saves and any `d.bond += n` 
 - Pace (`node assets-src/bond.test.mjs`): 5 throws to the first level for an ordinary player, 15 to the second, 45 to the third. Needs people's opinion
 
 ## For whoever merges
-New logic is in four new files: `danger.js`, `bond.js`, `story.js`, `passport.js`. Elsewhere there are only hooks: `game.js` (4 lines), `catching.js`, `luck.js`, `hud.js` (the ball list moved to `passport.js`), `tapes.js`, `ui.js`, `main.js`. In the code `risk()` and `riskWord()` in `shots.js` still mean **style**; rename them once all branches are in.
+New logic is in new files: `danger.js`, `bond.js`, `story.js`, `passport.js`, `rhythm.js`, `bouncing.js`, `relics.js`, `junior.js`. Elsewhere there are only hooks: `game.js`, `loop.js` (walking pace), `machine.js`, `chapel.js`, `catching.js`, `luck.js`, `hud.js` (the ball list moved to `passport.js`), `tapes.js`, `ui.js`, `main.js`. In the code `risk()` and `riskWord()` in `shots.js` still mean **style**; rename them once all branches are in.
+
+## Playtests
+`assets-src/diary.js` plays the real game in words. How: `docs/playtest/HOW.md`. Reports, the discussion and **the proposals the owner still has to decide on** (`PROPOSALS.md`) are next to it.

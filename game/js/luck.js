@@ -154,8 +154,7 @@ export const Luck = {
   },
   thank(k, word, line) {
     const d = k.data;
-    d.bond += 8;
-    this.closeCall(d, 'Gone, until the world gave it back', 8);
+    this.closeCall(d, 'Gone, until the world gave it back', this.rescue(d, 8));
     d.miracles = (d.miracles || 0) + 1;
     this.persist();
     this.ui.stamp(word, line, 'big', 3.4);
@@ -472,7 +471,6 @@ export const Luck = {
             delete d.puddle;
             d.found = 1;
             d.state = 'pocket';
-            d.bond += 30;
             this.closeCall(d, 'Lost, and found in a puddle', 30);
             this.world.g.remove(q.m, q.ball);
             this.pud = null;
