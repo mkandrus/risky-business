@@ -1710,10 +1710,20 @@ export class Animator {
     const planted = (F.L.st === PLANT ? 1 : 0) | (F.R.st === PLANT ? 2 : 0);
     if (planted) need = r.tooHigh(0.994, planted);
     // a foot in the air can trail a little behind its place: the hips do not dive after it
-    if (!m.free) need = Math.max(need, r.tooHigh(1.0, 3 & ~planted) * (m.follow > 40 || this.own ? 0.1 : 0.8));
+    if (!m.free) {
+      let more = r.tooHigh(1.0, 3 & ~planted) * (m.follow > 40 || this.own ? 0.1 : 0.8);
+      // nor onto the other foot, a step or two higher: that knee would turn over backwards
+      if (m.go)
+        for (const g of r.legs) more = Math.min(more, Math.max(0, r.wp[g.a][1] - g.goal[1] - 0.4 * r.body.step));
+      need = Math.max(need, more);
+    }
     // throwing on the run: the foot behind leaves the ground sooner, the hips do not dive for it
     need = clamp(need, 0, m.go && this.act?.kind === 'throw' && (this.act.lob || this.usual) ? 0.12 : 0.34);
-    this.drop = Math.max(need, damp(this.drop, need, 10, dt));
+    // both feet down, two steps apart: the hips would sit down on the upper one. The lower one lets go in the next frame
+    const step = F.L.p[1] - F.R.p[1];
+    const apart = m.go && planted === 3 && need > 0.05 && r.wp[r.legs[step > 0 ? 0 : 1].a][1] - need - r.legs[step > 0 ? 0 : 1].goal[1] < 0.36 * r.body.step; // prettier-ignore
+    if (apart) (step > 0 ? F.R : F.L).leave = true;
+    this.drop = Math.max(need, damp(this.drop, need, m.go ? 18 : 10, dt));
     if (this.drop > 1e-5) {
       o[H.up] -= this.drop * 100;
       r.trunk(o);

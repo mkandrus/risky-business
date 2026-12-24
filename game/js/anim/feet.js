@@ -44,6 +44,7 @@ const foot = (s, off) => ({
   pv: v3(),
   pp: 0,
   late: 0,
+  leave: false, // the animator asks it to let go now
   short: 0, // metres the leg fell short of it in the last frame
   slid: 0, // how far it moved while planted: for the tests, always 0
   since: 9, // seconds in this state
@@ -114,6 +115,7 @@ export class Feet {
     }
   }
   plant(f, m, quiet) {
+    f.leave = false;
     f.st = PLANT;
     f.since = 0;
     f.p[1] = m.ground(f.p[0], Math.max(m.y, f.p[1] - 0.1), f.p[2]);
@@ -126,6 +128,7 @@ export class Feet {
   }
   /** begin a step by the clock */
   step(f, m, T, lift = 0.05) {
+    f.leave = false;
     cpy(f.a, f.p);
     f.y0 = f.p[1];
     f.ay = f.yaw;
@@ -140,6 +143,7 @@ export class Feet {
   }
   /** begin a swing u0 of the way through */
   swing(f, m, u0) {
+    f.leave = false;
     f.y0 = f.st === PLANT ? f.p[1] : m.ground(f.p[0], m.y, f.p[2]);
     f.off0 = f.st === PLANT && u0 < (1.6 * this.dph) / (1 - m.g.duty) + 0.01;
     f.st = SWING;
@@ -242,6 +246,7 @@ export class Feet {
         other = f === this.L ? this.R : this.L;
       // the leg has run out, by its length or because the hips could not come down any further (f.short, from the animator)
       const over =
+        f.leave ||
         (far > 0.6 * k && (behind > 0 || far > 0.75 * k)) ||
         (f.short > 0.004 && behind > 0.3 * k && f.since > 0.02 * k);
       if ((ph >= g.duty && ph < 0.93 && f.since > 0.03) || over) {
