@@ -1,6 +1,7 @@
 // Interface: stickers and tape. All plain DOM over the canvas.
 import { sentence, risk, riskWord, FLAIR } from './shots.js';
 import { inked } from './pads.js';
+import { relation, sides } from './bond.js';
 const $ = (s) => document.querySelector(s);
 export const esc = (s) =>
   String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -255,8 +256,10 @@ export class UI {
     }
     const l = level(d.bond),
       a = LEVELS[l][0],
-      b = LEVELS[l + 1]?.[0] ?? a;
-    e.innerHTML = `${d.thumb ? `<img src="${d.thumb}" alt="">` : ''}<div><b>${esc(d.name)}</b><small>${LEVELS[l][1]}</small><span class="bar"><i style="width:${b > a ? ((d.bond - a) / (b - a)) * 100 : 100}%"></i></span><small>${extra}</small></div>`;
+      b = LEVELS[l + 1]?.[0] ?? a,
+      full = b > a ? ((d.bond - a) / (b - a)) * 100 : 100,
+      dare = d.bond > 0 ? sides(d).risk / d.bond : 0.5;
+    e.innerHTML = `${d.thumb ? `<img src="${d.thumb}" alt="">` : ''}<div><b>${esc(d.name)}</b><small>${relation(d)}</small><span class="bar two"><i style="width:${full * dare}%"></i><i class="known" style="width:${full * (1 - dare)}%"></i></span><small>${extra}</small></div>`;
   }
   score(m) {
     const e = $('#score');

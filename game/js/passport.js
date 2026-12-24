@@ -1,12 +1,13 @@
 // The scrotum (the pouch your balls travel in) and each ball's passport. What is in a passport is kept by story.js.
 // Mixed into Game.prototype by game.js, so `this` is the game.
 import { traitOf, kindOf } from './ball.js';
-import { esc, level, LEVELS } from './ui.js';
+import { esc, level } from './ui.js';
+import { storyOf, sides, relation, natureOf, HINTS, untold } from './bond.js';
 import { riskWord } from './shots.js';
 import { dangerWord, dangerStep } from './danger.js';
 import { PLACES } from './places.js';
 import { DREAMS } from './lines.js';
-import { storyOf, knows, inBag, isRelic, placeName } from './story.js';
+import { knows, inBag, isRelic, placeName } from './story.js';
 import * as Snd from './audio.js';
 const day = (t) => new Date(t).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }),
   n1 = (n, w, many = w + 's') => `${n} ${n === 1 ? w : many}`,
@@ -36,6 +37,21 @@ const whereabouts = (b) => {
     return `${b.yard ? 'In the guards’ courtyard, by the Sistine Chapel' : 'Behind a post in the Sistine Chapel'}. Do not tell anyone`;
   return `It ${b.state === 'sea' ? P.lost[0] : (P.ride[b.state] || ['is out there somewhere'])[0]}`;
 };
+/** the two sides, each against what a best friend has */
+const meters = (d) => {
+  const { risk, known } = sides(d),
+    row = (t, v, c, say) =>
+      `<div><b>${t}</b><span class="bar"><i class="${c}" style="width:${Math.min(100, (v / 70) * 100)}%"></i></span><small>${say}</small></div>`;
+  return `<div class="sides">${row('Risk', risk, '', 'The world gives it back more often')}${row('Familiarity', known, 'known', 'You see further into its bounces')}</div>`;
+};
+/** what you have noticed about a dream it hasn't told you, and what it is waiting for */
+const dreamNote = (d, with_) => {
+  const s = d.story,
+    heard = s.secret ? HINTS[s.secret].slice(0, s.said) : [],
+    todo = untold(d);
+  if (!knows(d) || !heard.length) return '';
+  return `<p>${heard.join(' ')}</p>${with_ && todo.length ? `<p>It has a dream, but it won't say yet. Before it trusts you: ${todo.join(', ')}.</p>` : ''}`;
+};
 /** a button that asks once more, on itself, before it does something you can't take back */
 const sure = (b, ask, f) =>
   b &&
@@ -60,7 +76,7 @@ export const Passport = {
       page = (b) => `<button data-p="${b.id}">Passport</button>`;
     pocket.sort((a, b) => (b.id === S.fav) - (a.id === S.fav));
     const li = (b) =>
-      `<li>${pic(b)}<div><b>${star(b)}${esc(b.name)}</b><p>${LEVELS[level(b.bond)][1]}. ${looks(b)}</p><div class="row">${this.you.data === b ? '<span>In your hand</span>' : this.sneak ? '' : `<button data-b="${b.id}">Play with ${esc(b.name)}</button>`}${page(b)}${b.dream === 'chapel' && !busy ? (level(b.bond) >= 2 ? `<button class="hot" data-r="${b.id}">Take ${esc(b.name)} to Rome</button>` : '<span>Rome can wait until you are travel buddies</span>') : ''}</div></div></li>`;
+      `<li>${pic(b)}<div><b>${star(b)}${esc(b.name)}</b><p>${relation(b)}. ${looks(b)}</p><div class="row">${this.you.data === b ? '<span>In your hand</span>' : this.sneak ? '' : `<button data-b="${b.id}">Play with ${esc(b.name)}</button>`}${page(b)}${b.dream === 'chapel' && !busy ? (level(b.bond) >= 2 ? `<button class="hot" data-r="${b.id}">Take ${esc(b.name)} to Rome</button>` : '<span>Rome can wait until you are travel buddies</span>') : ''}</div></div></li>`;
     const wait = (b) =>
       `<li class="left">${pic(b)}<div><b>${esc(b.name)}</b><p>${whereabouts(b)}.</p><div class="row">${page(b)}${busy ? '' : `<button data-x="${b.id}">Abandon</button>`}</div></div></li>`;
     const old = (b) =>
@@ -89,14 +105,14 @@ export const Passport = {
       mins = Math.round(s.secs / 60),
       hit = [...new Set(d.scuffs.map((q) => q.s))].slice(-6);
     const e = this.openSheet(
-      `<div class="pass"><h2>${d.id === S.fav ? '<span class="fav">★</span> ' : ''}${esc(d.name)}</h2><p>${LEVELS[level(d.bond)][1]}${with_ ? '' : `. ${whereabouts(d)}`}.</p><div class="faces">${d.thumb ? `<img src="${d.thumb}" width="132" height="132" alt="${esc(d.name)}">` : ''}${s.pic ? `<figure><img src="${s.pic}" alt="You and ${esc(d.name)}"><figcaption>You two in ${placeName(s.picAt)}</figcaption></figure>` : ''}</div><p>${looks(d)}${d.got ? ` You met on ${day(d.got)}.` : ''}</p>${D ? `<p>Dreams ${D.t}${d.dreamed ? '. It did.' : '.'}</p>` : ''}<h3>Bounced in</h3>${been.length ? `<ul class="stamps">${been.map(([id, p], i) => `<li style="--tilt:${[-3, 2, -1, 3][i % 4]}deg"><b>${placeName(id)}</b><span>${esc((PLACES[id]?.from || '').split(', ').pop())}</span><small>${day(p.first)}</small><small>${n1(p.bounces, 'bounce')}</small></li>`).join('')}</ul>` : '<p>Nowhere yet. Throw it at something.</p>'}<h3>Riskiest shots together</h3>${s.shots.length ? `<ol class="shots">${s.shots.map((q) => `<li><span class="risk r${dangerStep(q.danger)}">${dangerWord(q.danger)}</span><p>${esc(cap(q.t))}. ${placeName(q.place)}, ${day(q.at)}.</p></li>`).join('')}</ol>` : '<p>Nothing dangerous yet. It has noticed.</p>'}${d.bestT ? `<h3>Most stylish</h3><p>${esc(cap(d.bestT))}. ${riskWord(d.best)}.</p>` : ''}${
+      `<div class="pass"><h2>${d.id === S.fav ? '<span class="fav">★</span> ' : ''}${esc(d.name)}</h2><p>${relation(d)}${with_ ? '' : `. ${whereabouts(d)}`}.</p><div class="faces">${d.thumb ? `<img src="${d.thumb}" width="132" height="132" alt="${esc(d.name)}">` : ''}${s.pic ? `<figure><img src="${s.pic}" alt="You and ${esc(d.name)}"><figcaption>You two in ${placeName(s.picAt)}</figcaption></figure>` : ''}</div><p>${looks(d)}${d.got ? ` You met on ${day(d.got)}.` : ''}</p>${knows(d) ? `<p>${natureOf(d).t}.</p>` : ''}${meters(d)}${D ? `<p>Dreams ${D.t}${d.dreamed ? '. It did.' : '.'}</p>` : dreamNote(d, with_)}<h3>Bounced in</h3>${been.length ? `<ul class="stamps">${been.map(([id, p], i) => `<li style="--tilt:${[-3, 2, -1, 3][i % 4]}deg"><b>${placeName(id)}</b><span>${esc((PLACES[id]?.from || '').split(', ').pop())}</span><small>${day(p.first)}</small><small>${n1(p.bounces, 'bounce')}</small></li>`).join('')}</ul>` : '<p>Nowhere yet. Throw it at something.</p>'}<h3>Riskiest shots together</h3>${s.shots.length ? `<ol class="shots">${s.shots.map((q) => `<li><span class="risk r${dangerStep(q.danger)}">${dangerWord(q.danger)}</span><p>${esc(cap(q.t))}. ${placeName(q.place)}, ${day(q.at)}.</p></li>`).join('')}</ol>` : '<p>Nothing dangerous yet. It has noticed.</p>'}${d.bestT ? `<h3>Most stylish</h3><p>${esc(cap(d.bestT))}. ${riskWord(d.best)}.</p>` : ''}${
         s.close.length
           ? `<h3>Close calls</h3><ul class="plain">${[...s.close]
               .reverse()
               .map((q) => `<li>${esc(q.t)}. ${placeName(q.place)}, ${day(q.at)}.</li>`)
               .join('')}</ul>`
           : ''
-      }<h3>Together</h3><p>${n1(d.landed, 'shot')} landed, ${n1(d.dropped, 'called shot')} missed${s.brave ? `, ${n1(s.brave, 'brave miss', 'brave misses')}` : ''}. ${n1(s.bounces, 'bounce')}${mins ? ` in ${n1(mins, 'minute')}` : ''}.${hit.length ? ` Scuffed by ${esc(hit.join(', '))}.` : ''}</p><div class="row"><button class="hot" data-a="bag" autofocus>Back to the scrotum</button>${with_ && !busy ? `<button data-fav>${d.id === S.fav ? 'Not my favorite any more' : 'Make it my favorite'}</button>${knows(d) ? '<button data-a="photo">Take a new photo</button>' : ''}<button data-leave>Leave it here</button>` : ''}</div></div>`,
+      }<h3>Together</h3><p>${n1(d.landed, 'shot')} landed, ${n1(d.dropped, 'called shot')} missed${s.brave ? `, ${n1(s.brave, 'brave miss', 'brave misses')}` : ''}. ${n1(s.bounces, 'bounce')}${mins ? ` in ${n1(mins, 'minute')}` : ''}${s.days > 1 ? `, on ${s.days} different days` : ''}.${hit.length ? ` Scuffed by ${esc(hit.join(', '))}.` : ''}</p><div class="row"><button class="hot" data-a="bag" autofocus>Back to the scrotum</button>${with_ && !busy ? `<button data-fav>${d.id === S.fav ? 'Not my favorite any more' : 'Make it my favorite'}</button>${knows(d) ? '<button data-a="photo">Take a new photo</button>' : ''}<button data-leave>Leave it here</button>` : ''}</div></div>`,
       {
         bag: () => this.journal(),
         photo: () => {

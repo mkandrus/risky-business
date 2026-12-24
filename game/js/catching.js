@@ -4,8 +4,9 @@ import { parent, missBy, nearMiss } from './parts.js';
 import { THREE } from './render.js';
 import { sentence, risk, FLAIR } from './shots.js';
 import { dangerWord } from './danger.js';
+import { grow } from './bond.js';
 import * as Snd from './audio.js';
-import { esc, level, LEVELS } from './ui.js';
+import { esc } from './ui.js';
 import { newCall } from './loop.js';
 import { clamp, lerp, pick } from './util.js';
 import { DT } from './physics.js';
@@ -251,8 +252,9 @@ export const Catching = {
     if (k.human) {
       this.cancel();
       if (good) {
-        const lifted = this.love(k, this.storyShot(k, did, { style: r, called: !!called, ok: true }), did, called),
-          pts = this.score(k, r, !!called);
+        this.storyShot(k, did, { style: r, called: !!called, ok: true });
+        this.love(k, did, called);
+        const pts = this.score(k, r, !!called);
         if (r < 7) this.murmur(true);
         if (called || r >= 3) k.a.emote(r >= 7 || (called && this.streak >= 4) ? 'big' : 'pump', r >= 7 ? 1.7 : 1.05);
         Snd.sfx.land(r);
@@ -313,7 +315,7 @@ export const Catching = {
         }
       } else if (called) {
         const lost = this.miss();
-        if (k.data) k.data.bond += this.storyShot(k, did, { style: r, called: true, ok: false });
+        this.storyShot(k, did, { style: r, called: true, ok: false });
         this.save.stats.bails++;
         if (k.data) k.data.dropped++;
         Snd.sfx.bail();
@@ -418,11 +420,9 @@ export const Catching = {
         k.a.emote(pick(['big', 'clap', 'clap', 'pump']), 1.2 + Math.random() * 0.5);
   },
   // ---------- attachment ----------
-  love(k, g, did, called) {
+  love(k, did, called) {
     const d = k.data;
     if (!d) return;
-    const a = level(d.bond);
-    d.bond += g;
     d.landed++;
     const r = risk(did, this.phys.surf);
     if (r > d.best) {
@@ -438,8 +438,6 @@ export const Catching = {
           Snd.sfx.coin();
           setTimeout(() => this.ui.say('Dare done', `${x.t}. +${x.pay} coin${x.pay > 1 ? 's' : ''}`), 1800);
         }
-    const l = level(d.bond);
-    if (l > a) setTimeout(() => this.levelUp(d, l), 2700);
     const D = d.dream && !d.dreamed ? d.dream : null;
     if (
       D &&
@@ -450,7 +448,7 @@ export const Catching = {
         (D === 'three' && new Set(did.hits.map(parent)).size >= 4))
     ) {
       d.dreamed = true;
-      d.bond += 25;
+      grow(d, { risk: 12, known: 13 });
       setTimeout(() => {
         this.ui.stamp(
           'Dream come true',
@@ -462,19 +460,6 @@ export const Catching = {
       }, 3000);
     }
     this.persist();
-  },
-  levelUp(d, l) {
-    if (l === 1 && !d.dream)
-      d.dream = /michel|sistin|leonard|raphael|raffael|botticel/i.test(d.name)
-        ? 'chapel'
-        : pick(DREAMS.filter((x) => x.id !== 'chapel')).id;
-    const D = DREAMS.find((q) => q.id === d.dream);
-    this.persist();
-    Snd.sfx.land(9);
-    if (l === 1) {
-      this.ui.stamp(d.name, 'told you a secret', 'good', 3);
-      setTimeout(() => this.ui.say(d.name, `I have a dream. It is ${D.t}.`, 7), 900);
-    } else this.ui.stamp(LEVELS[l][1], `You can see further into ${d.name}'s bounces now`, 'good', 3.2);
   },
   splash(k) {
     const s = k.sim,

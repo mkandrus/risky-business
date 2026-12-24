@@ -598,7 +598,7 @@ export class Game {
         k.a.hold = 1;
         k.sim = null;
         d.bond += 12;
-        this.closeCall(d, 'Pulled out of the water by hand');
+        this.closeCall(d, 'Pulled out of the water by hand', 12);
         this.luck = null;
         this.persist();
         Snd.sfx.splash(1, 0);

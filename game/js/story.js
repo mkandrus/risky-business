@@ -7,14 +7,29 @@ import { sentence } from './shots.js';
 import { Danger, Spot, Aim, dangerWord, dangerStep } from './danger.js';
 import { level } from './ui.js';
 import { PLACES } from './places.js';
+import { DREAMS } from './lines.js';
+import { pick } from './util.js';
+import {
+  storyOf,
+  sides,
+  grow,
+  seeing,
+  luckOf,
+  relation,
+  freshness,
+  worth,
+  EVERYDAY,
+  BRAVE,
+  FIRST,
+  countries,
+  HINTS,
+  untold,
+} from './bond.js';
 import * as Snd from './audio.js';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const MOST = 5 /* risky shots remembered */,
   THERE = 0.7; /* how often a ball is still where you left it, each time you come back */
 
-/** the ball's own history. Balls from before there was one start theirs now */
-export const storyOf = (d) =>
-  (d.story ||= { since: Date.now(), bounces: 0, secs: 0, brave: 0, places: {}, shots: [], close: [], recent: [] });
 export const knows = (d) => level(d.bond) >= 1;
 export const inBag = (save) => save.balls.filter((b) => b.state === 'pocket');
 /** a dream that costs you the ball makes it a relic */
@@ -24,21 +39,12 @@ export const isRelic = (d) =>
     ? d.state === d.dream
     : d.dream === 'bus' && !['pocket', 'left', 'abandoned', 'sea', 'chapel'].includes(d.state));
 
-/** the same trick again and again means less each time */
-export function freshness(st, key) {
-  const n = st.recent.filter((q) => q === key).length;
-  st.recent = [...st.recent, key].slice(-12);
-  return 1 / (1 + 0.6 * n);
-}
-/** what one throw is worth to the two of you. Style counts, danger counts more, and a brave miss still counts */
-export const worth = ({ style = 0, danger = 0, called = false, ok = true, fresh = 1 }) =>
-  fresh * (ok ? (called ? 0.6 : 0.24) * style + 0.9 * danger : danger >= 3 ? 0.4 * danger : 0);
-
 export const Story = {
   // ---------- risk ----------
   /** the ball has just left your hand */
   riskThrow(k) {
     k.risk = null;
+    k.bounced = 0;
     if (!k.human || !k.data || !k.sim) return;
     const S = (this.spotRisk ||= new Spot(this.phys, this.cf));
     k.risk = new Danger(this.phys, this.cf, k.sim, S.finish(k.a.pos, k.spec()), this.aimRisk?.wide);
@@ -59,6 +65,8 @@ export const Story = {
     const me = this.me;
     if (me.human && me.data) {
       storyOf(me.data).secs += dt;
+      grow(me.data, { known: (EVERYDAY.minute * dt) / 60 });
+      this.tellStep(dt, me);
       if (me.st === 'hand' && !me.pk) (this.spotRisk ||= new Spot(this.phys, this.cf)).think(me.a.pos, me.spec());
     }
     this.waitStep(dt);
@@ -67,20 +75,36 @@ export const Story = {
   storyHit(k, e) {
     if (!k.human || !k.data || e.v < 0.8) return;
     const s = storyOf(k.data),
-      id = this.place.name;
+      id = this.place.name,
+      been = countries(k.data).length,
+      today = new Date().toDateString();
     s.bounces++;
     (s.places[id] ||= { first: Date.now(), bounces: 0, landed: 0 }).bounces++;
+    /* one throw is only worth so much, however long the ball rattles about */
+    if ((k.bounced = (k.bounced || 0) + EVERYDAY.bounce) <= EVERYDAY.throwMost)
+      grow(k.data, { known: EVERYDAY.bounce });
+    if (been && countries(k.data).length > been) grow(k.data, { known: EVERYDAY.country });
+    if (s.day !== today) {
+      if (s.day) grow(k.data, { known: EVERYDAY.day });
+      s.day = today;
+      s.days = (s.days || 0) + 1;
+    }
   },
-  /** a throw is over. Returns what it did for the two of you */
+  /** a throw is over: what it did for the two of you, and what is worth remembering */
   storyShot(k, did, { style, called, ok }) {
     const danger = k.risk?.finish() ?? 0,
       d = k.data;
     k.risk = null;
     k.danger = danger;
-    if (!d) return 0;
+    if (!d) return;
     const s = storyOf(d),
-      t = sentence(did, this.phys.surf),
-      g = worth({ style, danger, called, ok, fresh: freshness(s, t) });
+      t = sentence(did, this.phys.surf);
+    grow(d, worth({ style, danger, called, ok, fresh: freshness(s, t) }));
+    if (ok && danger >= BRAVE && !s.dared) {
+      s.dared = 1;
+      grow(d, { risk: FIRST });
+    }
+    s.top = Math.max(s.top || 0, danger);
     if (ok) {
       if (s.places[this.place.name]) s.places[this.place.name].landed++;
       if (danger >= 1.5) {
@@ -90,11 +114,57 @@ export const Story = {
         s.shots = s.shots.sort((a, b) => b.danger - a.danger).slice(0, MOST);
       }
     } else if (danger >= 3) s.brave++;
-    return g;
   },
-  closeCall(d, t) {
+  /** nearly lost. risk: how much of what it just did for your bond was the danger */
+  closeCall(d, t, risk = 0) {
     const s = storyOf(d);
+    if (risk) {
+      s.risk = Math.min(d.bond, (s.risk ?? (d.bond - risk) / 2) + risk);
+      s.top = Math.max(s.top || 0, BRAVE);
+    }
     s.close = [...s.close, { t, place: this.place.name, at: Date.now() }].slice(-8);
+  },
+  /** one thing at a time, when nothing else is going on: you got closer, it let something slip, it told you its dream */
+  tellStep(dt, k) {
+    const d = k.data,
+      s = storyOf(d),
+      l = level(d.bond);
+    s.lvl ??= l;
+    this.tellT = Math.max(0, (this.tellT ?? 2.5) - dt);
+    if (d.house || k !== this.you || k.st !== 'hand' || k.join || this.match || this.run || this.sneak || this.cine)
+      return;
+    if (this.ui.open || this.charge >= 0 || this.editing || this.net?.room)
+      return (this.tellT = Math.max(this.tellT, 1));
+    if (this.tellT > 0) return;
+    const said = s.said || 0;
+    if (l > s.lvl) {
+      const more =
+        seeing(d) > (s.see ?? 0)
+          ? `You can see further into ${d.name}'s bounces now`
+          : luckOf(d) > (s.luck ?? 0)
+            ? `The world is likelier to give ${d.name} back now`
+            : `${d.name} is starting to trust you`;
+      s.lvl = l;
+      this.ui.stamp(relation(d), more, 'good', 3.2);
+      Snd.sfx.land(9);
+    } else if (l >= 1 && !d.dream && said < 2 && l > said) {
+      s.secret ||= /michel|sistin|leonard|raphael|raffael|botticel/i.test(d.name)
+        ? 'chapel'
+        : pick(DREAMS.filter((x) => x.id !== 'chapel')).id;
+      s.said = said + 1;
+      this.ui.say(`About ${d.name}`, HINTS[s.secret][said], 6);
+    } else if (!d.dream && s.secret && said >= 2 && !untold(d).length) {
+      d.dream = s.secret;
+      this.ui.stamp(d.name, 'told you a secret', 'good', 3);
+      setTimeout(() => this.ui.say(d.name, `I have a dream. It is ${DREAMS.find((q) => q.id === d.dream).t}.`, 7), 900);
+      Snd.sfx.land(9);
+    } else {
+      s.see = seeing(d);
+      s.luck = luckOf(d);
+      return;
+    }
+    this.tellT = 9;
+    this.persist();
   },
   /** a picture of you two, as soon as you know each other. Called right after a frame is drawn */
   photoStep() {

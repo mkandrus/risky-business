@@ -8,7 +8,7 @@ Written 22 December 2026. Everything here is on this computer, in this folder. *
 |---|---|
 | Live page (private artifact) | Works. Older than `main`: has none of the work below |
 | GitHub `mkandrus/risky-business` (public), branch `main` | Everything below. The live page is older than this |
-| 20. Relationships | **First part built** on branch `relationships`: passports, the scrotum, balls that wait in towns, a favorite, and risk measured apart from style. Checked: all tests, and leaving, finding again, abandoning and saving in the browser. Not checked: online rooms, group games, controllers, Rome, the snow house, how fast attachment feels over a long game. Next: `RELATIONSHIPS.md`, step 2 |
+| 20. Relationships | **Steps 1, 2 and 5 built** on branch `relationships`: passports, the scrotum, balls that wait in towns, a favorite, risk measured apart from style, a relationship with two sides, and dreams that come out later. Checked: all tests, and leaving, finding again, abandoning and saving in the browser. Not checked: online rooms, group games, controllers, Rome, the snow house, how fast attachment feels over a long game. Next: `RELATIONSHIPS.md`, step 3 or 4 |
 | 1. Clothes | Rebuilt from flat panels. Stable. Shoes no longer cut through the trousers. **Review skipped for now, owner's choice, to save usage. Come back to it** |
 | 2. Bounces by surface | Done: cobbles and paving toned down, rough landings show amber on the aiming meter. Needs a human's opinion on feel |
 | 3. Kids who scout hard shots | **Built & tuned** (`game/js/scouts.js`, branch `catch-and-scouts`). Requires 2+ distinct non-ground surfaces and `Risky`+ (`r >= 6.5`) shots in Valparaiso and Bangkok |

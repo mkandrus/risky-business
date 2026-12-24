@@ -4,7 +4,8 @@ import { THREE } from './render.js';
 import { traitOf } from './ball.js';
 import { simulate, launch, aimAt, meet } from './shots.js';
 import * as Snd from './audio.js';
-import { esc, level } from './ui.js';
+import { esc } from './ui.js';
+import { seeing } from './bond.js';
 import { PLACES } from './places.js';
 import { clamp } from './util.js';
 import { spots } from './parts.js';
@@ -235,7 +236,7 @@ export const Hud = {
         v = this.speed(),
         at = (v) => launch(h, aimAt(h, q.p, v, this.lob || this.back), v, me.spec(), this.phys.now, this.spin * 55),
         b = at(v),
-        L = level(me.data.bond),
+        L = seeing(me.data),
         risky = me.human ? this.riskAim(at, v) : null,
         max = [1, 1, 2, 3, 5][L],
         tail = [9, 26, 26, 30, 70][L];

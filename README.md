@@ -21,7 +21,7 @@ Hold Space (or click) to wind up, let go in the green, tap Space to catch. C cal
 - **Loss is real.** A ball that goes into the water has a few seconds. After that it's gone.
 - **Risk is not style.** While you wind up, a word above the ring says how likely this throw is to lose the ball. Water, slopes, height, strength and where you stand all count. Both risk and style bring you closer, risk more
 - **Every ball has a passport.** Where it has bounced, your riskiest shots, close calls and a photo of you two. A ball that hardly knows you won't travel: it waits where you left it
-- **Luck grows with love.** The closer you are to a ball, the more often the world gives it back: a bird, a fisherman, a driver, or a puddle in an alley days later. Odds are at the top of `game/js/luck.js`
+- **Luck grows with risk.** The more you have dared with a ball, the more often the world gives it back: a bird, a fisherman, a driver, or a puddle in an alley days later. Odds are at the top of `game/js/luck.js`
 - **Nothing plays itself.** Running under the ball and turning the camera to it are up to you. Both can be switched on in the scrotum (J), under Settings
 - **Play with people.** 2 to 8 of you on one computer, each with your own name, ball and settings. Walk up to Juno or Teo, press E, then Pick the players
 - **Spinning** is running in a full circle while the ball is in the air
@@ -34,7 +34,7 @@ Hold Space (or click) to wind up, let go in the green, tap Space to catch. C cal
 - `game/` is the whole game: plain JavaScript modules, with three.js from a CDN. No build step
   - `main.js` start-up, keys, travel · `game.js` a place, its kids, throwing, input, the frame loop · `loop.js` aiming, winding up and dare runs
   - `catching.js` catches, results and attachment · `machine.js` buying and naming a ball · `match.js` calling, matches and how the kids think · `luck.js` lost balls coming back
-  - `danger.js` how risky a throw is · `story.js` what each ball remembers, and balls left behind · `passport.js` the scrotum's list and the passports
+  - `danger.js` how risky a throw is · `bond.js` risk and familiarity, the two sides of a relationship · `story.js` what each ball remembers, and balls left behind · `passport.js` the scrotum's list and the passports
   - `camera.js` camera and replay · `hud.js` hints, sheets and the bag · `ui.js` the stickers and tape on screen · `lines.js` things the kids say, dreams and dares
   - `pads.js` game controllers, and Switch 2 ones over Bluetooth
   - `parts.js` exact parts you can call · `shots.js` judging and finding shots · `tapes.js` kept replays · `players.js` settings and group games · `scouts.js` kids who find hard shots · `physics.js` the bounce

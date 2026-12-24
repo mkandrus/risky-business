@@ -13,7 +13,7 @@ From McKane and Joice's talk, 24 December 2026. Read before touching attachment,
 
 ## Steps
 1. **Done: memory and passport.** `story.js` keeps it, `passport.js` shows it
-2. **Half done: the relationship itself.** Risk and style are apart (`danger.js`). Still one number (`bond`). Next: split it into risk and familiarity, and bring dreams out later: hints first, the secret after a second country and one truly risky moment. Today a dream still comes out at the first level
+2. **Done: two sides, and later dreams.** See below
 3. Mash the button at the machine to show how much you like a new ball. Your character celebrates to match
 4. A nonchalant bounce while walking, on its own button: tap, tap, tap. Cobbles still throw it off
 5. **Done early: get acquainted or leave it behind.** It needs step 4 to feel fair, as bouncing around is meant to be the easy way in
@@ -33,7 +33,19 @@ From McKane and Joice's talk, 24 December 2026. Read before touching attachment,
 
 Ending up more than 20 m away counts as about a third of a loss. One imagined throw takes about 0.4 ms, and at most one or two are done per frame. `node assets-src/danger.test.mjs spots` shows the numbers for every standing place in every town.
 
-What a throw is worth (`worth` in `story.js`): 0.6 x style + 0.9 x risk, less for a trick repeated in the last 12 throws. A miss still counts if the risk was 3 or more.
+## The two sides
+All in `bond.js`. `bond` is still the total, so old saves and any `d.bond += n` keep working: only the risk half is stored (`story.risk`) and the rest is familiarity. Old balls start half and half.
+
+| | Grows with | Gives you |
+|---|---|---|
+| Risk | dangerous catches, brave misses, close calls, a first very risky catch | lost balls come back more often |
+| Familiarity | style, bounces, minutes in your hand, another day, another country | you see further into its bounces |
+
+- The name of a relationship depends on which side is ahead: Daily driver, Travel buddies or Partners in crime, up to Part of you, Family or Ride or die
+- Every ball has a nature (`natureOf`, from its seed): easygoing, loves danger, or likes company. It gains a third more from one side and a third less from the other
+- A repeated trick is worth less, within the last 12 throws
+- Dreams: a first hint at the first level, a second at Travel buddies, and the secret once you are that close, have bounced in two countries (Perugia and Rome are both Italy) and have done something very risky. The passport says what is missing
+- Pace (`node assets-src/bond.test.mjs`): 5 throws to the first level for an ordinary player, 15 to the second, 45 to the third. Needs people's opinion
 
 ## For whoever merges
-New logic is in the three new files. Elsewhere there are only hooks: `game.js` (4 lines), `catching.js`, `luck.js`, `hud.js` (the ball list moved to `passport.js`), `tapes.js`, `ui.js`, `main.js`. In the code `risk()` and `riskWord()` in `shots.js` still mean **style**; rename them once all branches are in.
+New logic is in four new files: `danger.js`, `bond.js`, `story.js`, `passport.js`. Elsewhere there are only hooks: `game.js` (4 lines), `catching.js`, `luck.js`, `hud.js` (the ball list moved to `passport.js`), `tapes.js`, `ui.js`, `main.js`. In the code `risk()` and `riskWord()` in `shots.js` still mean **style**; rename them once all branches are in.
