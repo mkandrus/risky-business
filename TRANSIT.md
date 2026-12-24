@@ -19,7 +19,8 @@ From Joice's design talk, 24 December 2026. Nothing is in the game yet. Read bef
 - Trains and buses are 1.5 to 2 times life size, all by about the same factor, so they keep their sizes against each other
 - Every vehicle has a ceiling. The exception would be the top of an open double-decker in London, if London is ever added
 - **Real transit maps,** so that you learn the city by playing. Two or three stations a city are places you can walk around in; the others are names you pass
-- **An airport terminal is where the game loads and where you look at your balls and their memories**
+- The map is mostly for looking at. Dreams, a ball in lost property and a missed stop give you reasons to look, but it never becomes a puzzle or a menu
+- **One airport terminal, slightly unreal, the same one between all cities.** It is where the game loads and where you look at your balls and their memories
 - No mending balls, no practice mode on board, and balls don't tell you where to go next
 
 ## Ideas, not decided
