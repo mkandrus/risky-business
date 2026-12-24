@@ -936,6 +936,7 @@ export class Actor {
         bag = new THREE.Mesh(bg, onTop(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6 }), 0.014));
         bag.castShadow = bag.receiveShadow = true;
       }
+      this.addUndershirt(d.bones);
       this.outfit = new Outfit(
         this,
         d.bones,
@@ -2483,6 +2484,26 @@ export class Actor {
     this.outfit?.update(dt);
   }
   /** Cleanly free GPU geometries, materials, and per-actor canvas textures when swapping character looks. */
+  /** a plain body under the clothes, so a shirt that flies up in a jump doesn't show straight through */
+  addUndershirt(bones) {
+    const m = new THREE.SkinnedMesh(
+      undershirtGeo(bones.map((b) => b.n)),
+      new THREE.MeshStandardMaterial({ color: '#ece6d8', roughness: 0.95 }),
+    );
+    m.name = 'undershirt';
+    m.material.onBeforeCompile = (s) => {
+      // drawn a little further away, so it never wins against the cloth lying on it
+      s.vertexShader = s.vertexShader.replace(
+        '#include <project_vertex>',
+        '#include <project_vertex>\n { vec4 q=projectionMatrix*(mvPosition-vec4(0.,0.,.02,0.)); gl_Position.z=q.z/q.w*gl_Position.w; }',
+      );
+    };
+    m.material.customProgramCacheKey = () => 'undershirt';
+    m.bind(this.skel, new THREE.Matrix4());
+    m.castShadow = m.receiveShadow = true;
+    m.frustumCulled = false;
+    this.root.add(m);
+  }
   dispose() {
     this.face_?.tex?.dispose?.();
     this.root.traverse((o) => {
@@ -2494,6 +2515,65 @@ export class Actor {
       }
     });
   }
+}
+/* rings from the bottom up: height, half width, depth behind the centre, centre front to back, depth in front of it. Each stays at least 1 cm inside the body the cloth collides with (BODY in refine.js).
+   The belly is flatter than that body because the front of the trousers is drawn well inside it when the knees come up */
+const TORSO = [
+  [0.93, 0.115, 0.082, -0.005, 0.045],
+  [0.975, 0.134, 0.094, -0.005, 0.052],
+  [1.035, 0.108, 0.098, -0.004, 0.056],
+  [1.105, 0.102, 0.098, -0.005, 0.072],
+  [1.18, 0.102, 0.097, -0.006, 0.089],
+  [1.255, 0.105, 0.099, -0.008, 0.099],
+  [1.325, 0.114, 0.097, -0.009, 0.097],
+  [1.385, 0.132, 0.066, -0.008, 0.066],
+  [1.425, 0.09, 0.052, -0.012, 0.052],
+  [1.46, 0.045, 0.042, -0.015, 0.042],
+];
+/** a closed, smooth tube of oval rings, skinned to hips, spine, chest and neck by height */
+function undershirtGeo(names) {
+  const N = 16,
+    pos = [],
+    J = [],
+    W = [],
+    idx = [];
+  const vert = (x, y, z) => {
+    pos.push(x, y, z);
+    const up = [
+        ['hips', 'spine', smooth(0.99, 1.11, y)],
+        ['spine', 'chest', smooth(1.14, 1.27, y)],
+        ['chest', 'neck', 0.5 * smooth(1.4, 1.47, y)],
+      ],
+      [a, b, t] = up[y < 1.125 ? 0 : y < 1.335 ? 1 : 2];
+    J.push(names.indexOf(a), names.indexOf(b), 0, 0);
+    W.push(1 - t, t, 0, 0);
+  };
+  for (const [y, a, back, z, front] of TORSO)
+    for (let i = 0; i < N; i++) {
+      const s = Math.sin((i / N) * TAU);
+      vert(Math.cos((i / N) * TAU) * a, y, z + s * (s > 0 ? front : back));
+    }
+  for (let r = 0; r < TORSO.length - 1; r++)
+    for (let i = 0; i < N; i++) {
+      const a = r * N + i,
+        b = r * N + ((i + 1) % N);
+      idx.push(a, a + N, b, b, a + N, b + N);
+    }
+  const top = TORSO.length - 1,
+    low = TORSO.length * N;
+  vert(0, TORSO[0][0] - 0.012, TORSO[0][3]);
+  vert(0, TORSO[top][0] + 0.008, TORSO[top][3]);
+  for (let i = 0; i < N; i++) {
+    const j = (i + 1) % N;
+    idx.push(low, i, j, low + 1, top * N + j, top * N + i);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(J, 4));
+  g.setAttribute('skinWeight', new THREE.Float32BufferAttribute(W, 4));
+  g.setIndex(idx);
+  g.computeVertexNormals();
+  return g;
 }
 const reps = new Map();
 function rep(n, k, srgb = false) {
