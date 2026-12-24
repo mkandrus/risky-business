@@ -187,17 +187,23 @@ export const Match = {
       this.lob = !!this.prefs().lob;
       if (m.phase === 'set') {
         this.call = k.call = null;
-        this.ui.stamp(
-          p.name === 'You' ? 'Your call' : `${p.name}'s call`,
-          'Press C and say what you are going to do',
-          'good',
-          2.6,
-        );
+        if (!this.isOnline?.())
+          this.ui.stamp(
+            p.name === 'You' ? 'Your call' : `${p.name}'s call`,
+            'Press C and say what you are going to do',
+            'good',
+            2.6,
+          );
       } else {
         this.call = k.call = { ...m.call };
-        this.ui.stamp(p.name === 'You' ? 'Your turn' : p.name, 'Match it from the X', 'good', 2.4);
+        if (!this.isOnline?.())
+          this.ui.stamp(p.name === 'You' ? 'Your turn' : p.name, 'Match it from the X', 'good', 2.4);
       }
-    } else this.aiTurn(k);
+      if (this.isOnline?.()) this.onlineOnTurn(p);
+    } else {
+      if (this.isOnline?.()) this.onlineOnTurn(p);
+      if (!this.isOnline?.() || this.net.isHost) this.aiTurn(k);
+    }
   },
   turnOver(k, ok, did) {
     const m = this.match;
@@ -244,6 +250,7 @@ export const Match = {
   dropMatch() {
     const hadLook = this.match?.players?.some((p) => p.human && p.look);
     const hadHouse = this.you.data?.house;
+    if (this.net?.inMatch) this.onlineOnMatchEnd?.(null);
     this.match = null;
     this.editing = false;
     this.ui.score(null);
@@ -282,6 +289,7 @@ export const Match = {
   endMatch(w) {
     const hadLook = this.match?.players?.some((p) => p.human && p.look);
     const hadHouse = this.you.data?.house;
+    if (this.net?.inMatch) this.onlineOnMatchEnd?.(w);
     this.match = null;
     this.world.x.visible = false;
     this.call = this.you.call = null;

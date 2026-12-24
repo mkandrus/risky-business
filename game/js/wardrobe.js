@@ -1007,6 +1007,7 @@ export const Wardrobe = {
     next.gy = old.gy;
     next.hold = old.hold;
     next.speed = old.speed;
+    next.meet = old.meet;
     if (this.cf?.night && this.R.env?.texture) {
       next.root.traverse((o) => {
         const m = o.material;

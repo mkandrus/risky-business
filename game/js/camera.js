@@ -102,6 +102,29 @@ export const Camera = {
       L.setLens(48, 0.1);
       return;
     }
+    if (this.isSpectating?.() && this.match?.cur) {
+      const tk = this.match.cur,
+        ta = tk.a,
+        yaw = (ta.yaw || 0) + (this.net.specYaw ?? 0.45),
+        pitch = clamp(this.net.specPitch ?? 0.18, -0.25, 0.9),
+        dist = 4.2,
+        fx = Math.sin(yaw) * Math.cos(pitch),
+        fy = Math.sin(pitch),
+        fz = Math.cos(yaw) * Math.cos(pitch),
+        focus = V(ta.pos.x, ta.pos.y + 1.25, ta.pos.z);
+      if ((tk.st === 'fly' || tk.st === 'loose') && tk.ball.visible) {
+        focus.lerp(tk.ball.position, 0.35);
+      }
+      const rayD = this.phys.ray(focus.x, focus.y, focus.z, fx, fy, fz, dist + 0.3, this.phys.now, 0.2, 'view');
+      const d = Math.max(1.2, Math.min(dist, rayD - 0.25));
+      const want = V(focus.x + fx * d, Math.max(focus.y + fy * d, ta.pos.y + 0.45), focus.z + fz * d);
+      this.cp.lerp(want, 1 - Math.exp(-7 * rdt));
+      this.ct.lerp(focus, 1 - Math.exp(-9 * rdt));
+      c.position.copy(this.cp);
+      c.lookAt(this.ct);
+      L.setLens(damp(L.lens.fov, 54, 6, rdt), damp(L.lens.fish, 0.28, 6, rdt));
+      return;
+    }
     this.lookT = (this.lookT || 0) + rdt;
     const mb = this.me;
     if (this.auto('cam') && mb.st === 'sea' && this.lookT > 0.6 && (this.bird || mb.a.speed < 1)) {

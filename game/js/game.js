@@ -24,6 +24,7 @@ import { Climb } from './climb.js';
 import { Locals } from './locals.js';
 import { Wardrobe, normalizeLook } from './wardrobe.js';
 import { writeSlot } from './saves.js';
+import { Online } from './online.js';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 class Kid {
   constructor(game, id, name, data, human) {
@@ -257,6 +258,7 @@ export class Game {
       this.rec.length = 0;
       this.recK = k;
     }
+    this.onlineOnRelease?.(k, back);
   }
   onHit(k, e) {
     const cam = this.R.cam,
@@ -288,6 +290,7 @@ export class Game {
     k.lastS = e.s;
     k.ev = k.ev || [];
     k.hitAt = [e.x, e.y, e.z];
+    this.onlineOnHit?.(k, e);
   }
   stepBall(k, dt) {
     if (k.st === 'hand') {
@@ -511,6 +514,16 @@ export class Game {
       m = this.match,
       c = e.code;
     if (this.mode !== 'play' || this.cine) return;
+    if (this.isSpectating?.()) {
+      const idx = { Digit1: 0, Digit2: 1, Digit3: 2, Digit4: 3 }[c];
+      if (idx !== undefined) {
+        const em = ['🔥', '👏', '😱', '😂'][idx];
+        this.onlineSendReact?.(em);
+      }
+      if (c === 'KeyJ' || c === 'Tab') this.journal();
+      if (c === 'KeyM') Snd.setMute(!Snd.isMuted());
+      return;
+    }
     if (this.sneak && c !== 'KeyJ' && c !== 'Tab' && c !== 'KeyM' && this.sneak.press(c)) return;
     if (this.editing) {
       const q = this.call;
@@ -590,6 +603,11 @@ export class Game {
     if (e.code === 'Act' && this.charge >= 0 && this.mode === 'play') this.letGo();
   }
   turnCam(dx, dy) {
+    if (this.isSpectating?.()) {
+      this.net.specYaw = (this.net.specYaw ?? 0.45) - dx * 0.004;
+      this.net.specPitch = clamp((this.net.specPitch ?? 0.18) + dy * 0.003, -0.25, 0.9);
+      return;
+    }
     this.lookT = 0;
     const s = (this.charge >= 0 ? 0.0014 : 0.0023) * (this.onTarget && this.charge >= 0 ? 0.55 : 1);
     const v = s * this.aimSpeed();
@@ -649,14 +667,15 @@ export class Game {
       m.next = null;
       f();
     }
-    if (this.match) this.handOver();
+    if (this.match && !this.isSpectating?.()) this.handOver();
     if (this.mode === 'title') this.you.a.look = this.R.cam.position;
     for (const k of this.kids) if (k.catchCd > 0) k.catchCd = Math.max(0, k.catchCd - rdt);
     if (this.buf > 0) this.buf = Math.max(0, this.buf - rdt);
+    const spec = this.isSpectating?.();
     if (dt > 0) {
-      if (this.mode !== 'title') this.control(dt);
+      if (this.mode !== 'title' && !spec) this.control(dt);
       for (const k of this.kids) this.pending(k, dt);
-      this.walk(me, dt);
+      if (!spec) this.walk(me, dt);
       for (const k of [this.juno, this.teo]) {
         if (this.mode === 'title') {
           k.a.vel.set(0, 0, 0);
@@ -664,20 +683,23 @@ export class Game {
         } else if (this.sneak) {
           k.a.vel.set(0, 0, 0);
           k.a.look = V(Math.sin(this.t * 0.23 + k.a.pos.x) * 3, 7 + Math.sin(this.t * 0.4) * 2, 4);
-        } else {
+        } else if (!spec) {
           this.ai(k, dt);
           this.walk(k, dt);
         }
       }
+      this.onlineStep?.(dt, rdt);
       for (const k of this.kids) {
         k.a.far = k === me || (m && m.cur === k) || this.R.cam.position.distanceToSquared(k.a.pos) < 4.5 ? 1 : 2;
         this.notice(k, me);
         this.joinStep(k, dt);
         this.footwork(k, dt);
         k.a.update(dt, k.a.gy ?? 0);
-        this.stepBall(k, dt);
+        if (!(spec && m?.cur === k)) this.stepBall(k, dt);
       }
-      if (this.mode === 'play' && this.buf > 0 && this.tryCatch(me, true)) this.buf = 0;
+      if (this.mode === 'play' && !spec && this.buf > 0 && this.tryCatch(me, true)) this.buf = 0;
+    } else if (spec) {
+      this.onlineStep?.(0.001, rdt);
     }
     this.locals.step(dt);
     this.tapeStep(rdt);
@@ -694,11 +716,11 @@ export class Game {
         this.record();
       }
     }
-    if (this.mode === 'play' && !this.editing) {
+    if (this.mode === 'play' && !this.editing && !spec) {
       this.scan(this.charge >= 0 ? 9 : 3);
       this.dareStep(rdt);
     }
-    if (this.mode === 'play' && !this.ui.open) this.luckStep(rdt);
+    if (this.mode === 'play' && !this.ui.open && !spec) this.luckStep(rdt);
     this.fx.update(rdt, dt);
     this.camera(dt, rdt);
     this.feedback(rdt);
@@ -755,5 +777,5 @@ export class Game {
   }
 }
 // Each of these holds one part of Game. The later one wins if two share a name.
-for (const o of [Catching, Machine, Match, Camera, Hud, Loop, Luck, Scouts, Players, Tapes, Climb, Wardrobe])
+for (const o of [Catching, Machine, Match, Camera, Hud, Loop, Luck, Scouts, Players, Tapes, Climb, Wardrobe, Online])
   Object.defineProperties(Game.prototype, Object.getOwnPropertyDescriptors(o));

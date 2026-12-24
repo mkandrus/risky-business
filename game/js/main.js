@@ -90,6 +90,12 @@ try {
       g.onclose = old.onclose;
       g.showTitle = old.showTitle;
       g.toTitle = old.toTitle;
+      g.openQuickMp = old.openQuickMp;
+      g.travelTown = old.travelTown;
+      if (old.net) {
+        g.net = old.net;
+        g.net.rebind(g);
+      }
     }
     g.travel = async (to) => {
       if (trip) return;
@@ -231,9 +237,15 @@ try {
         document.querySelector('.bpick [data-back]')?.click();
         return;
       }
-      if (e.code === 'Escape' && !e.repeat && g.mode === 'title' && document.querySelector('.saves, .lineup')) {
+      if (
+        e.code === 'Escape' &&
+        !e.repeat &&
+        g.mode === 'title' &&
+        document.querySelector('.saves, .lineup, .online')
+      ) {
         e.preventDefault();
-        g.showTitle?.();
+        if (document.querySelector('.lobby')) g.leaveOnlineRoom?.(true);
+        else g.showTitle?.();
         return;
       }
       if (
@@ -544,7 +556,19 @@ try {
   };
   g.showTitle = showTitle;
   g.toTitle = toTitle;
-  showTitle();
+  g.openQuickMp = openQuickMp;
+  g.travelTown = async (id) => {
+    if (g.place.name === id || trip) return;
+    trip = 1;
+    try {
+      await enter(id);
+    } finally {
+      trip = 0;
+    }
+  };
+  const urlRoom = new URLSearchParams(location.search).get('room');
+  if (urlRoom) g.connectOnlineRoom(urlRoom, false);
+  else showTitle();
   recall({
     lost: (k) => {
       say(status());
