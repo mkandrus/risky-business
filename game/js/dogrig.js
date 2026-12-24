@@ -73,7 +73,7 @@ const hair = () => {
   t.needsUpdate = true;
   return t;
 };
-const PUSH = `attribute vec3 comb; attribute float len; attribute vec3 mask; uniform float uN,uLay,uLong; uniform vec3 uSway;
+const PUSH = `attribute vec3 comb; attribute float len; attribute vec4 mask; uniform float uN,uLay,uLong; uniform vec3 uSway;
 vec3 grow(float h){ return (normal*(1.-uLay*h)+comb*uLay*1.15*h+uSway*h*h)*len*uLong*h; }`;
 const furMat = (c, u) => {
   const m = new THREE.MeshStandardMaterial({ roughness: 0.82, metalness: 0, envMapIntensity: 1 });
@@ -81,40 +81,51 @@ const furMat = (c, u) => {
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, u);
     s.vertexShader = s.vertexShader
-      .replace('#include <common>', `#include <common>\n${PUSH}\nvarying vec3 vR,vK,vNo; varying float vH,vLe;`)
+      .replace(
+        '#include <common>',
+        `#include <common>\n${PUSH}\nvarying vec3 vR,vNo,vCo; varying vec4 vK; varying float vH,vLe;`,
+      )
       .replace(
         '#include <begin_vertex>',
-        `float hh=1.-float(gl_InstanceID)/max(uN-1.,1.); vec3 transformed=position+grow(hh); vR=position; vK=mask; vH=hh; vLe=len; vNo=normal;`,
+        `float hh=1.-float(gl_InstanceID)/max(uN-1.,1.); vec3 transformed=position+grow(hh); vR=position; vK=mask; vH=hh; vLe=len; vNo=normal; vCo=normalize(comb+vec3(0.,1e-4,0.));`,
       );
     s.fragmentShader = s.fragmentShader
       .replace(
         '#include <common>',
-        `#include <common>\nprecision highp sampler3D; uniform sampler3D uHair; uniform vec3 uBase,uOne,uTwo,uBare; uniform vec4 uCoat; uniform float uCurl,uN,uDeep; varying vec3 vR,vK,vNo; varying float vH,vLe;`,
+        `#include <common>\nprecision highp sampler3D; uniform sampler3D uHair; uniform vec3 uBase,uOne,uTwo,uBare,uPale; uniform vec4 uCoat; uniform float uCurl,uN,uDeep; varying vec3 vR,vNo,vCo; varying vec4 vK; varying float vH,vLe;`,
       )
       .replace(
         '#include <color_fragment>',
         /* uCoat: hairs per metre, locks per metre, how much locks stand out, thickness */
         `vec3 fn=normalize(vNo),t1=normalize(cross(fn,vec3(.31,.2,.93))),t2=cross(fn,t1);
  float low=texture(uHair,vR*3.1).b, ph=low*31.+dot(vR,vec3(47.,39.,43.)); vec3 swirl=(t1*sin(ph+vH*4.6)+t2*cos(ph+vH*4.6))*uCurl*vH;
- vec3 q=vR+swirl; vec4 hr=texture(uHair,q*uCoat.x); vec3 lp=(vR+swirl*.6)*uCoat.y; float lk=texture(uHair,lp).r,l1=texture(uHair,lp+t1*.02).r,l2=texture(uHair,lp+t2*.02).r;
- float tall=clamp(1.12-lk*lk*1.7*uCoat.z-(1.-hr.g)*.24,.12,1.), left=1.-vH/tall, rad=uCoat.w*pow(max(left,0.),.36), fw=fwidth(hr.r)+.02;
+ vec3 q=vR+swirl; vec4 hr=texture(uHair,q*uCoat.x); vec3 lp=vR+swirl*.6;
+#ifndef SOFT
+ lp-=vCo*dot(vR-vec3(0.,.25,0.),vCo)*.62;
+#endif
+ lp*=uCoat.y; float lk=texture(uHair,lp).r,l1=texture(uHair,lp+t1*.02).r,l2=texture(uHair,lp+t2*.02).r;
+ float tuft=smoothstep(.016,.032,vLe); float tall=clamp(1.12-lk*lk*1.7*uCoat.z*tuft-(1.-hr.g)*.24,.12,1.), left=1.-vH/tall, rad=uCoat.w*pow(max(left,0.),.36), fw=fwidth(hr.r)+.02;
  float al=vH<.001?1.:(left<=0.?0.:clamp((rad-hr.r)/fw+.5,0.,1.)); if(al<.12) discard; diffuseColor.a=al;
- float j=(hr.g-.5)*.42+(low-.5)*.30, w1=smoothstep(.36,.64,vK.x+j), w2=smoothstep(.36,.64,vK.y+j);
+ float jag=mix(.22,1.,smoothstep(.005,.016,vLe)), j=((hr.g-.5)*.42+(low-.5)*.30)*jag, w1=smoothstep(.36,.64,vK.x+j), w2=smoothstep(.36,.64,vK.y+j);
 #ifdef SOFT
  w1=clamp(vK.x*(.75+hr.g*.5),0.,1.); w2=clamp(vK.y*(.7+hr.g*.6),0.,1.);
 #endif
- vec3 cc=mix(uBase,uTwo,w2);
+ vec3 warm=mix(uBase,uPale,clamp(vK.w+(low-.5)*.5*jag+(hr.g-.5)*.35*jag,0.,1.));
+#ifndef SOFT
+ w2*=1.-.75*jag*step(.80,hr.g)*(1.-smoothstep(.75,1.,vK.y)*.6);
+#endif
+ vec3 cc=mix(warm,uTwo,w2);
 #ifdef SOFT
  cc=mix(mix(uBase,uOne,w1),uTwo,w2);
 #else
  cc=mix(cc,uOne,w1);
 #endif
- float deep=smoothstep(.0,.012,vLe); cc*=mix(1.,mix(uDeep,1.08,smoothstep(0.,.85,vH/tall)),deep)*(.90+.22*hr.g)*mix(1.,mix(1.05,mix(.62,1.,uDeep),lk),uCoat.z*deep);
+ float deep=smoothstep(DEEP0,DEEP1,vLe); cc*=mix(1.,mix(uDeep,1.08,smoothstep(0.,.85,vH/tall)),deep)*(.90+.22*hr.g)*mix(1.,mix(1.05,mix(.62,1.,uDeep),lk),uCoat.z*tuft*deep);
  diffuseColor.rgb=mix(cc,uBare,smoothstep(.1,.9,vK.z));`,
       )
       .replace(
         '#include <normal_fragment_maps>',
-        `vec3 gb=(t1*(l1-lk)+t2*(l2-lk))*2.6*uCoat.z*deep+(t1*(hr.g-.5)+t2*(fract(hr.g*7.3)-.5))*.28*deep; normal=normalize(normal+mat3(viewMatrix)*(uTurn*gb));`,
+        `vec3 gb=(t1*(l1-lk)+t2*(l2-lk))*2.6*uCoat.z*tuft*deep+(t1*(hr.g-.5)+t2*(fract(hr.g*7.3)-.5))*.28*deep; normal=normalize(normal+mat3(viewMatrix)*(uTurn*gb));`,
       )
       .replace(
         '#include <opaque_fragment>',
@@ -123,6 +134,9 @@ const furMat = (c, u) => {
       )
       .replace('varying float vH,vLe;', 'varying float vH,vLe; uniform mat3 uTurn;');
     if (c.soft) s.fragmentShader = '#define SOFT\n' + s.fragmentShader;
+    s.fragmentShader =
+      (c.soft ? '#define DEEP0 0.\n#define DEEP1 .012\n' : '#define DEEP0 .009\n#define DEEP1 .026\n') +
+      s.fragmentShader;
   };
   m.customProgramCacheKey = () => 'fur' + (c.soft ? 1 : 0);
   return m;
@@ -139,7 +153,7 @@ const bitsMat = () => {
       /* dark eyes stay dark: snow and sky all round would turn them grey */
       .replace(
         '#include <lights_fragment_end>',
-        '#include <lights_fragment_end>\nif(vG<.1) reflectedLight.indirectSpecular*=.12;',
+        '#include <lights_fragment_end>\nif(vG<.1) { reflectedLight.indirectSpecular*=.015; reflectedLight.directSpecular*=.1; reflectedLight.indirectDiffuse=diffuseColor.rgb*(.25+dot(reflectedLight.indirectDiffuse,vec3(.4))/max(dot(diffuseColor.rgb,vec3(.333)),.02)); }',
       )
       .replace('#include <color_fragment>', 'diffuseColor.rgb*=pow(vColor.rgb*4.,vec3(2.2));');
   };
@@ -165,7 +179,7 @@ const geo = (d, fur) => {
       Float32Array.from(bytes(d.l, Uint8Array), (v) => v / 4000),
       1,
     );
-    at('mask', bytes(d.m, Uint8Array), 3, true);
+    at('mask', bytes(d.m, Uint8Array), 4, true);
     g.instanceCount = 1;
   } else {
     at('color', bytes(d.c, Uint8Array), 3, true);
@@ -340,6 +354,7 @@ export class DogRig {
       uOne: col(c.one),
       uTwo: col(c.two),
       uBare: col(c.bare || '#7a3a3c'),
+      uPale: col(c.pale || c.base),
       uCoat: { value: new THREE.Vector4(...c.coat) },
       uCurl: { value: c.curl || 0 },
       uLong: { value: c.long || 1 },
@@ -725,13 +740,13 @@ export class DogRig {
     /* the mouth was modelled a little open */
     const open = clamp(
         Math.max(
-          B.jaw * 0.62 + (B.jaw > 0.2 ? Math.sin(this.t * 13) * 0.05 * (this.pant || 0) : 0),
+          B.jaw * 0.95 + (B.jaw > 0.2 ? Math.sin(this.t * 13) * 0.05 * (this.pant || 0) : 0),
           this.bark * 0.75,
           this.mouth || 0,
         ),
       ),
       jq = Q()
-        .setFromAxisAngle(X, lerp(-0.13, 0.42, open))
+        .setFromAxisAngle(X, lerp(-0.13, this.c.gape || 0.42, open))
         .premultiply(q);
     this.bone('jaw', at('jaw'), jq);
     const tg = clamp(B.tongue) * clamp(open * 3),
@@ -746,8 +761,16 @@ export class DogRig {
     );
     this.blink -= dt;
     if (this.blink < -0.14) this.blink = 1.6 + Math.random() * 4;
-    const lid = Math.max(B.lid, this.blink < 0 ? 1 : 0, this.shake > 0 ? 1 : 0) * 1.15 + this.gaze[1] * 0.12;
-    for (const n of ['lidL', 'lidR']) this.bone(n, at(n), Q().setFromAxisAngle(X, lid).premultiply(q));
+    const lid =
+      Math.max(B.lid, this.blink < 0 ? 1 : 0, this.shake > 0 ? 1 : 0, this.c.lid || 0) * 1.15 + this.gaze[1] * 0.12;
+    for (const n of ['lidL', 'lidR'])
+      this.bone(
+        n,
+        at(n),
+        Q()
+          .setFromAxisAngle(X, (this.c.lidUp || 0) + lid * (1 - (this.c.lidUp || 0)))
+          .premultiply(q),
+      );
     // ---------- ears and tail on springs ----------
     const hw = this.toWorld(V().copy(hd)),
       vel = V().copy(hw).sub(this.last).divideScalar(Math.max(dt, 1e-3));
@@ -774,9 +797,15 @@ export class DogRig {
       const sg = i ? -1 : 1,
         /* pricked: fold back flat when guilty or fast. Hanging: swing, and fly out in a gallop */
         tx = up
-          ? -Math.min(0, B.ear) * -1.0 - 0.1 * Math.max(0, B.ear) - clamp(fv / 5) * 0.35 + (this.twitch?.[i] || 0)
+          ? -Math.min(0, B.ear) * -1.0 -
+            0.1 * Math.max(0, B.ear) -
+            clamp(fv / 5) * 0.35 +
+            (this.twitch?.[i] || 0) +
+            (i ? (this.c.flop || 0) * (1 - Math.max(0, B.ear)) : 0)
           : -clamp(fv / 6) * 0.5 - B.ear * 0.12,
-        tz = up ? Math.min(0, B.ear) * -0.55 * sg : (clamp(fv / 6) * 0.45 + Math.max(0, B.ear) * 0.22) * sg,
+        tz = up
+          ? (Math.min(0, B.ear) * -0.55 - (i ? (this.c.flop || 0) * 0.8 * (1 - Math.max(0, B.ear)) : 0)) * sg
+          : (clamp(fv / 6) * 0.45 + Math.max(0, B.ear) * 0.22) * sg,
         gx = up ? 0.35 : 1.5;
       e.vx += ((tx - e.x) * st + clamp(up ? al.y * 0.5 - al.z : al.z, -50, 50) * gx + sh * 60) * dt;
       e.vz += ((tz - e.z) * st + clamp(up ? al.x : -al.x + al.y * sg * 0.7, -50, 50) * gx * sg * sg - sh * 130) * dt;
@@ -860,7 +889,7 @@ export class DogRig {
     if (cam) {
       const D = cam.position.distanceTo(this.pos) * (cam.fov / 50);
       this.u.uN.value = this.fur.geometry.instanceCount =
-        this.shells || (D < 1.6 ? 20 : D < 3 ? 14 : D < 5 ? 9 : D < 9 ? 5 : 3);
+        this.shells || (D < 1.6 ? 24 : D < 3 ? 16 : D < 5 ? 9 : D < 9 ? 5 : 3);
       this.near = D;
     }
   }
