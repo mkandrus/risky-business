@@ -7,6 +7,8 @@ import { riskWord } from './shots.js';
 import { dangerWord, dangerStep } from './danger.js';
 import { PLACES } from './places.js';
 import { DREAMS } from './lines.js';
+import { canAscend } from './relics.js';
+import { feeling } from './machine.js';
 import { knows, inBag, isRelic, placeName } from './story.js';
 import * as Snd from './audio.js';
 const day = (t) => new Date(t).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }),
@@ -31,6 +33,9 @@ const looks = (b) =>
 /** where a ball is, if it isn't with you */
 const whereabouts = (b) => {
   const P = PLACES[b.lostAt || 'valparaiso'] || PLACES.valparaiso;
+  if (b.state === 'relic') return 'It ascended. It has a cushion in the courtyard by the Sistine Chapel';
+  if (isRelic(b) && b.state !== 'chapel')
+    return `Last seen in ${placeName(b.lostAt)}. Nobody can explain how it got to Rome`;
   if (b.state === 'left') return `Waiting in ${placeName(b.wait?.at)}`;
   if (b.state === 'abandoned') return `You left it in ${placeName(b.lostAt)}`;
   if (b.state === 'chapel')
@@ -81,7 +86,7 @@ export const Passport = {
       `<li class="left">${pic(b)}<div><b>${esc(b.name)}</b><p>${whereabouts(b)}.</p><div class="row">${page(b)}${busy ? '' : `<button data-x="${b.id}">Abandon</button>`}</div></div></li>`;
     const old = (b) =>
       `<li class="${isRelic(b) ? 'relic' : 'lost'}">${b.story?.pic ? `<img class="photo" src="${b.story.pic}" alt="You and ${esc(b.name)}">` : pic(b)}<div><b>${esc(b.name)}</b><p>${whereabouts(b)}.</p><div class="row">${page(b)}</div></div></li>`;
-    return `<h3>Your balls</h3>${pocket.length + left.length ? `<ul class="balls">${pocket.map(li).join('')}${left.map(wait).join('')}</ul>` : `<p>Empty. ${this.cf.where || ''}</p>`}${relics.length ? `<h3>Relics</h3><p>They got what they dreamed of, and it cost you a ball.</p><ul class="balls">${relics.map(old).join('')}</ul>` : ''}${lost.length || brief ? `<h3>Lost balls</h3>${lost.length ? `<ul class="balls">${lost.map(old).join('')}</ul>` : ''}${brief ? `<p>${lost.length ? 'And ' : ''}${n1(brief, 'ball')} you hardly knew.</p>` : ''}` : ''}`;
+    return `<h3>Your balls</h3>${pocket.length + left.length ? `<ul class="balls">${pocket.map(li).join('')}${left.map(wait).join('')}</ul>` : `<p>Empty. ${this.cf.where || ''}</p>`}${relics.length ? `<h3>Relics</h3><p>They got what they dreamed of. Visit them in the courtyard of the Sistine Chapel.</p><ul class="balls">${relics.map(old).join('')}</ul>` : ''}${lost.length || brief ? `<h3>Lost balls</h3>${lost.length ? `<ul class="balls">${lost.map(old).join('')}</ul>` : ''}${brief ? `<p>${lost.length ? 'And ' : ''}${n1(brief, 'ball')} you hardly knew.</p>` : ''}` : ''}`;
   },
   bindBalls(e) {
     const of = (id) => this.save.balls.find((q) => q.id === id);
@@ -105,14 +110,14 @@ export const Passport = {
       mins = Math.round(s.secs / 60),
       hit = [...new Set(d.scuffs.map((q) => q.s))].slice(-6);
     const e = this.openSheet(
-      `<div class="pass"><h2>${d.id === S.fav ? '<span class="fav">★</span> ' : ''}${esc(d.name)}</h2><p>${relation(d)}${with_ ? '' : `. ${whereabouts(d)}`}.</p><div class="faces">${d.thumb ? `<img src="${d.thumb}" width="132" height="132" alt="${esc(d.name)}">` : ''}${s.pic ? `<figure><img src="${s.pic}" alt="You and ${esc(d.name)}"><figcaption>You two in ${placeName(s.picAt)}</figcaption></figure>` : ''}</div><p>${looks(d)}${d.got ? ` You met on ${day(d.got)}.` : ''}</p>${knows(d) ? `<p>${natureOf(d).t}.</p>` : ''}${meters(d)}${D ? `<p>Dreams ${D.t}${d.dreamed ? '. It did.' : '.'}</p>` : dreamNote(d, with_)}<h3>Bounced in</h3>${been.length ? `<ul class="stamps">${been.map(([id, p], i) => `<li style="--tilt:${[-3, 2, -1, 3][i % 4]}deg"><b>${placeName(id)}</b><span>${esc((PLACES[id]?.from || '').split(', ').pop())}</span><small>${day(p.first)}</small><small>${n1(p.bounces, 'bounce')}</small></li>`).join('')}</ul>` : '<p>Nowhere yet. Throw it at something.</p>'}<h3>Riskiest shots together</h3>${s.shots.length ? `<ol class="shots">${s.shots.map((q) => `<li><span class="risk r${dangerStep(q.danger)}">${dangerWord(q.danger)}</span><p>${esc(cap(q.t))}. ${placeName(q.place)}, ${day(q.at)}.</p></li>`).join('')}</ol>` : '<p>Nothing dangerous yet. It has noticed.</p>'}${d.bestT ? `<h3>Most stylish</h3><p>${esc(cap(d.bestT))}. ${riskWord(d.best)}.</p>` : ''}${
+      `<div class="pass"><h2>${d.id === S.fav ? '<span class="fav">★</span> ' : ''}${esc(d.name)}</h2><p>${relation(d)}${with_ ? '' : `. ${whereabouts(d)}`}.</p><div class="faces">${d.thumb ? `<img src="${d.thumb}" width="132" height="132" alt="${esc(d.name)}">` : ''}${s.pic ? `<figure><img src="${s.pic}" alt="You and ${esc(d.name)}"><figcaption>You two in ${placeName(s.picAt)}</figcaption></figure>` : ''}</div><p>${looks(d)}${d.got ? ` You met on ${day(d.got)}.` : ''}</p>${d.parent ? `<p>The child of ${esc(d.parent.name)}.</p>` : ''}${s.like !== undefined ? `<p>When you first saw it: "${feeling(s.like)}".</p>` : ''}${knows(d) ? `<p>${natureOf(d).t}.</p>` : ''}${meters(d)}${D ? `<p>Dreams ${D.t}${d.dreamed ? '. It did.' : '.'}${d.dreamed && with_ ? (canAscend(d) ? ' It has done what it came for, and could go up now. You would lose it, and always know where it is.' : ' One day, when you are best friends, it can ascend.') : ''}</p>` : dreamNote(d, with_)}<h3>Bounced in</h3>${been.length ? `<ul class="stamps">${been.map(([id, p], i) => `<li style="--tilt:${[-3, 2, -1, 3][i % 4]}deg"><b>${placeName(id)}</b><span>${esc((PLACES[id]?.from || '').split(', ').pop())}</span><small>${day(p.first)}</small><small>${n1(p.bounces, 'bounce')}</small></li>`).join('')}</ul>` : '<p>Nowhere yet. Throw it at something.</p>'}<h3>Riskiest shots together</h3>${s.shots.length ? `<ol class="shots">${s.shots.map((q) => `<li><span class="risk r${dangerStep(q.danger)}">${dangerWord(q.danger)}</span><p>${esc(cap(q.t))}. ${placeName(q.place)}, ${day(q.at)}.</p></li>`).join('')}</ol>` : '<p>Nothing dangerous yet. It has noticed.</p>'}${d.bestT ? `<h3>Most stylish</h3><p>${esc(cap(d.bestT))}. ${riskWord(d.best)}.</p>` : ''}${
         s.close.length
           ? `<h3>Close calls</h3><ul class="plain">${[...s.close]
               .reverse()
               .map((q) => `<li>${esc(q.t)}. ${placeName(q.place)}, ${day(q.at)}.</li>`)
               .join('')}</ul>`
           : ''
-      }<h3>Together</h3><p>${n1(d.landed, 'shot')} landed, ${n1(d.dropped, 'called shot')} missed${s.brave ? `, ${n1(s.brave, 'brave miss', 'brave misses')}` : ''}. ${n1(s.bounces, 'bounce')}${mins ? ` in ${n1(mins, 'minute')}` : ''}${s.days > 1 ? `, on ${s.days} different days` : ''}.${s.rhythm > 9 ? ` Longest walk: ${s.rhythm} bounces in a row.` : ''}${hit.length ? ` Scuffed by ${esc(hit.join(', '))}.` : ''}</p><div class="row"><button class="hot" data-a="bag" autofocus>Back to the scrotum</button>${with_ && !busy ? `<button data-fav>${d.id === S.fav ? 'Not my favorite any more' : 'Make it my favorite'}</button>${knows(d) ? '<button data-a="photo">Take a new photo</button>' : ''}<button data-leave>Leave it here</button>` : ''}</div></div>`,
+      }<h3>Together</h3><p>${n1(d.landed, 'shot')} landed, ${n1(d.dropped, 'called shot')} missed${s.brave ? `, ${n1(s.brave, 'brave miss', 'brave misses')}` : ''}. ${n1(s.bounces, 'bounce')}${mins ? ` in ${n1(mins, 'minute')}` : ''}${s.days > 1 ? `, on ${s.days} different days` : ''}.${s.rhythm > 9 ? ` Longest walk: ${s.rhythm} bounces in a row.` : ''}${hit.length ? ` Scuffed by ${esc(hit.join(', '))}.` : ''}</p><div class="row"><button class="hot" data-a="bag" autofocus>Back to the scrotum</button>${canAscend(d) && !busy ? '<button data-up>Let it ascend</button>' : ''}${with_ && !busy ? `<button data-fav>${d.id === S.fav ? 'Not my favorite any more' : 'Make it my favorite'}</button>${knows(d) ? '<button data-a="photo">Take a new photo</button>' : ''}<button data-leave>Leave it here</button>` : ''}</div></div>`,
       {
         bag: () => this.journal(),
         photo: () => {
@@ -120,6 +125,10 @@ export const Passport = {
         },
       },
     );
+    sure(e.querySelector('[data-up]'), 'Let it go for good?', () => {
+      this.closeSheet();
+      this.ascend(d);
+    });
     const f = e.querySelector('[data-fav]');
     if (f)
       f.onclick = () => {

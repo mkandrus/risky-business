@@ -58,3 +58,4 @@ input{font:700 24px/1.2 "Zen Kaku Gothic New",sans-serif;width:100%;padding:11px
 .shots,.pass .plain{list-style:none;margin:0;padding:0}.shots li{padding:9px 0;border-top:1px solid #fff3}.shots .risk{color:var(--ink);margin:0 0 4px}.shots .r3{color:#fff}.shots .r4{color:var(--gold)}#sheet .shots p{margin:0}.pass .plain li{padding:5px 0}
 #danger{position:absolute;left:50%;top:calc(50% - 104px);transform:translateX(-50%);margin:0;opacity:0;color:var(--ink);white-space:nowrap;font-size:16px;padding:2px 14px}#danger.on{opacity:1}#danger.r3{color:#fff}#danger.r4{color:var(--gold)}
 .bar.two{display:flex}.bar i.known{background:var(--mint)}.sides{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin:4px 0 16px}.sides .bar{height:9px}.sides small{font-size:13px;opacity:.85}
+.row button:disabled{opacity:.4;pointer-events:none}

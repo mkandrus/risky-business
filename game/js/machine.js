@@ -1,9 +1,21 @@
 // The 25-cent machine: buying a ball, cranking it out, meeting it and giving it a name.
 // Mixed into Game.prototype by game.js, so `this` is the game.
 import { THREE } from './render.js';
-import { BallMesh, rollBall, traitOf, kindOf } from './ball.js';
+import { BallMesh, rollBall, traitOf, kindOf, TRAITS } from './ball.js';
+import { junior } from './junior.js';
+import { storyOf, grow } from './bond.js';
 import * as Snd from './audio.js';
-import { smooth, TAU } from './util.js';
+import { smooth, clamp, TAU } from './util.js';
+const MASH = 2.6 /* seconds to show how much you like it. Going on makes it a little longer */,
+  ADORE = 16; /* taps for all your heart */
+const FEEL = [
+  [0, 'Hm'],
+  [0.05, 'It has something'],
+  [0.25, 'Ooh'],
+  [0.5, 'Oh, I love it'],
+  [0.8, 'MINE. MINE. MINE'],
+];
+export const feeling = (like) => FEEL.reduce((a, f) => (like >= f[0] ? f[1] : a), '');
 import { NAMES } from './lines.js';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 export const Machine = {
@@ -12,11 +24,15 @@ export const Machine = {
     const p = this.me.a.pos;
     return this.world.disp && Math.hypot(p.x - this.world.disp.position.x, p.z - this.world.disp.position.z) < 1.9;
   },
-  buy() {
-    if (this.save.coins < 1) return this.ui.say('Juno', 'You need a coin. Do a dare, or beat one of us.');
+  /** token: a golden one, from a ball that is a relic now. 'coin': asked already */
+  buy(token) {
+    if (!token && this.save.tokens?.length) return this.tokenSheet();
+    if (token === 'coin') token = null;
+    if (!token && this.save.coins < 1) return this.ui.say('Juno', 'You need a coin. Do a dare, or beat one of us.');
     if (this.save.balls.filter((b) => b.state === 'pocket').length >= 8)
       return this.ui.say('Teo', 'Your scrotum is full. That is a beautiful problem.');
-    this.coins(-1);
+    if (!token) this.coins(-1);
+    this.token = token || null;
     Snd.sfx.coin();
     this.mode = 'crank';
     this.crank = 0;
@@ -35,11 +51,22 @@ export const Machine = {
       D.parts.crank.rotation.z = 0;
       this.ui.chase('');
       const seed = (Math.random() * 1e9) | 0,
-        d = rollBall(seed, this.cf.from);
+        T = this.token,
+        d = T
+          ? junior(T, {
+              seed,
+              place: this.cf.from,
+              nth: this.save.balls.filter((b) => b.parent?.id === T.id).length,
+              traits: TRAITS.map((t) => t.id),
+            })
+          : rollBall(seed, this.cf.from);
+      if (T) this.save.tokens = this.save.tokens.filter((t) => t !== T);
+      this.token = null;
       d.id = 'b' + Date.now().toString(36);
       this.newB = d;
       this.mode = 'meet';
       this.meetT = 0;
+      this.love1 = { n: 0, end: 1.1 + MASH, last: 0, pop: 0 };
       this.show ||= new BallMesh(this.R);
       this.R.scene.add(this.show);
       this.show.noGrow = true;
@@ -60,12 +87,48 @@ export const Machine = {
     b.y += Math.sin(this.meetT * 1.6) * 0.003;
     this.show.position.copy(a.lerp(b, k));
     this.show.quaternion.premultiply(new THREE.Quaternion().setFromAxisAngle(V(0.3, 1, 0.1).normalize(), dt * 0.8));
-    if (this.meetT > 1.1 && !this.ui.open) this.nameIt();
+    /* how do you feel about it? */
+    const L = this.love1,
+      like = clamp(L.n / ADORE);
+    L.pop = Math.max(0, L.pop - dt * 6);
+    this.show.scale.setScalar(traitOf(this.newB).r * (1 + 0.16 * L.pop + 0.12 * like));
+    if (this.ui.open) return;
+    if (this.meetT < 0.7) return;
+    this.ui.chase(`Mash <kbd>Space</kbd> if you like it${L.n ? `. <b>${feeling(like)}</b>` : ''}`);
+    /* never in the middle of a burst of taps, or they would end up in its name */
+    if (this.meetT > L.end && this.meetT - L.last > 0.5) {
+      this.ui.chase('');
+      this.nameIt();
+    }
+  },
+  mash(e) {
+    const L = this.love1;
+    if (!L || this.meetT < 0.5 || !/^Act$|^Key[EQ]$/.test(e.code)) return;
+    L.n++;
+    L.last = this.meetT;
+    L.pop = 1;
+    L.end = Math.min(5.5, Math.max(L.end, this.meetT + 0.7));
+    const like = clamp(L.n / ADORE),
+      p = this.show.position;
+    Snd.sfx.tick();
+    this.fx.rumble(0.1 + like * 0.3, 0.2, 40);
+    this.fx.spray(
+      p,
+      V(0, 1, 0),
+      2 + Math.round(like * 5),
+      0.35 + like * 0.5,
+      [this.newB.col[0], this.newB.col[1], '#ff7fb2'],
+      0.003 + like * 0.003,
+      1,
+      0.5,
+    );
+    if (L.n === ADORE) Snd.sfx.pure();
   },
   nameIt() {
     const d = this.newB;
     const sug = [...NAMES].sort(() => Math.random() - 0.5).slice(0, 4);
     if (d.inspoName && !sug.includes(d.inspoName)) sug[0] = d.inspoName;
+    else if (d.called) sug[0] = d.called;
     else if (!this.save.balls.length && !sug.includes('Michelangelo')) sug[0] = 'Michelangelo';
     const k = kindOf(d),
       noBallWord = [
@@ -90,11 +153,12 @@ export const Machine = {
             ? 'A clear ball with a tiny critter floating inside'
             : `${/^[aeiou]/.test(k.name) ? 'An' : 'A'} ${k.name}${noBallWord ? '' : ' ball'}`;
     const el = this.openSheet(
-      `<div><h2>What's its name?</h2><p>${desc}. ${traitOf(d).label.charAt(0).toUpperCase() + traitOf(d).label.slice(1)}.</p><form><input id="nm" maxlength="22" autocomplete="off" aria-label="Ball name" autofocus placeholder="Give it a name"><div class="row chips">${sug.map((n) => `<button type="button" data-n="${n}">${n}</button>`).join('')}</div><button class="hot">Nice to meet you</button></form></div>`,
+      `<div><h2>What's its name?</h2><p>${d.parent ? `The child of ${d.parent.name.replace(/[<>&]/g, '')}. ` : ''}${desc}. ${traitOf(d).label.charAt(0).toUpperCase() + traitOf(d).label.slice(1)}.</p><form><input id="nm" maxlength="22" autocomplete="off" aria-label="Ball name" autofocus placeholder="Give it a name"><div class="row chips">${sug.map((n) => `<button type="button" data-n="${n}">${n}</button>`).join('')}</div><button class="hot">Nice to meet you</button></form></div>`,
       {},
       'right',
     );
     const i = el.querySelector('input');
+    if (d.called) i.value = d.called;
     el.querySelectorAll('[data-n]').forEach(
       (b) =>
         (b.onclick = () => {
@@ -117,7 +181,27 @@ export const Machine = {
       this.mode = 'play';
       this.persist();
       this.closeSheet();
-      this.ui.stamp(n, 'Just met', 'good', 2);
+      const like = clamp((this.love1?.n || 0) / ADORE);
+      storyOf(d).like = like;
+      grow(d, { known: 4 * like });
+      delete d.called;
+      this.love1 = null;
+      if (like > 0.05) this.you.a.emote(like > 0.6 ? 'big' : like > 0.25 ? 'pump' : 'clap', 0.9 + like * 2.2);
+      if (like > 0.6) {
+        const p = this.you.a.pos;
+        this.fx.spray(
+          V(p.x, p.y + 2, p.z),
+          V(0, 1, 0),
+          20 + Math.round(like * 30),
+          4,
+          [...d.col, '#ffffff'],
+          0.024,
+          1.1,
+          1.4,
+        );
+        this.crowd();
+      }
+      this.ui.stamp(n, like > 0.8 ? 'Love at first sight' : 'Just met', 'good', 2);
       if (!this.save.tut) {
         this.tut = 1;
         setTimeout(() => this.ui.say('Juno', `Hi, ${n}. Welcome to the worst idea we have.`, 4), 900);

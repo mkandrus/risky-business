@@ -29,6 +29,7 @@ import { writeSlot } from './saves.js';
 import { Online } from './online.js';
 import { Story } from './story.js';
 import { Bouncing } from './bouncing.js';
+import { Relics } from './relics.js';
 import { Passport } from './passport.js';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 class Kid {
@@ -524,6 +525,7 @@ export class Game {
     // keyboard + mouse buttons
     if (this.mode === 'replay') return this.endReplay();
     if (this.ui.open) return;
+    if (this.mode === 'meet') return this.mash(e);
     const k = this.me,
       m = this.match,
       c = e.code;
@@ -538,6 +540,7 @@ export class Game {
       if (c === 'KeyM') Snd.setMute(!Snd.isMuted());
       return;
     }
+    if (c === 'KeyE' && this.relicUse()) return;
     if (this.sneak && c !== 'KeyJ' && c !== 'Tab' && c !== 'KeyM' && this.sneak.press(c)) return;
     if (this.editing) {
       const q = this.call;
@@ -822,6 +825,7 @@ for (const o of [
   Online,
   Story,
   Bouncing,
+  Relics,
   Passport,
 ])
   Object.defineProperties(Game.prototype, Object.getOwnPropertyDescriptors(o));

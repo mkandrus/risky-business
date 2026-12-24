@@ -99,4 +99,28 @@ assert.notEqual(relation(got.safe.d), relation(got.reckless.d));
   assert.equal(untold(d).length, 1, 'Perugia and Rome are one country');
   for (const q of DREAMS) assert.equal(HINTS[q.id]?.length, 2, q.id);
 }
+/* children: same kind, colours of their own, one mark, and strangers */
+{
+  const { junior, tokenOf } = await import('../game/js/junior.js'),
+    p = {
+      id: 'a',
+      name: 'Pickle',
+      kind: 'swirl',
+      col: ['#ff3d6e', '#ffd23f', '#e8fbff'],
+      trait: 'true',
+      scuffs: [{ p: [0, 1, 0], r: 0.2, s: 'a bench' }],
+      bond: 200,
+    };
+  for (let i = 0; i < 40; i++) {
+    const c = junior(tokenOf(p), { seed: i, place: 'Rome', nth: i % 9, traits: ['true', 'big'] });
+    assert.equal(c.kind, 'swirl');
+    assert(
+      c.col.every((q) => /^#[0-9a-f]{6}$/.test(q)),
+      c.col.join(),
+    );
+    assert.notDeepEqual(c.col, p.col);
+    assert(c.bond === 0 && c.scuffs.length === 1 && c.called.length <= 22 && c.parent.id === 'a');
+  }
+  assert.equal(junior(tokenOf(p), { seed: 1, place: '', traits: ['true'] }).called, 'Pickle Junior');
+}
 console.log('BOND OK');

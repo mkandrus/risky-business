@@ -4,6 +4,7 @@ import { Actor } from './people.js';
 import * as Snd from './audio.js';
 import { esc } from './ui.js';
 import { clamp, damp, smooth, angleDiff, pick } from './util.js';
+import { isRelic } from './story.js';
 const SEEN = [
   'He saw that. It does not count if they see it.',
   'Lovely. Also, he watched the whole thing. Again, but sneaky.',
@@ -132,7 +133,7 @@ export class Chapel {
       k.ball.visible = false;
       k.a.hold = 0;
     }
-    const nm = g.you.data.name,
+    const nm = g.you.data?.name || 'It',
       here = () => this.here();
     setTimeout(
       () =>
@@ -221,11 +222,13 @@ export class Chapel {
     /* eyes adjust: dark room, bright courtyard */
     const X = g.R.u.uExpo;
     X.value = damp(X.value, p.z > 18.2 ? YARD : g.cf.expo, 2.2, dt);
-    if (!me.data && !this.done && !g.ui.open) return this.empty();
+    /* somebody with relics may come just to visit */
+    if (!me.data && !this.done && !g.ui.open && !g.save.balls.some(isRelic)) return this.empty();
     this.spots.forEach((s, i) => {
       if (Math.hypot(s.x - p.x, s.z - p.z) < 0.85) at = i;
       this.marks[i].material.opacity = 0.45 + 0.3 * Math.sin(g.t * 3 + i);
     });
+    if (me.data && isRelic(me.data)) at = -1; /* it lives here already */
     if (!(at >= 0 && g.keys.KeyE) || this.done) me.a.crouch = damp(me.a.crouch, 0, 7, dt);
     if (this.done < 0) return this.leave(); /* the sheet was closed without choosing */
     if (this.done) {
@@ -373,7 +376,12 @@ export class Chapel {
               ? ''
               : at >= 0 && p.y < 0.5
                 ? `<kbd>E</kbd>Hold to leave ${esc(me.data.name)} here`
-                : 'Find a gold ring to leave it in',
+                : isRelic(me.data)
+                  ? 'A relic. If you lose it, it goes home by itself'
+                  : 'Find a gold ring to leave it in',
+            g.relicNear
+              ? `<kbd>E</kbd>${g.relicNear.d === me.data ? 'Put it back' : `Pick up ${esc(g.relicNear.d.name)}`}`
+              : '',
             this.coughs ? `<kbd>Q</kbd>Teo coughs (${this.coughs})` : '',
           ]
         )
@@ -501,7 +509,7 @@ export class Chapel {
     this.done = -1;
     g.ui.chase('');
     g.openSheet(
-      `<div><h2>Thrown out of the chapel</h2><p>"Signore! No balls! NO BALLS!" The guard walks you all the way to the door. Teo is still coughing for effect.</p><p>${esc(g.you.data.name)} is safe in your sleeve, and not one bit less determined.</p><div class="row"><button class="hot" data-a="again">Sneak back in</button><button data-a="home">Give up for now</button></div></div>`,
+      `<div><h2>Thrown out of the chapel</h2><p>"Signore! No balls! NO BALLS!" The guard walks you all the way to the door. Teo is still coughing for effect.</p><p>${esc(g.you.data?.name || 'Everybody')} is safe in your sleeve, and not one bit less determined.</p><div class="row"><button class="hot" data-a="again">Sneak back in</button><button data-a="home">Give up for now</button></div></div>`,
       { again: () => this.leave(), home: () => this.leave(g.save.at || 'valparaiso') },
     );
   }

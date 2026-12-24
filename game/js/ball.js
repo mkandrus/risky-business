@@ -50,7 +50,7 @@ const PAL = [
   ['#5cd143', '#f0eedc', '#eb6e44'],
 ];
 
-const TRAITS = [
+export const TRAITS = [
   { id: 'true', label: 'bounces true', e: 0.885, ex: 0.6, r: 0.032 },
   { id: 'lively', label: 'way too bouncy', e: 0.925, ex: 0.66, r: 0.03 },
   { id: 'big', label: 'big and heavy', e: 0.865, ex: 0.55, r: 0.041 },

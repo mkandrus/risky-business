@@ -488,6 +488,7 @@ export const Catching = {
   },
   gone(k, how) {
     if (k.st === 'fly' && k.judge && !k.done) this.result(k, false, 'dropped');
+    if (this.relicHome(k)) return;
     const d = k.data;
     if (k.human && how !== 'sea') {
       const t = this.roll(k, how);
@@ -525,14 +526,17 @@ export const Catching = {
     d.state = how;
     d.lostAt = this.place.name;
     d.left = Date.now();
-    if (dream) d.dreamed = true;
+    if (dream) {
+      d.dreamed = true;
+      this.giveToken(d);
+    }
     k.data = null;
     this.persist();
     this.farewell(d, how, dream);
   },
   farewell(d, how, dream) {
     this.openSheet(
-      `<div><h2>${dream ? `${esc(d.name)} did it` : `${esc(d.name)} ${how === 'sea' ? this.cf.lost[0] : this.cf.ride[how][0]}`}</h2><div class="row">${d.thumb ? `<img src="${d.thumb}" width="150" height="150" alt="${esc(d.name)}">` : ''}</div><p>${dream ? `All ${esc(d.name)} ever wanted was ${DREAMS.find((q) => q.id === d.dream).t}. You got it there.` : how === 'sea' ? this.cf.lost[1] : this.cf.ride[how][1]}</p><p>${d.landed ? `Together you landed ${d.landed} shot${d.landed > 1 ? 's' : ''}.${d.bestT ? ` The best was ${esc(d.bestT)}.` : ''}` : 'You had only just met.'}${d.scuffs.length ? ` It carried a scuff from ${esc(d.scuffs[d.scuffs.length - 1].s)}.` : ''}</p>${dream ? '' : '<p>You knew the risk. That was the point of it.</p>'}<div class="row"><button class="hot" data-a="close">Say goodbye</button></div></div>`,
+      `<div><h2>${dream ? `${esc(d.name)} did it` : `${esc(d.name)} ${how === 'sea' ? this.cf.lost[0] : this.cf.ride[how][0]}`}</h2><div class="row">${d.thumb ? `<img src="${d.thumb}" width="150" height="150" alt="${esc(d.name)}">` : ''}</div><p>${dream ? `All ${esc(d.name)} ever wanted was ${DREAMS.find((q) => q.id === d.dream).t}. You got it there. It will turn up in Rome, among the relics. And look: it left you a golden token for the ball machine.` : how === 'sea' ? this.cf.lost[1] : this.cf.ride[how][1]}</p><p>${d.landed ? `Together you landed ${d.landed} shot${d.landed > 1 ? 's' : ''}.${d.bestT ? ` The best was ${esc(d.bestT)}.` : ''}` : 'You had only just met.'}${d.scuffs.length ? ` It carried a scuff from ${esc(d.scuffs[d.scuffs.length - 1].s)}.` : ''}</p>${dream ? '' : '<p>You knew the risk. That was the point of it.</p>'}<div class="row"><button class="hot" data-a="close">Say goodbye</button></div></div>`,
       {
         close: () => {
           if (!this.save.balls.some((b) => b.state === 'pocket') && this.save.coins < 1) {
@@ -550,14 +554,17 @@ export const Catching = {
     const d = k.data,
       dream = d.dream === 'chapel';
     d.state = 'chapel';
-    if (dream) d.dreamed = true;
+    if (dream) {
+      d.dreamed = true;
+      this.giveToken(d);
+    }
     d.left = Date.now();
     d.yard = this.sneak?.at?.z > 17.5; // the ring in the courtyard, not one behind a post
     k.data = null;
     this.persist();
     Snd.sfx.land(12);
     this.openSheet(
-      `<div><h2>${esc(d.name)} lives here now</h2><div class="row">${d.thumb ? `<img src="${d.thumb}" width="150" height="150" alt="${esc(d.name)}">` : ''}</div><p>${d.yard ? 'In the courtyard, with the oranges and the washing. The guard is asleep. He will never know.' : 'Behind a post, under all of that. Nobody will ever look down.'}</p><p>${d.landed ? `${d.landed} shot${d.landed === 1 ? '' : 's'} together${d.bestT ? `, and the best was ${esc(d.bestT)}` : ''}.` : 'You had only just met.'} It came all the way from a 25-cent machine${d.from ? ` in ${esc(d.from.split(',')[0])}` : ''}.</p><p>${dream ? 'That was the dream. You kept your promise.' : 'It never asked for this. It has the best ceiling in the world now.'}</p><div class="row"><button class="hot" data-a="go">Walk out quietly</button></div></div>`,
+      `<div><h2>${esc(d.name)} lives here now</h2><div class="row">${d.thumb ? `<img src="${d.thumb}" width="150" height="150" alt="${esc(d.name)}">` : ''}</div><p>${d.yard ? 'In the courtyard, with the oranges and the washing. The guard is asleep. He will never know.' : 'Behind a post, under all of that. Nobody will ever look down.'}</p><p>${d.landed ? `${d.landed} shot${d.landed === 1 ? '' : 's'} together${d.bestT ? `, and the best was ${esc(d.bestT)}` : ''}.` : 'You had only just met.'} It came all the way from a 25-cent machine${d.from ? ` in ${esc(d.from.split(',')[0])}` : ''}.</p><p>${dream ? 'That was the dream. You kept your promise. It left you a golden token for the ball machine.' : 'It never asked for this. It has the best ceiling in the world now.'}</p><div class="row"><button class="hot" data-a="go">Walk out quietly</button></div></div>`,
       {
         go: () => {
           if (!this.save.balls.some((b) => b.state === 'pocket') && this.save.coins < 1) this.save.coins = 1;

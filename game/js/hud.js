@@ -6,6 +6,7 @@ import { simulate, launch, aimAt, meet } from './shots.js';
 import * as Snd from './audio.js';
 import { esc } from './ui.js';
 import { seeing } from './bond.js';
+import { isRelic } from './story.js';
 import { PLACES } from './places.js';
 import { clamp } from './util.js';
 import { spots } from './parts.js';
@@ -79,7 +80,7 @@ export const Hud = {
               .filter((id) => !PLACES[id].wip || id === this.place.name || location.search.includes('wip'))
               .map(
                 (id) =>
-                  `<li><b>${PLACES[id].title}</b><p>${PLACES[id].blurb}</p>${id === this.place.name ? '<span>You are here</span>' : this.match || this.run ? '' : id === 'chapel' && !this.you.data ? '<span>Bring a ball</span>' : `<button data-t="${id}">Go to ${PLACES[id].title}${id === 'chapel' ? ` with ${esc(this.you.data.name)}` : ''}</button>`}${PLACES[id].looks && !this.match && !this.run && !this.sneak ? `<button data-look="${id}">Look: ${lookOf(this.save, id)[1]}</button>` : ''}</li>`,
+                  `<li><b>${PLACES[id].title}</b><p>${PLACES[id].blurb}</p>${id === this.place.name ? '<span>You are here</span>' : this.match || this.run ? '' : id === 'chapel' && !this.you.data && !S.balls.some(isRelic) ? '<span>Bring a ball</span>' : `<button data-t="${id}">Go to ${PLACES[id].title}${id === 'chapel' && this.you.data ? ` with ${esc(this.you.data.name)}` : ''}</button>`}${PLACES[id].looks && !this.match && !this.run && !this.sneak ? `<button data-look="${id}">Look: ${lookOf(this.save, id)[1]}</button>` : ''}</li>`,
               )
               .join('')}</ul>`
       }<h3>Dares around here</h3><ul class="dares">${this.cf.dares
@@ -490,7 +491,9 @@ export const Hud = {
           me.st !== 'buried' &&
           !(this.near && this.near === this.found?.k && !this.taken)
         )
-          h.push(`<kbd>E</kbd>${this.save.coins > 0 ? 'Get a ball (1 coin)' : 'Ball machine (needs a coin)'}`);
+          h.push(
+            `<kbd>E</kbd>${this.save.tokens?.length ? 'Use your golden token' : this.save.coins > 0 ? 'Get a ball (1 coin)' : 'Ball machine (needs a coin)'}`,
+          );
         else if (!dog && this.near && me.data && me.st === 'hand' && !me.join && this.charge < 0 && !this.run)
           h.push(
             this.found?.k === this.near && !this.taken

@@ -34,10 +34,11 @@ export const knows = (d) => level(d.bond) >= 1;
 export const inBag = (save) => save.balls.filter((b) => b.state === 'pocket');
 /** a dream that costs you the ball makes it a relic */
 export const isRelic = (d) =>
-  !!d.dreamed &&
-  (['sea', 'chapel'].includes(d.dream)
-    ? d.state === d.dream
-    : d.dream === 'bus' && !['pocket', 'left', 'abandoned', 'sea', 'chapel'].includes(d.state));
+  d.state === 'relic' ||
+  (!!d.dreamed &&
+    (['sea', 'chapel'].includes(d.dream)
+      ? d.state === d.dream
+      : d.dream === 'bus' && !['pocket', 'left', 'abandoned', 'sea', 'chapel'].includes(d.state)));
 
 export const Story = {
   // ---------- risk ----------
@@ -70,6 +71,8 @@ export const Story = {
       if (me.st === 'hand' && !me.pk) (this.spotRisk ||= new Spot(this.phys, this.cf)).think(me.a.pos, me.spec());
     }
     this.waitStep(dt);
+    this.riseStep(dt);
+    this.relicStep(dt);
   },
   // ---------- remembering ----------
   storyHit(k, e) {
@@ -157,6 +160,15 @@ export const Story = {
       s.lvl = l;
       this.ui.stamp(relation(d), more, 'good', 3.2);
       Snd.sfx.land(9);
+    } else if (l >= 3 && s.like !== undefined && !s.owned && (s.like < 0.25 || s.like > 0.8)) {
+      s.owned = 1;
+      this.ui.say(
+        d.name,
+        s.like > 0.8
+          ? 'You loved me before I even had a name. I noticed.'
+          : 'You shrugged when you met me. Look at us now.',
+        6.5,
+      );
     } else if (l >= 1 && !d.dream && said < 2 && l > said) {
       s.secret ||= /michel|sistin|leonard|raphael|raffael|botticel/i.test(d.name)
         ? 'chapel'
