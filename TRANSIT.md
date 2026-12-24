@@ -28,7 +28,8 @@ From Joice's design talk, 24 December 2026. Nothing is in the game yet. Read bef
 - Caught by the guard: the ball goes to the station's lost property office, and you can fetch it
 - The nonchalant bounce as the main move on board
 - An unclaimed baggage office by the carousel, with a pile of abandoned balls. The save already keeps them (`state: 'abandoned'`, with `lostAt`), and counts the forgotten strangers it threw away (`save.strangers`), which could be the nameless ones at the bottom. Open: can you take one back? `RELATIONSHIPS.md` says abandoning is for good
-- Three places, three meanings: a station's lost property is for balls that were taken from you, the airport office for balls you gave up, and balls that are gone for good are in neither
+- **Disappeared balls at the airport instead of as relics in Rome** (Joice, to settle with McKane: it changes `relics.js`). Today three kinds sit on the shelf in Rome: balls that ascended, balls that left for their dream (the sea, a ride), and balls left in the chapel. Ordinary lost balls are only in the passport. Open: which of these move, and whether you can only see them or have them back. What hangs on Rome: `isRelic` in `story.js`, the shelf in `relics.js`, and the dream "to meet [parent], in Rome" in `secrets.js`
+- A station's lost property stays what it is: balls taken from you on a ride, which you can fetch
 - Some stations as real places, with ball machines of their own
 - Dreams about a thing in another city ("to bounce off a tuk-tuk", told in Valparaíso). Today `options` in `secrets.js` takes things only from the town you are in
 
