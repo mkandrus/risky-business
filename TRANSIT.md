@@ -24,7 +24,7 @@ From Joice's design talk, 24 December 2026. Nothing is in the game yet. Read bef
 - The airport's baggage carousel goes round with suitcases and, now and then, a ball that isn't yours
 - **Balls that are lost for good show up at the airport,** in passing. Relics stay in Rome
 - **Somebody else can claim a ball you left behind,** at the baggage claim. A left ball is still in its place 70% of the time you go back. Only some of the times it isn't, you see it claimed
-- **You can play that person for it:** HORSE, by the carousel, for keeps. You stake a ball from your bag, and you choose which. Win and you have both, lose and both are gone
+- **You can play that person for it:** HORSE, by the carousel, for keeps. You stake a ball from your bag, and you choose which, but they only accept one that knows you (`knows` in `story.js`): "That one? You two just met." With no such ball there is no match. Win and you have both, lose and both are gone
 - No mending balls, no practice mode on board, and balls don't tell you where to go next
 
 ## Ideas, not decided
@@ -70,7 +70,7 @@ Sizes are outside sizes of the real ones, made a little smaller for the walls. T
 ## Balls at the airport
 `assets-src/transit/baggage.mjs` decides on the way to a town what became of the balls you left there: 70% still in place, 20% missing this time ("Somebody moved it. Maybe next time"), 10% claimed by somebody else, for good. The 10% is a guess to try out. At most one claim a trip. Of balls lost for good you meet at most two a trip, and often none.
 
-**The match for a claimed ball.** Open: how long it lasts, what your ball does in their hand, and what stops you from always staking a ball you don't care about. An idea for that: they only accept a ball that knows you (`knows` in `story.js`). With no such ball in the bag, there is no match. It makes the baggage hall a place you can play in, so it comes after the terminal that is only a loading screen. `docs/playtest/PROPOSALS.md` already says that playing for keeps needs a talk of its own: June wants it, Wren would hate it. So walking away must be possible too.
+**The match for a claimed ball.** Open: how long it lasts, and what your ball does in their hand. It makes the baggage hall a place you can play in, so it comes after the terminal that is only a loading screen. `docs/playtest/PROPOSALS.md` already says that playing for keeps needs a talk of its own: June wants it, Wren would hate it. So walking away must be possible too.
 
 **To settle with McKane:** the 70% rule (`THERE` in `story.js`) was in his version until `ee04245`, 24 December, which took it out: "Balls never vanish by themselves". So today a left ball is there every time. Bringing it back undoes that decision. Playing it in the game also needs `lostAt` and a goodbye for a claimed ball.
 
