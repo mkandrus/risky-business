@@ -54,6 +54,12 @@ Reading the project's own code and notes first cost about as much as steps 1 to 
 | Colours | half | sample wall, roof and wood in sun and in shade. The renderer still darkens them, so compare after a bake |
 | Which thing is dear to somebody | no | ask. The favourite thing in this place was a rock that I had made knee-high and put in the wrong corner |
 
+## Next for the first place made this way
+- Hands that really go into the snow when digging. Now somebody kneels and snow flies, but the arms hang
+- Boulders with edges, a thicker spruce, bark on the trunks, a wide garage door with flat panels instead of deep ones
+- The neighbours are boxes from the map: right place and size, wrong faces
+- `solid.test.mjs` finds 0.8% of the surface not solid (the hand-made towns are allowed 0.1 to 0.2%): twigs and far trees
+
 ## Taking the photos next time
 - Walk once round everything, a picture every 5 m, phone level, wide lens. Two or three known things in every picture
 - Every corner of the house and both ends of every fence, each in at least three pictures
