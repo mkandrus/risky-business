@@ -50,10 +50,10 @@ export function key(k, device = 'keys', hold) {
   return `<kbd class="k">${k}</kbd>`; // with a class, so nobody translates it a second time
 }
 // sprinting and sliding are written by name. keyed() and inked() know them once swarm/mover is merged; until then this does
-const NAMED = { Sprint: ['Shift', 'ZL'], Slide: ['Q', 'B'], Sig: ['R', 'R'] };
+const NAMED = { Sprint: ['Shift', 'ZL'], Slide: ['Z', 'B'], Bounce: ['Q', 'L'], Sig: ['R', 'R'] };
 export const draw = (html, device = 'keys') =>
   html
     ? html
-        .replace(/<kbd>(Sprint|Slide|Sig)<\/kbd>/g, (m, k) => `<kbd>${NAMED[k][+(device === 'pad')]}</kbd>`)
+        .replace(/<kbd>(Sprint|Slide|Bounce|Sig)<\/kbd>/g, (m, k) => `<kbd>${NAMED[k][+(device === 'pad')]}</kbd>`)
         .replace(/<kbd>([^<]*)<\/kbd>(\s*)(Hold)?/g, (m, k, s, h) => key(k, device, !!h) + s + (h || ''))
     : html;

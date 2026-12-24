@@ -218,7 +218,10 @@ export class Actor {
       p.lob = 0;
     }
     // a ball that is brought back by something flies outside the simulation: go by what the rules say to reach for
-    const r = this.reach;
+    // hands at work: { R or L: where, low: how far down, t: seconds it still counts }
+    const J = this.job;
+    if (J && (J.t -= dt) < -0.2) this.job = null;
+    const r = J ? J.R || J.L : this.reach;
     if (r && b.mode !== BALL.FLY && b.mode !== BALL.LOOSE) {
       const l = this.lastReach;
       b.vx = l ? (r.x - l.x) / dt : 0;
@@ -238,7 +241,7 @@ export class Actor {
     // the exact edge they hang from: { x, y, z, nx, nz } in the world, or null
     c.edge = p.mode === MOVE.HANG && this.phys?.holds ? edgeOf(this.phys, p, this.edge) : null;
     c.sad = this.sad;
-    c.crouch = this.crouch;
+    c.crouch = Math.max(this.crouch, J?.low || 0);
     c.busy = this.id === 'guard';
     c.mood = this.mood === 'shock' ? 'wow' : this.mood;
     c.spin = this.spinT > 0 ? (1 - ease(0, SPIN, this.spinT)) * TAU : 0;

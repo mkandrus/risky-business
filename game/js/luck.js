@@ -2,7 +2,9 @@
 import { THREE } from './render.js';
 import { BallMesh, traitOf } from './ball.js';
 import * as Snd from './audio.js';
-import { esc, level } from './ui.js';
+import { esc } from './ui.js';
+import { luckOf } from './bond.js';
+import { wantsToGo } from './secrets.js';
 import { clamp, lerp, damp, smooth, pick, TAU } from './util.js';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const ODDS = [0, 0.08, 0.22, 0.42, 0.64],
@@ -112,18 +114,16 @@ function bird(kind) {
   g.scale.setScalar(peli ? 1.35 : 1.05);
   return g;
 }
-/** the dream that comes true when a ball is lost this way */
-export const dreamOf = (how) => (how === 'sea' ? 'sea' : how === 'over' || how === 'road' ? null : 'bus');
 export const Luck = {
   seaWindow(d) {
-    return WINDOW[level(d.bond)];
+    return WINDOW[luckOf(d)];
   },
   /** decided the moment a ball is lost; nobody is told */
   roll(k, how) {
     const d = k.data,
-      L = level(d.bond);
+      L = luckOf(d);
     if (!SAID[this.place.name]) return null;
-    if (d.dream && d.dream === dreamOf(how) && !d.dreamed) return null; // its dream: let it go
+    if (how === 'gutter' || how === 'crushed' || wantsToGo(d, how)) return null; // its dream: let it go
     if (/lil['’]?\s*wayne|weezy/i.test(d.name) && !d.found) return 'puddle';
     if (Math.random() > ODDS[L]) return null;
     const r = Math.random();
@@ -133,7 +133,7 @@ export const Luck = {
   },
   thank(k, word, line) {
     const d = k.data;
-    d.bond += 8;
+    this.closeCall(d, 'Gone, until the world gave it back', this.rescue(d, 8));
     d.miracles = (d.miracles || 0) + 1;
     this.persist();
     this.ui.stamp(word, line, 'yes', 2.4);
@@ -198,7 +198,7 @@ export const Luck = {
       W = SAID[this.place.name],
       type = this.roll(k, 'sea');
     this.seaT = this.seaWindow(d);
-    this.seaL = level(d.bond);
+    this.seaL = luckOf(d);
     this.luck = type ? { type, t: 0 } : null;
     const p = k.ball.position;
     this.fx.spray(p, V(0, 1, 0), 26, 3.4, ['#d8eef2', '#ffffff', '#a8d4dc'], 0.022, 0.7, 0.8);
@@ -444,7 +444,7 @@ export const Luck = {
             delete d.puddle;
             d.found = 1;
             d.state = 'pocket';
-            d.bond += 30;
+            this.closeCall(d, 'Lost, and found in a puddle', 30);
             this.world.g.remove(q.m, q.ball);
             this.pud = null;
             this.cine = null;

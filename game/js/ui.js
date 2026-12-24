@@ -8,6 +8,7 @@ import { move, page } from './ui/nav.js';
 import { esc, brief } from './ui/el.js';
 import { shout, deep } from './ui/shout.js';
 export { esc };
+import { relation, sides } from './bond.js';
 import { keyed } from './controls.js';
 const $ = (s) => document.querySelector(s);
 export const LEVELS = [
@@ -25,7 +26,7 @@ export class UI {
   constructor() {
     install();
     $('#ui').innerHTML =
-      `<div id="hud" hidden><b id="arrow">${ARROW}</b><div id="labels"></div><div id="score"></div><div id="call" class="slab"></div><canvas id="meter" width="360" height="360"></canvas><div id="power"><i></i></div><div id="runbox"></div><div id="pops"></div><div id="say" class="slab" aria-live="polite"></div><div id="stamp" aria-live="assertive"></div><div id="ball"></div><div id="hint"></div><div id="chase" class="slab"></div><div id="task" class="slab"></div></div><div id="tape" hidden><span id="rec" class="slab">Play ▶</span><span id="tc"></span><span id="skip" class="slab flip"></span></div><div id="sheet" hidden></div><div id="load" role="status"><div class="lo top"><h1>Risky<br>Business</h1></div><div class="lo low"><p id="lt">Valparaíso</p></div><div class="seam"><i></i></div>${capsule('hot', { cls: 'spin' })}</div>`;
+      `<div id="hud" hidden><b id="arrow">${ARROW}</b><div id="labels"></div><div id="score"></div><div id="call" class="slab"></div><canvas id="meter" width="360" height="360"></canvas><div id="power"><i></i></div><div id="danger"></div><div id="runbox"></div><div id="pops"></div><div id="say" class="slab" aria-live="polite"></div><div id="stamp" aria-live="assertive"></div><div id="ball"></div><div id="hint"></div><div id="chase" class="slab"></div><div id="task" class="slab"></div></div><div id="tape" hidden><span id="rec" class="slab">Play ▶</span><span id="tc"></span><span id="skip" class="slab flip"></span></div><div id="sheet" hidden></div><div id="load" role="status"><div class="lo top"><h1>Risky<br>Business</h1></div><div class="lo low"><p id="lt">Valparaíso</p></div><div class="seam"><i></i></div>${capsule('hot', { cls: 'spin' })}</div>`;
     this.sayT = 0;
     this.stampT = 0;
     this.now = 0;
@@ -316,6 +317,14 @@ export class UI {
     }
     x.restore();
   }
+  /** how likely this throw is to lose the ball, in a word */
+  danger(word, step = 0) {
+    if (this.dg === word) return;
+    this.dg = word;
+    const e = $('#danger');
+    e.className = word ? `on slab risk r${step}` : '';
+    if (word) e.textContent = word;
+  }
   power(k) {
     if (this.pk === k) return;
     this.pk = k;
@@ -342,9 +351,10 @@ export class UI {
     });
     const n = /^(\d+) coins?$/.exec(extra)?.[1],
       up = n !== undefined && this.coinsShown !== undefined && +n > this.coinsShown,
-      closer = d && this.bondShown?.[0] === d && d.bond > this.bondShown[1],
+      closer = d && this.bondShown?.[0] === d && d.bond > this.bondShown[1] + 0.4,
       money = n !== undefined ? `<span class="money" role="img" aria-label="${extra}">${coin()}${n}</span>` : '';
     if (n !== undefined) this.coinsShown = +n;
+    /* it grows a little all the time you are together: only a jump is news */
     this.bondShown = d && [d, d.bond];
     if (up || closer) this.news(this.nt);
     if (!d) {
@@ -353,8 +363,10 @@ export class UI {
     }
     const l = level(d.bond),
       a = LEVELS[l][0],
-      b = LEVELS[l + 1]?.[0] ?? a;
-    e.innerHTML = `<div class="pot">${d.thumb ? `<img src="${d.thumb}" alt="">` : ''}${HALF}</div><div class="what"><b>${esc(d.name)}</b><small${money ? '' : ' class="on"'}>${money ? esc(this.nt || LEVELS[l][1]) : extra}</small>${money}<span class="bar"><i style="transform:scaleX(${b > a ? (d.bond - a) / (b - a) : 1})"></i></span></div>`;
+      b = LEVELS[l + 1]?.[0] ?? a,
+      full = b > a ? ((d.bond - a) / (b - a)) * 100 : 100,
+      dare = d.bond > 0 ? sides(d).risk / d.bond : 0.5;
+    e.innerHTML = `<div class="pot">${d.thumb ? `<img src="${d.thumb}" alt="">` : ''}${HALF}</div><div class="what"><b>${esc(d.name)}</b><small${money ? '' : ' class="on"'}>${money ? esc(this.nt || relation(d)) : extra}</small>${money}<span class="bar two" title="Risk and familiarity"><i style="width:${full * dare}%"></i><i class="known" style="width:${full * (1 - dare)}%"></i></span></div>`;
   }
   /**
    * For this turn you have something of whoever set the shot: a move, a ball's trick, an arm. Its name goes up in their colour, and the

@@ -170,3 +170,27 @@ export function openSaves(store = globalThis.localStorage) {
   S.save = S.slots[S.active] || fresh();
   return S;
 }
+/** The browser is full. Give up the least important thing in this save, and say what it was: { ball } if it was a ball that waited somewhere.
+ *  Order: balls nobody knew that are gone, then pictures of balls that are gone, then waiting balls you hardly knew, then other waiting ones,
+ *  each time the oldest. Balls you carry, relics and what you did are never touched. Null: there is nothing left to give up */
+export function makeRoom(save) {
+  const old = (l) => l.sort((a, b) => (a.left || 0) - (b.left || 0))[0],
+    gone = save.balls.filter((b) => !['pocket', 'left', 'relic'].includes(b.state) && !b.dreamed),
+    left = save.balls.filter((b) => b.state === 'left'),
+    knew = (b) => (b.bond || 0) >= 10;
+  const stranger = old(gone.filter((b) => !knew(b) && !b.puddle));
+  if (stranger) {
+    save.balls = save.balls.filter((b) => b !== stranger);
+    save.strangers = (save.strangers || 0) + 1;
+    return { what: 'stranger' };
+  }
+  const pic = old(gone.filter((b) => b.story?.pic));
+  if (pic) {
+    pic.story.pic = null;
+    return { what: 'photo' };
+  }
+  const b = old(left.filter((q) => !knew(q))) || old(left);
+  if (!b) return null;
+  save.balls = save.balls.filter((q) => q !== b);
+  return { what: 'ball', ball: b };
+}

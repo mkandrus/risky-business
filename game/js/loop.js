@@ -10,6 +10,7 @@ import { T } from './tuning.js';
 import * as Snd from './audio.js';
 import { esc, level } from './ui.js';
 import { clamp, damp, smooth, pick, TAU, angleDiff } from './util.js';
+import { PACE, EASE } from './rhythm.js';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 export const newCall = () => ({
   hits: [],
@@ -477,19 +478,44 @@ export const Loop = {
       }
     }
     if (!play) this.hold = false;
+    const busy = !this.net && (this.bugnet || this.lifting || this.rising); // both hands are on the net, on a grate, or it is leaving
+    if (busy) mx = mz = 0;
+    // where you want to go, in the world. A ball bounced on the move has to know (bouncing.js), and then you ease into it at walking pace
+    {
+      const s = Math.sin(this.yaw),
+        c = Math.cos(this.yaw),
+        v = T.move.run,
+        x = (s * mz - c * mx) * v,
+        z = (c * mz + s * mx) * v;
+      if (k.st === 'dribble') {
+        this.wish = { x: x * PACE, z: z * PACE };
+        const w = (this.eased ||= { x: k.p.vx, z: k.p.vz });
+        w.x = damp(w.x, this.wish.x, EASE, dt);
+        w.z = damp(w.z, this.wish.z, EASE, dt);
+        mx = (w.z * s - w.x * c) / v;
+        mz = (w.x * s + w.z * c) / v;
+      } else {
+        this.wish = { x, z };
+        this.eased = null;
+      }
+    }
+    // Q bounces a ball you hold. Sprinting, without one, or when it counts, it slides
+    const bounces =
+      k.st === 'dribble' ||
+      (k.st === 'hand' && k.data && !aim && !this.match && !this.run && !this.net && !K.ShiftLeft && !K.sprint);
     const b =
       (this.hold ? BTN.THROW : 0) |
       (this.back ? BTN.BACK : 0) |
       (this.lob ? BTN.LOB : 0) |
       (play && (K.ShiftLeft || K.ShiftRight || K.sprint) ? BTN.SPRINT : 0) |
-      (play && (K.KeyZ || K.slide || (K.KeyQ && !this.sneak)) ? BTN.SLIDE : 0) |
+      (play && (K.KeyZ || K.slide || (K.KeyQ && !this.sneak && !bounces)) ? BTN.SLIDE : 0) |
       (play && (K.jump || (this.hopT = Math.max(0, (this.hopT || 0) - dt)) > 0) ? BTN.JUMP : 0) |
       (aim && (K.ShiftLeft || K.sprint) ? BTN.LOCK : 0) |
       // F is behind the back while winding up, and the ball's own trick once it flies
       (play && K.KeyF && this.charge < 0 ? BTN.ABILITY : 0) |
       (play && K.KeyE && this.dogs?.hand ? BTN.USE : 0) |
       (play && K.KeyR ? BTN.SIG : 0) | // the signature move. The simulation knows when it counts
-      (this.editing ? BTN.FACE : 0) |
+      (this.editing || busy ? BTN.FACE : 0) |
       this.pulse;
     // this.aim is as old as the throw once the ball is gone, and some moves go where you point right now
     const at = (k.st === 'hand' && this.aim) || ((aim || k.b.sig || k.b.sigR) && this.aimPoint());

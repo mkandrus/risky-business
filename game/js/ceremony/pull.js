@@ -12,12 +12,16 @@
 import { THREE } from '../render.js';
 import { T } from '../tuning.js';
 import { rig } from '../audio.js';
+import * as Snd from '../audio.js';
 import { BallMesh, warm } from '../ball.js';
 import { inkFor } from '../balls/ink.js';
-import { RARITIES, TRICKS, abilityOf, bondStep, entryOf, rarityIndex, statsOf } from '../balls/catalogue.js';
+import { RARITIES, TRAITS, TRICKS, abilityOf, bondStep, entryOf, rarityIndex, statsOf } from '../balls/catalogue.js';
 import { change, fixLuck, makeBall, metOf, oddsNow, pull } from '../balls/odds.js';
 import { clamp, damp, lerp, TAU } from '../util.js';
 import { NAMES } from '../lines.js';
+import { junior } from '../junior.js';
+import { storyOf, grow } from '../bond.js';
+import { ADORE, feeling } from '../machine.js';
 import { esc } from '../ui.js';
 import { keyed } from '../controls.js';
 import { BEAT, EASE, ENTRANCE, ENTRANCE2 } from './beats.js';
@@ -27,6 +31,7 @@ import { Letters, STAR, wrap } from './letters.js';
 import { PullSound } from './sound.js';
 import { Stage } from './stage.js';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
+const MASH = 2.6; // seconds to show how much you like it
 const A = V(),
   B = V(),
   C = V(),
@@ -225,8 +230,38 @@ export class Pull {
     if (!this.on) return false;
     const go = code === 'KeyE' || code === 'Act' || code === 'Enter';
     if (this.phase === 'coins' && go) this.more = true;
+    else if (this.phase === 'calm') this.mash(code);
     else if (this.phase === 'show' && this.phaseT > (this.known ? 0.12 : T.pull.skip)) this.fast = this.cut = true;
     return true;
+  }
+  /** how much do you like it? Every tap says more. MASH seconds to begin with, and a little longer while you go on */
+  mash(code) {
+    const L = this.love;
+    if (!L || L.over || !/^(Act|Space|KeyE|KeyQ|Enter)$/.test(code)) return;
+    L.n++;
+    L.last = L.t;
+    L.pop = 1;
+    L.end = Math.min(5.5, Math.max(L.end, L.t + 0.7));
+    const like = Math.min(1, L.n / ADORE),
+      b = this.show;
+    Snd.sfx.tick();
+    this.g.fx.rumble(0.1 + like * 0.3, 0.2, 40);
+    this.stage.bits.burst(
+      2 + Math.round(like * 6),
+      {
+        p: b.position,
+        size: 0.012,
+        color: [b.d?.col?.[0] || '#ff7fb2', '#ff7fb2', '#fff6e0'],
+        shape: 'star',
+        g: 0.3,
+        drag: 1.2,
+        life: 0.9,
+        face: true,
+      },
+      0.5 + like * 0.6,
+      1,
+    );
+    if (L.n === ADORE) Snd.sfx.pure();
   }
   get held() {
     const k = this.g.keys;
@@ -249,7 +284,12 @@ export class Pull {
   photos() {
     this.cab.photos(
       this.g.save.balls
-        .filter((b) => b.state !== 'pocket' && b.state !== 'chapel' && b.thumb && rarityIndex(entryOf(b).rarity) > 1)
+        .filter(
+          (b) =>
+            !['pocket', 'chapel', 'left', 'relic', 'abandoned'].includes(b.state) &&
+            b.thumb &&
+            rarityIndex(entryOf(b).rarity) > 1,
+        )
         .sort((a, b) => (b.left || 0) - (a.left || 0))
         .slice(0, 3),
     );
@@ -265,10 +305,12 @@ export class Pull {
   room() {
     return T.odds.bag - this.g.save.balls.filter((b) => b.state === 'pocket').length;
   }
-  begin() {
+  /** token: a golden one instead of a coin. What comes out is that ball's child (junior.js) */
+  begin(token = null) {
     if (this.on) return;
     const g = this.g;
     this.on = true;
+    this.token = token;
     this.cab.settle(false);
     if (!this.cab.staged) this.compile(new THREE.Mesh(this.cab.body.geometry, this.cab.skins[1]));
     this.fast = false;
@@ -467,8 +509,9 @@ export class Pull {
       price = Math.round(T.odds.price);
     for (;;) {
       const i = this.n++;
-      g.coins(-price);
+      if (!this.token) g.coins(-price);
       yield* this.part(this.coinIn(i));
+      if (this.token) return;
       this.more = false;
       const can = this.n < most && g.save.coins >= price && this.room() > this.n;
       if (!can) return;
@@ -526,7 +569,19 @@ export class Pull {
     const seen = metOf(S),
       luck = (S.luck = fixLuck(S.luck)),
       got = [];
-    for (let i = 0; i < this.n; i++) {
+    const T0 = this.token;
+    if (T0) {
+      const d = junior(T0, {
+        seed: (Math.random() * 1e9) | 0,
+        place: g.cf.from,
+        nth: S.balls.filter((b) => b.parent?.id === T0.id).length,
+        traits: TRAITS.map((t) => t.id),
+      });
+      d.id = 'b' + Date.now().toString(36);
+      S.tokens = S.tokens.filter((t) => t !== T0);
+      got.push(d);
+    }
+    for (let i = 0; !T0 && i < this.n; i++) {
       const force = this.force?.shift(),
         r = pull(Math.random, luck, seen);
       const e = force ? { entry: entryOf(makeBall(force)), col: undefined } : r;
@@ -1785,6 +1840,7 @@ export class Pull {
       size = b.scale.x;
     let opened = 0,
       t = 0;
+    const L = (this.love = { n: 0, t: 0, end: MASH, last: 0, pop: 0, over: false });
     while (!this.done) {
       const dt = this.dt;
       t += dt;
@@ -1793,7 +1849,9 @@ export class Pull {
       this.calmAt(A);
       A.y += Math.sin(t * 1.5) * 0.006;
       b.position.copy(from).lerp(A, k);
-      b.scale.setScalar(lerp(size, this.big * CALM, k));
+      L.t = t;
+      L.pop = Math.max(0, L.pop - dt * 6);
+      b.scale.setScalar(lerp(size, this.big * CALM, k) * (1 + 0.13 * L.pop + 0.1 * Math.min(1, L.n / ADORE)));
       this.splashTo = null;
       this.cover(lerp(k0, s && s < 4 ? 4.2 : 3.6, EASE.io(clamp(t / 1.4))));
       if (t > 0.9) this.disp.visible = false;
@@ -1816,8 +1874,16 @@ export class Pull {
       B.set(1, 0, 0).applyQuaternion(this.R.cam.quaternion);
       Q.setFromAxisAngle(B, this.vy * dt);
       b.quaternion.premultiply(Q);
-      if (!opened && t > 0.45) {
+      if (!opened && t > 0.45)
+        this.letters.ask(
+          g.ui.ink(keyed('<kbd>Space</kbd> Mash if you like it')),
+          L.n ? feeling(Math.min(1, L.n / ADORE)) : '',
+        );
+      /* never in the middle of a burst of taps, or they would end up in its name */
+      if (!opened && t > L.end && t - L.last > 0.5) {
         opened = 1;
+        L.over = true;
+        this.letters.ask('');
         this.tag(d, s);
       }
       if (Math.random() < dt * (0.4 + s * 0.5)) {
@@ -1886,6 +1952,7 @@ export class Pull {
       a = abilityOf(d),
       // a few names to tap, for whoever has no keyboard. They only fill the box: the player always names a ball
       used = g.save.balls.map((q) => q.name),
+      own = d.called, // a child has a name already, if you like it
       free = [...new Set([...NAMES, ...(e.names || [])])]
         .filter((n) => !used.includes(n))
         .sort(() => Math.random() - 0.5),
@@ -1897,11 +1964,10 @@ export class Pull {
       dark = s === 0 || s === 1 || s === 4,
       bar = ['#e0893f', '#1f9c8a', '#3f5be0', '#d6336f', '#e8431f'][s];
     const el = g.openSheet(
-      `<div style="--c:${s ? r.color : '#ecd9b8'};--t:${dark ? '#1e1b45' : '#fff'};--b:${bar};--g:${s === 0 ? '#ffd56b' : r.color}"><span class="rar">${s ? STAR.repeat(s) : ''}${r.name}</span><h2>${esc(e.name)}</h2><div class="stats">${STATS.map(([k, n, soft], i) => `<span>${n}</span><i class="${soft ? 'soft' : ''}" role="img" aria-label="${n} ${Math.round(st[k])} out of 100"><b style="width:${Math.max(4, st[k])}%;animation-delay:${0.25 + i * 0.07}s"></b></i>`).join('')}</div>${trick ? `<div class="trick"><b>${trick[0]}</b><span>${trick[1]}</span></div>` : learns ? `<div class="trick later"><b>${learns[0]}</b><span>When its dream comes true</span></div>` : ''}<form><label for="nm">Name</label><input id="nm" maxlength="22" autocomplete="off" ${matchMedia('(pointer: coarse)').matches ? '' : 'autofocus '}placeholder="Name it"><div class="chips">${(some.length <
-      4
-        ? NAMES
-        : some
-      )
+      `<div style="--c:${s ? r.color : '#ecd9b8'};--t:${dark ? '#1e1b45' : '#fff'};--b:${bar};--g:${s === 0 ? '#ffd56b' : r.color}"><span class="rar">${s ? STAR.repeat(s) : ''}${r.name}</span><h2>${esc(e.name)}</h2>${d.parent ? `<p>The child of ${esc(d.parent.name)}</p>` : ''}<div class="stats">${STATS.map(([k, n, soft], i) => `<span>${n}</span><i class="${soft ? 'soft' : ''}" role="img" aria-label="${n} ${Math.round(st[k])} out of 100"><b style="width:${Math.max(4, st[k])}%;animation-delay:${0.25 + i * 0.07}s"></b></i>`).join('')}</div>${trick ? `<div class="trick"><b>${trick[0]}</b><span>${trick[1]}</span></div>` : learns ? `<div class="trick later"><b>${learns[0]}</b><span>When its dream comes true</span></div>` : ''}<form><label for="nm">Name</label><input id="nm" maxlength="22" autocomplete="off" ${matchMedia('(pointer: coarse)').matches ? '' : 'autofocus '}placeholder="Name it"><div class="chips">${[
+        ...(own ? [own] : []),
+        ...(some.length < 4 ? NAMES : some),
+      ]
         .slice(0, 4)
         .map((n) => `<button type="button" data-n="${esc(n)}">${esc(n)}</button>`)
         .join('')}</div><button class="hot" aria-disabled="true">Keep</button></form></div>`,
@@ -1914,6 +1980,7 @@ export class Pull {
         inp.classList.remove('shake');
       };
     inp.oninput = ready;
+    if (own) (inp.value = own), ready();
     for (const b of el.querySelectorAll('[data-n]'))
       b.onclick = (ev) => {
         inp.value = b.dataset.n;
@@ -1959,6 +2026,11 @@ export class Pull {
     if (!n || S.balls.includes(d)) return;
     d.name = n;
     delete d.fresh;
+    delete d.called;
+    d.born = g.place.name;
+    const like = Math.min(1, (this.love?.n || 0) / ADORE);
+    storyOf(d).like = like;
+    grow(d, { known: 4 * like });
     d.thumb = g.thumb(d);
     S.balls.push(d);
     S.pending = (S.pending || []).filter((q) => q !== d);
@@ -1966,6 +2038,8 @@ export class Pull {
     g.you.equip(d);
     g.persist();
     g.closeSheet();
+    if (like > 0.05) g.you.a.emote(like > 0.6 ? 'big' : like > 0.25 ? 'pump' : 'clap', 0.9 + like * 2.2);
+    if (like > 0.8) setTimeout(() => g.ui.stamp(n, 'Love at first sight', 'good', 2), 900);
     this.done = true;
   }
   // ---------- the picture ----------

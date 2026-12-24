@@ -3,14 +3,15 @@
 import { parent, missBy, nearMiss, shout } from './parts.js';
 import { THREE } from './render.js';
 import { sentence, risk, FLAIR } from './shots.js';
+import { dangerWord } from './danger.js';
+import { wantsToGo, dreamOf } from './secrets.js';
 import * as Snd from './audio.js';
-import { esc, level, LEVELS } from './ui.js';
+import { esc } from './ui.js';
 import { newCall } from './loop.js';
 import { clamp, lerp, pick } from './util.js';
-import { DREAMS, DARES, dreamText, has } from './lines.js';
+import { DARES, has } from './lines.js';
 import { says } from './cast/index.js';
 import { brief } from './ui/el.js';
-import { dreamOf } from './luck.js';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 export const Catching = {
   // ---------- catching ----------
@@ -109,14 +110,22 @@ export const Catching = {
     if (k.human) {
       this.cancel();
       if (good) {
-        const lifted = this.love(k, (called ? 1 : 0.4) * r, did, called),
-          pts = this.score(k, r, !!called);
+        this.storyShot(k, did, { style: r, called: !!called, ok: true });
+        const lifted = this.love(k, did, called),
+          pts = this.score(k, r, !!called),
+          near = k.danger >= 3 ? dangerWord(k.danger) : '';
         if (called || r >= 3) k.a.emote(r >= 7 || (called && this.streak >= 4) ? 'big' : 'pump', r >= 7 ? 1.7 : 1.05);
         Snd.sfx.land(r);
         // one word. The line under it is only ever the shot you called
         this.ui.stamp(
-          k.st !== 'hand' || k.grade === 1 ? 'Clean' : k.grade === 2 ? 'Perfect' : 'Caught',
-          called ? this.shotName(called) : '',
+          k.danger >= 7
+            ? 'Risky business!'
+            : k.st !== 'hand' || k.grade === 1
+              ? 'Clean'
+              : k.grade === 2
+                ? 'Perfect'
+                : 'Caught',
+          [k.danger < 7 && near, called ? this.shotName(called) : ''].filter(Boolean).join(' · '),
           'yes',
           this.run ? 1 : 1.3,
         );
@@ -149,6 +158,7 @@ export const Catching = {
         }
       } else if (called) {
         const lost = this.miss();
+        this.storyShot(k, did, { style: r, called: true, ok: false });
         this.save.stats.bails++;
         if (k.data) k.data.dropped++;
         Snd.sfx.bail();
@@ -175,11 +185,17 @@ export const Catching = {
                     .join(', ')
                 : why === 'binned'
                   ? 'Wrong target'
-                  : why === 'caughtbin'
-                    ? `It had to go in ${L(called.into)}`
-                    : j.ready
-                      ? 'So close'
-                      : never('the target')) + (lost > 2 ? `. ${lost} in a row lost` : ''),
+                  : why === 'tire'
+                    ? 'Under a wheel'
+                    : why === 'hole'
+                      ? 'Down a hole'
+                      : why === 'wet'
+                        ? `Into ${this.cf.sea}`
+                        : why === 'caughtbin'
+                          ? `It had to go in ${L(called.into)}`
+                          : j.ready
+                            ? 'So close'
+                            : never('the target')) + (lost > 2 ? `. ${lost} in a row lost` : ''),
           'bad',
           near ? 2 : 1.3,
         );
@@ -226,11 +242,9 @@ export const Catching = {
         k.a.emote(pick(['big', 'clap', 'clap', 'pump']), 1.2 + Math.random() * 0.5);
   },
   // ---------- attachment ----------
-  love(k, g, did, called) {
+  love(k, did, called) {
     const d = k.data;
     if (!d) return;
-    const a = level(d.bond);
-    d.bond += g;
     d.landed++;
     const r = risk(did, this.phys.surf);
     if (r > d.best) {
@@ -246,39 +260,8 @@ export const Catching = {
           Snd.sfx.coin();
           setTimeout(() => this.ui.say('Dare done', `${x.t}. +${x.pay} coin${x.pay > 1 ? 's' : ''}`), 1800);
         }
-    const l = level(d.bond);
-    if (l > a) setTimeout(() => this.levelUp(d, l), 2700);
-    const D = d.dream && !d.dreamed ? d.dream : null;
-    if (
-      D &&
-      ((D === 'bell' && did.hits.some((h) => parent(h) === 'bell')) ||
-        (D === 'steps' && k.steps.size >= 15) ||
-        (D === 'far' && k.far >= 20) ||
-        (D === 'funi' && did.hits.some((h) => this.cf.moving.includes(parent(h)))) ||
-        (D === 'three' && new Set(did.hits.map(parent)).size >= 4))
-    ) {
-      d.dreamed = true;
-      d.bond += 25;
-      setTimeout(() => {
-        this.ui.stamp('Dream come true', `${d.name} got ${dreamText(d)}`, 'yes', 2.4);
-        Snd.sfx.land(12);
-        setTimeout(() => this.learnt(d), 2600);
-      }, 3000);
-    }
+    this.wishShot(k, did);
     this.persist();
-  },
-  levelUp(d, l) {
-    if (l === 1 && !d.dream)
-      d.dream = /michel|sistin|leonard|raphael|raffael|botticel/i.test(d.name)
-        ? 'chapel'
-        : pick(DREAMS.filter((x) => x.id !== 'chapel')).id;
-    this.persist();
-    Snd.sfx.land(9);
-    this.better(d);
-    if (l === 1) {
-      this.ui.stamp(d.name, 'has a dream', 'good', 2);
-      setTimeout(() => this.ui.say(d.name, `I want ${dreamText(d)}.`, 7), 900);
-    } else this.ui.stamp(LEVELS[l][1], `Longer aim line`, 'yes', 2);
   },
   splash(k) {
     const s = k.sim,
@@ -307,6 +290,7 @@ export const Catching = {
   },
   gone(k, how) {
     if (k.st === 'fly' && k.judge && !k.done) this.result(k, false, 'dropped');
+    if (this.relicHome(k)) return;
     const d = k.data;
     if (k.human && how !== 'sea') {
       const t = this.roll(k, how);
@@ -340,21 +324,27 @@ export const Catching = {
     }
     this.streak = 0;
     Snd.heat(0);
-    const dream = !!d.dream && d.dream === dreamOf(how);
+    const dream = wantsToGo(d, how),
+      bye = this.goodbye(k, d, how, dream);
     d.state = how;
     d.lostAt = this.place.name;
     d.left = Date.now();
-    if (dream) d.dreamed = true;
+    if (dream) {
+      d.dreamed = true;
+      this.giveToken(d);
+    }
     k.data = null;
     this.persist();
-    this.farewell(d, how, dream);
+    this.farewell(d, how, dream, bye);
   },
   fate(how) {
     return how === 'sea' ? this.cf.lost : how === 'over' ? this.cf.over : this.cf.ride[how];
   },
-  farewell(d, how, dream) {
+  farewell(d, how, dream, bye) {
+    const [title, story] = this.fate(how) || ['is gone', ''],
+      p = (t) => (t ? `<p>${t}</p>` : '');
     this.openSheet(
-      `<div><h2>${dream ? `${esc(d.name)} did it` : `${esc(d.name)} ${this.fate(how)[0]}`}</h2><div class="row">${d.thumb ? `<img src="${d.thumb}" width="150" height="150" alt="${esc(d.name)}">` : ''}</div>${dream ? '<p>Dream come true</p>' : ''}<p>${d.landed ? `${d.landed} landed${d.bestT ? `<br>Best: ${esc(brief(d.bestT))}` : ''}` : ''}</p>${this.missed(d)}<div class="row"><button class="hot" data-a="close">Goodbye</button></div></div>`,
+      `<div class="bye"><h2>${dream ? `${esc(d.name)} did it` : `${esc(d.name)} ${title}`}</h2><div class="row">${d.story?.pic ? `<img class="byepic" src="${d.story.pic}" width="150" height="150" alt="You and ${esc(d.name)}">` : ''}${d.thumb ? `<img src="${d.thumb}" width="150" height="150" alt="${esc(d.name)}">` : ''}</div>${dream ? p(`All ${esc(d.name)} ever wanted was ${esc(dreamOf(d).t)}. You got it there. It will turn up in Rome, among the relics, and it left you a golden token for the ball machine.`) : p(story) + p(esc(bye.how))}${p(esc(bye.story))}${p(esc(bye.last))}${this.missed(d)}<div class="row"><button class="hot" data-a="close">Say goodbye</button></div></div>`,
       {
         close: () => {
           if (!this.save.balls.some((b) => b.state === 'pocket') && this.save.coins < 1) {
@@ -370,16 +360,19 @@ export const Catching = {
   },
   arrived(k) {
     const d = k.data,
-      dream = d.dream === 'chapel';
+      dream = dreamOf(d)?.cost === 'chapel';
     d.state = 'chapel';
-    if (dream) d.dreamed = true;
+    if (dream) {
+      d.dreamed = true;
+      this.giveToken(d);
+    }
     d.left = Date.now();
     d.yard = this.sneak?.at?.z > 17.5; // the ring in the courtyard, not one behind a post
     k.data = null;
     this.persist();
     Snd.sfx.land(12);
     this.openSheet(
-      `<div><h2>${esc(d.name)} lives here now</h2><div class="row">${d.thumb ? `<img src="${d.thumb}" width="150" height="150" alt="${esc(d.name)}">` : ''}</div><p>${d.landed ? `${d.landed} landed${d.bestT ? `<br>Best: ${esc(brief(d.bestT))}` : ''}` : ''}</p>${dream ? '<p>Dream come true</p>' : ''}<div class="row"><button class="hot" data-a="go">Leave</button></div></div>`,
+      `<div><h2>${esc(d.name)} lives here now</h2><div class="row">${d.thumb ? `<img src="${d.thumb}" width="150" height="150" alt="${esc(d.name)}">` : ''}</div><p>${d.yard ? 'In the courtyard, with the oranges and the washing. The guard is asleep. He will never know.' : 'Behind a post, under all of that. Nobody will ever look down.'}</p><p>${d.landed ? `${d.landed} landed${d.bestT ? `<br>Best: ${esc(brief(d.bestT))}` : ''}` : ''}</p><p>${dream ? 'That was the dream. You kept your promise. It left you a golden token for the ball machine.' : 'It never asked for this. It has the best ceiling in the world now.'}</p><div class="row"><button class="hot" data-a="go">Walk out quietly</button></div></div>`,
       {
         go: () => {
           if (!this.save.balls.some((b) => b.state === 'pocket') && this.save.coins < 1) this.save.coins = 1;

@@ -36,6 +36,17 @@ import { Lending } from './lending.js';
 import { useOf, withLoan } from './sim/loan.js';
 import { Camera } from './camera.js';
 import { Hud } from './hud.js';
+import { Story } from './story.js';
+import { Bouncing } from './bouncing.js';
+import { Relics } from './relics.js';
+import { Search } from './search.js';
+import { Marks } from './marks.js';
+import { NetTool } from './net-tool.js';
+import { Drains } from './drains.js';
+import { Traffic } from './traffic.js';
+import { Passport } from './passport.js';
+import { makeRoom } from './saves.js';
+import { DT } from './physics.js';
 import { ThrowFX } from './throwfx/index.js';
 import { Dogs } from './dogs/index.js';
 import { Locals } from './locals.js';
@@ -142,6 +153,11 @@ class Kid {
   }
   set sim(v) {
     if (v && v !== this.b) for (const k in v) if (k in BF && k !== 'mode') this.b[k] = +v[k];
+  }
+  /** a ball that has come to rest is taken out of the simulation, or your hands would close on it by themselves. on: false wakes it */
+  lay(on = true) {
+    this.ext = 'loose';
+    this.b.mode = on ? BALL.HELD : BALL.LOOSE;
   }
   /** the arm is already swinging, the ball has not left yet */
   get pend() {
@@ -280,8 +296,15 @@ export class Game {
     clearTimeout(this.saveT);
     this.saveT = 0;
     try {
-      this.keep?.(this.save);
-    } catch {}
+      /* the browser only gives a game so much room. When it is full, the oldest things go first, and you are told if it was a ball */
+      for (let i = 0; i < 200 && this.keep?.(this.save) === false; i++) {
+        const o = makeRoom(this.save);
+        if (!o) break;
+        if (o.ball) this.forgotten(o.ball);
+      }
+    } catch (e) {
+      console.warn('could not save', e);
+    }
   }
   /** what somebody looks like, for the close-up when they throw */
   lookOf(k) {
@@ -310,6 +333,10 @@ export class Game {
     k.sacT = 0;
     k.did = { back, spin: false, jump: false };
     k.judge = new Judge(k.call || newCall());
+    if (!this.net) {
+      this.riskThrow(k);
+      this.howThrown(k);
+    }
     k.from = { x: k.a.pos.x, y: k.a.pos.y, z: k.a.pos.z, sim: { ...k.sim }, log: [], use: useOf(k.p, k.b) };
     if (!this.net)
       k.from.pose = this.phys.movers
@@ -353,9 +380,13 @@ export class Game {
     if (e.s === 'bell' && e.v > 1) {
       this.world.ringBell(e.v * 0.22);
     }
-    if (e.s === 'steps' || e.s === 'stairs') k.steps.add(Math.round(e.z * 3));
+    if (e.s === 'steps' || e.s === 'stairs') (k.steps ||= new Set()).add(Math.round(e.z * 3));
     const r = k.judge?.feed(e);
-    if (k.st === 'fly' || e.v > 2) this.juiceHit(k, e, r);
+    if (!this.net) {
+      this.storyHit(k, e);
+      this.bounceHit(k, e);
+    }
+    if (k.st === 'fly' || (e.v > 2 && k.st !== 'dribble')) this.juiceHit(k, e, r);
     if (k.human && e.v > 5.5 && k.data && Math.random() < 0.5) {
       const q = k.ball.quaternion.clone().invert(),
         n = V(-e.n[0], -e.n[1], -e.n[2]).applyQuaternion(q);
@@ -381,10 +412,14 @@ export class Game {
     }
     if (!k.sim || k.st === 'none' || k.st === 'sea') return;
     if (k.gift) return this.giftStep(k, dt);
+    if (k.rest && this.searching(k)) return void this.lookStep(k, dt);
+    if (k.st === 'dribble') return this.bounceBall(k, dt);
     k.tt += dt;
     const s = k.sim,
       v = this.session.view(k.slot);
     k.ball.position.set(v.bx, v.by, v.bz);
+    if (k.crushed) return this.crush(k);
+    if ((k.fell || this.drainCheck(k)) && this.drainFall(k)) return;
     if (k.st === 'fly' && k.tt < k.offT) {
       const q = k.tt / k.offT;
       k.ball.position.addScaledVector(k.off, 1 - q * q * (3 - 2 * q));
@@ -431,7 +466,11 @@ export class Game {
       if (k.judge.fail || (sp < 0.35 && s.y - this.phys.ground(s.x, s.y, s.z) < 0.1 && k.tt > 0.6) || k.tt > 9)
         this.result(k, false, k.judge.fail === 'air' ? 'air' : 'dropped');
     }
-    if (k.st === 'loose') {
+    if (this.searching(k)) {
+      k.stuck += dt;
+      if (k.tossed && k.stuck > 1.7) k.tossed = false;
+      this.lookStep(k, dt);
+    } else if (k.st === 'loose') {
       k.stuck += dt;
       const cf = this.cf,
         high = s.y - k.a.pos.y > 2.0 || k.lastS === 'roofs' || k.lastS === 'far',
@@ -569,8 +608,10 @@ export class Game {
     else if (e.type === 'throw') {
       this.release(k, !!e.back);
       this.thrown(k);
-    } else if (e.type === 'catch') this.caught(k, e);
-    else if (e.type === 'fumble') this.bobble(k, e);
+    } else if (e.type === 'catch') {
+      this.foundIt(k);
+      this.caught(k, e);
+    } else if (e.type === 'fumble') this.bobble(k, e);
     else if (e.type === 'whiff') k.a.whiff?.(e);
     else if (e.type === 'spun') {
       k.did.spin = true;
@@ -663,6 +704,7 @@ export class Game {
       c = e.code;
     if (this.mode !== 'play' || this.cine) return;
     if (this.net?.press(c)) return;
+    if (c === 'KeyE' && !this.net && (this.relicUse() || this.netCan() || this.drainUse())) return;
     if (this.sneak && c !== 'KeyJ' && c !== 'Tab' && c !== 'KeyM' && this.sneak.press(c)) return;
     if (this.editing) {
       const q = this.call;
@@ -690,6 +732,13 @@ export class Game {
       if (c === 'KeyC' || c === 'Enter') this.toggleCall();
       return;
     }
+    if (this.bounceWait(e)) return;
+    /* Q while a ball is in your hand. A controller has it on L, together with behind the back */
+    if (
+      (c === 'KeyQ' && !this.keys.ShiftLeft && !this.keys.sprint) ||
+      (c === 'KeyF' && this.charge < 0 && k.st !== 'fly')
+    )
+      this.bounceTap();
     if (c === 'Act') this.act();
     if (c === 'Mouse2' || c === 'KeyX') {
       if (this.charge >= 0) this.cancel();
@@ -714,7 +763,7 @@ export class Game {
     // a tap shorter than one step of the game counts too
     if (c === 'KeyR') this.pulse |= BTN.SIG;
     if (c === 'KeyF' && this.charge < 0) this.pulse |= BTN.ABILITY;
-    if (c === 'KeyR' && k.st === 'loose') this.toss(k, this.inPlay(k.sim));
+    if (c === 'KeyR' && k.st === 'loose') this.searching(k) ? this.askWhere(k) : this.toss(k, this.inPlay(k.sim));
     if (c === 'KeyT' && this.rec.length > 30 && k.st === 'hand' && !m) this.replay();
     if (c === 'KeyJ' || c === 'Tab') this.journal();
     if (c === 'KeyM') Snd.setMute(!Snd.isMuted());
@@ -726,7 +775,7 @@ export class Game {
         k.st = 'hand';
         k.a.hold = 1;
         k.sim = null;
-        d.bond += 12;
+        this.closeCall(d, 'Pulled out of the water by hand', this.rescue(d, 12));
         this.luck = null;
         this.persist();
         Snd.sfx.splash(1, 0);
@@ -815,6 +864,10 @@ export class Game {
     if (dt > 0) {
       if (!this.net) for (const k of this.kids) this.place1(k);
       if (this.mode !== 'title') this.control(dt);
+      if (!this.net) {
+        this.bounceStep(dt);
+        this.netStep(dt);
+      }
       for (const k of this.kids) this.pending(k, dt);
       for (const k of [this.juno, this.teo]) {
         if (this.net) break;
@@ -845,6 +898,7 @@ export class Game {
       }
     }
     this.tapeStep(rdt);
+    if (!this.net) this.storyStep(rdt);
     if (this.queueReplay > 0 && (this.queueReplay -= rdt) <= 0) {
       this.replay(this.queueTape);
       this.queueTape = null;
@@ -912,5 +966,8 @@ export class Game {
   }
 }
 // Each of these holds one part of Game. The later one wins if two share a name.
-for (const o of [Catching, Machine, Match, Lending, Camera, Hud, Loop, Luck, Scouts, Players, Tapes])
+for (const o of [
+  ...[Catching, Machine, Match, Lending, Camera, Hud, Loop, Luck, Scouts, Players, Tapes],
+  ...[Story, Bouncing, Relics, Search, Marks, NetTool, Drains, Traffic, Passport],
+])
   Object.defineProperties(Game.prototype, Object.getOwnPropertyDescriptors(o));

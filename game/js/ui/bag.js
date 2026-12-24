@@ -9,7 +9,10 @@ import { draw } from './glyphs.js';
 import { POSTER } from './posters.js';
 import { hints, MODES } from './hints.js';
 import { keyed } from '../controls.js';
-import { dreamText } from '../lines.js';
+import { dreamOf } from '../secrets.js';
+import { relation, sides, untold } from '../bond.js';
+import { isRelic, knows } from '../story.js';
+import { whereabouts } from '../passport.js';
 import { sticker } from './stickers.js';
 import { infoOf, badge, bars, pod, bond, ABILITY } from './balls.js';
 const some = (n, w, many = w + 's') => `${n} ${n === 1 ? w : many}`;
@@ -21,19 +24,16 @@ export const turnSide = (k) => (side = k);
 export function about(g, b) {
   const i = infoOf(b),
     l = level(b.bond),
-    where = PLACES[b.lostAt || 'valparaiso'],
     here = b.state === 'pocket',
-    gone =
-      b.state === 'chapel'
-        ? 'in the Sistine Chapel'
-        : b.state === 'sea'
-          ? where.lost[0]
-          : (where.ride[b.state] || (b.state === 'over' && where.over) || ['lost'])[0];
-  return `<div class="big">${pod(b, i.rarity)}<div>${badge(i.rarity)}</div></div><h2>${esc(b.name)}</h2>${bond(l, LEVELS[l][1])}${
-    here
-      ? `<div class="row">${g.you.data === b ? '' : `<button class="hot" data-b="${b.id}">Play</button>`}${b.dream === 'chapel' && l >= 2 && !g.sneak && !g.match ? `<button data-r="${b.id}">To Rome</button>` : ''}</div>`
-      : `<p>${gone[0].toUpperCase() + gone.slice(1)}</p>`
-  }${here ? bars(i.stats) : ''}${here && ABILITY[i.ability] ? `<div class="power"><b>${ABILITY[i.ability][0]}</b><br>${ABILITY[i.ability][1]}</div>` : here && ABILITY[i.later] ? `<div class="power later"><b>${ABILITY[i.later][0]}</b><br>${dreamText(b) ? `Dream first: ${dreamText(b)}` : 'Needs a dream first'}</div>` : ''}${
+    busy = g.sneak || g.match || g.run || g.net,
+    D = dreamOf(b),
+    lying = g.you.data === b && !g.net && g.searching(),
+    side = sides(b),
+    half = (t, v, c) =>
+      `<div><b>${t}</b><span class="bar"><i class="${c}" style="width:${Math.min(100, (v / 70) * 100)}%"></i></span></div>`;
+  return `<div class="big">${pod(b, i.rarity)}<div>${badge(i.rarity)}</div></div><h2>${b.id === g.save.fav ? '★ ' : ''}${esc(b.name)}</h2>${bond(l, relation(b))}<div class="sides">${half('Risk', side.risk, '')}${half('Familiarity', side.known, 'known')}</div>${
+    here ? (lying ? '<p>Lying around somewhere</p>' : '') : `<p>${whereabouts(b)}</p>`
+  }<div class="row">${here && g.you.data !== b && !g.sneak ? `<button class="hot" data-b="${b.id}">Play</button>` : ''}<button data-p="${b.id}">Passport</button>${lying ? '<button data-stop>Stop looking</button>' : ''}${here && D?.cost === 'chapel' && !b.dreamed && l >= 2 && !busy ? `<button data-r="${b.id}">To Rome</button>` : ''}${b.state === 'left' && !busy ? `<button data-x="${b.id}">Abandon</button>` : ''}</div>${here ? bars(i.stats) : ''}${here && ABILITY[i.ability] ? `<div class="power"><b>${ABILITY[i.ability][0]}</b><br>${ABILITY[i.ability][1]}</div>` : here && ABILITY[i.later] ? `<div class="power later"><b>${ABILITY[i.later][0]}</b><br>${D ? `Dream first: ${esc(D.t)}` : knows(b) && untold(b).length ? 'It has a dream it has not told you' : 'Needs a dream first'}</div>` : ''}${
     b.landed ? `<p class="tally"><b>${b.landed}</b> landed${b.bestT ? `<br>Best: ${esc(brief(b.bestT))}` : ''}</p>` : ''
   }`;
 }
@@ -49,13 +49,15 @@ const CONTROLS = [
   ['Jump', 'Shift'],
   ['Sprint', 'Sprint'],
   ['Slide', 'Slide'],
+  ['Bounce it as you walk', 'Bounce'],
   ['Call shot', 'C'],
   ['Dare', 'G'],
   ['Use, talk', 'E'],
-  ['Ask for the ball', 'R'],
+  ['Who saw my ball?', 'R'],
+  ['Bug net', 'E'],
   ['Switch ball', 'B'],
   ['Replay', 'T'],
-  ['Bag', 'J'],
+  ['Scrotum', 'J'],
   ['Hints', 'H', ''],
   ['Mute', 'M', ''],
 ];
@@ -91,17 +93,21 @@ export const controlsHtml = () =>
 
 export function bagHtml(g) {
   const S = g.save,
-    balls = [...S.balls].reverse(),
+    rank = (b) => (b.state === 'pocket' ? (b.id === S.fav ? 0 : 1) : b.state === 'left' ? 2 : isRelic(b) ? 3 : 4),
+    balls = S.balls
+      .filter((b) => rank(b) < 4 || knows(b))
+      .reverse()
+      .sort((a, b) => rank(a) - rank(b)),
     free = !g.match && !g.run,
     done = g.cf.dares.filter(([id]) => S.dares[id]).length;
   const tab = (id, t, n) => `<button role="tab" data-tab="${id}">${t}${n ? `<small>${n}</small>` : ''}</button>`;
-  return `<div class="bag"><div class="side"><h2 class="top">Bag</h2><div class="tabs" role="tablist">${tab('balls', 'Balls', balls.length)}${g.sneak ? '' : tab('places', 'Places')}${tab('dares', 'Dares', `${done}/${g.cf.dares.length}`)}${tab('settings', 'Settings')}${tab('controls', 'Controls')}</div><div class="out"><p class="purse"><span class="money">${coin()}${S.coins}</span><span>${S.stats.landed} landed</span><span>${S.stats.wins} won</span></p>${g.match || g.run || g.sneak ? '' : '<button data-a="tapes">Tapes</button>'}${free && !g.sneak ? doors('bag') : ''}${g.match ? '<button data-a="quit">Leave match</button>' : ''}${g.sneak ? '<button data-a="home">Leave</button>' : ''}<button class="hot" data-a="close" autofocus>Back</button></div><div class="legend"><span><kbd>Q</kbd><kbd>E</kbd>Pages</span><span><kbd>J</kbd>Close</span></div></div>
+  return `<div class="bag"><div class="side"><h2 class="top">Scrotum</h2><div class="tabs" role="tablist">${tab('balls', 'Balls', balls.length)}${g.sneak ? '' : tab('places', 'Places')}${tab('dares', 'Dares', `${done}/${g.cf.dares.length}`)}${tab('settings', 'Settings')}${tab('controls', 'Controls')}</div><div class="out"><p class="purse"><span class="money">${coin()}${S.coins}</span><span>${S.stats.landed} landed</span><span>${S.stats.wins} won</span></p>${g.match || g.run || g.sneak ? '' : '<button data-a="tapes">Tapes</button>'}${free && !g.sneak ? doors('bag') : ''}${g.match ? '<button data-a="quit">Leave match</button>' : ''}${g.sneak ? '<button data-a="home">Leave</button>' : ''}<button class="hot" data-a="close" autofocus>Back</button></div><div class="legend"><span><kbd>Q</kbd><kbd>E</kbd>Pages</span><span><kbd>J</kbd>Close</span></div></div>
 <div class="page"><section data-panel="balls">${
     balls.length
       ? `<div class="tray"><ul>${balls
           .map((b) => {
             const i = infoOf(b);
-            return `<li><button class="ballb ${b.state === 'pocket' ? '' : 'gone'}" data-look-at="${b.id}" aria-pressed="false">${pod(b, i.rarity)}<span class="nm">${esc(b.name)}</span>${g.you.data === b ? '<span class="now slab">In hand</span>' : ''}</button></li>`;
+            return `<li><button class="ballb ${b.state === 'pocket' ? '' : isRelic(b) ? 'relic' : b.state === 'left' ? 'left' : 'gone'}" data-look-at="${b.id}" aria-pressed="false">${pod(b, i.rarity)}<span class="nm">${esc(b.name)}</span>${g.you.data === b ? '<span class="now slab">In hand</span>' : b.state === 'left' ? '<span class="now slab waits">Waiting</span>' : isRelic(b) ? '<span class="now slab">Relic</span>' : ''}</button></li>`;
           })
           .join(
             '',
@@ -114,7 +120,7 @@ export function bagHtml(g) {
           .filter((id) => !PLACES[id].wip || id === g.place.name || location.search.includes('wip'))
           .map(
             (id) =>
-              `<li><span class="poster">${POSTER[id] || ''}</span><b class="slab">${PLACES[id].title}</b><div class="row">${id === g.place.name ? '<span class="here slab">Here</span>' : !free ? '' : id === 'chapel' && !g.you.data ? '<span class="no">Needs a ball</span>' : `<button class="hot" data-t="${id}" aria-label="Go to ${PLACES[id].title}">Go${id === 'chapel' ? ` with ${esc(g.you.data.name)}` : ''}</button>`}${PLACES[id].looks && free ? `<button data-look="${id}">Look: ${lookOf(S, id)[1]}</button>` : ''}</div></li>`,
+              `<li><span class="poster">${POSTER[id] || ''}</span><b class="slab">${PLACES[id].title}</b><div class="row">${id === g.place.name ? '<span class="here slab">Here</span>' : !free ? '' : id === 'chapel' && !g.you.data && !S.balls.some(isRelic) ? '<span class="no">Needs a ball</span>' : `<button class="hot" data-t="${id}" aria-label="Go to ${PLACES[id].title}">Go${id === 'chapel' && g.you.data ? ` with ${esc(g.you.data.name)}` : ''}</button>`}${PLACES[id].looks && free ? `<button data-look="${id}">Look: ${lookOf(S, id)[1]}</button>` : ''}</div></li>`,
           )
           .join('')}</ul></section>`
   }<section data-panel="dares"><ul class="dares">${g.cf.dares

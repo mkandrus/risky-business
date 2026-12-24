@@ -1,4 +1,4 @@
-// What the screen tells you: hints, the reticle, sheets, and the bag.
+// What the screen tells you: hints, the reticle, sheets, and the scrotum (the pouch your balls travel in; its list is in passport.js).
 // Mixed into Game.prototype by game.js, so `this` is the game.
 import { THREE } from './render.js';
 import { traitOf, kindOf } from './ball.js';
@@ -8,7 +8,8 @@ import { SIGS } from './sim/signature.js';
 import { holding, canUp } from './sim/mover.js';
 import { ABILITIES } from './sim/abilities.js';
 import * as Snd from './audio.js';
-import { esc, level } from './ui.js';
+import { esc } from './ui.js';
+import { seeing } from './bond.js';
 import { PLACES } from './places.js';
 import { clamp } from './util.js';
 import { spots } from './parts.js';
@@ -92,7 +93,7 @@ export const Hud = {
   journal() {
     hints.did('bag');
     if (this.net) return this.net.menu();
-    if (this.sneak?.done || (this.me.data && this.me.st !== 'hand') || this.me.pend) return;
+    if (this.sneak?.done || (this.me.data && this.me.st !== 'hand' && !this.searching()) || this.me.pend) return;
     const S = this.save,
       e = this.openSheet(
         bagHtml(this),
@@ -113,6 +114,7 @@ export const Hud = {
       a.querySelectorAll('[data-b]').forEach(
         (q) =>
           (q.onclick = () => {
+            this.stopLooking();
             this.you.equip(b);
             this.you.a.hold = 1;
             this.zone = null;
@@ -123,12 +125,14 @@ export const Hud = {
       a.querySelectorAll('[data-r]').forEach(
         (q) =>
           (q.onclick = () => {
+            this.stopLooking();
             this.you.equip(b);
             this.persist();
             this.ui.sheet('');
             this.travel('chapel');
           }),
       );
+      this.bindBalls(a);
     };
     e.querySelectorAll('[data-look-at]').forEach((b) => (b.onclick = b.onfocus = () => show(b.dataset.lookAt)));
     show((this.you.data || S.balls[S.balls.length - 1])?.id);
@@ -143,9 +147,7 @@ export const Hud = {
     e.querySelectorAll('[data-t]').forEach(
       (b) =>
         (b.onclick = () => {
-          this.persist();
-          this.ui.sheet('');
-          this.travel(b.dataset.t);
+          this.setOff(b.dataset.t);
         }),
     );
     // the same place in another art style. If you are standing in it, it is rebuilt around you
@@ -256,7 +258,7 @@ export const Hud = {
       const h = this.aimHand(),
         q = this.aim || this.aimPoint(),
         b = throwAt(this.phys, me.spec(), h, q.p, this.pw, this.lob || this.back, this.phys.now),
-        L = level(me.data.bond),
+        L = seeing(me.data),
         max = [1, 1, 2, 3, 5][L],
         tail = [9, 26, 26, 30, 70][L];
       let n = 0,
@@ -285,6 +287,15 @@ export const Hud = {
       );
       w.setDots(path, '#ffffff');
     } else w.setDots([]);
+    // how likely this throw is to lose the ball, in a word over the ring. It says more, sooner, than any meter
+    let risky = null;
+    if (!this.net && play && this.charge > 0.03 && me.human && me.data && !this.sneak) {
+      const h = this.aimHand(),
+        at = (this.aim || this.aimPoint()).p,
+        spec = me.spec();
+      risky = this.riskAim((p) => throwAt(this.phys, spec, h, at, p, this.lob || this.back, this.phys.now), this.pw);
+    }
+    ui.danger(...(risky || ['']));
     (this.tfx || ui).meter(
       play && me.st === 'hand' && !me.pend && me.data && (!m || m.cur === me) && !this.dare
         ? {
@@ -432,6 +443,29 @@ export const Hud = {
           c: 'way on',
         });
     }
+    if (!this.net) {
+      const see = (p, t, c, far = 0.98) => {
+        const u = P.project(p);
+        if (u.z > 0 && u.x > 1 - far && u.x < far) lab.push({ t, x: u.x, y: clamp(u.y, 0.06, 0.94), c });
+      };
+      const free = play && !this.editing && this.charge < 0,
+        chalk = free && this.markLabel(),
+        waits = free && this.waitNear(),
+        L = me.look;
+      if (chalk) see(chalk.p, chalk.t, 'alt');
+      if (waits) see(V(waits.p.x, waits.p.y + 0.3, waits.p.z), waits.d.name, 'way on');
+      /* somebody points: who it is, and the ball itself. Or you asked for an arrow in the settings */
+      if (play && me.sim && this.searching(me) && (L?.point > 0 || this.auto('point'))) {
+        if (L?.point > 0) see(V(L.who.pos.x, L.who.pos.y + 2.05, L.who.pos.z), `${L.who.name} saw it`, 'way on');
+        see(V(me.sim.x, me.sim.y + 0.25, me.sim.z), me.data.name, 'way on');
+        const u = P.project(me.ball.position);
+        if (u.z < 0 || u.x < 0.02 || u.x > 0.98 || u.y < 0.02 || u.y > 0.98) {
+          const c = P.cam,
+            q = me.ball.position.clone().sub(c.position).applyQuaternion(c.quaternion.clone().invert());
+          ar = ui.edge(Math.atan2(-q.y, q.x));
+        }
+      }
+    }
     ui.arrow(ar);
     ui.labels(lab);
     if (me.st === 'sea') {
@@ -452,9 +486,11 @@ export const Hud = {
     } else if (play && !this.sneak) {
       const s = me.sim;
       ui.chase(
-        me.st === 'loose' && s && this.cf.danger(s)
-          ? `${esc(me.data?.name || 'It')} is heading for ${this.cf.sea}. Run!`
-          : '',
+        this.bugnet
+          ? this.bugnet.say || ''
+          : me.st === 'loose' && s && !me.rest && this.cf.danger(s)
+            ? `${esc(me.data?.name || 'It')} is heading for ${this.cf.sea}. Run!`
+            : '',
       );
     }
     if (this.sneak && !this.editing) {
@@ -480,7 +516,10 @@ export const Hud = {
       if (m && m.cur !== me) {
         if (list) h.push(`${esc(m.cur.name)}'s turn`);
       } else if (this.nearDisp() && !m && me.st !== 'fly' && !offer) {
-        if (H.want('use')) h.push(`<kbd>E</kbd>${this.save.coins > 0 ? 'Ball: 1 coin' : 'Ball: no coin'}`);
+        if (H.want('use') || this.save.tokens?.length)
+          h.push(
+            `<kbd>E</kbd>${this.save.tokens?.length ? 'Golden token' : this.save.coins > 0 ? 'Ball: 1 coin' : 'Ball: no coin'}`,
+          );
       } else if (this.near && me.data && me.st === 'hand' && this.charge < 0 && !this.run) {
         if (offer) h.push(`<kbd>E</kbd>Try ${this.near.name}'s shot`);
         else if (H.want('use')) h.push(`<kbd>E</kbd>Play ${this.near.name}`);
@@ -524,8 +563,9 @@ export const Hud = {
             if (H.want('sprint')) h.push('<kbd>Sprint</kbd>Sprint');
             if (H.want('slide')) h.push('<kbd>Slide</kbd>Slide');
           }
+          if (!m && !this.run && !this.net && H.want('bounce')) h.push('<kbd>Bounce</kbd>Bounce it');
           if (H.want('arc')) h.push(`<kbd>X</kbd>${this.lob ? 'High arc' : 'Flat arc'}`);
-          if (H.want('bag', String(this.save.balls.length))) h.push('<kbd>J</kbd>Bag');
+          if (H.want('bag', String(this.save.balls.length))) h.push('<kbd>J</kbd>Scrotum');
           if (H.all <= 0 && H.mode() === 'learn') h.length = Math.min(h.length, i + 3);
           if (h.length === 0 && H.lost()) h.push('<kbd>H</kbd>Help');
         }
@@ -536,7 +576,21 @@ export const Hud = {
         if (/^(Press|Hold)|Press to/.test(trick?.say || '') && H.want('trick', trick.id))
           h.push(`<kbd>F</kbd>${trick.name}`);
         if (H.want('jump')) h.push('<kbd>Shift</kbd>Jump');
-      } else if (me.st === 'loose' && !me.tossed && H.want('ask')) h.push('<kbd>R</kbd>Ask for it');
+      } else if (me.st === 'dribble') {
+        h.length = 0;
+        if (H.want('bounce')) h.push('<kbd>Bounce</kbd>Tap as it comes up');
+      } else if (this.searching(me))
+        h.push(
+          `<kbd>R</kbd>${['Who saw it?', 'Ask them to point', 'Ask them for it'][Math.min(2, me.look?.asked || 0)]}`,
+          '<kbd>J</kbd>Stop looking',
+        );
+      else if (me.st === 'loose' && !me.tossed && H.want('ask')) h.push('<kbd>R</kbd>Ask for it');
+      /* these are about something right next to you, so they come first, known or not */
+      if (!this.net) {
+        const drain = this.drainHint();
+        if (this.netCan()) h.unshift('<kbd>E</kbd>Hold: bug net');
+        else if (drain) h.unshift(drain);
+      }
     }
     const say = this.net ? this.net.hints(h, list) : h;
     ui.hint(

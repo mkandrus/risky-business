@@ -180,6 +180,8 @@ export const Tapes = {
     let g = this;
     if (t.place !== this.place.name) {
       this.persist();
+      if (this.strangers(t.place).length)
+        return this.setOff(t.place, async () => (await this.travel(t.place), window.game.watchTape(t)));
       await this.travel(t.place);
       g = window.game;
       if (g.place.name !== t.place) return;

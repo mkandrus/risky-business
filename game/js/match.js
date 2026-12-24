@@ -264,7 +264,10 @@ export const Match = {
       if (w.name === 'You') {
         this.coins(3);
         this.save.stats.wins++;
-        if (this.you.data) this.you.data.bond += 8;
+        if (this.you.data) {
+          this.you.data.bond += 8;
+          this.wishEvent(this.you.data, { type: 'win' });
+        }
         this.ui.stamp('You win', '+3 coins', 'win', 3);
         this.ui.say(this.teo.name, `${this.you.data?.name || 'That ball'} carried you.`, 5);
       } else {

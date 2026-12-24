@@ -4,6 +4,16 @@ import { thumbOf, entryOf, abilityOf, TRICKS } from './ball.js';
 import { rarityIndex } from './balls/catalogue.js';
 import { Pull } from './ceremony/pull.js';
 import { T } from './tuning.js';
+const FEEL = [
+  [0, 'Hm'],
+  [0.05, 'It has something'],
+  [0.25, 'Ooh'],
+  [0.5, 'Oh, I love it'],
+  [0.8, 'MINE. MINE. MINE'],
+];
+/** taps for all your heart */
+export const ADORE = 16;
+export const feeling = (like) => FEEL.reduce((a, f) => (like >= f[0] ? f[1] : a), '');
 export const Machine = {
   /** once per place, when the world is there */
   setMachine() {
@@ -13,12 +23,21 @@ export const Machine = {
     const p = this.me.a.pos;
     return this.world.disp && Math.hypot(p.x - this.world.disp.position.x, p.z - this.world.disp.position.z) < 1.9;
   },
-  buy() {
+  /** token: a golden one, from a ball that is a relic now. 'coin': asked already */
+  buy(token) {
     if (!this.pull || this.pull.on) return;
+    if (!token && !this.net && this.save.tokens?.length && !this.save.pending?.length) return this.tokenSheet();
+    if (token === 'coin') token = null;
+    if (token) {
+      if (this.pull.room() < 1) return this.ui.say(this.teo.name, 'Your scrotum is full.');
+      this.stopLooking();
+      return this.pull.begin(token);
+    }
     if (!this.save.pending?.length) {
       if (this.save.coins < T.odds.price) return this.ui.say(this.juno.name, 'No coin. Do a dare.');
-      if (this.pull.room() < 1) return this.ui.say(this.teo.name, 'Your bag is full.');
+      if (this.pull.room() < 1) return this.ui.say(this.teo.name, 'Your scrotum is full.');
     }
+    if (!this.net) this.stopLooking();
     this.pull.begin();
   },
   crankStep(dt) {

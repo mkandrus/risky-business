@@ -7,7 +7,7 @@
 //   hints.mode()            'learn' | 'all' | 'off'. The bag has the switch
 import { T } from '../tuning.js';
 /** how often you do a thing before we take it as known */
-const KNOWN = { wind: 4, green: 4, back: 2, cancel: 2, call: 3, dare: 2, arc: 2, switch: 2, bag: 3, catch: 4, jump: 4, ask: 2, sprint: 3, slide: 3, trick: 3, sig: 3, use: 4, help: 2 }; // prettier-ignore
+const KNOWN = { wind: 4, green: 4, back: 2, cancel: 2, call: 3, dare: 2, arc: 2, switch: 2, bag: 3, catch: 4, jump: 4, ask: 2, sprint: 3, slide: 3, bounce: 4, trick: 3, sig: 3, use: 4, help: 2 }; // prettier-ignore
 const BACK = 7, // seconds a known hint stays when it returns
   ALL = 12; // seconds they all stay after H
 export const MODES = [
@@ -108,7 +108,8 @@ class Hints {
       const now = T.look?.space === 'jump';
       if (e.code === (now ? 'Space' : 'ShiftLeft')) this.did('jump');
       if (now && e.code === 'ShiftLeft') this.did('sprint');
-      if (now && e.code === 'KeyQ') this.did('slide');
+      if (now && e.code === 'KeyZ') this.did('slide');
+      if (now && e.code === 'KeyQ' && this.was?.st === 'dribble') this.did('bounce');
       if (e.code === 'KeyF' && this.was?.st === 'fly') this.did('trick');
     });
   }

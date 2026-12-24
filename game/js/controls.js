@@ -1,7 +1,7 @@
 // What the hands do, turned into numbers. Plain maths, so it can be tested in node.
 //
 // Keys:  W A S D run · mouse look · mouse button (hold) wind up, tap to catch · Space jump (hold: higher) · Shift sprint (while winding
-//        up: hold the power where it is) · Q slide / crouch · C call · X high arc, or cancel · F behind the back while winding up,
+//        up: hold the power where it is) · Q bounces the ball as you walk (sprinting or empty-handed: slide) · Z slide / crouch · C call · X high arc, or cancel · F behind the back while winding up,
 //        the ball's own trick while it flies
 // Pad:   left stick run · right stick look · ZR wind up / catch · A or R jump · B slide (cancels a wind-up) · ZL or left stick click sprint
 // Touch: left thumb run (push past the rim to sprint) · right side look · buttons for the ball, jump and slide (touch.js)
@@ -45,9 +45,10 @@ export const spaceJumps = (g) => T.look.space === 'jump' && !g.editing;
 export const keyed = (html) => {
   const now = {
     Sprint: 'Shift',
-    Slide: 'Q',
+    Slide: 'Z',
+    Bounce: 'Q',
     Sig: 'R',
     ...(T.look.space === 'jump' && { Space: 'Click', Shift: 'Space' }),
   };
-  return html.replace(/<kbd>(Space|Shift|Sprint|Slide|Sig)<\/kbd>/g, (m, k) => `<kbd>${now[k] || k}</kbd>`);
+  return html.replace(/<kbd>(Space|Shift|Sprint|Slide|Bounce|Sig)<\/kbd>/g, (m, k) => `<kbd>${now[k] || k}</kbd>`);
 };

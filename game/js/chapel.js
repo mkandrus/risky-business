@@ -4,6 +4,8 @@ import { newActor } from './anim/pick.js';
 import * as Snd from './audio.js';
 import { esc } from './ui.js';
 import { clamp, damp, smooth, angleDiff, pick } from './util.js';
+import { isRelic } from './story.js';
+import { dreamOf } from './secrets.js';
 const SEEN = ['He saw that. Does not count.', 'He was watching. Again.', 'Wait until he turns round.'];
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const PATHS = [
@@ -108,10 +110,10 @@ export class Chapel {
     });
     /* nothing counts for a dare if a guard saw the ball, or saw you throw it */
     const love = g.love;
-    g.love = (k, n, did, called) => {
+    g.love = (k, did, called) => {
       const seen = called && this.seen;
       if (seen) setTimeout(() => this.here() && g.ui.say(g.juno.name, pick(SEEN), 4), 1500);
-      return love.call(g, k, n, did, called && !seen);
+      return love.call(g, k, did, called && !seen);
     };
     const u = g.you.a;
     u.pos.set(1.2, 0, 15.6);
@@ -128,14 +130,16 @@ export class Chapel {
       k.ball.visible = false;
       k.a.hold = 0;
     }
-    const nm = g.you.data.name,
+    const nm = g.you.data?.name || 'It',
       here = () => this.here();
     setTimeout(
       () =>
         here() &&
         g.ui.say(
           g.juno.name,
-          g.you.data?.dream === 'chapel' ? `${nm} wants to stay. Find a post.` : `A gold ring keeps ${nm} for good.`,
+          g.you.data && dreamOf(g.you.data)?.cost === 'chapel'
+            ? `${nm} wants to stay. Find a post.`
+            : `A gold ring keeps ${nm} for good.`,
           8,
         ),
       900,
@@ -209,11 +213,13 @@ export class Chapel {
     /* eyes adjust: dark room, bright courtyard */
     const X = g.R.u.uExpo;
     X.value = damp(X.value, p.z > 18.2 ? YARD : g.cf.expo, 2.2, dt);
-    if (!me.data && !this.done && !g.ui.open) return this.empty();
+    /* somebody with relics may come just to visit */
+    if (!me.data && !this.done && !g.ui.open && !g.save.balls.some(isRelic)) return this.empty();
     this.spots.forEach((s, i) => {
       if (Math.hypot(s.x - p.x, s.z - p.z) < 0.85) at = i;
       this.marks[i].material.opacity = 0.45 + 0.3 * Math.sin(g.t * 3 + i);
     });
+    if (me.data && isRelic(me.data)) at = -1; /* it lives here already */
     if (!(at >= 0 && g.keys.KeyE) || this.done) me.a.crouch = damp(me.a.crouch, 0, 7, dt);
     if (this.done < 0) return this.leave(); /* the sheet was closed without choosing */
     if (this.done) {
@@ -316,7 +322,16 @@ export class Chapel {
                   : 'No line'
                 : '<kbd>Space</kbd>Throw',
           m !== 'hand' || g.charge >= 0 ? '' : me.call ? '' : '<kbd>C</kbd>Call shot',
-          m !== 'hand' || g.charge >= 0 ? '' : at >= 0 ? `<kbd>E</kbd>Leave ${esc(me.data.name)}` : 'Find a gold ring',
+          m !== 'hand' || g.charge >= 0
+            ? ''
+            : at >= 0
+              ? `<kbd>E</kbd>Leave ${esc(me.data.name)}`
+              : isRelic(me.data)
+                ? 'A relic. Lose it, and it goes home by itself'
+                : 'Find a gold ring',
+          g.relicNear
+            ? `<kbd>E</kbd>${g.relicNear.d === me.data ? 'Put it back' : `Pick up ${esc(g.relicNear.d.name)}`}`
+            : '',
           this.coughs ? `<kbd>Q</kbd>${g.teo.name} coughs (${this.coughs})` : '',
         ]
           .filter(Boolean)
@@ -438,7 +453,7 @@ export class Chapel {
     this.done = -1;
     g.ui.chase('');
     g.openSheet(
-      `<div><h2>Thrown out</h2><p>You still have ${esc(g.you.data.name)}</p><div class="row"><button class="hot" data-a="again">Try again</button><button data-a="home">Leave</button></div></div>`,
+      `<div><h2>Thrown out</h2><p>You still have ${esc(g.you.data?.name || 'everybody')}</p><div class="row"><button class="hot" data-a="again">Try again</button><button data-a="home">Leave</button></div></div>`,
       { again: () => this.leave(), home: () => this.leave(g.save.at || 'valparaiso') },
     );
   }

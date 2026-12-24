@@ -11,6 +11,7 @@ const AIM = ['Slow', 'Normal', 'Fast'],
 // every helper starts switched off: the player does it themselves
 const SETS = [
   ['run', 'Auto-run', 'Moves you under the ball', 'Auto-run'],
+  ['point', 'Point to my ball', 'An arrow when it is lost', 'Point to ball'],
   ['cam', 'Follow ball', '', 'Follow ball'],
   ['watch', 'Watch others', '', 'Watch others'],
 ];

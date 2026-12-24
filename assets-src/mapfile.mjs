@@ -20,3 +20,12 @@ async function walls(name, first) {
   Object.defineProperties(place, { outs: { value: outs }, doc: { value: doc }, life: { value: (phys, p = place) => movers(phys, p, doc) } });
   return place;
 }
+/** a town to throw balls in: { phys, cf, place, movers } */
+export async function town(name) {
+  const { Physics } = await import('../game/js/physics.js'),
+    place = await readPlace(name),
+    cf = PLACES[name],
+    phys = new Physics(place, cf);
+  phys.now = 0;
+  return { phys, cf, place, movers: place.life?.(phys, place) || {} };
+}
