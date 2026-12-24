@@ -53,7 +53,35 @@ function readRawSlots() {
 function persistRawSlots(slots) {
   try {
     localStorage.setItem(SLOTS_KEY, JSON.stringify(slots));
-  } catch {}
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** The browser is full. Give up the least important thing in this save, and say what it was: { ball } if it was a ball that waited somewhere.
+ *  Order: balls nobody knew that are gone, then pictures of balls that are gone, then waiting balls you hardly knew, then other waiting ones,
+ *  each time the oldest. Balls you carry, relics and what you did are never touched. Null: there is nothing left to give up */
+export function makeRoom(save) {
+  const old = (l) => l.sort((a, b) => (a.left || 0) - (b.left || 0))[0],
+    gone = save.balls.filter((b) => !['pocket', 'left', 'relic'].includes(b.state) && !b.dreamed),
+    left = save.balls.filter((b) => b.state === 'left'),
+    knew = (b) => (b.bond || 0) >= 10;
+  const stranger = old(gone.filter((b) => !knew(b) && !b.puddle));
+  if (stranger) {
+    save.balls = save.balls.filter((b) => b !== stranger);
+    save.strangers = (save.strangers || 0) + 1;
+    return { what: 'stranger' };
+  }
+  const pic = old(gone.filter((b) => b.story?.pic));
+  if (pic) {
+    pic.story.pic = null;
+    return { what: 'photo' };
+  }
+  const b = old(left.filter((q) => !knew(q))) || old(left);
+  if (!b) return null;
+  save.balls = save.balls.filter((q) => q !== b);
+  return { what: 'ball', ball: b };
 }
 
 /** Load all 3 save slots and the active slot id, migrating legacy 'risky-business' into slot-1 once. */
@@ -84,15 +112,17 @@ export function loadStore() {
   return { slots, active, save: slots[active] };
 }
 
+/** false: there was no room, and nothing was saved */
 export function writeSlot(slotId, saveObj) {
-  if (!SLOT_IDS.includes(slotId)) return;
+  if (!SLOT_IDS.includes(slotId)) return true;
   const slots = readRawSlots() || { 'slot-1': null, 'slot-2': null, 'slot-3': null };
   saveObj.updated = Date.now();
   slots[slotId] = saveObj;
-  persistRawSlots(slots);
+  const ok = persistRawSlots(slots);
   try {
     localStorage.setItem(ACTIVE_KEY, slotId);
   } catch {}
+  return ok;
 }
 
 export function setActiveSlot(slotId) {

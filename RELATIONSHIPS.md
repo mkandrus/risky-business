@@ -63,7 +63,11 @@ A loose ball stays where people can get to. `reach.js` walks each town once in t
 
 **Gutters and grates** (`holes.js` for where and when, `drains.js` for how they look and work). A gutter takes a slow ball, or one that drops in, for good: no miracle brings it back. Streets run towards them a little. Under a grate the ball waits where you can see it, and neither hand nor net fits. That takes the **drain hook**: one leans on a wall in every town, and once found it is yours everywhere (`save.tools.hook`). Hold E to lift the grate.
 
-Checks: `node assets-src/reach.test.mjs` (where missed balls end up, per town) and `node assets-src/holes.test.mjs` (are the holes in good places).
+**Vehicles** (`tires.js` for the rule, `traffic.js` for the rest). Bouncing off them is plain physics and was already right: measured on the 802 at 8.6 m/s, a ball thrown at its side at 8 comes back at 6 with heavy spin and is dragged 4 along the street; its front launches a still ball at 15 and a thrown one at 21; a corner throws it sideways at 10 to 12. A tire that rolls onto a ball on the road crushes it, for good. Between the wheels it survives. A ball at rest wakes up when something drives close, so lying in the road is dangerous.
+
+**Balls never vanish by themselves.** One you left, or one under a grate, is there every time until you fetch it or abandon it. Left in the road, it waits where nothing drives. Only when the browser has no room left does the save give things up (`makeRoom` in `saves.js`): gone strangers, then photos of gone balls, then the ball that has waited longest, and Teo says so. Never one you carry or a relic.
+
+Checks: `node assets-src/reach.test.mjs` (where missed balls end up, per town) and `node assets-src/holes.test.mjs` (are the holes in good places), `node assets-src/saves.test.mjs` (a full browser).
 
 ## Secrets
 `secrets.js`. A dream is put together from parts: a **deed** (20 kinds: touch, pair, again, far, walk, home, found...), a **thing or place** from the ball's own history (`story.seen`, its shots, its marks, its parent), sometimes a **twist** (behind your back, without touching the ground), and a **reason** it tells you. One ball in three towns has a few hundred to choose from.
@@ -82,7 +86,7 @@ Checks: `node assets-src/reach.test.mjs` (where missed balls end up, per town) a
 `marks.js`, kept in `save.marks`, at most 40. Chalk on the ground where a ball was lost, told you its dream, had it come true, ascended or waited. Stand there with another ball and it says something; throw from there and your friends do. Balls that hardly knew you leave no mark.
 
 ## For whoever merges
-New logic is in new files: `danger.js`, `bond.js`, `story.js`, `passport.js`, `rhythm.js`, `bouncing.js`, `relics.js`, `junior.js`, `search.js`, `secrets.js`, `goodbyes.js`, `marks.js`, `reach.js`, `net-tool.js`, `holes.js`, `drains.js`. Elsewhere there are only hooks: `game.js`, `loop.js` (walking pace), `machine.js`, `chapel.js`, `catching.js`, `luck.js`, `hud.js` (the ball list moved to `passport.js`), `tapes.js`, `ui.js`, `main.js`. In the code `risk()` and `riskWord()` in `shots.js` still mean **style**; rename them once all branches are in.
+New logic is in new files: `danger.js`, `bond.js`, `story.js`, `passport.js`, `rhythm.js`, `bouncing.js`, `relics.js`, `junior.js`, `search.js`, `secrets.js`, `goodbyes.js`, `marks.js`, `reach.js`, `net-tool.js`, `holes.js`, `drains.js`, `tires.js`, `traffic.js`. Elsewhere there are only hooks: `game.js`, `loop.js` (walking pace), `machine.js`, `chapel.js`, `catching.js`, `luck.js`, `hud.js` (the ball list moved to `passport.js`), `tapes.js`, `ui.js`, `main.js`. In the code `risk()` and `riskWord()` in `shots.js` still mean **style**; rename them once all branches are in.
 
 ## Playtests
 `assets-src/diary.js` plays the real game in words. How: `docs/playtest/HOW.md`. Reports, the discussion and **the proposals the owner still has to decide on** (`PROPOSALS.md`) are next to it.

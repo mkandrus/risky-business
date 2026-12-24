@@ -4,6 +4,7 @@
 import { simulate } from './shots.js';
 import { clamp } from './util.js';
 import { swallowed } from './holes.js';
+import { pinched } from './tires.js';
 const STEP = 1 / 120,
   LONG = 8; /* seconds an imagined ball is followed */
 const wobble = (n) => 1 + (Math.random() - 0.5) * 2 * n;
@@ -32,6 +33,7 @@ export function imagine(phys, cf, b0) {
     LONG,
     (e) => {
       last = e.s;
+      if (cf.ride?.crushed && pinched(e, b)) lost = true;
       if (cf.holes && !e.m && swallowed(cf.holes, { ...b, vy: -e.v })?.kind === 'gutter') lost = true;
     },
     (q) => {

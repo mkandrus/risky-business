@@ -1,0 +1,18 @@
+// When does a tire crush a ball instead of pushing it? The rule and the words. What it looks like is in traffic.js.
+import { PLACES } from './places.js';
+const CREW = ['juno', 'teo', 'you'],
+  SLOW = 0.8; /* metres a second: a wheel slower than this only nudges */
+const LINES = {
+  valparaiso: [
+    'was run over by the 802',
+    'One small pop, no louder than a grape. The driver did not notice. He has a timetable, more or less.',
+  ],
+  bangkok: ['was run over by a tuk-tuk', 'One small pop under a very small wheel. The tuk-tuk did not even slow down.'],
+};
+/* one more way to go. Like the gutter it never starts by itself */
+for (const [id, l] of Object.entries(LINES)) if (PLACES[id]?.ride) PLACES[id].ride.crushed ||= [...l, 'x', 1e9];
+export const speed = (m) => Math.hypot(m.vx || 0, m.vz || 0);
+/** A tire rolls over a ball if it comes down on it from above while the ball is on the road: the two pull it in between them. Anything
+ *  that hits it lower or from the side only pushes. e: a contact from physics.js. b: the ball */
+export const pinched = (e, b) =>
+  !!e.m && !CREW.includes(e.s) && speed(e.m) > SLOW && e.n[1] < -0.6 && b.y - b.r - (e.m.y ?? -99) < 0.06;

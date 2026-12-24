@@ -344,15 +344,17 @@ export const Catching = {
                     .join(', ')
                 : why === 'binned'
                   ? 'Wrong target'
-                  : why === 'hole'
-                    ? 'Straight down a hole'
-                    : why === 'wet'
-                      ? `Straight into ${this.cf.sea}`
-                      : why === 'caughtbin'
-                        ? `It had to go in ${L(called.into)}`
-                        : j.ready
-                          ? 'So close. You had it'
-                          : never('the target')) + (lost > 2 ? `. ${lost} in a row, gone` : ''),
+                  : why === 'tire'
+                    ? 'Under a wheel'
+                    : why === 'hole'
+                      ? 'Straight down a hole'
+                      : why === 'wet'
+                        ? `Straight into ${this.cf.sea}`
+                        : why === 'caughtbin'
+                          ? `It had to go in ${L(called.into)}`
+                          : j.ready
+                            ? 'So close. You had it'
+                            : never('the target')) + (lost > 2 ? `. ${lost} in a row, gone` : ''),
           'bad',
           near ? 2.4 : 1.35,
         );

@@ -512,6 +512,7 @@ export const Hud = {
             this.dug?.near ? 'Hold <kbd>E</kbd>Dig' : 'Your ball is in the snow. Go and dig',
             '<kbd>R</kbd>Ask a friend',
           );
+        if (!this.searching(me) && this.netCan()) h.push('Hold <kbd>E</kbd>Bug net');
         const drain = this.drainHint();
         if (drain) h.push(drain);
         const dog = this.dogs?.offer();

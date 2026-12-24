@@ -25,7 +25,7 @@ import { Dig } from './dig.js';
 import { Locals } from './locals.js';
 import { Dogs } from './dogs.js';
 import { Wardrobe, normalizeLook } from './wardrobe.js';
-import { writeSlot } from './saves.js';
+import { writeSlot, makeRoom } from './saves.js';
 import { Online } from './online.js';
 import { Story } from './story.js';
 import { Bouncing } from './bouncing.js';
@@ -34,6 +34,7 @@ import { Search } from './search.js';
 import { Marks } from './marks.js';
 import { NetTool } from './net-tool.js';
 import { Drains } from './drains.js';
+import { Traffic } from './traffic.js';
 import { Passport } from './passport.js';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 class Kid {
@@ -199,8 +200,15 @@ export class Game {
     clearTimeout(this.saveT);
     this.saveT = 0;
     try {
-      writeSlot(this.saveSlot || 'slot-1', this.save);
-    } catch {}
+      /* the browser only gives a game so much room. When it is full, the oldest things go first, and you are told if it was a ball */
+      for (let i = 0; i < 200 && !writeSlot(this.saveSlot || 'slot-1', this.save); i++) {
+        const o = makeRoom(this.save);
+        if (!o) break;
+        if (o.ball) this.forgotten(o.ball);
+      }
+    } catch (e) {
+      console.warn('could not save', e);
+    }
   }
   /** Swap the active save file live (used when picking or creating a save on the opening menu). */
   useSave(nextSave, slotId) {
@@ -339,6 +347,7 @@ export class Game {
     }
     const s = k.sim;
     k.ball.position.set(s.x, s.y, s.z);
+    if (k.crushed) return this.crush(k);
     if ((k.fell || this.drainCheck(k)) && this.drainFall(k)) return;
     if (k.join && k.join.t >= k.join.T) this.joined(k);
     if (k.st === 'fly' && k.tt < k.offT) {
@@ -841,6 +850,7 @@ for (const o of [
   Marks,
   NetTool,
   Drains,
+  Traffic,
   Passport,
 ])
   Object.defineProperties(Game.prototype, Object.getOwnPropertyDescriptors(o));

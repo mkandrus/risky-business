@@ -10,7 +10,8 @@ import * as Snd from './audio.js';
 const POINT = 5 /* seconds somebody points */,
   PAST = 4.5 /* metres: it bounced by them */,
   BY = 6 /* metres: they stand near where it lies */,
-  LONG = 30; /* seconds of rolling about before it is called still */
+  LONG = 30 /* seconds of rolling about before it is called still */,
+  OVER = 45; /* and before it is stopped */
 export const Search = {
   searching(k = this.me) {
     return (
@@ -39,7 +40,10 @@ export const Search = {
       sp = Math.hypot(s.vx, s.vy, s.vz);
     L.t += dt;
     L.point = Math.max(0, L.point - dt);
-    if (k.rest === s) return true;
+    if (k.rest === s) {
+      this.wakeStep(k);
+      return true;
+    }
     const R = (this.reach ||= new Reach(this.phys, this.cf, seedsOf(this.cf))).finish();
     /* over the edge of town: somebody throws it back inside, but not into your hands */
     if (Math.abs(s.z) > cf.bounds[1] || Math.abs(s.x) > cf.bounds[0] || s.y < -30) {
@@ -63,9 +67,12 @@ export const Search = {
     if (k.landed && !cf.ride[k.lastS]) keepIn(R, s, L);
     k.landed = false;
     L.still = sp < 0.3 ? (L.still || 0) + dt : 0;
-    if (L.still > 0.7 || (L.t > LONG && sp < 1.2)) {
+    /* a few never settle by themselves: they get put down at the nearest place to stand */
+    const over = L.t > OVER && sp >= 0.3;
+    if (over || L.still > 0.7 || (L.t > LONG && sp < 1.2)) {
       L.still = 0;
-      L.how = R.how(s);
+      if (over) L.hops = 9;
+      L.how = over ? null : R.how(s);
       /* stuck where neither a hand nor the net could get it: it slips out */
       if (!L.how && keepIn(R, s, L, true) !== 'stay') return false;
       L.how ||= 'hand';
@@ -205,9 +212,7 @@ export const Search = {
     if (!this.searching(k) || !d) return;
     const s = k.sim;
     this.netAway();
-    /* by the time you are back somebody has rolled it out from behind there */
-    const c = k.look?.how === 'hand' ? null : this.reach?.nearest(s);
-    this.leaveBall(d, c ? [c.x, c.y, c.z] : [s.x, s.y - s.r, s.z]);
+    this.leaveBall(d, [s.x, s.y - s.r, s.z]);
     k.look = k.rest = null;
     if (this.waitFor === this.save) this.waitSet(d);
     this.persist();

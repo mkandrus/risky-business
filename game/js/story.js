@@ -27,8 +27,7 @@ import {
 } from './bond.js';
 import * as Snd from './audio.js';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
-const MOST = 5 /* risky shots remembered */,
-  THERE = 0.7; /* how often a ball is still where you left it, each time you come back */
+const MOST = 5; /* risky shots remembered */
 
 export const knows = (d) => level(d.bond) >= 1;
 export const inBag = (save) => save.balls.filter((b) => b.state === 'pocket');
@@ -81,6 +80,7 @@ export const Story = {
   },
   // ---------- remembering ----------
   storyHit(k, e) {
+    this.crushCheck(k, e);
     /* touching the street over a hole, however briefly. e.v: how hard */
     if (!e.m && k.sim && !k.fell) this.drainCheck(k, { ...k.sim, vy: -e.v });
     if (k.st === 'loose' && !e.m) k.landed = true;
@@ -466,6 +466,17 @@ export const Story = {
   strangers(to) {
     return to === 'chapel' || to === this.save.at ? [] : inBag(this.save).filter((b) => !knows(b));
   },
+  /** nobody leaves a ball in the road: it waits at the nearest curb instead */
+  offRoad(p) {
+    const on = (x, y, z) => this.lanes().some((q) => Math.hypot(q.x - x, q.z - z) < 1.9 && Math.abs(q.y - y) < 1.2);
+    if (!on(...p) || !this.reach) return p;
+    const c = this.reach
+      .finish()
+      .cells.filter((c) => Math.abs(c.y - p[1]) < 0.6 && Math.hypot(c.x - p[0], c.z - p[2]) < 9)
+      .sort((a, b) => Math.hypot(a.x - p[0], a.z - p[2]) - Math.hypot(b.x - p[0], b.z - p[2]))
+      .find((c) => !on(c.x, c.y, c.z));
+    return c ? [c.x, c.y, c.z] : p;
+  },
   /** at: where it lies, if that isn't under your feet */
   leaveBall(d, at) {
     const p = this.you.a.pos,
@@ -473,9 +484,10 @@ export const Story = {
       s = this.cf.start[0];
     d.state = 'left';
     d.left = Date.now();
+    if (at) at = this.offRoad(at);
     d.wait = {
       at: this.save.at,
-      p: at || (here ? [p.x, this.phys.ground(p.x, p.y + 0.5, p.z, 0, 'crew'), p.z] : null),
+      p: at || (here ? this.offRoad([p.x, this.phys.ground(p.x, p.y + 0.5, p.z, 0, 'crew'), p.z]) : null),
     };
     if (this.you.data !== d) return;
     this.you.data = null;
@@ -487,6 +499,11 @@ export const Story = {
       this.you.a.hold = 0;
       if (this.save.coins < 1) this.save.coins = 1;
     }
+  },
+  /** the browser has no room left, and this one had waited longest */
+  forgotten(d) {
+    this.waitClear(d);
+    this.ui.say('Teo', `I can not remember where we left ${d.name}. There were too many. I am sorry.`, 7);
   },
   /** gone from the world for good. The passport remembers it if you ever knew each other */
   abandon(d) {
@@ -510,23 +527,13 @@ export const Story = {
       }
     this.waiting = (this.waiting || []).filter((w) => !w.off);
   },
-  /** once per visit: put them out where you left them. Sometimes one has rolled off, and may be back next time */
+  /** once per visit: put them out where you left them. They are always there, until you come back or abandon them */
   waitSet(just) {
     if (!just) this.waitClear();
     this.waitFor = this.save;
     /* just: only this one, put down a moment ago. It stays put until you have walked away and come back */
     const here = just ? [just] : this.save.balls.filter((b) => b.state === 'left' && b.wait?.at === this.place.name);
     here.forEach((d, i) => {
-      /* under a grate nobody moves it */
-      if (!just && !d.wait.grate && Math.random() > THERE) {
-        setTimeout(
-          () =>
-            window.game === this &&
-            this.ui.say('Juno', `${d.name} isn't where you left it. Somebody moved it. Maybe next time.`, 5),
-          6500,
-        );
-        return;
-      }
       const r = traitOf(d).r,
         s = this.cf.start[0],
         q = d.wait.p || [s[0], this.phys.ground(s[0], 1.5, s[1], 0, 'crew'), s[1]],
@@ -560,6 +567,8 @@ export const Story = {
       if (w.near && D > 2.2) w.near = false;
       if (D > 3) w.told = false;
       if (w.near || w.d.wait?.grate) continue;
+      /* behind something: that is for the net */
+      if (this.reach?.done && !this.reach.hand(me, { x: w.p.x, y: w.p.y, z: w.p.z, r: traitOf(w.d).r })) continue;
       if (D > 0.9 || Math.abs(me.y - w.p.y) > 1.2) continue;
       if (inBag(this.save).length >= 8) {
         if (!w.told) this.ui.say('Teo', `${w.d.name} would love to come. Your scrotum is full.`, 4);

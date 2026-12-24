@@ -75,6 +75,7 @@ export function story(d, c) {
 }
 /** how it happened. k: { kind: 'stroll' | 'dare' | 'match' | 'throw', danger, shot, n } */
 export function how(d, k = {}) {
+  if (k.lay) return 'It was only lying in the road, waiting for you to find it.';
   if (k.kind === 'stroll')
     return k.n > 5
       ? `You were only walking. ${k.n} bounces, and then one that went its own way.`

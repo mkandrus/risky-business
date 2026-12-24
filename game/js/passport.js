@@ -76,7 +76,7 @@ export const Passport = {
       gone = S.balls.filter((b) => b.state !== 'pocket' && b.state !== 'left').reverse(),
       relics = gone.filter(isRelic),
       lost = gone.filter((b) => !isRelic(b) && knows(b)),
-      brief = gone.length - relics.length - lost.length,
+      brief = gone.length - relics.length - lost.length + (S.strangers || 0),
       pic = (b) => (b.thumb ? `<img src="${b.thumb}" alt="">` : ''),
       star = (b) => (b.id === S.fav ? '<span class="fav" title="Your favorite">★</span> ' : ''),
       page = (b) => `<button data-p="${b.id}">Passport</button>`;
@@ -161,7 +161,7 @@ export const Passport = {
   setOff(to, f = () => this.travel(to)) {
     if (this.searching())
       return void (this.openSheet(
-        `<div><h2>${esc(this.you.data.name)} is still out there</h2><p>You haven't found it yet. If you go now it stays where it lies, somewhere in ${placeName(this.save.at)}, and with luck it is still there when you come back.</p><div class="row"><button class="hot" data-a="close" autofocus>Keep looking</button><button data-go>Leave it</button></div></div>`,
+        `<div><h2>${esc(this.you.data.name)} is still out there</h2><p>You haven't found it yet. If you go now it stays where it lies, somewhere in ${placeName(this.save.at)}, and it will be there when you come back.</p><div class="row"><button class="hot" data-a="close" autofocus>Keep looking</button><button data-go>Leave it</button></div></div>`,
       ).querySelector('[data-go]').onclick = () => {
         this.stopLooking();
         this.ui.sheet('');
@@ -188,7 +188,7 @@ export const Passport = {
         `<div><h2>You need a friend first</h2><p>${list} hardly ${one ? 'knows' : 'know'} you, and there is no ball machine in ${PLACES[to].title}. Get to know a ball here, then bring it along.</p><div class="row"><button class="hot" data-a="close" autofocus>Back to the street</button></div></div>`,
       );
     this.openSheet(
-      `<div><h2>${list} ${one ? "isn't" : "aren't"} coming</h2><div class="row">${who.map((d) => (d.thumb ? `<img src="${d.thumb}" width="110" height="110" alt="">` : '')).join('')}</div><p>You hardly know each other. A ball travels with you once you've bounced it around for a while, or done one really risky thing together.</p><p>If you go now, ${one ? 'it waits' : 'they wait'} in ${placeName(this.save.at)}. ${one ? 'It' : 'They'} will probably still be there when you come back.${none ? ' There is a machine where you are going.' : ''}</p><div class="row"><button class="hot" data-a="stay" autofocus>Stay a bit longer</button><button data-go>Go without ${one ? 'it' : 'them'}</button></div></div>`,
+      `<div><h2>${list} ${one ? "isn't" : "aren't"} coming</h2><div class="row">${who.map((d) => (d.thumb ? `<img src="${d.thumb}" width="110" height="110" alt="">` : '')).join('')}</div><p>You hardly know each other. A ball travels with you once you've bounced it around for a while, or done one really risky thing together.</p><p>If you go now, ${one ? 'it waits' : 'they wait'} in ${placeName(this.save.at)}. ${one ? 'It' : 'They'} will be there when you come back.${none ? ' There is a machine where you are going.' : ''}</p><div class="row"><button class="hot" data-a="stay" autofocus>Stay a bit longer</button><button data-go>Go without ${one ? 'it' : 'them'}</button></div></div>`,
       { stay: null },
     ).querySelector('[data-go]').onclick = go;
   },

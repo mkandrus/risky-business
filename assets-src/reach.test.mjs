@@ -50,7 +50,7 @@ for (const name of towns.length ? towns : ['valparaiso', 'bangkok', 'perugia', '
         still = 0,
         hit = false,
         out = null;
-      for (let q = 0; q < 45 / DT && !out; q++) {
+      for (let q = 0; q < 50 / DT && !out; q++) {
         phys.step(b, DT, (e) => {
           last = e.s;
           hit = !e.m;
@@ -68,9 +68,11 @@ for (const name of towns.length ? towns : ['valparaiso', 'bangkok', 'perugia', '
         hit = false;
         const sp = Math.hypot(b.vx, b.vy, b.vz);
         still = sp < 0.3 ? still + DT : 0;
-        if (still > 0.7 || (q * DT > 30 && sp < 1.2)) {
+        const over = q * DT > 45 && sp >= 0.3;
+        if (over) k.hops = 9;
+        if (over || still > 0.7 || (q * DT > 30 && sp < 1.2)) {
           const h0 = performance.now(),
-            h = R.how(b);
+            h = over ? null : R.how(b);
           howMs = Math.max(howMs, performance.now() - h0);
           if (h || keepIn(R, b, k, true) === 'stay') out = h || R.how(b) || 'nobody';
           still = 0;

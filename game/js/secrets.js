@@ -501,7 +501,12 @@ export const dreamOf = (d) => (d.dream ? d.wish || OLD[d.dream] || null : null);
 /** does going like this cost you the ball and make its dream come true? how: 'sea', or what it left on */
 export const wantsToGo = (d, how) => {
   const w = !d.dreamed && dreamOf(d);
-  return !!w && (how === 'sea' ? w.cost === 'sea' : w.cost === 'bus' && (w.ride ? w.ride === how : how !== 'gutter'));
+  return (
+    !!w &&
+    (how === 'sea'
+      ? w.cost === 'sea'
+      : w.cost === 'bus' && (w.ride ? w.ride === how : !['gutter', 'crushed'].includes(how)))
+  );
 };
 
 /** did this make the dream come true?

@@ -4,6 +4,7 @@
 import { THREE } from './render.js';
 import { clamp, damp, lerp } from './util.js';
 import { NET } from './reach.js';
+import { traitOf } from './ball.js';
 import * as Snd from './audio.js';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const UP = V(0, 1, 0),
@@ -54,25 +55,39 @@ export const NetTool = {
   netCan() {
     const k = this.you;
     if (this.bugnet?.got) return true;
-    if (!this.searching(k) || !k.rest || k.rest !== k.sim || k.pk || this.ui.open || !this.reach?.done) return false;
+    if (k.pk || this.ui.open || !this.reach?.done || this.match || this.run || this.sneak) return false;
     /* standing still this doesn't change, so look again only now and then */
-    if (this.t - (this.netAt ?? -9) < 0.15) return !!this.netOk;
+    if (this.t - (this.netAt ?? -9) < 0.15) return !!this.netFor;
     this.netAt = this.t;
-    return (this.netOk = this.reach.net(k.a.pos, k.sim));
+    return !!(this.netFor = this.netTarget());
+  },
+  /** the ball you are looking for, or one that waits here where no hand gets to. { s: where it is, w: if it is a waiting one } */
+  netTarget() {
+    const k = this.you,
+      p = k.a.pos;
+    if (this.searching(k)) return k.rest && k.rest === k.sim && this.reach.net(p, k.sim) ? { s: k.sim } : null;
+    if ((k.st !== 'hand' && k.data) || k.join || this.charge >= 0) return null;
+    if (this.save.balls.filter((b) => b.state === 'pocket').length >= 8) return null;
+    for (const w of this.waiting || []) {
+      if (w.d.wait?.grate || w.near || Math.hypot(w.p.x - p.x, w.p.z - p.z) > NET) continue;
+      const s = (w.s ||= { x: w.p.x, y: w.p.y, z: w.p.z, r: traitOf(w.d).r });
+      if (!this.reach.hand(p, s) && this.reach.net(p, s)) return { s, w };
+    }
+    return null;
   },
   netStep(dt) {
     const k = this.you,
-      a = k.a,
-      s = k.sim;
+      a = k.a;
     let N = this.bugnet;
     const want = this.mode === 'play' && !!this.keys.KeyE && this.netCan();
     if (!N && !want) return;
     if (!N) {
-      N = this.bugnet = { L: SHORT, got: false, g: (this.netMesh ||= build()), full: 0 };
+      N = this.bugnet = { L: SHORT, got: false, g: (this.netMesh ||= build()), full: 0, of: this.netFor };
       this.world.g.add(N.g);
       Snd.sfx.reach();
     }
-    if (!s || !this.searching(k)) return this.netAway();
+    const { s, w } = N.of;
+    if (w ? !this.waiting.includes(w) : !this.searching(k) || s !== k.sim) return this.netAway();
     const out = want && !N.got;
     N.L = out ? Math.min(NET + 0.15, N.L + OUT * dt) : Math.max(SHORT, N.L - BACK * dt);
     if (out && (N.click = (N.click || 0) + dt) > 0.16) (N.click = 0), N.L < NET && Snd.sfx.tick();
@@ -99,7 +114,7 @@ export const NetTool = {
     if (N.got) {
       /* in the bag, on its way to you */
       Object.assign(s, { x: tip.x, y: tip.y - 0.2, z: tip.z });
-      k.ball.position.set(s.x, s.y, s.z);
+      (w ? w.ball : k.ball).position.set(s.x, s.y, s.z);
     }
     const way = tip.clone().sub(hand),
       l = way.length();
@@ -127,6 +142,7 @@ export const NetTool = {
         : 'Turn until the hoop is over it';
     if (N.got && N.L <= SHORT) {
       this.netAway();
+      if (w) return this.reunite(w.d, !w.just);
       k.rest = null;
       this.pickUp(k, () => Snd.sfx.catch(2));
     } else if (!out && !N.got && N.L <= SHORT) this.netAway();
