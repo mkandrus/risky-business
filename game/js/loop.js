@@ -280,6 +280,7 @@ export const Loop = {
           cloth: '#d9d2c4',
           plastic: '#eeeeee',
           glass: '#cfe6ee',
+          snow: '#f4f8ff',
         }[e.tone] || '#c9c0ae';
     if (v < 1) return;
     f.puff(e, n, 1 + ((big * 3) | 0), 0.1 + big * 0.28, tone, 0.3 + big * 0.2);

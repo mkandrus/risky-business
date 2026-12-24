@@ -142,6 +142,10 @@ export function bounce(tone, v, r, dist, pan) {
     ping(d, 520 * j, 0.3, 0.05);
   }
   if (tone === 'plastic') ping(d, 190 * j, 0.6, 0.12, 'triangle', 0.8);
+  if (tone === 'snow') {
+    hiss(d, 620, 0.8, 0.55, 0.07, 'lowpass');
+    hiss(d, 3800, 1.2, 0.22 * k + 0.05, 0.05);
+  }
   if (tone === 'cloth') hiss(d, 420, 0.7, 0.7, 0.09, 'lowpass');
   if (tone === 'glass') for (const f of [1900, 3100, 4700]) ping(d, f * j, 0.2, 0.25);
 }

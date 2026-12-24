@@ -15,6 +15,7 @@
 //   BLANK     big walls (3.6 x 3.6 m and more) with nothing on them, close enough to notice
 //   BURIED    windows and shutters with a wall drawn in front of them: facade() needs 17 cm of nothing behind it
 //   DULL      standing places with fewer than two things to throw at within 9 m
+import { filesOf } from '../game/js/local.js';
 import fs from 'node:fs';
 import { town } from './parts.mjs';
 import { triangles } from './solid.test.mjs';
@@ -30,7 +31,7 @@ const args = process.argv.slice(2),
   { cf } = t;
 if (process.env.TOWN_FILE || name.includes('_')) {
   t.place = JSON.parse(
-    fs.readFileSync(process.env.TOWN_FILE || new URL(`../game/data/${name}.json`, import.meta.url)),
+    fs.readFileSync(process.env.TOWN_FILE || new URL(`../game/${filesOf(name)}${name}.json`, import.meta.url)),
   );
   t.phys = new Physics(t.place, cf);
 }

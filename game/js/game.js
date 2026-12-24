@@ -21,6 +21,7 @@ import { Match } from './match.js';
 import { Camera } from './camera.js';
 import { Hud } from './hud.js';
 import { Climb } from './climb.js';
+import { Dig } from './dig.js';
 import { Locals } from './locals.js';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 class Kid {
@@ -207,7 +208,8 @@ export class Game {
     k.tossed = false;
     k.catchCd = 0;
     k.sacT = 0;
-    k.did = { back, spin: false, jump: false };
+    /* from: what they stood on, or jumped from. leap: thrown in the air */
+    k.did = { back, spin: false, jump: false, from: k.on, leap: k.a.pos.y - (k.a.gy ?? 0) > 0.25 };
     if (k.human) {
       this.turned = 0;
       this.runWay = null;
@@ -280,7 +282,7 @@ export class Game {
       k.ball.quaternion.premultiply(new THREE.Quaternion().setFromAxisAngle(V(1, 0, 0), dt * 0.5));
       return;
     }
-    if (!k.sim || k.st === 'none' || k.st === 'sea') return;
+    if (!k.sim || k.st === 'none' || k.st === 'sea' || k.st === 'buried') return;
     if (k.gift) return this.giftStep(k, dt);
     k.tt += dt;
     k.acc += dt;
@@ -359,6 +361,7 @@ export class Game {
       }
       if (!k.human && k.stuck > 1.2 && !k.goal) k.goal = 'fetch';
     }
+    if (this.sinks(k)) return this.bury(k);
     const rd = this.cf.ride[k.lastS];
     if (rd && Math.abs(s[rd[2]]) > rd[3] && (!rd[4] || rd[4](s))) return this.gone(k, k.lastS);
   }
@@ -447,6 +450,7 @@ export class Game {
         p.y = g;
         k.jv = 0;
         if (isMe) {
+          if (this.cf.digs) this.stood(k, impact);
           k.grip = 1;
           k.wallKickChain = 0;
           if (impact > 3.2) {
@@ -463,6 +467,7 @@ export class Game {
       p.y = damp(p.y, g, 18, dt);
       k.jv = 0;
       if (isMe) {
+        if (this.cf.digs) this.stood(k);
         k.coyote = 0.14;
         k.grip = 1;
         k.wallKickChain = 0;
@@ -532,10 +537,11 @@ export class Game {
     if (c === 'ShiftLeft' || c === 'ShiftRight' || c === 'KeyV') this.parkourPress();
     if (c === 'KeyB' && !k.pk) this.swapBall();
     if (c === 'KeyR' && k.st === 'loose') this.toss(k, this.inPlay(k.sim));
+    if (c === 'KeyR' && k.st === 'buried') this.askDig(k);
     if (c === 'KeyT' && !k.pk && this.rec.length > 30 && k.st === 'hand' && !m) this.replay();
     if (c === 'KeyJ' || c === 'Tab') this.journal();
     if (c === 'KeyM') Snd.setMute(!Snd.isMuted());
-    if (c === 'KeyE' && !k.pk) {
+    if (c === 'KeyE' && !k.pk && k.st !== 'buried') {
       if (k.st === 'sea' && this.canGrab) {
         const d = k.data;
         this.seaT = 0;
@@ -618,6 +624,7 @@ export class Game {
     if (this.buf > 0) this.buf = Math.max(0, this.buf - rdt);
     if (dt > 0) {
       if (this.mode !== 'title') this.control(dt);
+      this.digStep(dt);
       for (const k of this.kids) this.pending(k, dt);
       this.walk(me, dt);
       for (const k of [this.juno, this.teo]) {
@@ -718,5 +725,5 @@ export class Game {
   }
 }
 // Each of these holds one part of Game. The later one wins if two share a name.
-for (const o of [Catching, Machine, Match, Camera, Hud, Loop, Luck, Scouts, Players, Tapes, Climb])
+for (const o of [Catching, Machine, Match, Camera, Hud, Loop, Luck, Scouts, Players, Tapes, Climb, Dig])
   Object.defineProperties(Game.prototype, Object.getOwnPropertyDescriptors(o));

@@ -8,6 +8,7 @@ import { Patience, ding } from './patience.js';
 import { MURALS } from './murals.js';
 import { PLACES } from './places.js';
 import { soiSigns, soiPaint, steam, takraw } from './soi.js';
+import { LOCAL } from './local.js';
 import { BOUNCES, BOWL, CAT, FISH, PEZ, STICKS, WHALE, covers, hangSign, neonSize, size, spots } from './parts.js';
 /** the solid shapes of one of our own models (assets-src/solids.py makes them), named and put where the model stands. */
 const solids = (prop, s, at = [0, 0, 0], yaw = 0, k = 1) => {
@@ -1482,7 +1483,8 @@ export class World {
         phys.add({ ...wheel('misc', x, y, z, 0.035, 0.75) });
       }
     }
-    this[place.name]();
+    if (this[place.name]) this[place.name]();
+    else LOCAL[place.name]?.dress?.(this, THREE);
     size(phys, place);
     if (PLACES[place.name].disp) this.machine(...PLACES[place.name].disp);
     // paint the ball leaves behind

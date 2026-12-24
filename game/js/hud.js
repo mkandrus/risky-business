@@ -74,7 +74,13 @@ export const Hud = {
       `<div><h2>The bag</h2><p>${S.coins} coin${S.coins === 1 ? '' : 's'}. ${S.stats.landed} shot${S.stats.landed === 1 ? '' : 's'} landed, ${S.stats.wins} match${S.stats.wins === 1 ? '' : 'es'} won.</p><div class="row"><button class="hot" data-a="close" autofocus>Back to the street</button>${this.match || this.run || this.sneak ? '' : '<button data-a="tapes">Your tapes</button>'}${this.match ? '<button data-a="quit">Leave the match</button>' : ''}${this.sneak ? '<button data-a="home">Leave the chapel</button>' : ''}</div><h3>Controls</h3><p><kbd>Space</kbd> or click: hold to wind up, let go in the green, tap to catch <kbd>Trackpad</kbd> or arrow keys: aim <kbd>W A S D</kbd>Run <kbd>G</kbd>Dare run <kbd>C</kbd>Call your own shot <kbd>X</kbd>While calling: the exact part or the whole thing <kbd>B</kbd>Switch ball <kbd>F</kbd>Behind the back <kbd>X</kbd>High or flat arc <kbd>Shift</kbd>Jump, vault, climb <kbd>T</kbd>Watch the tape <kbd>M</kbd>Mute</p><p>To spin yourself, run in a full circle while the ball is in the air.</p><h3>Controller</h3><p>Left stick runs, right stick aims <kbd>A</kbd>or <kbd>ZR</kbd>Throw and catch <kbd>▼</kbd>Use the machine, play a kid <kbd>X</kbd>Call your own shot <kbd>Y</kbd>Dare run <kbd>B</kbd>High or flat arc <kbd>R</kbd>Jump, vault, climb <kbd>◀</kbd>Behind the back <kbd>▲</kbd>Ask for the ball <kbd>▶</kbd>Watch the tape <kbd>−</kbd>Switch ball <kbd>+</kbd>The bag</p>${canConnect() ? `<div class="row"><button data-pad>Connect a Switch 2 controller</button></div><p class="padsay" role="status">${status()}</p>${remembers() ? '' : '<p>This browser forgets controllers when the page reloads. To change that, open <b>chrome://flags/#enable-web-bluetooth-new-permissions-backend</b>, choose Enabled, restart the browser and connect them once more.</p>'}` : '<p>Switch 2 controllers need Chrome or Edge.</p>'}<h3>Settings${this.match?.pl.set ? ` for ${esc(this.match.pl.name)}` : ''}</h3>${this.setRows()}<h3>Your people</h3>${S.balls.length ? `<ul class="balls">${[...S.balls].reverse().map(li).join('')}</ul>` : `<p>Empty. ${this.cf.where || ''}</p>`}${
         this.sneak
           ? ''
-          : `<h3>Places</h3><ul class="trips">${['valparaiso', 'bangkok', 'perugia', 'chapel']
+          : `<h3>Places</h3><ul class="trips">${[
+              'valparaiso',
+              'bangkok',
+              'perugia',
+              ...Object.keys(PLACES).filter((id) => PLACES[id].own),
+              'chapel',
+            ]
               .filter((id) => !PLACES[id].wip || id === this.place.name || location.search.includes('wip'))
               .map(
                 (id) =>
@@ -457,8 +463,19 @@ export const Hud = {
         else if (me.pk.mode === 'climb')
           h.push('<kbd>W A S D</kbd>Slow climb', '<kbd>Shift</kbd>Kick off', '<kbd>X</kbd>Drop');
       } else {
+        if (me.st === 'buried')
+          h.push(
+            this.dug?.near ? 'Hold <kbd>E</kbd>Dig' : 'Your ball is in the snow. Go and dig',
+            '<kbd>R</kbd>Ask a friend',
+          );
         if (m && m.cur !== me) h.push(`${esc(m.cur.name)}'s turn. Watch this`);
-        else if (this.nearDisp() && !m && me.st !== 'fly' && !(this.near && this.near === this.found?.k && !this.taken))
+        else if (
+          this.nearDisp() &&
+          !m &&
+          me.st !== 'fly' &&
+          me.st !== 'buried' &&
+          !(this.near && this.near === this.found?.k && !this.taken)
+        )
           h.push(`<kbd>E</kbd>${this.save.coins > 0 ? 'Get a ball (1 coin)' : 'Ball machine (needs a coin)'}`);
         else if (this.near && me.data && me.st === 'hand' && !me.join && this.charge < 0 && !this.run)
           h.push(

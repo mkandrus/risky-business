@@ -1,5 +1,6 @@
 // What makes each street itself: where you can stand, where a ball gets lost, who shouts at you.
 import { damp, clamp } from './util.js';
+import { LOCAL } from './local.js';
 export const PLACES = {
   valparaiso: {
     title: 'Valparaíso',
@@ -672,4 +673,24 @@ function path(p, to, T = UMBRIA) {
     },
     at = roomOf(p, T);
   return (at && goal && walk(at, p.x, p.z, [at])?.next) || to;
+}
+// places that are only on this computer. Rooms work as above: give `rooms` and `doors`, and play, safe and the way through doors follow
+for (const [id, d] of Object.entries(LOCAL)) {
+  const T = { rooms: d.rooms, doors: d.doors };
+  for (const r of Object.values(T.rooms)) r.play = r.at.slice(0, 5);
+  PLACES[id] = Object.defineProperties(
+    { skins: {}, patches: {}, moving: [], grab: [0, -99], drift: () => {}, reach: () => false, danger: () => false },
+    Object.getOwnPropertyDescriptors({
+      ...d,
+      own: 1,
+      get play() {
+        return room(T)?.play || d.play;
+      },
+      get safe() {
+        return room(T)?.safe || d.safe;
+      },
+      playAt: (p) => T.rooms[roomOf(p, T)]?.play,
+      path: (p, to) => path(p, to, T),
+    }),
+  );
 }

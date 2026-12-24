@@ -357,7 +357,10 @@ export const Match = {
       if (!to && k.st === 'hand' && this.me.st === 'fly') a.vel.set(0, 0, 0);
       run = 2.6;
     } else if (k.goal === 'think') {
-      const d = Math.hypot(a.pos.x - k.spot.x, a.pos.z - k.spot.z);
+      let d = Math.hypot(a.pos.x - k.spot.x, a.pos.z - k.spot.z);
+      const up =
+        k.spot.y - a.pos.y; /* the X may be up on something. If somebody stands there, the foot of it will do */
+      if (up > 0.45) d = d < 1.3 && k.late > 7 ? 0 : Math.max(d, up);
       if (k.st !== 'hand') {
         k.st = 'hand';
         a.hold = 1;
@@ -584,6 +587,10 @@ export const Match = {
       a.vel.x = damp(a.vel.x, (ux / ul) * v, 9, dt);
       a.vel.z = damp(a.vel.z, (uz / ul) * v, 9, dt);
       if (l > 0.2) a.yaw += angleDiff(a.yaw, Math.atan2(a.vel.x, a.vel.z)) * Math.min(1, dt * 10);
+      /* the X is up on something: hop onto it */
+      const up = k.goal === 'think' && k.spot ? k.spot.y - a.pos.y : 0;
+      if (up > 0.45 && up < 1.4 && !(k.jv > 0) && a.pos.y < (a.gy ?? 0) + 0.03)
+        if (Math.hypot(k.spot.x - a.pos.x, k.spot.z - a.pos.z) < 1.5) k.jv = 4 + up * 1.4;
     }
   },
 };

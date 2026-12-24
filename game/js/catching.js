@@ -189,6 +189,7 @@ export const Catching = {
     const loose = k.st === 'loose',
       gy = k.a.gy ?? 0;
     k.did.jump = k.a.pos.y - gy > 0.1;
+    k.did.off = k.did.jump ? k.on : null; /* caught in the air, after jumping from this */
     const juice = !loose && (k.human || this.match?.cur === k);
     if (juice) k.grade = d < 0.55 ? 2 : d < 1.05 ? 1 : 0;
     const grade = k.grade;
@@ -422,9 +423,9 @@ export const Catching = {
       d.bestT = sentence(did, this.phys.surf);
     }
     this.save.stats.landed++;
-    if (called)
-      for (const x of DARES)
-        if (this.cf.dares.some((q) => q[0] === x.id) && !this.save.dares[x.id] && has(did, x)) {
+    for (const x of DARES)
+      if (called || x.c.from)
+        if (this.cf.dares.some((q) => q[0] === x.id) && !this.save.dares[x.id] && has(did, x, k.did)) {
           this.save.dares[x.id] = 1;
           this.coins(x.pay);
           Snd.sfx.coin();

@@ -66,6 +66,8 @@ Five to nine people are enough: one or two in every part of a town, each busy wi
 - Cats and gulls: `ANIMALS` in `animals.js`. Washing, ships and boats: `lifekit.py`. Set `P.panes = 1` in the town's script and every window gets a room of its own; `P.night = 1` too for a town after dark
 - **Look and test:** `await import('/town-shots.js'); await boot(); await shots('x', game.locals.list.map((p) => at(p, 2.4)))` for portraits, `peltAll()` to hit everybody once, `game.locals.ms` for the cost of a frame
 
+**A place from photos,** or one that must stay private: `from-photos.md`. It also explains packed snow, digging, and dares from a certain spot
+
 ## Traps
 **Light:** tints only darken, so start from pale textures and pick tints two steps lighter. Bake with `guided=True`. Many tiny loose faces blur every wall: share corners. Things under 15 cm bake black: draw them without baked light. Props are heavy (`plant` is 5,000 triangles); use `pot`. A lamp in a list is not a lamp in the town: look
 
