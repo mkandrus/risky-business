@@ -325,6 +325,14 @@ export class Animals {
 }
 // cats: at (x, y of what they sit on, z), yaw, col [fur, chest], pose 'sit' or 'loaf'.  gulls: the posts they sit on.  flocks: far out
 const ANIMALS = {
+  bangkok: {
+    cats: [
+      { at: [9.2, 7.89, -11.2], yaw: 0.4, col: ['#d9b48c', '#3a2a22'], pose: 'loaf' } /* on the warm fan */,
+      { at: [16.2, 0.62, -5.75], yaw: 0.5, col: ['#c9772f', '#f1dcc0'] } /* on the temple porch */,
+      { at: [-24.35, 0.06, -4.6], yaw: 1.3, col: ['#2a2a30', '#e8e4da'], pose: 'loaf' } /* in the tyre shop */,
+      { at: [-13.4, 6.62, -17.9], yaw: 2.4, col: ['#e8e4da', '#8d8a86'] } /* behind the washing */,
+    ],
+  },
   valparaiso: {
     cats: [
       { at: [-9.3, 0.735, 17.4], yaw: -1.2, col: ['#c9772f', '#f1dcc0'] },

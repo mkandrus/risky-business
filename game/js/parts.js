@@ -53,6 +53,8 @@ export const FISH = {
     [0.72, 0.72, 0.8, 0.95],
   ],
 };
+/** the eye of Bangkok's giant gecko: x, y, radius */
+export const TOKAY = [0.3, 0.33, 0.055];
 const half = Array.from({ length: 13 }, (_, i) => (i / 12) * Math.PI);
 /* the two hands on the ceiling: a finger from w * .14 to w * .062 either side of the middle of the fifth scene */
 const VW = 0.52,
@@ -122,6 +124,10 @@ export const PICTURES = {
       { id: 'mouth', label: "the catfish's mouth", at: [{ o: FISH.mouth }] },
       { id: 'whisker', label: 'a whisker of the catfish', at: FISH.whiskers.map((q) => ({ c: [...q, 0.014] })) },
     ],
+  },
+  tokay: {
+    s: 'tokay',
+    parts: [{ id: 'eye', label: "the giant gecko's eye", at: [{ o: [TOKAY[0], TOKAY[1], TOKAY[2], TOKAY[2]] }] }],
   },
   n_noodle: {
     s: 'sign',

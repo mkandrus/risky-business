@@ -1,5 +1,73 @@
 # Bangkok: notes for the next level builder
 
+## Second round, 23 December 2026: roofs, back streets, people
+
+Not judged yet. The first round is further down; where the two disagree, this part is right.
+
+### What is new for a player
+| Place | Where | How you get there |
+|---|---|---|
+| **The roofs over the lane** | x -15..13.4, z -12.4..-5.4, y 6.3 to 7 | yellow ladder between the shutter and the pink hotel, the yellow pegs on every power pole, or up the shop fronts |
+| **The washing roof** | x -15..-8.4, z -19..-12.4, y 6.6 | from the noodle shop's roof |
+| **The footbridge over the crossing** | z -13.85, y 6.6 to 7 | joins the washing roof and the karaoke roof. It carries the name of the street |
+| **The roofs west of the crossing** | x -30..-24, z -15.4..4.2, y 6.2 to 7 | the footbridge, or the yellow ladder by the karaoke door |
+
+**To throw at:** water tanks (a gong inside), the big dish, the neon bottle from behind, the roof garden, the takraw net, the paddling pool, the bottle chimes, the giant gecko and its eye. **Dares:** b18 to b21. **A new way to lose a ball:** the noodle shop's kitchen hatch. It comes back smelling of star anise.
+
+**Residents** (`locals.js`): Noodle auntie, Uncle Chai asleep in his tuk-tuk, Ton and Mai playing takraw on the roof (`soi.js` moves the ball, and sets the beat of their kicks), a monk with a broom, Lek the barber and Mr. Sak in his chair, Pa Pim in her boat, Joy singing, Khun Yai in her garden, the tuk-tuk's driver and two fares, the longtail's captain and two fares. Four cats (`animals.js`).
+
+The spirit houses have no name, so nobody is ever asked to throw at one. In Thailand that would be rude. The monk is kind about everything.
+
+The tuk-tuk brakes and honks for people, like the 802.
+
+### Root cause, and the rules that came out of it
+The same as Valparaiso: the town was a set of fronts. Eight shophouses had a tin sheet for a roof and nothing behind.
+- **A roof you can stand on is `deck()`,** and behind it stands something taller, wall against wall: `flats()`. Both are in `assets-src/roofkit.py`
+- **The wall round a roof must drop less than 34 cm on the inside.** Higher, and the climbing rules call it too thin to stand on: people hang from it for ever. 27 cm works. Valparaiso's west street had the same fault
+- **Leave 40 cm free behind every edge** people climb over. A tank next to it means no headroom
+- **Nothing grabbable above 7.5 m:** `PLACE_MAX_Y` in `climb.js`. So every roof here is between 6.2 and 7
+- **Many small pieces ruin all the light.** 28,000 loose bits left 4 dots a metre and walls like camouflage. `shed()` takes everything under 450 cm2 out of the light map; with `gap=1.6` the walls got about 14. `UVONLY=1 ./build.sh bangkok` says in 20 s how full the map would be, `BIG=1 ./build.sh bangkok budget` lists the largest surfaces: far towers do not belong in it
+- **Smooth metal shows every dot of the light map.** Tanks are drawn without it
+
+### Windows
+`P.panes=1; P.night=1`: after dark most rooms have a lamp on, in four colours, and somebody stands against the light in some of them (`glassy()` in `render.js`).
+
+### Puddles
+Wet ground reflects one photograph of the street. `wet2` is wet ground with a photograph of its own: the crossing. Boxes and camera are in `NOOKS` in `render.js`.
+
+### Build it
+`LM=3072 SPP=64 ./build.sh bangkok`, 5 to 7 minutes. Two Blenders at once run out of graphics memory (`Insufficient Memory` in the log): wait for the other one.
+
+### Measured
+`holes.mjs`, same tool before and after:
+
+| | Falls | Stops at nothing | Backs seen | Gaps | Open horizon | Blank | Dull places |
+|---|---|---|---|---|---|---|---|
+| Before | 501 ways | 127 m | 353 m2 | 0 | 467 | 105 | 3 of 178 |
+| After | 0 | 69 m | 370 m2 | 0 | 50 | 9 | 10 of 273 |
+
+- There are more roofs to look from now, so the backs did not fall in number. What is left is in pieces of about 35 m2 and less, mostly washing, awnings, goods and small things seen through a gap. I looked round from 27 stops on the ground and the roofs, in small pictures, and saw none. Half of the stops are the two barriers' swinging arms, the boat at the water steps and the canal ropes, which the tool cannot see
+- Data: 11.7 MB before, 13.2 MB after. Triangles 142,000 before, 231,000 after
+- Frame: other builders used the graphics card all night, so whole frames jumped between 18 and 60 ms in both versions and the comparison is not settled. Best frame over seven views: 17.5 to 22 ms now, 20 to 24 ms before, but not in equally quiet moments. The script part grew by about 0.4 ms (the aiming line has more to look at). **Measure again on a quiet computer**
+- If nobody catches, a ball is lost 20 to 34% of the time in the lane and yard, 3% at the crossing, 15 to 25% on the lane roofs, 1 to 4% on the roofs further west
+- Climbed with the real keys: up the shutter, the hotel, the all-night shop, both ladders, a power pole and the catfish wall
+- Played: matches in the lane and in the yard, scouts, a dare run, every resident hit, calling the ball between street and roofs, the other three towns loaded
+
+### Weakest things left
+- Juno and Teo don't climb: no matches or scouts on the roofs
+- The barber's and the noodle shop's lower fronts have no way up: the nearest pole or ladder is a few steps away
+- The canal ropes and the end of the roofs beyond the barrier still stop you if you jump over them
+- The skytrain's bridge is a plain dark bar across the view from the roofs
+- The goods in the shop windows are coloured blocks close up
+- The people in the windows are shadows: they shift their weight and do nothing else
+- Mr. Sak's cape sits stiffly on his lap. The monk's robe covers both shoulders and does not fold
+- The fruit boat's parasol (b17) takes four to six tries
+- The hump bridge's road is still the darkest ground in town
+
+---
+
+## First round, 22 December 2026
+
 22 December 2026, 21:33 to about 22:30. One builder (an AI agent), one worktree. Times are clock times.
 
 ## What the survey found (before)
