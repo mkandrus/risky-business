@@ -494,8 +494,14 @@ export function stepHands(sim, p, b, i, dt) {
     p.back = down(BTN.BACK) ? 1 : 0;
     p.lock = down(BTN.LOCK) ? 1 : 0;
     if (down(BTN.THROW)) {
-      p.windT += dt;
-      if (!p.lock) p.power = clamp(p.power + dt / (T.throw.fill * stat(p.sAim, 'fill')));
+      // up to full and down again for as long as you hold: waiting at the top is not a way to throw your hardest.
+      // While the power is held where it is, this clock stands still, so it goes on in the direction it had
+      if (!p.lock) {
+        p.windT += dt;
+        const u = p.windT / (T.throw.fill * stat(p.sAim, 'fill')),
+          v = u - 2 * Math.floor(u / 2);
+        p.power = v < 1 ? v : 2 - v;
+      }
     } else {
       p.wind = 0;
       if (p.windT < 0.07) return sim.emit(p, 'cancel');

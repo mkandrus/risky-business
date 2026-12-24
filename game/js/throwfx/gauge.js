@@ -126,6 +126,7 @@ export class Gauge {
       this.was = false;
       this.pop = 0;
       this.best = null;
+      this.pWas = -1;
       return;
     }
     if (on) {
@@ -165,10 +166,13 @@ export class Gauge {
     if (this.lob) sign('high', both, P.white);
   }
   /**
-   * From the powers loop.js found to work, the one stretch to show: the widest, so it stays put while the paint rises. Once the
-   * paint is past it, the next one up if there is one
+   * From the powers loop.js found to work, the one stretch to show: the widest, so it stays put while the paint moves. Once the
+   * paint is past it, the next one in the way it goes, if there is one: up, and down again
    */
   read(zone, called, p, dt) {
+    if (!(this.pWas >= 0) || p > this.pWas) this.up = true;
+    else if (p < this.pWas) this.up = false;
+    this.pWas = p;
     let lo = -1,
       hi = -1,
       best = -9;
@@ -178,7 +182,7 @@ export class Gauge {
       while (b < N - 1 && zone[b + 1]) b++;
       const a = i / N,
         z = (b + 1) / N,
-        v = z - a - (p > z ? 2 : 0);
+        v = z - a - ((this.up ? p > z : p < a) ? 2 : 0);
       // slivers are noise when it only has to come back to you
       if (v > best && (called || b > i)) {
         best = v;
