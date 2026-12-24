@@ -17,10 +17,11 @@ export function temper(tags, D) {
   return (l.find((q) => (x -= q[1]) < 0) || l[0])[0];
 }
 
+const WAKES = ['wakes up in the middle of a word', 'wakes up and says “present”', 'wakes up, claps, and asks who won', 'wakes up sure that this is their stop', 'wakes up and apologises, to be safe', 'wakes up and carries on an argument from 1998'];
 /** what the person beside a noise does. The first that fits happens. loud: it wakes sleepers and goes on. end: the chain stops here, like this */
 export const NEXT = [
   { is: 'animal', loud: 1, t: (b) => `${b.name} has an opinion too` },
-  { is: 'asleep', loud: 1, t: (b) => `${b.name} wakes up in the middle of a word` },
+  { is: 'asleep', loud: 1, t: (b) => `${b.name} ${WAKES[Math.floor(b.way * WAKES.length)]}` },
   { is: 'child', end: 'taken', t: (b) => `${b.name} wants a go, and has it already` },
   { temper: 'mad', end: 'guard', t: (b, a, c) => `${b.name} calls ${c.G} over` },
   { temper: 'joins', end: 'joined', t: (b) => `${b.name} thinks this has started, and plays` },
@@ -53,7 +54,7 @@ export function chain(ride, leg, first, loud = true) {
 }
 
 // Ways to lose the ball. who: tags of somebody aboard while the goal lasts ('=' first: it must be the goal's own person). temper: theirs.
-// back: how you get it again. fate: 'aboard' this ride, 'office' lost property, 'gone' for good.
+// back: how you get it again. fate: 'aboard' this ride, 'office' lost property, 'gone' for good: every city has at least one of those.
 // In the texts: c.k is who does it, c.G the guard, c.off where k gets off, c.next a stop on the way.
 export const LOSSES = [
   { id: 'pocket', who: '=!asleep !animal !child', temper: 'mad', fate: 'aboard', t: (c) => `${c.k} puts your ball in a pocket and does up the button.`, back: (c) => `Be good for one whole stop. ${c.k} is watching to see if you can.` },
