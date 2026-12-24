@@ -664,6 +664,10 @@ export class Game {
     if (this.mode === 'title') this.you.a.look = this.R.cam.position;
     for (const k of this.kids) if (k.catchCd > 0) k.catchCd = Math.max(0, k.catchCd - rdt);
     if (this.buf > 0) this.buf = Math.max(0, this.buf - rdt);
+    if (this.eager && (!this.keys.mouse || this.t >= (me.calmT || 0))) {
+      this.eager = false;
+      if (this.keys.mouse && this.mode === 'play' && this.charge < 0) this.act();
+    }
     if (dt > 0) {
       if (this.mode !== 'title') this.control(dt);
       this.digStep(dt);

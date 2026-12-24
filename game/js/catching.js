@@ -10,6 +10,8 @@ import { clamp, lerp, pick } from './util.js';
 import { DT } from './physics.js';
 import { LINES, DREAMS, DARES, has } from './lines.js';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
+/** seconds after a catch in which the button does nothing: whoever pressed it still meant to catch. Held longer, it winds up */
+const CALM = 0.4;
 export const Catching = {
   // ---------- catching ----------
   reachOf(k) {
@@ -115,6 +117,7 @@ export const Catching = {
     k.gap = V(b.x - a.hand.x, b.y - a.hand.y, b.z - a.hand.z);
     if (k.gap.length() > 0.9) k.gap = null;
     k.gapT = 0;
+    k.calmT = this.t + CALM;
   },
   /** the button went down: the body and a small sound answer at once, whatever comes of it */
   reachOut(k) {

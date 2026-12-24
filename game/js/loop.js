@@ -725,6 +725,7 @@ export const Loop = {
       m = this.match;
     if (k.st === 'hand' && !k.pend) {
       if (k.pk || k.join) return;
+      if (this.t < (k.calmT || 0)) return void (this.eager = true);
       if (m && m.cur !== k) return;
       if (m?.wait > 0 || this.dare) return;
       if (m?.phase === 'copy' && Math.hypot(k.a.pos.x - m.spot.x, k.a.pos.z - m.spot.z) > 1.3)
