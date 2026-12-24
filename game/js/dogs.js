@@ -712,7 +712,7 @@ export class Dogs {
         }
       } else if (e.v > 9 && flat(at, d.pos) < 6 && Math.abs(e.y - d.pos.y) < 4) d.scare(at);
     }
-    if (this.bird.visible && this.bird.sit && this.bird.position.distanceTo(at) < 3) this.flush();
+    if (this.bird?.visible && this.bird.sit && this.bird.position.distanceTo(at) < 3) this.flush();
   }
   // ---------- a bird now and then, and a dog down the street ----------
   flush() {
