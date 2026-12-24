@@ -8,9 +8,9 @@ import * as Snd from './audio.js';
 import { clamp, damp, pick } from './util.js';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const NEAR = 1.75, // from here you can reach in
-  SCOOP = 0.62, // seconds for one
-  HIT = 0.34, // this close is found
-  SURE = 4, // the last scoop always finds it
+  SCOOP = 0.85, // seconds for one
+  HIT = 0.27, // this close is found
+  SURE = 5, // the last scoop always finds it
   WHITE = ['#ffffff', '#e6eefb', '#d3e0f4'];
 const SAY = {
   in: ['Pfff. Gone.', 'It went in like a biscuit in tea.', 'Snow one, ball nil.', 'I saw it. It went in THERE. Ish.'],
@@ -160,7 +160,7 @@ export const Dig = {
     if (!B.dig) {
       /* where this scoop goes: ahead of you, drawn towards the ball the more often you tried */
       const f = Math.atan2(B.p.x - p.x, B.p.z - p.z),
-        off = B.n ? [0.9, 0.62, 0.42, 0][Math.min(3, B.n)] : 1,
+        off = B.n ? [0.9, 0.7, 0.5, 0.3, 0][Math.min(4, B.n)] : 1,
         l = clamp(d, 0.3, 0.85);
       B.dig = 1;
       const x = p.x + Math.sin(a.yaw) * l,
@@ -192,7 +192,7 @@ export const Dig = {
     const m2 = dot(this.world, 0.2, '#86a0cc', 0.55);
     this.onSnow(m2, B.at.x, B.at.z, B.y);
     B.marks.push(m2);
-    B.up = [0.95, 0.55, 0.2, -0.1][B.n];
+    B.up = [0.95, 0.55, 0.25, 0.05, -0.1][B.n];
     this.peek(k, B);
     this.fx.pop(
       V(B.at.x, y + 0.5, B.at.z),

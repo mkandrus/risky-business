@@ -555,8 +555,8 @@ export function streetMat(name, lm, lmRange, clean = false, box = null, panes = 
       /* soft lumps, a fine crust, bluer in the hollows, and here and there a glint */
       s.fragmentShader = s.fragmentShader
         .replace(
-          '#include <common>',
-          `#include <common>
+          'varying vec3 vWp; uniform sampler2D uNz;',
+          `varying vec3 vWp; uniform sampler2D uNz;
           float lumps(vec2 p){ return texture2D(uNz,p*.043).r*.5+texture2D(uNz,p*.21+.3).g*.10+texture2D(uNz,p*1.3).r*.022; }`,
         )
         .replace(

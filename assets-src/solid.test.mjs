@@ -47,7 +47,7 @@ export function speed(name, ph) { name = name.split('_')[0]; const [x, , z] = PL
 if (process.argv[1]?.endsWith('solid.test.mjs')) {
   let ok = true; const from = args.find(a => a.endsWith('.json')), P = process.env.PHYSICS ? (await import(process.env.PHYSICS)).Physics : Physics;
   for (const name of only.length ? only : Object.keys(LIMIT)) {
-    const place = from ? JSON.parse(fs.readFileSync(from)) : read(`../game/${filesOf(name)}${name}.json`), a = audit(name, place, P), [m, g] = LIMIT[name], good = a.notSolid <= m && a.invisible <= g; ok &&= good;
+    const place = from ? JSON.parse(fs.readFileSync(from)) : read(`../game/${filesOf(name)}${name}.json`), a = audit(name, place, P), [m, g] = LIMIT[name] || [.2, .5], good = a.notSolid <= m && a.invisible <= g; ok &&= good;
     console.log(`${name}: ${a.notSolid.toFixed(2)}% of ${a.area.toFixed(0)} m2 not solid, ${a.invisible.toFixed(2)}% invisible walls, ${a.ph.cols.length} shapes, 200 throws in ${speed(name, a.ph).toFixed(0)} ms ${good ? '' : '  <-- TOO MUCH'}`);
     const part = Object.entries(a.small).filter(([k, s]) => s.part > .02).sort((x, y) => y[1].part - x[1].part); if (part.length) console.log('  materials with holes: ' + part.map(([k, s]) => `${k.split('/').pop()} ${(s.part * 100).toFixed(0)}%`).join(', '));
     if (loud) { console.log('  not solid:'); for (const l of clusters(a.miss, a.each)) console.log(l); console.log('  small things:'); for (const [k, s] of part) for (const l of clusters(s.bad, s.each).slice(0, 5)) console.log(l); console.log('  invisible walls:'); for (const l of clusters(a.ghost, a.geach)) console.log(l); }
