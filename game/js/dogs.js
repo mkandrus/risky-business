@@ -898,7 +898,7 @@ export class Dogs {
     if (me.st === 'loose' && s && !me.join && g.mode === 'play' && !(d.bold ? d.wind < 0.18 : d.wary > 0)) {
       const l = flat(s, p),
         play = d.bold || (S.n === 'chase' ? 1 : l < 4 && d.trust > 0.4 && Math.hypot(s.vx, s.vz) < 5);
-      const node = l < 12 && play && this.yard.close(s.x, s.z, 0.8);
+      const node = l < 12 && play && this.yard.close(s.x, s.z, 1.5);
       if (node && Math.abs(node.y - s.y) < 1.2 && !(me.dogT > 7) && (!o || !o.do.first || S.first)) {
         if (S.n !== 'chase') d.set('chase', 9, { first: 1 }), d.bold && d.woof(0.4);
         d.do.a = 0;
@@ -907,8 +907,13 @@ export class Dogs {
         me.dogT = (me.dogT || 0) + dt;
         const q = V(s.x + s.vx * 0.15, s.y, s.z + s.vz * 0.15);
         r.look = q;
-        d.go(q, d.top, 0.2);
-        if (flat(r.headPoint(0, -0.03, 0.12), s) < 0.3 && s.y - p.y < 0.6 && Math.hypot(s.vx, s.vy, s.vz) < 6)
+        const there = d.go(q, d.top, 0.2),
+          slow = Math.hypot(s.vx, s.vy, s.vz);
+        /* right there, or as close as paws can get: then it stretches */
+        if (
+          (flat(r.headPoint(0, -0.03, 0.12), s) < 0.3 && s.y - p.y < 0.6 && slow < 6) ||
+          (there && slow < 1 && flat(p, s) < 1.6)
+        )
           this.take(d);
         return true;
       }

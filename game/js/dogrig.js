@@ -103,7 +103,7 @@ const furMat = (c, u) => {
 #ifndef SOFT
  lp-=vCo*dot(vR-vec3(0.,.25,0.),vCo)*.62;
 #endif
- lp*=uCoat.y; float lk=texture(uHair,lp).r,l1=texture(uHair,lp+t1*.02).r,l2=texture(uHair,lp+t2*.02).r;
+ lp*=uCoat.y; float lk=texture(uHair,lp).r,l1=lk,l2=lk; if(uN>6.){ l1=texture(uHair,lp+t1*.02).r; l2=texture(uHair,lp+t2*.02).r; }
  float tuft=smoothstep(.016,.032,vLe); float tall=clamp(1.12-lk*lk*1.7*uCoat.z*tuft-(1.-hr.g)*.24,.12,1.), left=1.-vH/tall, rad=uCoat.w*pow(max(left,0.),.36), fw=fwidth(hr.r)+.02;
  float al=vH<.001?1.:(left<=0.?0.:clamp((rad-hr.r)/fw+.5,0.,1.)); if(al<.12) discard; diffuseColor.a=al;
  float jag=mix(.22,1.,smoothstep(.005,.016,vLe)), j=((hr.g-.5)*.42+(low-.5)*.30)*jag, w1=smoothstep(.36,.64,vK.x+j), w2=smoothstep(.36,.64,vK.y+j);
@@ -112,7 +112,7 @@ const furMat = (c, u) => {
 #endif
  vec3 warm=mix(uBase,uPale,clamp(vK.w+(low-.5)*.5*jag+(hr.g-.5)*.35*jag,0.,1.));
 #ifndef SOFT
- w2*=1.-.75*jag*step(.80,hr.g)*(1.-smoothstep(.75,1.,vK.y)*.6);
+ w2*=1.-.75*jag*step(.88,hr.g)*(1.-smoothstep(.75,1.,vK.y)*.6);
 #endif
  vec3 cc=mix(warm,uTwo,w2);
 #ifdef SOFT
