@@ -23,6 +23,7 @@ import { Hud } from './hud.js';
 import { Climb } from './climb.js';
 import { Locals } from './locals.js';
 import { Wardrobe, normalizeLook } from './wardrobe.js';
+import { writeSlot } from './saves.js';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 class Kid {
   constructor(game, id, name, data, human) {
@@ -74,13 +75,14 @@ class Kid {
   }
 }
 export class Game {
-  constructor(R, place, crew, props, ui, save) {
+  constructor(R, place, crew, props, ui, save, saveSlot = 'slot-1') {
     Object.assign(this, {
       R,
       place,
       crew,
       ui,
       save,
+      saveSlot,
       t: 0,
       ts: 1,
       mode: 'title',
@@ -185,8 +187,30 @@ export class Game {
     clearTimeout(this.saveT);
     this.saveT = 0;
     try {
-      localStorage.setItem('risky-business', JSON.stringify(this.save));
+      writeSlot(this.saveSlot || 'slot-1', this.save);
     } catch {}
+  }
+  /** Swap the active save file live (used when picking or creating a save on the opening menu). */
+  useSave(nextSave, slotId) {
+    this.flush();
+    this.save = nextSave;
+    this.saveSlot = slotId;
+    this.applyLook(nextSave.look, false);
+    const cur =
+      nextSave.balls.find((b) => b.state === 'pocket' && b.id === nextSave.cur) ||
+      nextSave.balls.find((b) => b.state === 'pocket') ||
+      null;
+    if (cur) {
+      this.you.equip(cur);
+      this.you.a.hold = 1;
+    } else {
+      this.you.data = null;
+      this.you.st = 'none';
+      this.you.sim = null;
+      this.you.ball.visible = false;
+      this.you.a.hold = 0;
+    }
+    this.tut = 0;
   }
   surf(s) {
     return this.phys.surf[s] || { label: 'something' };

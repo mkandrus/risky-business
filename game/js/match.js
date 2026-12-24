@@ -141,6 +141,14 @@ export const Match = {
     this.match.wait = 2.6;
     this.match.next = () => this.beginSet(0);
     this.call = this.you.call = null;
+    if (P[0]?.human) {
+      if (P[0].look) this.applyLook(P[0].look, false);
+      if (P[0].ball && this.you.data !== P[0].ball) {
+        if (!P[0].ball.thumb) P[0].ball.thumb = this.thumb(P[0].ball);
+        this.you.equip(P[0].ball);
+        this.you.a.hold = 1;
+      }
+    }
     this.drawScore();
   },
   drawScore() {
@@ -235,6 +243,7 @@ export const Match = {
   /** end a match whatever state everybody is in */
   dropMatch() {
     const hadLook = this.match?.players?.some((p) => p.human && p.look);
+    const hadHouse = this.you.data?.house;
     this.match = null;
     this.editing = false;
     this.ui.score(null);
@@ -242,6 +251,22 @@ export const Match = {
     this.call = this.you.call = null;
     this.you.name = 'You';
     if (hadLook && this.save.look) this.applyLook(this.save.look, false);
+    if (hadHouse) {
+      const real =
+        this.save.balls.find((b) => b.state === 'pocket' && b.id === this.save.cur) ||
+        this.save.balls.find((b) => b.state === 'pocket') ||
+        null;
+      if (real) {
+        this.you.equip(real);
+        this.you.a.hold = 1;
+      } else {
+        this.you.data = null;
+        this.you.st = 'none';
+        this.you.sim = null;
+        this.you.ball.visible = false;
+        this.you.a.hold = 0;
+      }
+    }
     for (const k of [this.juno, this.teo]) {
       Object.assign(k, { goal: null, call: null, gen: null, solved: null, pend: null, plan: null, pl: null });
       k.a.back = 0;
@@ -256,12 +281,29 @@ export const Match = {
   },
   endMatch(w) {
     const hadLook = this.match?.players?.some((p) => p.human && p.look);
+    const hadHouse = this.you.data?.house;
     this.match = null;
     this.world.x.visible = false;
     this.call = this.you.call = null;
     this.ui.score(null);
     this.you.name = 'You';
     if (hadLook && this.save.look) this.applyLook(this.save.look, false);
+    if (hadHouse) {
+      const real =
+        this.save.balls.find((b) => b.state === 'pocket' && b.id === this.save.cur) ||
+        this.save.balls.find((b) => b.state === 'pocket') ||
+        null;
+      if (real) {
+        this.you.equip(real);
+        this.you.a.hold = 1;
+      } else {
+        this.you.data = null;
+        this.you.st = 'none';
+        this.you.sim = null;
+        this.you.ball.visible = false;
+        this.you.a.hold = 0;
+      }
+    }
     if (w.human) {
       this.crowd();
       this.you.a.cheer = 2;

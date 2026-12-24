@@ -2,9 +2,32 @@
 // Mixed into Game.prototype by game.js, so `this` is the game.
 import * as Snd from './audio.js';
 import { esc } from './ui.js';
-import { traitOf } from './ball.js';
+import { traitOf, rollBall } from './ball.js';
 import { PRESETS, presetOf, normalizeLook } from './wardrobe.js';
+import { PLACES } from './places.js';
 export const MOST = 8;
+const MP_TOWNS = ['valparaiso', 'bangkok', 'perugia'];
+const HOUSE_SPECS = [
+  ['house-1', 'Sunset Swirl', 101, 'swirl', ['#ff3d6e', '#ffd23f', '#e8fbff'], 'true'],
+  ['house-2', 'Mint Comet', 202, 'cloud', ['#29c98a', '#f4ff61', '#e4fff2'], 'lively'],
+  ['house-3', 'Tokyo Star', 303, 'galaxy', ['#8a4dff', '#ff8ad8', '#efe0ff'], 'true'],
+  ['house-4', 'Goldie', 404, 'planet', ['#ffb400', '#0f4c81', '#fff3cf'], 'grippy'],
+  ['house-5', 'Cherry Pop', 505, 'confetti', ['#e02f2f', '#ffffff', '#ffe0dc'], 'lively'],
+  ['house-6', 'Ocean Eye', 606, 'cateye', ['#1fa2ff', '#f7f7ff', '#c9f0ff'], 'true'],
+  ['house-7', 'Mango Spark', 707, 'glitter', ['#ff7a1a', '#2b1a5e', '#ffe9c9'], 'tiny'],
+  ['house-8', 'Teal Split', 808, 'half', ['#00b8a9', '#f8485e', '#e5fff9'], 'big'],
+];
+const houseBalls = () =>
+  HOUSE_SPECS.map(([id, name, seed, kind, col, trait]) => ({
+    ...rollBall(seed, 'House'),
+    id,
+    name,
+    kind,
+    col,
+    trait,
+    bond: 40,
+    house: true,
+  }));
 const AIM = ['Slow', 'Normal', 'Fast'],
   AIMS = [0.6, 1, 1.6];
 // every helper starts switched off: the player does it themselves
@@ -55,26 +78,40 @@ export const Players = {
         done();
       };
   },
-  /** the line-up: names, balls and settings, remembered for next time */
-  lineUp(kids = [], focus) {
+  /** the line-up: names, looks, balls and settings, remembered for next time. Supports launching directly from the title menu. */
+  lineUp(kids = [], focus, opts = {}) {
     const S = this.save,
       P = (S.people ||= []);
     while (P.length < 2) P.push({ name: '', set: {} });
-    const bag = pockets(this),
-      ballOf = (p) => bag.find((b) => b.id === p.ball) || this.you.data || bag[0],
+    const owned = pockets(this),
+      borrowing = !owned.length,
+      bag = borrowing ? houseBalls() : owned,
+      ballOf = (p, i) =>
+        bag.find((b) => b.id === p.ball) || (borrowing ? bag[i % bag.length] : this.you.data || bag[0]),
       lookChoices = ['mine', ...PRESETS.map((q) => q.id)],
       lookLabel = (id) => (!id || id === 'mine' ? normalizeLook(S.look).name + ' (Yours)' : presetOf(id).name),
+      town = opts.town || (MP_TOWNS.includes(this.place.name) ? this.place.name : 'valparaiso'),
       room = MOST - P.length,
       ks = kids.slice(0, Math.max(0, room));
     const e = this.openSheet(
-      `<div class="lineup"><h2>Who's playing?</h2><p>Up to ${MOST}, passing the controls around. Everyone gets their own look, ball and settings. A ball you lose is lost for real.</p><ol>${P.map(
+      `<div class="lineup"><h2>${opts.fromTitle ? 'Multiplayer' : "Who's playing?"}</h2><p>Up to ${MOST}, passing the controls around. Everyone gets their own look, ball and settings. ${borrowing ? 'No balls in this save yet — borrowing house balls for this match.' : 'A ball you lose is lost for real.'}</p>${
+        opts.fromTitle
+          ? `<div class="mp-town"><b>Street</b><div class="chips">${MP_TOWNS.map(
+              (id) =>
+                `<button type="button" data-town="${id}" aria-pressed="${town === id}">${PLACES[id].title}</button>`,
+            ).join('')}</div></div>`
+          : ''
+      }<ol>${P.map(
         (p, i) =>
-          `<li data-i="${i}"><div class="top"><input maxlength="12" value="${esc(p.name)}" placeholder="Player ${i + 1}" aria-label="Name of player ${i + 1}" autocomplete="off">${P.length > 2 ? `<button data-out aria-label="Remove player ${i + 1}">Remove</button>` : ''}</div><div class="chips"><button data-look aria-label="Character">Look: ${esc(lookLabel(p.look))}</button><button data-ball aria-label="Ball">Ball: ${esc(ballOf(p)?.name || 'none')}</button><button data-speed>Aim: ${AIM[p.set.aim ?? 1]}</button>${SETS.map(([k, , , t]) => `<button data-k="${k}" aria-pressed="${!!p.set[k]}">${t}: ${p.set[k] ? 'On' : 'Off'}</button>`).join('')}</div></li>`,
+          `<li data-i="${i}"><div class="top"><input maxlength="12" value="${esc(p.name)}" placeholder="Player ${i + 1}" aria-label="Name of player ${i + 1}" autocomplete="off">${P.length > 2 ? `<button data-out aria-label="Remove player ${i + 1}">Remove</button>` : ''}</div><div class="chips"><button data-look aria-label="Character">Look: ${esc(lookLabel(p.look))}</button><button data-ball aria-label="Ball">Ball: ${esc(ballOf(p, i)?.name || 'none')}</button><button data-speed>Aim: ${AIM[p.set.aim ?? 1]}</button>${SETS.map(([k, , , t]) => `<button data-k="${k}" aria-pressed="${!!p.set[k]}">${t}: ${p.set[k] ? 'On' : 'Off'}</button>`).join('')}</div></li>`,
       ).join(
         '',
-      )}</ol><div class="row">${P.length + ks.length < MOST ? '<button data-add>Add a player</button>' : ''}${['juno', 'teo'].map((k) => (ks.includes(k) || P.length + ks.length < MOST ? `<button data-kid="${k}" aria-pressed="${ks.includes(k)}">${this[k].name}: ${ks.includes(k) ? 'In' : 'Out'}</button>` : '')).join('')}</div><div class="row"><button class="hot" data-go>Play for letters</button></div><button class="txt" data-a="close">Not now</button></div>`,
+      )}</ol><div class="row">${P.length + ks.length < MOST ? '<button data-add>Add a player</button>' : ''}${['juno', 'teo'].map((k) => (ks.includes(k) || P.length + ks.length < MOST ? `<button data-kid="${k}" aria-pressed="${ks.includes(k)}">${this[k].name}: ${ks.includes(k) ? 'In' : 'Out'}</button>` : '')).join('')}</div><div class="row"><button class="hot" data-go>Play for letters</button><button class="txt" data-back>${opts.fromTitle ? 'Back to title' : 'Not now'}</button></div></div>`,
     );
-    const redo = (to, kk = ks) => (this.persist(), Snd.sfx.tick(), this.lineUp(kk, to));
+    const redo = (to, kk = ks, nextOpts = opts) => (this.persist(), Snd.sfx.tick(), this.lineUp(kk, to, nextOpts));
+    e.querySelectorAll('[data-town]').forEach(
+      (b) => (b.onclick = () => redo([-1, `[data-town="${b.dataset.town}"]`], ks, { ...opts, town: b.dataset.town })),
+    );
     e.querySelectorAll('li[data-i]').forEach((li) => {
       const i = +li.dataset.i,
         p = P[i],
@@ -89,7 +126,7 @@ export const Players = {
         p.look = lookChoices[(cur + 1) % lookChoices.length];
       });
       on('[data-speed]', () => (p.set.aim = ((p.set.aim ?? 1) + 1) % 3));
-      on('[data-ball]', () => bag.length && (p.ball = bag[(bag.indexOf(ballOf(p)) + 1) % bag.length].id));
+      on('[data-ball]', () => bag.length && (p.ball = bag[(bag.indexOf(ballOf(p, i)) + 1) % bag.length].id));
       for (const [k] of SETS) on(`[data-k="${k}"]`, () => (p.set[k] = !p.set[k]));
     });
     const add = e.querySelector('[data-add]');
@@ -101,17 +138,25 @@ export const Players = {
           redo([-1, `[data-kid="${k}"]`], ks.includes(k) ? ks.filter((q) => q !== k) : [...ks, k]);
         }),
     );
+    e.querySelector('[data-back]').onclick = () => {
+      Snd.sfx.tick();
+      if (opts.fromTitle && this.showTitle) this.showTitle();
+      else this.closeSheet();
+    };
     e.querySelector('[data-go]').onclick = () => {
       this.persist();
-      this.startMatch(
-        ks.map((k) => this[k]),
-        P.map((p, i) => ({
-          name: p.name || `Player ${i + 1}`,
-          set: p.set,
-          ball: ballOf(p),
-          look: !p.look || p.look === 'mine' ? normalizeLook(S.look) : presetOf(p.look),
-        })),
-      );
+      const people = P.map((p, i) => ({
+        name: p.name || `Player ${i + 1}`,
+        set: p.set,
+        ball: ballOf(p, i),
+        look: !p.look || p.look === 'mine' ? normalizeLook(S.look) : presetOf(p.look),
+      }));
+      if (opts.onStart) opts.onStart({ town, kids: ks, people });
+      else
+        this.startMatch(
+          ks.map((k) => this[k]),
+          people,
+        );
     };
     if (focus) {
       const box = focus[0] < 0 ? e : e.querySelector(`li[data-i="${focus[0]}"]`);
@@ -126,7 +171,7 @@ export const Players = {
     if (!m?.pass || !p?.human || m.cur !== k || this.ui.open || k.pend || k.gift || this.charge >= 0) return;
     if (k.st !== 'hand' && !(k.st === 'none' && !k.data)) return;
     const bag = pockets(this),
-      b = bag.includes(p.ball) ? p.ball : k.data || bag[0];
+      b = p.ball && (p.ball.house || bag.includes(p.ball)) ? p.ball : k.data || bag[0];
     if (!b) {
       this.dropMatch();
       this.ui.say('Teo', 'No balls left. Then nobody wins. Very philosophical.', 5);
@@ -136,6 +181,7 @@ export const Players = {
     if (p.look) this.applyLook(p.look, false);
     if (p.ball && p.ball !== b) p.ball = b;
     if (k.data === b) return;
+    if (!b.thumb) b.thumb = this.thumb(b);
     k.equip(b);
     k.a.hold = 1;
     this.zone = null;
