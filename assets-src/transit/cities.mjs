@@ -106,11 +106,12 @@ export const CITIES = {
     title: 'Perugia', ride: 'cabin', vehicle: 'The MiniMetrò', aboard: 4, /* fifty may ride the real one, which is five metres long */
     real: [2.05, 5, 2.1], fixed: 'cabin', carries: 2.6, backup: 'somebody’s grandmother',
     fear: 'It is tiny. Whatever you do, you do it to everybody, and there is always a hand in the way.',
-    luck: { pocket: 2, child: 1.5, hole: 0.7, voice: 2 },
+    luck: { pocket: 2, child: 1.5, hole: 1.4, voice: 2 },
     holes: [
       { t: 'The cabin tips back and the ball goes straight to the low end, where all the shopping is.', back: 'Everybody helps you look. Everybody finds something else first.', fate: 'aboard', leg: 'slope' },
       { t: 'Into the basket of the bicycle nobody owns. At the next stop, somebody owns it.', back: 'It was somebody honest. It is at Pincetto.', fate: 'office' },
       { t: 'The doors open, it hops out, looks at the view, and the doors close.', back: 'The next cabin is a minute behind. Whoever is in it now has a ball.', fate: 'office' },
+      { t: 'Out of the doors, across the platform and over the edge. This station is on stilts. Far below, something bounces twice among the olive trees.', back: 'It doesn’t. It has a better view than you do now.', fate: 'gone' },
       { t: 'It stops on the little shelf above the door. There has never been anything on that shelf.', back: 'You need the tallest person aboard. You have not been nice to them.', fate: 'aboard' },
     ], outside: 'platform', open: 5, attention: 3,
     moods: ['one small cabin, one large conversation', 'no driver, eleven opinions on how it is being driven', 'as big as a kitchen, and treated like one'],

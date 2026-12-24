@@ -5,6 +5,7 @@ A 3D browser game: HORSE with bouncy balls from 25-cent machines. A family proje
 Read when needed, not up front:
 - `HANDOFF.md`: where each piece stands, the roadmap, open questions
 - `docs/levels/README.md`: before making or changing any place. The notes on each town are next to it
+- `TRANSIT.md`: before working on travel, buses or trains
 - `TINY.md`: the next place, a sketch
 - `PERUGIA.md`: before working on Perugia
 - `RELATIONSHIPS.md`: before touching attachment, risk, dreams or the scrotum (the bag)

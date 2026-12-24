@@ -10,6 +10,7 @@ From Joice's design talk, 24 December 2026. Nothing is in the game yet. Read bef
 - Other legs of a trip, such as the way to the airport and flights, are a loading screen
 - **Passengers react to each other,** not only to you. The story you tell afterwards matters more than ticking off the list
 - **Going wrong mostly means losing the ball,** not only disapproval: a dog, a child, the guard or the person themselves takes it, or somebody is called over. Some disapproval stays
+- **A ride can take a ball forever,** in every city. It should be rare and get a real goodbye: `farewell` in `catching.js`, with a line of its own for how it went
 - Bothered people differ: some don't react or just stare, some are annoyed, some are mad, some join in
 - Fewer people than on the real thing where that is packed
 - Some passengers are truly asleep
@@ -50,8 +51,8 @@ The check makes 2000 rides a city and looks for goals nobody aboard can fulfil, 
 | Real people | 45 seats | about 300 in a car | up to 50, few seats |
 | People here at the start | 7 | 9 | 4 |
 | In the way | rows of seats with backs, an aisle | long benches, glass by the doors, poles | seats at the ends, a pole, a bicycle |
-| What you are afraid of | it leaves: windows, steps, a hole in the floor | it rolls away, past everybody, and the guard is awake | hands: whatever you do, you do to everybody |
-| Lost for good, share of goals | about 1 in 9 | about 1 in 28 | never |
+| What you are afraid of | it leaves: windows, steps, a hole in the floor | it rolls away, past everybody, and the guard is awake | hands: whatever you do, you do to everybody. And the stations on stilts |
+| Lost for good, share of goals | about 1 in 9 | about 1 in 28 | about 1 in 21 |
 
 Simulated throws that come back to the hand, from three places in the aisle: 45%, 41% and 53% with furniture and people. Without furniture 32%, 29% and 41%, so **furniture helps**. Making the cars 1.5 times longer changes little in the bus and costs 5 to 7 points in the other two. This replaces an earlier test in empty boxes that blamed length. It says nothing about feel, the camera or walking.
 
