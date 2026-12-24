@@ -22,13 +22,14 @@ From Joice's design talk, 24 December 2026. Nothing is in the game yet. Read bef
 - The map is mostly for looking at. Dreams, a ball in lost property and a missed stop give you reasons to look, but it never becomes a puzzle or a menu
 - **One airport terminal, slightly unreal, the same one between all cities.** It is where the game loads and where you look at your balls and their memories
 - The airport's baggage carousel goes round with suitcases and, now and then, a ball that isn't yours
+- **Balls that are lost for good show up at the airport,** in passing. Relics stay in Rome
+- **Somebody else can claim a ball you left behind,** at the baggage claim. A left ball is still in its place 70% of the time you go back. Only some of the times it isn't, you see it claimed
 - No mending balls, no practice mode on board, and balls don't tell you where to go next
 
 ## Ideas, not decided
 - Caught by the guard: the ball goes to the station's lost property office, and you can fetch it
 - The nonchalant bounce as the main move on board
-- An unclaimed baggage office by the carousel, with a pile of abandoned balls. The save already keeps them (`state: 'abandoned'`, with `lostAt`), and counts the forgotten strangers it threw away (`save.strangers`), which could be the nameless ones at the bottom. Open: can you take one back? `RELATIONSHIPS.md` says abandoning is for good
-- **Disappeared balls at the airport instead of as relics in Rome** (Joice, to settle with McKane: it changes `relics.js`). Today three kinds sit on the shelf in Rome: balls that ascended, balls that left for their dream (the sea, a ride), and balls left in the chapel. Ordinary lost balls are only in the passport. Open: which of these move, and whether you can only see them or have them back. What hangs on Rome: `isRelic` in `story.js`, the shelf in `relics.js`, and the dream "to meet [parent], in Rome" in `secrets.js`
+- An unclaimed baggage office by the carousel with a pile of abandoned balls, and what you may do there
 - A station's lost property stays what it is: balls taken from you on a ride, which you can fetch
 - Some stations as real places, with ball machines of their own
 - Dreams about a thing in another city ("to bounce off a tuk-tuk", told in Valparaíso). Today `options` in `secrets.js` takes things only from the town you are in
@@ -64,6 +65,11 @@ The check makes 2000 rides a city and looks for goals nobody aboard can fulfil, 
 Simulated throws that come back to the hand, from three places in the aisle: 45%, 41% and 53% with furniture and people. Without furniture 32%, 29% and 41%, so **furniture helps**. Making the cars 1.5 times longer changes little in the bus and costs 5 to 7 points in the other two. This replaces an earlier test in empty boxes that blamed length. It says nothing about feel, the camera or walking.
 
 Sizes are outside sizes of the real ones, made a little smaller for the walls. The bus is measured from a sister bus in the USA; how wide and high the Perugia cabin is, is a guess. Nobody rides along to guard the real Perugia cabins, hence The Voice in the ceiling: it has no hands and has to ask passengers to take your ball.
+
+## Balls at the airport
+`assets-src/transit/baggage.mjs` decides on the way to a town what became of the balls you left there: 70% still in place, 20% missing this time ("Somebody moved it. Maybe next time"), 10% claimed by somebody else, for good. The 10% is a guess to try out. At most one claim a trip. Of balls lost for good you meet at most two a trip, and often none.
+
+**To settle with McKane:** the 70% rule (`THERE` in `story.js`) was in his version until `ee04245`, 24 December, which took it out: "Balls never vanish by themselves". So today a left ball is there every time. Bringing it back undoes that decision. Playing it in the game also needs `lostAt` and a goodbye for a claimed ball.
 
 ## Real maps
 Draw our own from facts (order, names, colours of lines, where you change). Don't copy an operator's map or logo: that artwork is theirs. OpenStreetMap needs its credit.
