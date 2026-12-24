@@ -1,0 +1,60 @@
+// What the two dogs look like: a handful of flat colours each, for the parts sculpted in tools/dog/clay.js. size and head as in the originals
+// room: how far the hips and the chest can come down until it lies on the ground, in leg lengths
+// bite: where a ball sits, from the middle of the head
+export const LOOKS = {
+  ichi: {
+    size: 1.1,
+    ears: 'up',
+    // the upper lid: how far down it is when she looks about, how far when her eyes are shut, and it does not slide
+    lidUp: 0.45,
+    lidShut: 1.95,
+    lidSlide: 0,
+    room: [0.55, 0.52],
+    tip: 0.2,
+    back: 0.5,
+    bite: [0, -0.034, 0.124],
+    base: '#bf8747',
+    one: '#fbf8ff',
+    // darker streaks and flecks. ear: from its edge inward, tear: from the line behind the eye outward. mouth is Luna's
+    curl: '#95643a',
+    ear: ['#5a3826', '#7b5033', '#a06c3d', '#bf8747'],
+    tear: ['#5f4230', '#8d6039', '#bf8747'],
+    mouth: ['#bf8747', '#bf8747'],
+    two: '#352b3d',
+    inner: '#b3846c',
+    eye: '#2a1830',
+    glint: '#fffaf0',
+    nose: '#45434d',
+    tongue: '#f0688a',
+    inside: '#5c2a38',
+    iris: '#8f5a26',
+    // how far the lids are down when she is just looking: calm, a bit almond
+    droop: 0.3,
+    lid: '#a8743c',
+    strap: '#1c1a33',
+    patch: '#f0309a',
+  },
+  luna: {
+    size: 0.74,
+    ears: 'drop',
+    room: [0.62, 0.6],
+    head: 1.16,
+    bite: [0, -0.036, 0.104],
+    base: '#f5e8d3',
+    light: '#fbf0dd',
+    curl: '#eedec2',
+    shine: '#a87659',
+    // her hair is cream. From where a stain is strongest to where it has faded away
+    mouth: ['#dcb27c', '#dcb27e', '#d2a582', '#dfbd98', '#ecdabf', '#f5e8d3'],
+    ear: ['#c89a72', '#d1a67f', '#dfbd98', '#ead3b2', '#f5e8d3', '#f5e8d3'],
+    tear: ['#5a372a', '#6d4634', '#8a5a42', '#b98a66'],
+    deep: '#5f3a2c',
+    eye: '#20131a',
+    glint: '#fffaf0',
+    nose: '#5f3f35',
+    tongue: '#e07a86',
+    inside: '#8f5f45',
+    lid: '#5b3a2e',
+    collar: '#c8283a',
+  },
+};

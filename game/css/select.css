@@ -1,0 +1,141 @@
+/* Pick who you are (js/ui/select.js). --c is the person's colour, --d the same in shadow */
+#sheet:has(.pick){--pw:0px;padding:0;overflow:hidden;background:none}
+#sheet:has(.pick)::before{display:none}
+#sheet:has(.pick)::after{content:'';position:fixed;z-index:-1;right:-1rem;top:-1rem;bottom:-1rem;width:min(32rem,40vw);background:var(--paper-hot-r) 0 0/100% 100% no-repeat;animation:paper-in-r .2s cubic-bezier(.2,.9,.3,1)}
+#sheet>.pick{position:absolute;inset:0;width:auto;max-width:none;margin:0;padding:0;animation-name:none}
+.pick .stage{position:absolute;inset:0;cursor:grab;touch-action:none}.pick .stage:active{cursor:grabbing}
+/* everybody at once, 16 at most, in two columns (on a phone in two rows): a portrait and a name. --half: how many in one. The one you are on lifts off in butter */
+.pick .names{position:absolute;z-index:2;left:clamp(1rem,2.4vw,3.4rem);top:2.4vh;display:grid;grid-template-columns:repeat(2,9.9rem);grid-auto-rows:clamp(3.2rem,calc(78vh/var(--half) - 1.5vh),6rem);gap:1.5vh 1.2rem;margin:0;padding:.6rem;list-style:none;overflow:visible}
+.pick .names button{--s:var(--slab-ink);display:grid;grid-template-columns:3.4rem minmax(0,1fr);align-items:center;gap:.15rem;width:100%;min-height:0;height:100%;padding:0 .2rem;font-size:1.05rem;color:var(--cream)}
+.pick .names button::before{inset:.35rem -.9rem .35rem -.1rem}.pick .names button::after{inset:.75rem -1.1rem 0 .2rem}
+.pick .face{position:relative;display:grid;place-items:center;width:3.3rem;height:3.3rem;--cs:3.3rem}.pick img.face{object-fit:contain}
+/* two halves of their colour, and the head stands out over the top */
+.pick .face.drawn{border-radius:50%;background:linear-gradient(174deg,var(--c) 0 56%,var(--d) 57%)}.pick .face canvas{position:absolute;left:-12%;bottom:0;width:124%;height:124%;aspect-ratio:1;clip-path:path('M0 0H200V200H0Z')}
+.pick .face b{position:absolute;font:400 1.35rem/1 var(--show);color:#fff8e8;top:.62rem}
+.pick .names button[aria-current=true]{--s:var(--slab-butter);color:var(--ink);z-index:1;transform:scale(1.14) rotate(-2deg)}
+/* online: a tag on whoever somebody is looking at, in the colour of their seat. A tick once they have picked */
+.pick .seen{position:absolute;z-index:2;right:-.7rem;top:-.3rem;display:flex;gap:.2rem}
+.pick .seen b{max-width:5.6rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:.12rem .5rem .16rem;font-size:.85rem;font-weight:700;line-height:1.15;color:#1e1b45;background:var(--q);transform:rotate(-3deg);clip-path:polygon(0 8%,98% 0,100% 90%,3% 100%)}
+.pick .seen b.on::before{content:'✓ '}
+.pick .crowd{position:absolute;z-index:2;left:calc(clamp(1rem,2.4vw,3.4rem) + 22.8rem);top:3.4vh;width:9.6rem;display:grid;gap:.7rem;justify-items:start}
+.pick .crowd .key{--s:var(--slab-butter);min-height:0;padding:.3rem .9rem .4rem .8rem;font:400 1.45rem/1.1 var(--show);letter-spacing:.08em}
+.pick .crowd ul{display:grid;gap:.5rem;margin:0;padding:0;list-style:none}
+.pick .crowd li{display:grid;grid-template-columns:2rem minmax(0,1fr);column-gap:.5rem;align-items:center;--cs:2rem;color:var(--cream);line-height:1.1;text-shadow:0 0 .5rem #120f2e,0 0 .2rem #120f2e}
+.pick .crowd li>svg{grid-row:1/3;width:2rem;height:2rem}
+.pick .crowd li b,.pick .crowd li small{max-width:7rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pick .crowd li small{font-size:.9rem;font-weight:700}.pick .crowd li.away{opacity:.5}
+.pick .said{position:absolute;z-index:2;left:clamp(1rem,2.4vw,3.4rem);bottom:calc(2.6vh + 4.4rem);max-width:22rem;margin:0!important;font-weight:700;color:var(--cream);text-shadow:0 0 .4rem #120f2e}
+.pick .go [hidden],.pick .crowd [hidden]{display:none}
+.pick.locked .names li button:not([aria-current=true]){opacity:.6}
+/* the name heads the numbers and breaks out over the edge of the paper */
+.pick .big:not(button){--f:4.6rem;margin:0 0 0 -4.6rem;height:5.6rem;display:flex;align-items:center;white-space:nowrap}.pick .big .shout{font-size:min(var(--f),calc(25rem/var(--n)))}
+.pick .go{position:absolute;z-index:2;left:clamp(1rem,2.4vw,3.4rem);bottom:2.6vh;display:flex;align-items:center;gap:1.6rem}
+.pick .go .txt{--s:var(--slab-ink);color:var(--cream);padding:.5rem 1.05rem .5rem .55rem}
+/* the numbers: ten strokes, as many painted as there are points */
+.pick .side{position:absolute;z-index:1;right:0;top:0;bottom:0;width:min(32rem,40vw);display:flex;flex-direction:column;justify-content:space-between;gap:.35rem;padding:1.7rem clamp(1.2rem,2.4vw,3rem) 2rem 8.6rem;pointer-events:none}
+.pick .st{display:grid;grid-template-columns:4.2rem minmax(0,1fr) 2.1rem;align-items:center;gap:.7rem;font-weight:700}
+.pick .st b{font:400 1.5rem/1 var(--show);text-align:right}
+.pick .ten{--v:5;position:relative;height:1.45rem;overflow:hidden;background:#1e1b4526;-webkit-mask:repeating-linear-gradient(98deg,#000 0 calc(10% - .28rem),#0000 calc(10% - .24rem) calc(10% - .04rem),#000 10%);mask:repeating-linear-gradient(98deg,#000 0 calc(10% - .28rem),#0000 calc(10% - .24rem) calc(10% - .04rem),#000 10%)}
+.pick .ten i{position:absolute;inset:0;background:linear-gradient(176deg,var(--c) 0 62%,var(--d) 63%);transform:translateX(calc((var(--v) - 10)*10%));transition:transform .16s cubic-bezier(.2,1.4,.4,1)}
+.pick .hand{display:flex;align-items:center;gap:.6rem;margin:.5rem 0 0!important;font-weight:700}.pick .hand svg{width:1.9rem;height:1.9rem;display:block}.pick .hand .left svg{transform:scaleX(-1)}.pick .hand .tall{margin-left:auto}
+.pick .mv{position:relative;margin-top:.3rem}
+/* the move is what sells them: its name is painted across the top of its own picture */
+.pick .side h3{position:relative;z-index:1;width:max-content;margin:0 0 -.75rem -1rem!important;padding:.35rem 1.6rem .5rem .9rem;font-size:2.5rem;line-height:1;color:#fff8e8;transform:rotate(-3deg);background:none;isolation:isolate}
+.pick .side h3::before{content:'';position:absolute;z-index:-1;inset:0 -1rem 0 -.2rem;border:0 solid transparent;border-image:var(--slab-ink) 0 64 0 30 fill/0 1.6em 0 .7em stretch}.pick .side h3::after{display:none}
+.pick .mv canvas{display:block;width:100%;aspect-ratio:16/10}
+.pick.done .big:not(button),.pick.done .crowd,.pick.done .said,.pick.done .names,.pick.done .side,.pick.done .go{opacity:0;transition:opacity .15s}#sheet:has(.pick.done)::after{transform:translateX(110%);transition:transform .22s ease-in}
+@media(max-aspect-ratio:1/1){
+  #sheet:has(.pick)::after{left:-1rem;right:-1rem;width:auto;top:var(--cut,47.5vh);background:linear-gradient(177deg,transparent 0 1.4rem,var(--hot) 1.5rem 2.3rem,var(--cream) 2.4rem)}
+  /* the name on top, then the person, then faces alone: the name of the one you are on is big enough */
+  .pick .big:not(button){position:fixed;left:50%;top:.7rem;margin:0;transform:translateX(-50%);height:auto}.pick .big .shout{font-size:min(3.3rem,calc(19rem/var(--n)))}
+  .pick .names{left:0;right:0;top:53.5vh;grid-template-columns:repeat(var(--half),max-content);--fs:min(2.9rem,calc((100vw - 2.4rem)/var(--half) - .4rem));justify-content:space-between;grid-auto-rows:max-content;gap:.7rem 0;padding:0 1.2rem}
+  .pick .names button{display:block;width:max-content;min-height:0;height:auto;padding:0;font-size:0}.pick .names button::before,.pick .names button::after{display:none}
+  .pick .face{width:var(--fs);height:var(--fs);--cs:var(--fs)}.pick .face b{font-size:1.1rem;top:.5rem}
+  .pick .names button[aria-current=true] .face{box-shadow:0 0 0 .22rem var(--cream),0 0 0 .5rem var(--hot)}
+  .pick .side{left:0;width:auto;top:69vh;bottom:1.3rem;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:repeat(3,max-content) max-content 1fr;align-content:start;gap:.55rem 1.4rem;padding:0 1.2rem}
+  .pick .st{grid-template-columns:3.4rem minmax(0,1fr) 1.5rem;gap:.4rem}.pick .ten{-webkit-mask:none;mask:none;height:1rem}
+  .pick .hand{grid-column:1;margin:.2rem 0 0!important;gap:.4rem;white-space:nowrap;align-self:start}.pick .hand svg{width:1.4rem;height:1.4rem}
+  .pick .mv{grid-column:2;grid-row:4/span 2;align-self:end;margin:0;padding-left:1.3rem}.pick .side h3{font-size:1.7rem;margin-bottom:-.6rem!important}
+  .pick .go{left:1.2rem;bottom:1.3rem;gap:.4rem .9rem;flex-wrap:wrap;max-width:50vw}.pick .go .txt{padding-right:.85rem}.pick .said{left:1.2rem;bottom:auto;top:calc(47.5vh - 2.4rem);max-width:60vw}
+  .pick.locked .hand{visibility:hidden}
+  .pick .crowd{left:1.2rem;top:4.4rem;width:7.4rem;gap:.5rem}.pick .crowd .key{font-size:1.1rem}
+  .pick .crowd ul{gap:.35rem}.pick .crowd li{--cs:1.5rem;grid-template-columns:1.5rem minmax(0,1fr);font-size:.9rem}.pick .crowd li>svg{width:1.5rem;height:1.5rem}.pick .crowd li small{font-size:.75rem}
+  .pick .seen{right:-.3rem;top:-.5rem}.pick .seen b{max-width:3.2rem;padding:.05rem .3rem .1rem;font-size:.7rem}
+}
+@media(prefers-reduced-motion:reduce){.pick .ten i{transition:none}}
+
+/* ---- make your own person (js/ui/maker.js): the same place. Left: parts, what there is of it, colours. Right: name, points, move ---- */
+.pick .new .face svg{width:3rem;height:3rem;overflow:visible}
+.maker .make{position:absolute;z-index:2;left:clamp(1rem,2.4vw,3.4rem);top:2.6vh;bottom:calc(2.6vh + 5rem);width:25.5rem;display:flex;flex-direction:column;gap:1.1rem}
+.maker .tabs{display:flex;gap:.1rem;margin-left:-.5rem}
+.maker .tabs button{--s:none;min-height:2.6rem;padding:.4rem .8rem .5rem .7rem;font-size:1.15rem;color:var(--cream);text-shadow:0 0 .5rem #120f2e}
+.maker .tabs button:is([aria-selected=true],:hover,:focus-visible){--s:var(--slab-butter);color:var(--ink);text-shadow:none}
+.maker .tabs button:is([aria-selected=true])::before{inset:0 -.5em 0 -.25em}
+/* a round patch in their colour with the piece standing in it, as in the list of names. The one they have on lies on butter */
+.maker .pegs{display:grid;grid-template-columns:repeat(4,5.4rem);gap:.7rem .85rem;align-content:start}
+.maker .peg{width:5.4rem;height:5.4rem;min-height:0;padding:0;border-radius:50%;background:linear-gradient(174deg,#6a5f9c 0 56%,#4a4279 57%)}
+.maker .peg::before,.maker .peg::after,.maker .dot::before,.maker .dot::after{display:none}
+.maker .peg canvas{position:absolute;left:0;bottom:0;width:100%;height:112%;object-fit:cover;object-position:50% 100%;border-radius:0 0 50% 50%/0 0 45% 45%;pointer-events:none}
+/* heads may stand out at the top; clothes are cut by the circle */
+.maker .pegs:is([data-part=top],[data-part=bottom],[data-part=shoes],[data-part=shape]) canvas{height:100%;border-radius:50%}
+/* six faces, large */
+.maker .pegs[data-part=shape]{grid-template-columns:repeat(3,7.6rem)}.maker .pegs[data-part=shape] .peg{width:7.6rem;height:7.6rem}
+.maker .peg[aria-checked=true]{background:linear-gradient(174deg,var(--butter) 0 56%,var(--butter2) 57%)}
+.maker .peg:is(:hover,:focus-visible){transform:scale(1.07)}
+.maker .peg:focus-visible,.maker .dot:focus-visible{box-shadow:0 0 0 .2rem var(--cream)}
+.maker .dyes{display:flex;gap:1rem;align-items:center;margin-top:auto}
+.maker .dots,.maker .chan{display:grid;grid-template-columns:repeat(8,2rem);gap:.42rem}
+.maker .chan{grid-template-columns:2.9rem;gap:.42rem;padding-right:1rem;border-right:2px solid #fff1d64d}
+.maker .dot{width:2rem;height:2rem;min-height:0;padding:0;border-radius:50%;background:linear-gradient(174deg,var(--c) 0 50%,var(--d) 50.5%);box-shadow:0 0 0 .1rem #120f2e66}
+.maker .chan .dot{width:2.3rem;height:2.3rem}
+.maker .dot[aria-checked=true]{box-shadow:0 0 0 .16rem #1e1b45,0 0 0 .36rem var(--butter)}
+.maker .dot:is(:hover,:focus-visible){transform:scale(1.12)}
+.maker .side{pointer-events:auto;justify-content:flex-start;gap:.42rem;padding-top:1.4rem;padding-bottom:1.4rem}
+.maker .side input.who{margin:0 0 .1rem -3.2rem;width:calc(100% + 3.2rem);min-height:3.4rem;padding:.3rem .8rem .4rem;font:400 2.1rem/1.1 var(--show);text-transform:uppercase;color:var(--ink)}
+.maker .side input.who::placeholder{color:#8a81a8}
+.maker .points{margin:0!important;font-weight:700}.maker .points.some{color:var(--bad)}
+.maker .pull{position:relative;display:block}.maker .pull .ten{display:block;width:100%}
+.maker .pull input{position:absolute;inset:-.4rem 0;width:100%;height:calc(100% + .8rem);margin:0;opacity:0;cursor:pointer}
+.maker .pull:has(input:focus-visible){outline:.18rem solid var(--ink);outline-offset:.12rem}
+.maker .side .hand{align-self:flex-start;margin:.1rem 0 0 -.4rem!important}
+.maker .mv{margin-top:auto}.maker .side h3{font-size:2.1rem}
+.maker .step{position:absolute;bottom:.5rem;right:.6rem;z-index:2;width:2.6rem;min-height:2.6rem;padding:0;display:grid;place-items:center;font-size:1.7rem;color:var(--cream);background:var(--ink)}.maker .step::before,.maker .step::after{display:none}
+.maker .step:is(:hover,:focus-visible){background:var(--butter);color:var(--ink);transform:none}
+.maker .step:has(+.step){right:3.5rem}
+.maker .count{margin:.4rem 0 0!important;font-size:var(--t0);font-weight:600}
+.maker .tabs [data-tab=me]{display:none}
+@media(max-aspect-ratio:1/1){
+  /* the person on top with the name, below on paper one thing at a time. The last page has the points and the move */
+  .maker .side{position:static}
+  #sheet:has(.maker){--cut:47.5vh;--cut:47.5dvh}
+  /* tabs, what there is, colours. If the screen is too low for all of it, what there is scrolls */
+  .maker .make{left:0;right:0;width:auto;top:calc(var(--cut) + 2.2rem);bottom:4.7rem;gap:.4rem}
+  .maker .tabs{margin:0;padding:0 .7rem;justify-content:space-between;gap:0}
+  .maker .tabs button,.maker .tabs [data-tab=me]{display:block;min-height:2.5rem;padding:.3rem .45rem .4rem;font-size:.95rem;color:var(--ink);text-shadow:none}
+  .maker .pegs{flex:0 1 auto;min-height:0;overflow:hidden auto;overscroll-behavior:contain;padding:.2rem 1rem;--of:5;--ps:calc((100vw - 2rem - (var(--of) - 1)*.55rem - 1.6rem)/var(--of));grid-template-columns:repeat(var(--of),var(--ps));grid-auto-rows:var(--ps);justify-content:space-between;gap:.35rem 0}
+  .maker .peg,.maker .pegs[data-part=shape] .peg{width:var(--ps);height:var(--ps)}.maker .pegs[data-part=shape]{--of:3;--ps:6.4rem;grid-template-columns:repeat(3,var(--ps))}
+  .maker .dyes{flex:none;margin:auto 0 0;padding:.2rem 1rem;gap:.7rem}
+  .maker .dots{grid-template-columns:repeat(8,minmax(0,1fr));flex:1;gap:.45rem;justify-items:center}.maker .dot{width:2rem;height:2rem}
+  .maker .chan{grid-template-columns:2rem;padding-right:.7rem;border-color:#1e1b4540}.maker .chan .dot{width:2rem;height:2rem}
+  .maker .side input.who{position:absolute;z-index:2;left:1rem;right:1rem;top:.8rem;margin:0;width:auto;min-height:2.9rem;font-size:1.5rem;text-align:center}
+  .maker .go{left:1rem;right:1rem;bottom:.8rem;max-width:none;flex-wrap:nowrap;gap:1.3rem}
+  .maker .side>:not(.who){display:none!important}
+  .maker.you .make{bottom:auto}.maker.you :is(.pegs,.dyes){display:none}
+  .maker.you .side{position:absolute;top:calc(var(--cut) + 5.1rem);bottom:4.6rem;left:0;right:0;width:auto;padding:0 1rem;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:repeat(5,max-content);gap:.45rem 1.3rem;align-content:start}
+  .maker.you .side input.who{top:calc(-1*var(--cut) - 4.3rem)}
+  .maker.you .side>.st{display:grid!important;min-height:1.9rem}.maker.you .side>:is(.points,.count){display:block!important}
+  .maker.you .side>.hand{display:block!important;order:-1;grid-column:2;justify-self:end;margin:0!important;min-height:0}.maker.you .side>.points{order:-2;align-self:center}
+  /* the arrows stand beside the little film: on it they would cover half of it */
+  .maker.you .side>.mv{--mw:.92;display:block!important;grid-column:1;grid-row:auto;width:calc(var(--mw)*100%);margin:.1rem 0 0;padding:0 0 0 .8rem;align-self:start}.maker.you .side h3{font-size:1.4rem}
+  .maker.you .step{width:2.4rem;min-height:2.4rem;bottom:.2rem;right:auto;left:calc(100%/var(--mw) + 4.1rem)}.maker.you .step:has(+.step){right:auto;left:calc(100%/var(--mw) + 1.3rem)}
+  .maker.you .side>.count{grid-column:2;align-self:start;margin:.4rem 0 0!important}
+}
+/* a phone with the browser's own bars on it: less street, so that the rest still fits (stageCam in js/ui/stage.js steps back as well) */
+@media(max-aspect-ratio:1/1) and (max-height:740px){
+  #sheet:has(.maker){--cut:36vh;--cut:36dvh}
+  .maker.you .side>.mv{--mw:.62}.maker.you .side h3{font-size:1.2rem}.maker.you .side>.count{margin:0!important;line-height:1.2}
+  .maker.you .step,.maker.you .step:has(+.step){bottom:-.5rem}
+  .maker .pegs{--of:6}.maker .pegs[data-part=shape]{--ps:5rem}
+}
+/* a low, wide window: five in a row, so that the last row is not behind the colours */
+@media(min-aspect-ratio:1001/1000) and (max-height:690px){.maker .pegs:not([data-part=shape]){grid-template-columns:repeat(5,4.4rem);gap:.6rem .8rem}.maker .pegs:not([data-part=shape]) .peg{width:4.4rem;height:4.4rem}.maker .mv{width:80%}}

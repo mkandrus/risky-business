@@ -2,35 +2,10 @@
 import { solve, risk, same } from './shots.js';
 import * as Snd from './audio.js';
 import { clamp, pick } from './util.js';
+import { handHigh } from './sim/throw.js';
 import { parent } from './parts.js';
-const SAY = {
-  juno: {
-    look: ['There is something here. I can smell it.', 'Hold on. That angle.', 'I am going for a walk. A work walk.'],
-    try: ['Nobody look. Okay, look.', 'Theory says yes.', 'Doctor Bounce, this is your moment.'],
-    again: ['I felt that. It was close.', 'Again. The wall blinked.'],
-    got: ['It works. Come and see. From the X.', 'Did you see? Come here. Your turn.'],
-    cant: ['I can not do it. You try. Double pay.', 'It is possible. Just not for me, today.'],
-    take: ['From the X. No pressure. Some pressure.', 'Same shot. Same spot.'],
-    land: ['Fine. FINE. I will find a worse one.', 'You made it look easy. I hate that.', 'Okay. Next one hurts.'],
-    miss: ['It is still there. Go again.', 'The X does not judge.'],
-    bored: ['This spot is cold. Moving on.'],
-  },
-  teo: {
-    look: ['Kevin has a feeling about this corner.', 'I am scouting. Like a professional.', 'Where would a shot live?'],
-    try: ['Science, please.', 'Kevin. Do the thing.', 'For the noodles.'],
-    again: ['Kevin was only checking.', 'Once more, with feeling.'],
-    got: ['It is real! Come here, stand on the X.', 'I found one. It is beautiful. Your turn.'],
-    cant: ['Beyond me. Maybe not beyond you. Double pay.', 'Kevin says no. What does yours say?'],
-    take: ['On the X, please. Traditions matter.', 'Breathe. Then do not breathe.'],
-    land: [
-      'My shot! You took my shot. Good. I have more.',
-      'Kevin would like your autograph.',
-      'Okay. Now I look for a cruel one.',
-    ],
-    miss: ['So nearly art.', 'Again! I have all day.'],
-    bored: ['Nobody appreciates this corner. I go.'],
-  },
-};
+import { says } from './cast/index.js';
+
 const flat = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 export const Scouts = {
   /** the kid whose job it is here, if it is a good time for it */
@@ -53,7 +28,8 @@ export const Scouts = {
     return s?.st === 'hold' && this.scouting(s.k) ? s : null;
   },
   scoutSay(k, w, t = 3.2) {
-    this.ui.say(k.name, pick(SAY[k.id][w]), t);
+    // where to stand and what it pays are always said. The rest is only talk
+    this.ui[/got|cant|take/.test(w) ? 'say' : 'chat'](k.name, says(k.who, w, 'scout'), t);
   },
   scoutLevel() {
     return (this.save.scouted ||= {})[this.place.name] || 0;
@@ -122,7 +98,7 @@ export const Scouts = {
           this.place,
           this.movers,
           S.spot,
-          { x: S.spot.x, y: S.spot.y + 1.52, z: S.spot.z },
+          { x: S.spot.x, y: S.spot.y + handHigh(me.p.tall), z: S.spot.z },
           me.spec(),
           { tries: 1600, enough: 120, parts: 0.55 },
         );
@@ -329,7 +305,7 @@ export const Scouts = {
     S.k.a.emote('clap', 1.4);
     setTimeout(() => {
       Snd.sfx.coin();
-      this.ui.say(S.k.name, `${pick(SAY[S.k.id].land)} +${pay} coin${pay > 1 ? 's' : ''}`, 4);
+      this.ui.say(S.k.name, `${says(S.k.who, 'land', 'scout')} +${pay} coin${pay > 1 ? 's' : ''}`, 4);
     }, 1500);
     this.scoutNext(5);
     return true;

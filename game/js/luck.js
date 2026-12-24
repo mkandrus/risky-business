@@ -1,6 +1,5 @@
 // Sometimes the world gives a ball back. The better you know each other, the more often it does.
 import { THREE } from './render.js';
-import { LOCAL } from './local.js';
 import { BallMesh, traitOf } from './ball.js';
 import * as Snd from './audio.js';
 import { esc, level } from './ui.js';
@@ -10,7 +9,7 @@ const ODDS = [0, 0.08, 0.22, 0.42, 0.64],
   WINDOW = [5, 6, 7.5, 9, 10.5];
 export const PUDDLES = {
   valparaiso: [
-    { p: [3.25, 3.4, -15.7], plip: 'at the top of the painted stairs' },
+    { p: [3.25, 3.4, -15.7], plip: 'up the painted stairs' },
     { p: [-8.75, 0, -5.55], plip: 'in the corner behind the crates' },
   ],
   bangkok: [
@@ -25,16 +24,12 @@ const SAID = {
       [3.4, -10.6, 40],
       [-6, -10.6, 41],
     ],
-    odd: [
-      'It hit a turtle. An actual turtle.',
-      'It bounced off a sea lion. The sea lion is furious.',
-      'There was a buoy. There has never been a buoy there.',
-    ],
+    odd: ['It hit a turtle.', 'It hit a sea lion.', 'It hit a buoy.'],
     driver: ['Bus driver', '¡Oiga! ¡Se le quedó esto!'],
     // other ways it can come back: who throws it, what they say, and how it happened
     back: {
-      larder: ['Rosa', '¡Esto no es una empanada!', 'Out through the hatch, slightly warm, smelling of lunch.'],
-      chute: ['A window upstairs', '¡Esto no destiñe, espero!', 'Clean, warm, and wrapped in one odd sock.'],
+      larder: ['Rosa', '¡Esto no es una empanada!', 'Back through the hatch.'],
+      over: ['Neighbour', '¡Cuidado, cabros!', 'Back over the roofs.'],
     },
   },
   bangkok: {
@@ -43,47 +38,30 @@ const SAID = {
       [-2.4, -0.2, 11.8],
       [4.8, -0.2, 11.8],
     ],
-    odd: [
-      'It hit a monitor lizard. The lizard did not even blink.',
-      'It bounced off a floating coconut. What are the odds?',
-      'A turtle surfaced at exactly the right moment and has no idea.',
-    ],
+    odd: ['It hit a monitor lizard.', 'It hit a coconut.', 'It hit a turtle.'],
     driver: ['Driver', 'น้อง! You forgot your friend!'],
     back: {
-      soup: [
-        'Noodle auntie',
-        'ลูกชิ้นลูกนี้ไม่ใช่ของป้า!',
-        'That is not one of her fish balls. Too bouncy. Out it came, smelling of star anise.',
-      ],
-      pond: ['Monk with a broom', 'She did not want it after all.', 'The turtle rolled over. A broom did the rest.'],
+      over: ['Neighbour', 'Hey! Yours?', 'Back over the roofs.'],
+      pond: ['Monk with a broom', 'She gave it back.', 'Swept out of the pond.'],
     },
   },
   chapel: {
     back: {
-      laundry: ['Signora with a basket', 'Questa non è una calza!', 'It is not a sock. She threw it back anyway.'],
+      laundry: ['Signora with a basket', 'Questa non è una calza!', 'Out of the washing.'],
     },
   },
   perugia: {
     back: {
-      steps: [
-        'Signora on the steps',
-        'Ragazzi! Is this yours?',
-        'All the way back up from the olive trees, in one throw. She is eighty.',
-      ],
-      cellar: ['The wine man', 'Allora! Whose is this?', 'It came up out of the cellar hatch smelling of Sagrantino.'],
-      valley: ['A farmer', 'Oh! Lassù! Catch!', 'It came back up out of the valley with a bit of olive leaf on it.'],
-      mobile: ['A commuter', 'Scusi! You dropped somebody.', 'It rode the escalator back up. On the left, even.'],
-      fumo: [
-        'Suor Letizia',
-        'It is not a bean. I counted them.',
-        'Up out of the chimney, warm, and smelling of rosemary.',
-      ],
-      drain: ['A voice below', 'Oh! Ce n’è un’altra!', 'Something down there threw it back. Better not to ask.'],
-      cat: ['The cat', '...', 'One paw. One push. It was boring, apparently.'],
+      steps: ['Signora on the steps', 'Ragazzi! Is this yours?', 'Thrown back up the steps.'],
+      cellar: ['The wine man', 'Allora! Whose is this?', 'Back from the cellar.'],
+      valley: ['A farmer', 'Oh! Lassù! Catch!', 'Back from the valley.'],
+      mobile: ['A commuter', 'Scusi! You dropped somebody.', 'Back up the escalator.'],
+      drain: ['A voice below', 'Oh! Ce n’è un’altra!', 'Out of the drain.'],
+      cat: ['The cat', '...', 'The cat got bored.'],
+      over: ['Neighbour', 'Oh! Attenti!', 'Back over the roofs.'],
     },
   },
 };
-for (const [id, p] of Object.entries(LOCAL)) if (p.said) SAID[id] = p.said;
 function bird(kind) {
   // a pelican for the harbour, an egret for the canal
   const g = new THREE.Group(),
@@ -134,6 +112,8 @@ function bird(kind) {
   g.scale.setScalar(peli ? 1.35 : 1.05);
   return g;
 }
+/** the dream that comes true when a ball is lost this way */
+export const dreamOf = (how) => (how === 'sea' ? 'sea' : how === 'over' || how === 'road' ? null : 'bus');
 export const Luck = {
   seaWindow(d) {
     return WINDOW[level(d.bond)];
@@ -143,7 +123,7 @@ export const Luck = {
     const d = k.data,
       L = level(d.bond);
     if (!SAID[this.place.name]) return null;
-    if (d.dream === (how === 'sea' ? 'sea' : 'bus') && !d.dreamed) return null; // its dream: let it go
+    if (d.dream && d.dream === dreamOf(how) && !d.dreamed) return null; // its dream: let it go
     if (/lil['’]?\s*wayne|weezy/i.test(d.name) && !d.found) return 'puddle';
     if (Math.random() > ODDS[L]) return null;
     const r = Math.random();
@@ -156,7 +136,7 @@ export const Luck = {
     d.bond += 8;
     d.miracles = (d.miracles || 0) + 1;
     this.persist();
-    this.ui.stamp(word, line, 'big', 3.4);
+    this.ui.stamp(word, line, 'yes', 2.4);
     Snd.sfx.land(9);
     this.fx.punch = 0.8;
   },
@@ -192,17 +172,15 @@ export const Luck = {
     s.wx = 14;
     k.ball.position.set(s.x, s.y, s.z);
     k.ball.spin(s, dt);
-    const v = [(g.x - q.a.x) / q.T, -5, (g.z - q.a.z) / q.T],
-      left = (1 - u) * q.T;
-    if (left < 0.3)
-      k.a.meet = Object.assign(k.a.meet || { t: left, v, hand: 'R', two: true, vy: 0, room: 0.5, flat: 0 }, {
-        to: [g.x, g.y, g.z],
-        left,
-      });
+    k.a.reach = u > 0.72 ? k.ball.position.clone() : null;
+    k.a.two = true;
     if (u >= 1) {
       k.gift = null;
-      this.palmed(k, V(...v));
-      k.a.meet = null;
+      s.vx = (g.x - q.a.x) / q.T;
+      s.vy = -5;
+      s.vz = (g.z - q.a.z) / q.T;
+      const v = V(s.vx, s.vy, s.vz);
+      k.a.catchNow(v);
       this.fx.burst(g, 0.8, '#ffd23f', 0.24);
       this.fx.freeze(0.06);
       k.st = 'hand';
@@ -252,7 +230,7 @@ export const Luck = {
         this.fx.ring({ x: s.x, y: this.phys.seaY + 0.03, z: s.z }, V(0, 1, 0), 1.1, '#ffffff', 0.6);
         this.hurl(k, { x: b[0], y: b[1] + 1.2, z: b[2] }, 1.9);
         this.ui.say(...W.fisher, 4);
-        this.thank(k, 'Netted!', 'Somebody was fishing right there. Of course they were.');
+        this.thank(k, 'Netted!', 'A fisherman caught it.');
       }
       if (L.type === 'bird' && this.seaT < 2.6 && !this.bird) {
         const b = (this.bird = bird(this.place.name));
@@ -295,11 +273,7 @@ export const Luck = {
             this.fx.ring(m, V(0, 1, 0), 1.2, '#ffffff', 0.6);
             this.fx.spray(m, V(0, 1, 0), 14, 2.6, ['#ffffff', '#d8eef2'], 0.02);
             Snd.sfx.gull();
-            this.ui.say(
-              'Teo',
-              pick(['Is that bird... is that bird STEALING ' + b.k.data.name + '?', 'BIRD. BIRD!']),
-              3,
-            );
+            this.ui.say(this.teo.name, pick(['Is that bird stealing ' + b.k.data.name + '?', 'BIRD. BIRD!']), 3);
           }
         }
       } else if (!b.drop && !b.off) {
@@ -325,7 +299,7 @@ export const Luck = {
           b.k.gift = { t: 0, T: 0.95, a: P.clone(), drop: 1 };
           this.seaT = 0;
           this.luck = null;
-          this.thank(b.k, 'Special delivery', 'It flew all the way over here and just... let go.');
+          this.thank(b.k, 'Special delivery', 'A bird dropped it.');
         }
       } else {
         b.t2 = (b.t2 || 0) + dt;
@@ -350,7 +324,7 @@ export const Luck = {
     const q = SAID[this.place.name],
       b = q.back?.[how] || q.driver || ['Somebody', 'Yours?'];
     this.ui.say(b[0], b[1], 4);
-    return b[2] || 'Brakes. A hand out of the window. A perfect throw.';
+    return b[2] || 'The driver threw it back.';
   },
   // ---- the puddle ----
   hide(d) {
@@ -394,9 +368,9 @@ export const Luck = {
     if (q.nag < 0 && !this.match && !this.run) {
       q.nag = 26;
       this.ui.say(
-        pick(['Juno', 'Teo']),
+        pick([this.juno, this.teo]).name,
         pick([
-          `Did you hear that? Something went plip ${q.plip}.`,
+          `Something went plip ${q.plip}.`,
           `There it is again. Plip. ${q.plip.charAt(0).toUpperCase() + q.plip.slice(1)}.`,
         ]),
         5,
@@ -464,7 +438,7 @@ export const Luck = {
     if (C.t > 3.9 && !C.said) {
       C.said = 1;
       this.openSheet(
-        `<div><h2>${esc(d.name)}?!</h2><div class="row">${d.thumb ? `<img src="${d.thumb}" width="150" height="150" alt="${esc(d.name)}">` : ''}</div><p>Sitting in a puddle, like nothing happened. You looked everywhere else. You said goodbye.</p><p>It must have bounced sideways instead of going over. It was right here the whole time.</p><div class="row"><button class="hot" data-a="go">Never do that again</button></div></div>`,
+        `<div><h2>${esc(d.name)}?!</h2><div class="row">${d.thumb ? `<img src="${d.thumb}" width="150" height="150" alt="${esc(d.name)}">` : ''}</div><p>In a puddle, all this time</p><div class="row"><button class="hot" data-a="go">Pick up</button></div></div>`,
         {
           go: () => {
             delete d.puddle;
@@ -481,7 +455,7 @@ export const Luck = {
             this.crowd();
             this.persist();
             this.ui.hud(true);
-            this.ui.stamp(d.name, 'Found, in a puddle, against all odds', 'big', 4);
+            this.ui.stamp(d.name, 'Found in a puddle', 'yes', 2.4);
             Snd.sfx.land(14);
           },
         },

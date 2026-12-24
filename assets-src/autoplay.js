@@ -64,12 +64,16 @@ window.toss1 = (call, bad) => {
   const q = find(c);
   if (!q) return 'none';
   k.sim = { ...q.b, skip: 'you', t: g.phys.now };
-  if (bad) k.sim.vx += 5;
-  k.a.yaw = Math.atan2(k.sim.vx, k.sim.vz);
+  if (bad) k.b.vx += 5;
+  k.a.yaw = Math.atan2(k.b.vx, k.b.vz);
   g.release(k, !!c?.back);
   return q.r;
 };
-window.playMatch = (turns = 9, badAt = [3], calls = [{ hits: ['mural'] }, { hits: ['ledge', 'mural'] }, { hits: ['blue'] }]) => {
+window.playMatch = (
+  turns = 9,
+  badAt = [3],
+  calls = [{ hits: ['mural'] }, { hits: ['ledge', 'mural'] }, { hits: ['blue'] }],
+) => {
   const log = [],
     S = (c) =>
       c ? c.hits.join('>') + (c.into ? '>[' + c.into + ']' : '') + (c.back ? ' B' : '') + (c.spin ? ' S' : '') : null;
@@ -241,21 +245,11 @@ window.dareRun = (o = {}) => {
       k.a.pos.set(G.spot.x, G.spot.y, G.spot.z);
       run(0.15);
     }
-    const q = find(k.call);
-    if (!q) {
-      out.push('unsolved ' + G.call.hits);
-      break;
-    }
-    const b = q.b,
-      v = Math.hypot(b.vx, b.vy, b.vz);
-    const c = G.R.cam;
-    G.yaw = Math.atan2(b.vx, b.vz);
-    const s = { ...b };
-    let hit = null;
-    shots.simulate(G.phys, s, 3, (e) => {
-      hit = [e.x, e.y, e.z];
-      return false;
-    });
+    // the place the game itself found for this dare. Not find(): that may answer with a lob, and the buttons throw flat
+    const { x, y, z } = G.spot.aim,
+      hit = [x, y, z],
+      c = G.R.cam;
+    G.yaw = Math.atan2(x - k.a.pos.x, z - k.a.pos.z);
     const a = G.t;
     for (let n = 0; n < 3; n++) {
       const o = c.position,
@@ -279,8 +273,6 @@ window.dareRun = (o = {}) => {
         +(G.t - a).toFixed(1) + 's',
       ].join(' | '),
     );
-    if (k.judge?.call.spin) {
-    }
     run(0.6);
   }
   return {

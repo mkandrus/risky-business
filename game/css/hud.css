@@ -1,0 +1,126 @@
+/* What is on screen while you play. Quiet: small slabs in the corners, nothing in the middle. Only transform and opacity ever move. */
+#hud{position:fixed;inset:0;pointer-events:none;color:var(--cream);transition:opacity var(--quick)}
+#hud.dim>*{opacity:0!important}
+.sheeted #hud{opacity:0}
+#meter{position:absolute;left:50%;top:50%;width:180px;height:180px;margin:-90px;opacity:0;transition:opacity .1s}
+
+/* Everything in play is text on a flat dark plate, or text with a dark edge when it hangs in the street. No brush tails, no tilt, no
+   bounce. Cream #fffaf0 on ink #1e1b45. Mint only for "now" and "it works", red #f2552c only for "wrong". The same as throwfx/ draws */
+#hud{--c0:#fffaf0;--yes:#8fe3cf;--no:#f2552c;--plate:#1e1b45e6;--kb:var(--c0);--kf:var(--ink);--ke:#b9b3cc;color:var(--c0)}
+#hud .slab::before{display:none}
+/* the one thing that makes a plate ours: its end is cut at a slant, always the same way */
+#ball .what,#hint>div,#task,#chase,#say,#stamp:not(.loud),#stamp.loud>span,#score>div,#call{background:var(--plate);clip-path:polygon(0 0,100% 0,calc(100% - .55rem) 100%,0 100%)}
+#hud kbd{box-shadow:none}
+
+/* ---- your ball, bottom left: its picture, its name, your coins. A new coin or a closer friend shows for a moment ---- */
+#ball{position:absolute;left:1.5rem;bottom:1.25rem;display:flex;align-items:center}
+#ball .pot{position:relative;z-index:1;width:3rem;height:3rem;flex:none;margin:0 -1.5rem -.2rem 0}
+#ball .pot img{position:absolute;left:15%;top:4%;width:70%;height:70%}#ball .half{position:absolute;inset:0}
+#ball .what{position:relative;display:flex;align-items:center;gap:.7rem;min-height:2rem;padding:.2rem 1.15rem .24rem 2rem}
+#ball b{max-width:12rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:400 1rem/1.2 var(--show)}
+#ball small,#ball .bar{display:none}
+#ball.news small,#ball small.on{display:block;font-size:var(--t0);line-height:1.3}
+#ball.news .bar{display:block;position:absolute;left:0;right:0;bottom:0;height:.18rem;margin:0;--track:#ffffff2e}
+#ball .bar i{background:var(--yes)}
+#ball .money{font-size:1rem}
+/* lent for this turn: the name of the move, in the colour of whose it is */
+#ball .lent{order:3;margin-left:.6rem;padding:.2rem .6rem .24rem;color:#fff8e8;background:var(--c)}
+/* the signature meter: a small capsule that fills, and shuts when it is full. The hint names the move */
+#ball .sig{--g:.24rem;order:2;margin-left:.6rem}
+.sig .cp{position:relative;display:block;width:1.9rem;height:2.1rem}
+.sig .cp i{position:absolute;left:0;width:100%;height:.94rem;overflow:hidden}
+.sig .up{top:.11rem;border-radius:.95rem .95rem 0 0;transform:translateY(calc(var(--g)*-.5));background:linear-gradient(0deg,var(--c) calc((var(--v) - .5)*200%),#fff1d6 calc((var(--v) - .5)*200% + .01rem))}
+.sig .lo{top:1.05rem;border-radius:0 0 .95rem .95rem;transform:translateY(calc(var(--g)*.5));background:linear-gradient(0deg,var(--c) calc(var(--v)*200%),#ead3df calc(var(--v)*200% + .01rem))}
+.sig.full{--g:0rem}.sig.full .up{box-shadow:inset 0 -.14rem 0 var(--c0)}
+.sig.armed .cp{border-radius:1rem;outline:.16rem solid var(--yes);outline-offset:.08rem}
+
+/* ---- the key that matters now, bottom right. H shows them all ---- */
+#hint{position:absolute;right:1.5rem;bottom:1.25rem;display:grid;justify-items:end;gap:.24rem;font-weight:600;font-size:1rem}
+#hint>div{display:flex;align-items:center;gap:.6rem;min-height:2rem;padding:.1rem .8rem .14rem .75rem;line-height:1.3;white-space:nowrap}
+#hint>div::before{display:none}
+#hint kbd{margin:0}
+#hint .g{color:var(--yes)}
+#hint>div.more{transition:opacity var(--slow)}
+#hud.busy #hint>div.more,#hud.still #hint>div.more:not(:last-child){opacity:0}
+.touch #hint>div{pointer-events:auto;padding-top:.6rem;padding-bottom:.62rem;touch-action:none}
+
+/* ---- the next step, and trouble ---- */
+#task,#chase{position:absolute;left:50%;top:1.35rem;max-width:92vw;padding:.4rem 1.2rem .46rem .9rem;font:600 1.1rem/1.3 var(--text);white-space:nowrap;opacity:0;transform:translateX(-50%);transition:opacity var(--quick)}
+#hud #chase{top:17%;background:var(--no);color:var(--ink);font-weight:700;--kb:var(--ink);--kf:var(--c0)}
+#task.on,#chase.on{opacity:1}
+/* words and numbers in the street: no plate */
+#labels div,#runbox b,#runbox em{color:var(--c0);-webkit-text-stroke:.26em var(--ink);paint-order:stroke fill;stroke-linejoin:round}
+#labels div{position:absolute;left:0;top:0;font-weight:700;font-size:1rem;white-space:nowrap;will-change:transform}
+#labels .way::first-letter{text-transform:uppercase}
+#labels .n{font:400 1.375rem/1 var(--show)}#labels .n.done{color:var(--yes)}
+#labels .alt{font-size:var(--t0)}
+#arrow{position:absolute;left:0;top:0;width:14px;height:14px;opacity:0;will-change:transform}#arrow.on{opacity:1}#arrow svg{width:100%;height:100%;display:block;overflow:visible}
+
+/* ---- the called shot ---- */
+#call{position:absolute;left:50%;bottom:1.25rem;width:max-content;max-width:min(38rem,100vw - 32rem);padding:.34rem 1.25rem .4rem .9rem;opacity:0;transform:translateX(-50%)}
+#call.on{opacity:1}
+#call p{margin:0;font:700 1.1rem/1.35 var(--text);text-wrap:balance}
+#call em{font-style:normal}
+#call .risk{margin-left:.5rem;padding-left:.6rem;border-left:2px solid;white-space:nowrap}
+#call .keys{display:grid;grid-template-columns:repeat(3,auto);gap:.3rem 1.1rem;justify-content:start;margin-top:.55rem;font-size:1rem;font-weight:600;white-space:nowrap}
+#call .keys .yes{color:var(--yes)}
+/* while you are saying it, the card stands to the right: the person and the thing you point at stay in view */
+#call.edit{left:auto;right:1.5rem;padding:.7rem 1rem .75rem;max-width:min(37rem,100vw - 23.5rem);transform:none}
+
+/* ---- who says what: over the ball card, out of the way of whoever you are playing ---- */
+#say{position:absolute;left:1.5rem;bottom:4.6rem;width:max-content;max-width:min(24rem,30vw);padding:.4rem 1.2rem .46rem .9rem;font-size:1rem;font-weight:500;line-height:1.35;opacity:0;transition:opacity var(--quick)}
+#say.on{opacity:1}
+#say b{display:block;font:400 .875rem/1.3 var(--show);color:var(--butter)}
+
+/* ---- a word at the top: small. Only a win is big letters ---- */
+#stamp{position:absolute;left:50%;top:1.35rem;display:flex;align-items:baseline;gap:.7rem;max-width:92vw;padding:.36rem 1.25rem .42rem .95rem;opacity:0;transform:translateX(-50%);transition:opacity var(--quick)}
+#stamp>b:not(.shout){font:400 1.2rem/1.25 var(--show);white-space:nowrap}
+#stamp>span{font:600 1rem/1.3 var(--text)}
+#stamp.yes>b{color:var(--yes)}#stamp.bad>b{color:#ff7a59}
+#stamp.on{opacity:1}
+#stamp.loud{top:1.5rem;width:94vw;max-width:none;padding:0;flex-direction:column;align-items:center;gap:.4rem;text-align:center}
+#stamp.loud .shout{font-size:min(calc(clamp(4.4rem,8vw,8rem)/(.55 + var(--l,1)*.45)),calc(84vw/(var(--n,8)*.82)))}
+#stamp.loud>span{padding:.3rem 1.2rem .36rem .9rem}
+body:has(#score>*) #stamp,body:has(#task.on) #stamp{top:4.6rem}
+/* a ball is in the air: your ball, the score, one hint */
+#hud.air :is(#stamp,#say,#call){opacity:0;transition:none}
+
+/* ---- letters: a dot for each, until you take it ---- */
+#score{position:absolute;top:1.35rem;left:50%;transform:translateX(-50%);display:flex;gap:.4rem;justify-content:center;width:max-content;max-width:calc(100vw - 2rem);flex-wrap:wrap}
+#score>div{display:flex;align-items:center;gap:.7rem;padding:.24rem 1.1rem .3rem .8rem}
+#score .now{background:var(--c0);color:var(--ink)}
+#score .out{opacity:.6}#score .out b{text-decoration:line-through;text-decoration-thickness:.14em}
+#score b{max-width:8rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:400 .94rem/1.3 var(--show)}
+#score span{display:flex;gap:.16rem}
+#score i{display:grid;place-items:center;width:.95rem;height:1.2rem;font:400 1rem/1 var(--show);font-style:normal}
+#score i:not(.x)::before{content:'';width:.34rem;height:.34rem;border-radius:50%;background:currentColor;opacity:.45}
+#score i:not(.x) em{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+#score em{font-style:normal}
+#score i.new{color:var(--no)}
+#score.many b{font-size:var(--t0);max-width:5.6rem}#score.many>div{padding:.18rem .85rem .22rem .55rem;gap:.45rem}#score.many i{width:.8rem;font-size:.875rem}
+
+/* ---- a dare run, top right ---- */
+#runbox{position:absolute;right:1.5rem;top:1.1rem;display:grid;justify-items:end;gap:.24rem}
+#runbox b{font:400 2rem/1 var(--show)}
+#runbox span{display:flex;gap:.26rem;--cs:1.1rem}
+#runbox em{font:600 1rem/1.25 var(--text);font-style:normal}
+/* ---- small things that fly off the ball ---- */
+#pops div{position:absolute;left:0;top:0;font:400 1.375rem/1 var(--show);color:var(--c0);-webkit-text-stroke:.26em var(--ink);paint-order:stroke fill;white-space:nowrap;will-change:transform}
+#pops .near{color:#ff7a59}#pops .mint{color:var(--yes)}
+#power{position:absolute;left:50%;top:calc(50% + 2.6rem);width:10rem;height:.4rem;margin-left:-5rem;background:var(--ink);opacity:0}#power.on{opacity:1}#power i{display:block;height:100%;transform-origin:0 0;background:var(--c0)}
+
+/* ---- watching a tape ---- */
+#tape{position:fixed;inset:0;pointer-events:none;color:var(--cream)}
+#tape::before,#tape::after{content:'';position:absolute;left:0;right:0;height:9vh;background:var(--ink)}
+#tape::before{top:0;clip-path:polygon(0 0,100% 0,100% 64%,0 100%)}#tape::after{bottom:0;clip-path:polygon(0 36%,100% 0,100% 100%,0 100%)}
+#tape span{position:absolute;z-index:1}
+#rec{left:2.2rem;top:3.2vh;padding:.3rem .8rem .36rem .9rem;font:400 1.35rem/1.2 var(--show);color:var(--ink);--s:var(--slab-hot);transform:rotate(-1.5deg)}
+#tc{left:2.2rem;bottom:2.4vh;max-width:62vw;font:400 1.35rem/1.25 var(--show);white-space:pre-line;-webkit-text-stroke:.24em var(--ink);paint-order:stroke fill}
+#skip{right:2.2rem;bottom:2.2vh;padding:.3rem 1.4rem .36rem .8rem;font-weight:600;font-size:1.05rem;color:var(--ink);--s:var(--slab-cream)}
+
+/* ---- narrow, and very wide ---- */
+@media(max-aspect-ratio:1/1){#say{max-width:88vw}#call:not(.edit){max-width:92vw;bottom:auto;top:1.2rem}body:has(#score>*) #call:not(.edit){top:4rem}#hint{bottom:4.6rem;font-size:var(--t0)}#say{bottom:7.6rem}#call.edit{max-width:94vw;left:50%;right:auto;top:1.2rem;bottom:auto;transform:translateX(-50%)}#call .keys{grid-template-columns:repeat(2,auto)}#task,#chase{white-space:normal;top:1rem;width:max-content;max-width:86vw}#stamp{top:4rem}#stamp:not(.loud){width:max-content}body:has(#score>*) #stamp,body:has(#task.on) #stamp{top:7rem}body:has(#call.on.edit) #hint{opacity:0}#score b{max-width:6rem}body:has(#runbox>*) #task{top:5rem}}
+/* a small window: no room between the ball and the hint, so the shot goes under the score */
+@media(max-width:58rem) and (min-aspect-ratio:1/1){#call:not(.edit){max-width:calc(100vw - 3rem);bottom:auto;top:1.35rem}body:has(#score>*) #call:not(.edit){top:4.2rem}body:has(#score>*):has(#call.on:not(.edit)) #stamp:not(.loud){top:7.2rem}}
+@media(min-aspect-ratio:21/9){#ball,#say{left:4vw}#hint,#runbox{right:4vw}}
+@media(min-aspect-ratio:1/1){.bigtext #call .keys{grid-template-columns:repeat(2,auto)}}

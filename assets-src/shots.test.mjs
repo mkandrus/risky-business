@@ -1,14 +1,13 @@
-import { filesOf } from '../game/js/local.js';
-import fs from 'node:fs'; import { Physics } from '../game/js/physics.js'; import { solve, sentence, sturdiness, riskWord, Judge, meet } from '../game/js/shots.js'; import assert from 'node:assert';
-const place = JSON.parse(fs.readFileSync(new URL('../game/data/valparaiso.json', import.meta.url))); const p = new Physics(place); p.now = 0;
+import fs from 'node:fs'; import { Physics } from '../game/js/physics.js'; import { solve, sentence, sturdiness, riskWord, Judge, meet } from '../game/js/shots.js'; import assert from 'node:assert'; import { readPlace } from './mapfile.mjs';
+const place = await readPlace('valparaiso'); const p = new Physics(place); p.now = 0;
 const run = (o, who = { x: 0, y: 0, z: -1 }) => { const g = solve(p, place, {}, who, { x: who.x + .2, y: 1.4, z: who.z }, { r: .033, e: .88, ex: .6 }, o); let r; do r = g.next(); while (!r.done); return r.value; };
 let t = performance.now(); const F = run({ tries: 900 }); console.log('invented', F.length, 'in', (performance.now() - t).toFixed(0), 'ms'); const seen = new Set(); for (const f of F.sort((a, b) => b.r - a.r)) { const s = sentence(f.call, p.surf); if (seen.has(s)) continue; seen.add(s); if (seen.size < 12) console.log(' ', f.r, riskWord(f.r), '|', s, '| holds up', sturdiness(p, f, { x: 0, y: 0, z: -1 })); }
 assert(F.length > 10);
 for (const c of [{ hits: ['mural'] }, { hits: ['ledge', 'mural'] }, { hits: [], into: 'trash' }, { hits: ['mural'], into: 'trash' }, { hits: ['yellow', 'ground'] }]) { t = performance.now(); const r = run({ call: c, tries: 1500, enough: 6 }); console.log(sentence(c, p.surf), '->', r.length, 'ways,', (performance.now() - t).toFixed(0), 'ms'); }
 // every dare on the list must still be possible. Bells, buses and boats are made while the game runs, so those are checked in the browser
 { const { PLACES } = await import('../game/js/places.js'); for (const [name, cf] of Object.entries(PLACES)) {
-  if (!cf.dares.length) continue; const place = JSON.parse(fs.readFileSync(new URL(`../game/${filesOf(name)}${name}.json`, import.meta.url))), p = new Physics(place, cf), out = []; p.now = 0;
-  for (const [id, title, call] of cf.dares) { if (call.hits.some(h => !p.surf[h]) || !(call.hits.length || call.into)) { out.push(`${id} needs the game`); continue; } let n = 0, tries = 0; const spots = [...cf.spots, ...cf.homes, ...(cf.posts || [])];
+  if (!cf.dares.length) continue; const place = await readPlace(name), p = new Physics(place, cf), out = []; p.now = 0;
+  for (const [id, title, call] of cf.dares) { if (call.hits.some(h => !p.surf[h])) { out.push(`${id} needs the game`); continue; } let n = 0, tries = 0; const spots = [...cf.spots, ...cf.homes, ...(cf.posts || [])];
     for (; tries < spots.length * 6 && !n; tries++) { const [x, z, f = 0] = spots[tries % spots.length], y = p.ground(x, f + 1.5, z), g = solve(p, place, {}, { x, y, z }, { x: x + .2, y: y + 1.4, z }, { r: .033, e: .88, ex: .6 }, { call, tries: 1500, enough: 3 }); let r; do r = g.next(); while (!r.done); n = r.value.length; }
     out.push(`${id} ${n ? 'yes' : 'NO'} (${tries})`); if (!cf.wip) assert(n, `${name} dare ${id} (${title}) cannot be done`); }
   console.log(name, 'dares:', out.join(', ')); } }
@@ -29,7 +28,7 @@ for (const c of [{ hits: ['mural'] }, { hits: ['ledge', 'mural'] }, { hits: [], 
   const eye = spots(p, place, 'mural.eye').sort((a, b) => a.c[0] - b.c[0])[0], throwAt = (x, y) => { const b = newBall({ x, y, z: -6.6, vz: -9 }), h = []; while (!h.length) p.step(b, DT, e => h.push(e)); return h[0]; }, edge = eye.c[0] - eye.h[0];
   const inside = throwAt(edge - LINE + .012, eye.c[1]), out = throwAt(edge - LINE - .012, eye.c[1]); console.log('eye', (eye.h[0] * 200).toFixed(0), 'x', (eye.h[1] * 200).toFixed(0), 'cm; on the line:', inside.p, '| just past it:', out.p);
   assert(inside.s === 'mural' && covers('mural.eye', inside.p)); assert(out.s === 'mural' && !covers('mural.eye', out.p)); assert(covers('mural.eye.pupil', throwAt(eye.c[0] + .09, eye.c[1] + .06).p));
-  const far = missBy(p, place, 'mural.eye', out); assert(far > .03 && far < .06, 'miss is measured from the paint: ' + far); const said = nearMiss(p, place, 'mural.eye', out); console.log(said); assert(/^The cheek\. You called the cat's eye\. \d+ cm off$/.test(said));
+  const far = missBy(p, place, 'mural.eye', out); assert(far > LINE && far < LINE + .03, 'miss is measured from the paint: ' + far); const said = nearMiss(p, place, 'mural.eye', out); console.log(said); assert(/^The cheek\. You called the cat's eye\. \d+ cm off$/.test(said));
   assert.equal(partAt(p, 'yellow', null, eye.c[0], eye.c[1], eye.c[2]), null, 'the eye is only on the mural');
   /* shapes: a real ball on the sill and on the glass */
   let b = newBall({ x: 7.5, y: 1.3, z: -6.92 }), h = []; while (!h.length) p.step(b, DT, e => h.push(e)); assert.equal(h[0].p, 'blue.sill'); b = newBall({ x: 7.3, y: 1.5, z: -6.6, vz: -9 }); h = []; while (!h.length) p.step(b, DT, e => h.push(e)); assert.equal(h[0].p, 'blue.window'); assert.equal(h[0].tone, 'glass');

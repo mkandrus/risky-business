@@ -1,11 +1,14 @@
-// What people, cars and thaw have done to the snow on the ground: footprints and tyre tracks pressed into it, bare wet ground with a soft snow edge.
-// A place draws them once, when it loads (see dress() of a place in ../local/index.js). They are painted as heights, not as colours: the snow material in render.js
-// turns them into slopes that catch the low sun, blue hollows and wet concrete, and adds the fine grain itself.
+// What people, cars and thaw have done to the snow on the ground: footprints and tyre tracks pressed into it, heaps, bare ground.
+// A place draws them once, when it loads (dress() of a place in ../local/index.js). Heights and a mask go in; out come clear shapes with one
+// hard edge, which paint/snow.js lights with the sun of the moment. Everything is a little bigger and tidier than life, so that it reads as a drawing.
 import * as THREE from 'three';
-import { G } from './render.js';
-const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+import { SNOW } from './paint/snow.js';
+import { plant } from './paint/foliage.js';
+let tufts = [];
+const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)),
+  BOLD = 1.22; // how much bigger than life a print is drawn
 export class Tracks {
-  /** rect [x0, x1, z0, z1] in metres, px dots a metre, ground: colour of the bare ground */
+  /** rect [x0, x1, z0, z1] in metres, px dots a metre. ground was the colour of the bare ground: here that is T.snow.bare */
   constructor(rect, px, ground = [0.2, 0.195, 0.185], seed = 41, size = 1) {
     Object.assign(this, {
       rect: rect.map((v) => v * size),
@@ -27,9 +30,11 @@ export class Tracks {
         x.translate(-x0, -z0);
         return x;
       };
-    this.h = ctx('#a0a0a0'); /* height: 160 is untouched snow, one step is about 1.2 mm */
+    this.h = ctx('#a0a0a0'); /* height: 160 is untouched snow. Below 110 is pressed in, above 200 is heaped up */
     this.b = ctx('#000'); /* bare ground */
+    this.wet = ctx('#000'); /* what wheels leave on bare ground: a plain dark streak */
     this.tab = Array.from({ length: 4096 }, this.r);
+    this.trod = new Map();
   }
   n(x, y) {
     const i = Math.floor(x),
@@ -41,15 +46,7 @@ export class Tracks {
       q = (a, b) => this.tab[((a & 63) << 6) | (b & 63)];
     return (q(i, j) * (1 - u) + q(i + 1, j) * u) * (1 - v) + (q(i, j + 1) * (1 - u) + q(i + 1, j + 1) * u) * v;
   }
-  fbm(x, y) {
-    return (
-      this.n(x, y) * 0.5 +
-      this.n(x * 2.1 + 7, y * 2.1) * 0.27 +
-      this.n(x * 4.3, y * 4.3 + 3) * 0.15 +
-      this.n(x * 9, y * 9) * 0.08
-    );
-  }
-  /** ground where the snow has melted or been swept off, in streaks along the direction a. how: 1 is about half of it */
+  /** ground where the snow has melted or been swept off, stretched along the direction a. how: 1 is about half of it */
   bare(cx, cz, rx, rz, how = 1, a = 0, streak = 2.2) {
     const { b, px } = this,
       R = Math.max(rx, rz) * 1.3,
@@ -71,19 +68,49 @@ export class Tracks {
           v = -wx * sa + wz * ca,
           e = Math.hypot(u / rx, v / rz);
         if (e > 1.3) continue;
+        // two waves only, both long: bays and tongues, no crumbs
         const g =
-          (1 - e) * 1.2 +
-          (this.fbm(u * 0.7 + so, v * 0.5 + 9) - 0.5) * 1.8 +
-          (this.fbm(u * 3.2 + 20, v * 0.55 + so) - 0.5) * streak +
+          (1 - e) * 1.5 +
+          (this.n(u * 1.1 + so, v * 1.2 + 9) - 0.5) * 1.7 +
+          (this.n(u * 1.6 + 20, v * 2.2 + so) - 0.5) * streak * 0.3 +
           (how - 1) * 0.6;
         D[i4] = D[i4 + 1] = D[i4 + 2] = 255;
-        D[i4 + 3] = 255 * clamp(0.34 + g * 0.72);
+        D[i4 + 3] = 255 * clamp(0.36 + g * 0.8);
       }
     q.putImageData(im, 0, 0);
+    // a few tufts of grass come through, near the rim
+    const area = rx * rz,
+      want = Math.min(5, Math.round(1.5 + area));
+    for (let t = 0, got = 0; t < 60 && got < want; t++) {
+      const i = (this.r() * n) | 0,
+        j = (this.r() * n) | 0,
+        m = D[(j * n + i) * 4 + 3];
+      if (m < 150 || m > 215) continue;
+      got++;
+      tufts.push([(cx - R + i / k) / this.foot, (cz - R + j / k) / this.foot]);
+    }
     b.globalAlpha = 1;
     b.globalCompositeOperation = 'lighten';
     b.drawImage(c, cx - R, cz - R, R * 2, R * 2);
     b.globalCompositeOperation = 'source-over';
+  }
+  /** a way trodden down to the ground along points [x, z], about w wide: one long shape with a soft wandering outline.
+   *  on = 0 lays snow back over it */
+  strip(pts, w, on = 1) {
+    const { b } = this;
+    b.globalAlpha = 1;
+    b.fillStyle = on ? '#fff' : '#000';
+    for (let i = 1; i < pts.length; i++) {
+      const [p, q] = [pts[i - 1], pts[i]],
+        n = Math.ceil(Math.hypot(q[0] - p[0], q[1] - p[1]) / 0.06);
+      for (let k = 0; k <= n; k++) {
+        const x = p[0] + ((q[0] - p[0]) * k) / n,
+          z = p[1] + ((q[1] - p[1]) * k) / n;
+        b.beginPath();
+        b.arc(x, z, (w / 2) * (1 + 0.16 * Math.sin(x * 2.7 + z * 1.9) + 0.1 * Math.sin(x * 5.1 - z * 3)), 0, 7);
+        b.fill();
+      }
+    }
   }
   /** a pair of wheel tracks along points [x, z] */
   tyre(pts, deep = 1, bare = 0) {
@@ -103,67 +130,63 @@ export class Tracks {
             l = Math.hypot(c[0] - a[0], c[1] - a[1]) || 1;
           return [p[0] - ((c[1] - a[1]) / l) * off, p[1] + ((c[0] - a[0]) / l) * off];
         }),
-        line = (x, w, col, al, dash = [], shift = 0) => {
+        line = (x, w, col, al, dash = []) => {
           x.lineWidth = w;
           x.strokeStyle = col;
           x.globalAlpha = al;
           x.setLineDash(dash);
-          x.lineDashOffset = shift;
           x.beginPath();
           S.forEach((p, i) => (i ? x.lineTo(...p) : x.moveTo(...p)));
           x.stroke();
           x.setLineDash([]);
         };
-      line(h, 0.36, '#c8c8c8', 0.55 * deep); /* the snow squeezed up at both sides */
-      line(h, 0.24, '#6e6e6e', 0.8 * deep);
-      line(h, 0.2, '#a0a0a0', 0.75 * deep, [0.03, 0.05]);
-      line(h, 0.045, '#5a5a5a', 0.7 * deep);
-      if (bare) line(b, 0.2, '#fff', bare);
+      line(this.wet, 0.34, '#fff', 1);
+      if (deep > 0.25) {
+        line(h, 0.27, '#282828', 1); /* one clean ribbon */
+        if (deep > 0.55) line(h, 0.13, '#a0a0a0', 1, [0.07, 0.17]); /* and the blocks of the tread, big enough to see */
+      }
+      if (bare) line(b, 0.2, '#fff', Math.min(1, bare * 1.4));
     }
     h.globalAlpha = b.globalAlpha = 1;
   }
+  /** one shoe: sole and heel. Never on top of another one: a hundred prints in one spot are a mess, not a shape */
+  print(x, z, t, size) {
+    const q = 0.34 * size,
+      i = Math.round(x / q),
+      j = Math.round(z / q);
+    for (let a = -1; a < 2; a++)
+      for (let c = -1; c < 2; c++) {
+        const o = this.trod.get(i + a + ',' + (j + c));
+        if (o && Math.hypot(o[0] - x, o[1] - z) < q * 0.92) return false;
+      }
+    this.trod.set(i + ',' + j, [x, z]);
+    const { h } = this,
+      k = size * BOLD,
+      dot = (f, a, b) => {
+        h.beginPath();
+        h.ellipse(x + Math.cos(t) * f * k, z + Math.sin(t) * f * k, a * k, b * k, t, 0, 7);
+        h.fill();
+      };
+    h.globalAlpha = 1;
+    h.fillStyle = '#282828';
+    dot(0.055, 0.092, 0.054);
+    dot(-0.098, 0.05, 0.043);
+    return true;
+  }
   /** somebody walked from a to b */
   feet(a, b_, wild = 0.08, deep = 1, size = this.foot) {
-    const { h, b, r } = this,
+    const { r } = this,
       l = Math.hypot(b_[0] - a[0], b_[1] - a[1]),
-      n = Math.round(l / (0.36 * size)),
+      n = Math.max(1, Math.round(l / (0.42 * size))),
       an = Math.atan2(b_[1] - a[1], b_[0] - a[0]);
+    if (deep < 0.2) return;
     for (let i = 0; i < n; i++) {
-      const s = (i % 2 ? 0.1 : -0.1) * size,
-        t = an + (r() - 0.5) * 0.4 + (i % 2 ? 0.1 : -0.1),
-        x = a[0] + ((b_[0] - a[0]) * i) / n - Math.sin(an) * s + (r() - 0.5) * wild,
-        z = a[1] + ((b_[1] - a[1]) * i) / n + Math.cos(an) * s + (r() - 0.5) * wild,
-        put = (q, col, al, g) => {
-          q.fillStyle = col;
-          q.globalAlpha = al;
-          q.beginPath();
-          q.ellipse(
-            x + Math.cos(t) * 0.055 * size,
-            z + Math.sin(t) * 0.055 * size,
-            0.088 * size + g,
-            0.05 * size + g,
-            t,
-            0,
-            7,
-          );
-          q.fill();
-          q.beginPath();
-          q.ellipse(
-            x - Math.cos(t) * 0.085 * size,
-            z - Math.sin(t) * 0.085 * size,
-            0.056 * size + g,
-            0.042 * size + g,
-            t,
-            0,
-            7,
-          );
-          q.fill();
-        };
-      put(h, '#cacaca', 0.5 * deep, 0.035);
-      put(h, '#404040', 0.85 * deep, 0);
-      if (r() < 0.12) put(b, '#fff', 0.5, -0.01);
+      const s = (i % 2 ? 0.12 : -0.12) * size,
+        t = an + (r() - 0.5) * 0.3 + (i % 2 ? 0.12 : -0.12),
+        x = a[0] + ((b_[0] - a[0]) * i) / n - Math.sin(an) * s + (r() - 0.5) * wild * 0.6,
+        z = a[1] + ((b_[1] - a[1]) * i) / n + Math.cos(an) * s + (r() - 0.5) * wild * 0.6;
+      this.print(x, z, t, size);
     }
-    h.globalAlpha = b.globalAlpha = 1;
   }
   /** trodden all over: n footprints anywhere in a circle */
   trample(cx, cz, R, n, deep = 0.7) {
@@ -179,16 +202,13 @@ export class Tracks {
   /** a line of kicked-up snow, or a hollow if the height is below 0 */
   ridge(pts, w, up) {
     const { h } = this;
-    h.lineCap = 'round';
-    h.strokeStyle = up > 0 ? '#fff' : '#000';
-    for (const k of [1, 0.6, 0.3]) {
-      h.lineWidth = w * k;
-      h.globalAlpha = Math.abs(up) * 0.4;
-      h.beginPath();
-      pts.forEach((p, i) => (i ? h.lineTo(...p) : h.moveTo(...p)));
-      h.stroke();
-    }
+    h.lineCap = h.lineJoin = 'round';
+    h.strokeStyle = up > 0 ? '#fff' : '#282828';
+    h.lineWidth = w * 0.7;
     h.globalAlpha = 1;
+    h.beginPath();
+    pts.forEach((p, i) => (i ? h.lineTo(...p) : h.moveTo(...p)));
+    if (Math.abs(up) > 0.12) h.stroke();
   }
   /** hand it to the snow. slot 0 or 1 */
   done(slot = 0) {
@@ -197,60 +217,48 @@ export class Tracks {
       H = c.height,
       A = this.h.getImageData(0, 0, W, H).data,
       B = this.b.getImageData(0, 0, W, H).data,
-      o = new Uint8Array(W * H * 4),
-      ht = new Float32Array(W * H);
-    for (let i = 0; i < W * H; i++) ht[i] = A[i * 4] - clamp((B[i * 4] - 90) / 90) * 46;
-    for (let y = 0; y < H; y++)
-      for (let x = 0; x < W; x++) {
-        const i = y * W + x,
-          k = i * 4,
-          l = ht[y * W + Math.max(0, x - 1)],
-          r = ht[y * W + Math.min(W - 1, x + 1)],
-          u = ht[Math.max(0, y - 1) * W + x],
-          d = ht[Math.min(H - 1, y + 1) * W + x];
-        o[k] = clamp(128 + (r - l) * 0.9, 0, 255);
-        o[k + 1] = clamp(128 + (d - u) * 0.9, 0, 255);
-        o[k + 2] = clamp(A[k], 0, 255);
-        o[k + 3] = B[k];
-      }
+      D = this.wet.getImageData(0, 0, W, H).data,
+      o = new Uint8Array(W * H * 4);
+    for (let k = 0; k < W * H * 4; k += 4) {
+      o[k] = clamp((160 - A[k]) / 100) * 255; /* pressed in: half way at 110 */
+      o[k + 1] = clamp((A[k] - 160) / 80) * 255; /* heaped up: half way at 200 */
+      o[k + 2] = D[k];
+      o[k + 3] = B[k];
+    }
     const t = new THREE.DataTexture(o, W, H);
     t.magFilter = THREE.LinearFilter;
     t.minFilter = THREE.LinearMipmapLinearFilter;
     t.generateMipmaps = true;
     t.anisotropy = 8;
     t.needsUpdate = true;
-    G.track[slot].value?.dispose();
-    G.track[slot].value = t;
-    G.trackAt[slot].value.set(
+    SNOW['uTr' + slot].value?.dispose();
+    SNOW['uTr' + slot].value = t;
+    SNOW['uTa' + slot].value.set(
       this.rect[0],
       this.rect[2],
       1 / (this.rect[1] - this.rect[0]),
       1 / (this.rect[3] - this.rect[2]),
     );
-    G.trackOf[slot].value.set(...this.ground);
   }
 }
-/** on a cold clear day the frost in the air glitters: fine points round the camera that flash as they turn, brightest towards the sun */
-export function glitter(scene, n = 700) {
-  const p = new Float32Array(n * 3),
-    g = new THREE.BufferGeometry();
-  for (let i = 0; i < p.length; i++) p[i] = Math.random();
-  g.setAttribute('position', new THREE.BufferAttribute(p, 3));
-  const m = new THREE.ShaderMaterial({
-    transparent: true,
-    depthWrite: false,
-    blending: THREE.AdditiveBlending,
-    uniforms: { uT: G.time, uSun: G.sun },
-    vertexShader: `uniform float uT; uniform vec3 uSun; varying float a;
-      void main(){ vec3 box=vec3(15.,6.,15.), q=position*box+vec3(sin(uT*.21+position.y*40.)*.4+uT*.10,-uT*(.10+.10*position.x),cos(uT*.17+position.x*50.)*.4+uT*.06);
-        vec3 w=cameraPosition+mod(q-cameraPosition,box)-box*.5; vec4 v=viewMatrix*vec4(w,1.); gl_Position=projectionMatrix*v; float d=-v.z;
-        float f=pow(max(0.,sin(uT*(1.5+position.z*3.)+position.x*90.)),14.); vec3 e=normalize(w-cameraPosition);
-        a=f*smoothstep(.6,1.6,d)*smoothstep(8.,4.5,d)*(.25+1.6*pow(max(dot(e,uSun),0.),3.)); gl_PointSize=clamp(16./max(d,.5),1.5,9.); }`,
-    fragmentShader: `varying float a; void main(){ float r=length(gl_PointCoord-.5)*2.; float k=pow(max(0.,1.-r),2.5); if(k*a<.004) discard; gl_FragColor=vec4(vec3(2.6,2.5,2.3)*k*a,1.); }`,
-  });
-  const o = new THREE.Points(g, m);
-  o.frustumCulled = false;
-  o.renderOrder = 5;
+/** the grass on the bare ground of the place that was just drawn. on: what it stands on, paved: [x0, z0, x1, z1] where nothing grows */
+export function sprout(scene, on, paved = []) {
+  const ray = new THREE.Raycaster(),
+    floor = on.children.filter((o) => o.name === 'snow'),
+    beds = [];
+  for (const [i, [x, z]] of tufts.entries()) {
+    if (paved.some((p) => x > p[0] - 5 && x < p[2] + 5 && z > p[1] - 5 && z < p[3] + 5)) continue;
+    ray.set(new THREE.Vector3(x, 40, z), new THREE.Vector3(0, -1, 0));
+    // the ground is the lowest snow there: roofs and cars are above it
+    const y = Math.min(...ray.intersectObjects(floor, false).map((h) => h.point.y));
+    if (y < 1e6) beds.push({ kind: 'grass', at: [x, y - 0.02, z], size: [0.3, 0.34, 0.24], n: 5, color: '#c9a45c', color2: '#8f9a4a', share: 0.35, seed: i + 5 }); // prettier-ignore
+  }
+  tufts = [];
+  if (beds.length) scene.add(plant(beds, { chunk: 60 }));
+}
+/** frost that glitters in the air: not in this picture. Kept so that a place may still ask for it */
+export function glitter(scene) {
+  const o = new THREE.Group();
   scene.add(o);
   return o;
 }

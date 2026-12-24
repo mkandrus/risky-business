@@ -2,25 +2,31 @@
 // Mixed into Game.prototype by game.js, so `this` is the game.
 import { THREE } from './render.js';
 import { traitOf, kindOf } from './ball.js';
-import { simulate, launch, aimAt, meet } from './shots.js';
+import { simulate, meet } from './shots.js';
+import { throwAt } from './sim/throw.js';
+import { SIGS } from './sim/signature.js';
+import { holding, canUp } from './sim/mover.js';
+import { ABILITIES } from './sim/abilities.js';
 import * as Snd from './audio.js';
-import { esc, level, LEVELS } from './ui.js';
+import { esc, level } from './ui.js';
 import { PLACES } from './places.js';
 import { clamp } from './util.js';
-import { DREAMS } from './lines.js';
 import { spots } from './parts.js';
-import { canConnect, remembers, status } from './pads.js';
+import { bagHtml, about, lookOf, textSize, SIZES, DOORS } from './ui/bag.js';
+import { tabs } from './ui/nav.js';
+import { capsule } from './ui/shapes.js';
+import { hints, MODES } from './ui/hints.js';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
-/** a place's art style: [file ending, name] */
-const lookOf = (save, id) => PLACES[id].looks.find((q) => q[0] === save.looks?.[id]) || PLACES[id].looks[0];
+// on everything drawn over the street: cream, and mint for "now" or "it works"
+const CREAM = '#fffaf0',
+  MINT = '#8fe3cf';
 export const Hud = {
   // ---------- sheets ----------
   openSheet(html, acts = {}, cls = '') {
     document.exitPointerLock?.();
     this.keys = {};
-    this.charge = -1;
+    this.cancel();
     Snd.tension(-1);
-    this.ui.grip(-1);
     const e = this.ui.sheet(html);
     e.className = cls;
     for (const [k, f] of Object.entries({ close: null, ...acts }))
@@ -40,7 +46,7 @@ export const Hud = {
   askMatch(k) {
     const o = k === this.juno ? this.teo : this.juno;
     this.openSheet(
-      `<div><h2>Play for letters?</h2><p>Call a shot and make it. Then everyone else has to make it too, from the same spot. Miss, and you take a letter. R-I-S-K-Y and you're out. Winning pays 3 coins.</p><div class="row"><button class="hot" data-a="one">Play ${k.name}</button><button data-a="both">Play Juno and Teo</button></div><h3>With real people</h3><p>2 to 8 of you, passing the controls around. Your own ball, your own settings.</p><div class="row"><button data-a="people">Pick the players</button></div><button class="txt" data-a="close">Not now</button></div>`,
+      `<div><h2>Play for letters</h2><div class="spell" aria-hidden="true">${[...'RISKY'].map((c, i) => `<i>${capsule(['hot', 'butter', 'mint', 'pink', 'lilac'][i], { base: ['#fffaf0', '#f3cdb0'] })}${c}</i>`).join('')}</div><p>Miss their shot, take a letter. Winner gets 3 coins.</p><div class="row"><button class="hot" data-a="one">Play ${k.name}</button><button data-a="both">Play both</button></div><h3>Same screen</h3><p>2 to 8 players, taking turns</p><div class="row"><button data-a="people">Players</button></div><button class="txt" data-a="close">Back</button></div>`,
       {
         one: () => this.startMatch([k]),
         both: () => this.startMatch([k, o]),
@@ -60,52 +66,80 @@ export const Hud = {
     this.zone = null;
     this.persist();
     Snd.sfx.tick();
-    this.ui.stamp(next.name, traitOf(next).label, 'good', 1.2);
+    this.ui.news(traitOf(next).label);
+  },
+  /** the settings, in the bag and in the opening menu */
+  bindSettings(e) {
+    const S = this.save;
+    const z = e.querySelector('[data-size]');
+    z.onclick = () => {
+      const q = SIZES[(SIZES.findIndex((v) => v[0] === (S.text || 1)) + 1) % SIZES.length];
+      S.text = q[0];
+      z.textContent = q[1];
+      textSize(S);
+      this.persist();
+      Snd.sfx.tick();
+    };
+    const hb = e.querySelector('[data-hints]');
+    hb.onclick = () => {
+      const q = MODES[(MODES.findIndex((v) => v[0] === hints.mode()) + 1) % MODES.length];
+      hints.mode(q[0]);
+      hb.textContent = q[1];
+      Snd.sfx.tick();
+    };
+    this.bindRows(e);
   },
   journal() {
-    if (this.sneak?.done || (this.me.data && this.me.st !== 'hand') || this.me.pend || this.me.join) return;
+    hints.did('bag');
+    if (this.net) return this.net.menu();
+    if (this.sneak?.done || (this.me.data && this.me.st !== 'hand') || this.me.pend) return;
     const S = this.save,
-      li = (b) => {
-        const D = DREAMS.find((q) => q.id === b.dream),
-          cur = this.you.data === b;
-        return `<li class="${b.state === 'pocket' ? '' : 'gone'}">${b.thumb ? `<img src="${b.thumb}" alt="">` : ''}<div><b>${esc(b.name)}</b><p>${LEVELS[level(b.bond)][1]}. ${/^[aeiou]/.test(kindOf(b).name) ? 'An' : 'A'} ${kindOf(b).name}${['cloud', 'glitter', 'confetti', 'half', 'starry', 'grid', 'soccer', 'tennis', 'heart', 'mosaic', 'frosted', 'marble'].includes(b.kind) ? ' ball' : ''} from ${esc(b.from)} that ${traitOf(b).label.replace(/^(big|tiny|slightly|way|a )/, 'is $1')}.</p>${D ? `<p>Dreams ${D.t}${b.dreamed ? '. It did.' : '.'}</p>` : ''}${b.found ? '<p>Once lost, and found in a puddle.</p>' : b.miracles ? '<p>The world has given it back before.</p>' : ''}${b.landed ? `<p>${b.landed} landed. Best: ${esc(b.bestT || '')}.</p>` : ''}${b.scuffs.length ? `<p>Scuffed by ${esc([...new Set(b.scuffs.map((s) => s.s))].slice(-4).join(', '))}.</p>` : ''}${b.state !== 'pocket' && b.state !== 'chapel' ? `<p>It ${b.state === 'sea' ? PLACES[b.lostAt || 'valparaiso'].lost[0] : (PLACES[b.lostAt || 'valparaiso'].ride[b.state] || ['is out there somewhere'])[0]}.</p>` : b.state === 'chapel' ? `<p>${b.yard ? 'In the guards’ courtyard, by the Sistine Chapel.' : 'Behind a post in the Sistine Chapel.'} Do not tell anyone.</p>` : cur ? '<p>In your hand.</p>' : `<button data-b="${b.id}">Play with ${esc(b.name)}</button>`}${b.state === 'pocket' && b.dream === 'chapel' && !this.sneak && !this.match ? (level(b.bond) >= 2 ? `<button class="hot" data-r="${b.id}">Take ${esc(b.name)} to Rome</button>` : '<p>Rome can wait until you are travel buddies.</p>') : ''}</div></li>`;
-      };
-    const e = this.openSheet(
-      `<div><h2>The bag</h2><p>${S.coins} coin${S.coins === 1 ? '' : 's'}. ${S.stats.landed} shot${S.stats.landed === 1 ? '' : 's'} landed, ${S.stats.wins} match${S.stats.wins === 1 ? '' : 'es'} won.</p><div class="row"><button class="hot" data-a="close" autofocus>Back to the street</button>${this.match || this.run || this.sneak ? '' : '<button data-a="studio">Style &amp; character</button><button data-a="tapes">Your tapes</button>'}${this.net?.room ? '<button data-a="leaveRoom">Leave online room</button>' : this.match ? '<button data-a="quit">Leave the match</button>' : ''}${this.sneak ? '<button data-a="home">Leave the chapel</button>' : ''}${this.toTitle && !this.net?.room ? '<button data-a="title">Title menu</button>' : ''}</div><h3>Controls</h3><p><kbd>Space</kbd> or click: hold to wind up, let go in the green, tap to catch <kbd>Trackpad</kbd> or arrow keys: aim <kbd>W A S D</kbd>Run <kbd>G</kbd>Dare run <kbd>C</kbd>Call your own shot <kbd>X</kbd>While calling: the exact part or the whole thing <kbd>B</kbd>Switch ball <kbd>F</kbd>Behind the back <kbd>X</kbd>High or flat arc <kbd>Shift</kbd>Jump, vault, climb <kbd>T</kbd>Watch the tape <kbd>M</kbd>Mute</p><p>To spin yourself, run in a full circle while the ball is in the air.</p><h3>Controller</h3><p>Left stick runs, right stick aims <kbd>A</kbd>or <kbd>ZR</kbd>Throw and catch <kbd>▼</kbd>Use the machine, play a kid <kbd>X</kbd>Call your own shot <kbd>Y</kbd>Dare run <kbd>B</kbd>High or flat arc <kbd>R</kbd>Jump, vault, climb <kbd>◀</kbd>Behind the back <kbd>▲</kbd>Ask for the ball <kbd>▶</kbd>Watch the tape <kbd>−</kbd>Switch ball <kbd>+</kbd>The bag</p>${canConnect() ? `<div class="row"><button data-pad>Connect a Switch 2 controller</button></div><p class="padsay" role="status">${status()}</p>${remembers() ? '' : '<p>This browser forgets controllers when the page reloads. To change that, open <b>chrome://flags/#enable-web-bluetooth-new-permissions-backend</b>, choose Enabled, restart the browser and connect them once more.</p>'}` : '<p>Switch 2 controllers need Chrome or Edge.</p>'}<h3>Settings${this.match?.pl.set ? ` for ${esc(this.match.pl.name)}` : ''}</h3>${this.setRows()}<h3>Your people</h3>${S.balls.length ? `<ul class="balls">${[...S.balls].reverse().map(li).join('')}</ul>` : `<p>Empty. ${this.cf.where || ''}</p>`}${
-        this.sneak
-          ? ''
-          : `<h3>Places</h3><ul class="trips">${[
-              'valparaiso',
-              'bangkok',
-              'perugia',
-              ...Object.keys(PLACES).filter((id) => PLACES[id].own),
-              'chapel',
-            ]
-              .filter((id) => !PLACES[id].wip || id === this.place.name || location.search.includes('wip'))
-              .map(
-                (id) =>
-                  `<li><b>${PLACES[id].title}</b><p>${PLACES[id].blurb}</p>${id === this.place.name ? '<span>You are here</span>' : this.match || this.run ? '' : id === 'chapel' && !this.you.data ? '<span>Bring a ball</span>' : `<button data-t="${id}">Go to ${PLACES[id].title}${id === 'chapel' ? ` with ${esc(this.you.data.name)}` : ''}</button>`}${PLACES[id].looks && !this.match && !this.run && !this.sneak ? `<button data-look="${id}">Look: ${lookOf(this.save, id)[1]}</button>` : ''}</li>`,
-              )
-              .join('')}</ul>`
-      }<h3>Dares around here</h3><ul class="dares">${this.cf.dares
-        .map(([id, t, , pay]) => ({ id, t, pay }))
-        .map(
-          (d) =>
-            `<li><span class="${S.dares[d.id] ? 'y' : ''}">${d.t}</span><span>${S.dares[d.id] ? 'Done' : d.pay + (d.pay > 1 ? ' coins' : ' coin')}</span></li>`,
-        )
-        .join(
-          '',
-        )}</ul><h3>Credits</h3><p>Walking, jogging and standing adapted from <a href="https://zenodo.org/records/8127870" target="_blank" rel="noopener">The 100STYLE Dataset - Ian Mason</a>, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>, trimmed and fitted to our people. Runs, throws and cheers adapted from <a href="https://github.com/Mesh2Motion/mesh2motion-app" target="_blank" rel="noopener">Mesh2Motion</a>, CC0.</p></div>`,
-      {
-        home: () => this.travel(this.save.at || 'valparaiso'),
-        quit: () => this.dropMatch(),
-        leaveRoom: () => this.leaveOnlineRoom?.(true),
-        studio: () => this.openStudio('bag'),
-        tapes: () => this.shelf(),
-        title: () => this.toTitle?.(),
-      },
+      e = this.openSheet(
+        bagHtml(this),
+        {
+          home: () => this.travel(this.save.at || 'valparaiso'),
+          quit: () => this.dropMatch(),
+          tapes: () => this.shelf(),
+        },
+        'wide',
+      );
+    tabs(e, 'bag');
+    const show = (id) => {
+      const b = S.balls.find((q) => q.id === id),
+        a = e.querySelector('.about');
+      if (!b || !a) return;
+      e.querySelectorAll('[data-look-at]').forEach((q) => q.setAttribute('aria-pressed', q.dataset.lookAt === id));
+      a.innerHTML = about(this, b);
+      a.querySelectorAll('[data-b]').forEach(
+        (q) =>
+          (q.onclick = () => {
+            this.you.equip(b);
+            this.you.a.hold = 1;
+            this.zone = null;
+            this.persist();
+            this.closeSheet();
+          }),
+      );
+      a.querySelectorAll('[data-r]').forEach(
+        (q) =>
+          (q.onclick = () => {
+            this.you.equip(b);
+            this.persist();
+            this.ui.sheet('');
+            this.travel('chapel');
+          }),
+      );
+    };
+    e.querySelectorAll('[data-look-at]').forEach((b) => (b.onclick = b.onfocus = () => show(b.dataset.lookAt)));
+    show((this.you.data || S.balls[S.balls.length - 1])?.id);
+    e.querySelectorAll('[data-door]').forEach(
+      (b) =>
+        (b.onclick = () => {
+          this.closeSheet();
+          DOORS[b.dataset.door].go(this);
+        }),
     );
-    this.bindRows(e);
+    this.bindSettings(e);
     e.querySelectorAll('[data-t]').forEach(
       (b) =>
         (b.onclick = () => {
@@ -127,25 +161,6 @@ export const Hud = {
           if (id !== this.place.name) return void (b.textContent = `Look: ${next[1]}`);
           this.ui.sheet('');
           this.travel(id);
-        }),
-    );
-    e.querySelectorAll('[data-r]').forEach(
-      (b) =>
-        (b.onclick = () => {
-          this.you.equip(S.balls.find((q) => q.id === b.dataset.r));
-          this.persist();
-          this.ui.sheet('');
-          this.travel('chapel');
-        }),
-    );
-    e.querySelectorAll('[data-b]').forEach(
-      (b) =>
-        (b.onclick = () => {
-          this.you.equip(S.balls.find((q) => q.id === b.dataset.b));
-          this.you.a.hold = 1;
-          this.zone = null;
-          this.persist();
-          this.closeSheet();
         }),
     );
   },
@@ -191,37 +206,36 @@ export const Hud = {
       if (!this.world.disp) return null;
       const D = this.world.disp.position;
       return this.nearDisp()
-        ? { t: '<kbd>E</kbd> Put your coin in' }
-        : { t: '<kbd>W A S D</kbd> Run to the ball machine', at: V(D.x, D.y + 1.55, D.z), n: 'Ball machine' };
+        ? { t: '<kbd>E</kbd> Insert coin' }
+        : { t: '<kbd>W A S D</kbd> Go to the machine', at: V(D.x, D.y + 1.55, D.z), n: 'Ball machine' };
     }
     if (this.run || !this.tut || !first) return null;
     const n = this.surf(first).label;
     if (this.tut === 1) {
-      if (me.st === 'fly' || me.join)
+      if (me.st === 'fly')
         return me.judge?.events.length
           ? {
               t:
                 this.ringAt && Math.hypot(this.ringAt.x - me.a.pos.x, this.ringAt.z - me.a.pos.z) > 0.8
-                  ? '<kbd>W A S D</kbd> Run to the orange ring'
-                  : 'Tap <kbd>Space</kbd> as it reaches you',
+                  ? '<kbd>W A S D</kbd> Go to the ring'
+                  : '<kbd>Space</kbd> Catch',
             }
           : null;
       if (me.st !== 'hand') return null;
       return this.charge >= 0
-        ? { t: 'Let go of <kbd>Space</kbd> in the green' }
-        : { t: `Aim at ${n} and hold <kbd>Space</kbd>`, at: this.targetAt(first), n };
+        ? { t: 'Let go in green' }
+        : { t: `<kbd>Space</kbd> Aim at ${n}, hold`, at: this.targetAt(first), n };
     }
     if (this.editing)
       return c && (c.hits.length || c.into)
-        ? { t: "<kbd>C</kbd> That's the shot" }
-        : { t: `Point at ${n} and tap <kbd>Space</kbd>`, at: this.targetAt(first), n };
-    if (!c) return me.st === 'hand' && !me.join ? { t: '<kbd>C</kbd> Call your shot' } : null;
-    return me.st === 'hand' && !me.join ? { t: 'Said it. Now do it' } : null;
+        ? { t: '<kbd>C</kbd> Done' }
+        : { t: `<kbd>Space</kbd> Point at ${n}, tap`, at: this.targetAt(first), n };
+    if (!c) return me.st === 'hand' ? { t: '<kbd>C</kbd> Call a shot' } : null;
+    return me.st === 'hand' ? { t: 'Now do it' } : null;
   },
   feedback(dt) {
     if (this.sneak && (this.sneak.done || this.mode !== 'play')) {
       this.ui.meter(null);
-      this.ui.grip(-1);
       this.world.setDots([]);
       this.ui.labels([]);
       this.ui.arrow(null);
@@ -234,14 +248,14 @@ export const Hud = {
       m = this.match,
       P = this.R,
       lab = [];
-    const play = this.mode === 'play';
+    const play = this.mode === 'play',
+      air = play && !this.sneak && (me.st === 'fly' || m?.cur?.st === 'fly');
+    ui.hush(air);
     // aim arc: how much you can see depends on how well you know the ball
-    if (this.charge > 0.03 && play) {
+    if (!this.tfx && this.charge > 0.03 && play) {
       const h = this.aimHand(),
         q = this.aim || this.aimPoint(),
-        v = this.speed(),
-        d = aimAt(h, q.p, v, this.lob || this.back),
-        b = launch(h, d, v, me.spec(), this.phys.now, this.spin * 55),
+        b = throwAt(this.phys, me.spec(), h, q.p, this.pw, this.lob || this.back, this.phys.now),
         L = level(me.data.bond),
         max = [1, 1, 2, 3, 5][L],
         tail = [9, 26, 26, 30, 70][L];
@@ -262,17 +276,17 @@ export const Hud = {
           }
         },
         (s, i) => {
-          if (i % 6 === 0) {
+          if (i % 2 === 0) {
             path.push([s.x, s.y, s.z]);
             if (left >= 0 && --left < 0) return false;
           }
-          if (this.back && i > 40) return false;
+          if (this.back && i > 10) return false;
         },
       );
       w.setDots(path, '#ffffff');
     } else w.setDots([]);
-    ui.meter(
-      play && me.st === 'hand' && !me.join && !me.pend && !me.pk && me.data && (!m || m.cur === me) && !this.dare
+    (this.tfx || ui).meter(
+      play && me.st === 'hand' && !me.pend && me.data && (!m || m.cur === me) && !this.dare
         ? {
             on: this.charge >= 0,
             p: this.pw,
@@ -293,14 +307,14 @@ export const Hud = {
     }
     // where to be
     let ring = null;
-    /* while a hand is on its way to the ball, all of this looks the same for a catch and a fumble */
-    if (play && me.st === 'fly' && !me.join && me.sim && !me.judge?.call.sac) {
+    if (play && me.st === 'fly' && me.sim && !me.judge?.call.sac) {
       const ok = (q) => q.vy < 2.5 && q.y - me.a.pos.y < 1.62;
-      ring =
-        meet(this.phys, me.sim, me.a.pos, { judge: me.judge, speed: 4.4, react: 0.04, T: 3.6, ok }) ||
-        meet(this.phys, me.sim, me.a.pos, { judge: me.judge, speed: 30, react: 0, T: 3.6, ok });
+      ring = this.tfx
+        ? this.tfx.meet(me)
+        : meet(this.phys, me.sim, me.a.pos, { judge: me.judge, speed: 4.4, react: 0.04, T: 3.6, ok }) ||
+          meet(this.phys, me.sim, me.a.pos, { judge: me.judge, speed: 30, react: 0, T: 3.6, ok });
     }
-    if (ring) {
+    if (ring && !this.tfx) {
       const g = this.phys.ground(ring.x, ring.y, ring.z, this.phys.now, 'crew'),
         k = 0.32 + Math.min(1.6, ring.t * 0.85);
       w.ring.visible = w.pin.visible = true;
@@ -310,19 +324,16 @@ export const Hud = {
     } else w.ring.visible = w.pin.visible = false;
     this.ringAt = ring;
     const cd = me.sim ? this.catchDist(me) : 9;
-    w.halo2(
-      play && me.st === 'fly' && !me.join && me.judge?.ready && me.sim && !me.judge.call.into && !me.judge.call.sac
-        ? me.sim
-        : null,
-      cd,
-      this.catchChance(cd),
-    );
-    const on =
-      play &&
-      (me.st === 'fly' ||
-        !!me.join ||
-        (me.st === 'loose' && !!me.sim && Math.hypot(me.sim.vx, me.sim.vy, me.sim.vz) > 2));
-    w.pushTrail(me.ball.position, on, me.data?.col[0], me.ball.scale.x);
+    if (!this.tfx)
+      w.halo2(
+        play && me.st === 'fly' && me.judge?.ready && me.sim && !me.judge.call.into && !me.judge.call.sac
+          ? me.sim
+          : null,
+        cd,
+        this.catchChance(cd),
+      );
+    const on = play && (me.st === 'fly' || (me.st === 'loose' && Math.hypot(me.sim.vx, me.sim.vy, me.sim.vz) > 2));
+    if (!this.tfx) w.pushTrail(me.ball.position, on, me.data?.col[0], me.ball.scale.x);
     // targets
     const hl = {},
       q = play && this.editing ? this.aimPoint() : null;
@@ -332,27 +343,28 @@ export const Hud = {
     if (c) {
       c.hits.forEach((s, i) => {
         const done =
-          me.judge && (me.st === 'fly' || me.join) && m?.cur !== this.juno && m?.cur !== this.teo
+          me.judge && me.st === 'fly' && m?.cur !== this.juno && m?.cur !== this.teo
             ? me.judge.i > i
-            : m && !m.pl?.human && m.cur.judge && m.cur.st === 'fly' && m.cur.judge.i > i;
-        hl[s] = done ? '#23d17a' : '#ff5a1f';
+            : (m && !m.pl?.human && m.cur.judge && m.cur.st === 'fly' && m.cur.judge.i > i) ||
+              (this.tfx && this.charge >= 0 && this.tfx.path.got > i);
+        hl[s] = done ? MINT : CREAM;
       });
-      if (c.into) hl[c.into] = '#ffd23f';
+      if (c.into) hl[c.into] = CREAM;
     }
     if (this.hover) {
-      hl[this.hover] = this.hover.includes('.') ? '#ff7fb2' : '#ffffff'; /* sills and signs are often white already */
+      hl[this.hover] = MINT;
     }
     if (this.flash) hl[this.flash.s] = '#ffffff';
     w.highlight(hl);
-    if (q) lab.push({ t: this.hover ? this.surf(this.hover).label : 'nothing to call here', x: 0.5, y: 0.5 + 0.045 });
+    if (q) lab.push({ t: this.hover ? this.surf(this.hover).label : 'nothing here', x: 0.5, y: 0.5 + 0.045 });
     if (me.st === 'fly' && me.call?.spin && !me.did.spin) {
       const u = P.project(V(me.a.pos.x, me.a.pos.y + 2.05, me.a.pos.z)),
         n = Math.min(99, Math.round((Math.abs(this.turned || 0) / 5.6) * 100));
       if (u.z > 0)
-        lab.push({ t: n < 5 ? 'Run in a full circle' : `Spin ${n}%`, x: u.x, y: clamp(u.y, 0.06, 0.94), c: 'way on' });
+        lab.push({ t: n < 5 ? 'Run in a circle' : `Spin ${n}%`, x: u.x, y: clamp(u.y, 0.06, 0.94), c: 'way on' });
     }
     if (at?.next) lab.push({ t: `X: ${this.surf(at.next).label}`, x: 0.5, y: 0.5 - 0.062, c: 'alt' });
-    if (c && !this.editing)
+    if (c && !this.editing && !air && this.charge < 0)
       c.hits.forEach((s, i) => {
         const o = w.hl.get(s);
         if (!o) return;
@@ -363,33 +375,35 @@ export const Hud = {
             t: String(i + 1),
             x: u.x + i * 0.004,
             y: u.y - (s.includes('.') ? 0.055 : 0) - (c.hits.indexOf(s) !== i ? 0.05 : 0),
-            c: 'n' + (hl[s] === '#23d17a' ? ' done' : ''),
+            c: 'n' + (hl[s] === MINT ? ' done' : ''),
           });
       });
-    if (!this.isSpectating?.())
-      ui.call(this.editing || (c && play) ? c : null, this.phys.surf, {
-        edit: this.editing,
-        match: !!m,
-        who: m && !m.pl?.human ? m.cur.name + ':' : this.run ? 'Dare:' : '',
-        done: (me.st === 'fly' || me.join) && me.judge && me.call && me.judge.ready,
-      });
+    ui.call(this.editing || (c && play && !air) ? c : null, this.phys.surf, {
+      edit: this.editing,
+      match: !!m,
+      who: m && !m.pl?.human ? m.cur.name + ':' : this.run ? 'Dare:' : '',
+      done: me.st === 'fly' && me.judge && me.call && me.judge.ready,
+    });
     // off-screen ball
     let ar = null;
     const bs =
       m && !m.pl?.human && m.cur.st === 'fly' ? m.cur.ball : me.st !== 'hand' && me.st !== 'none' ? me.ball : null;
-    if (play && bs) {
+    if (play && bs && !this.tfx) {
       const u = P.project(bs.position);
       if (u.z < 0 || u.x < 0.02 || u.x > 0.98 || u.y < 0.02 || u.y > 0.98) {
         let x = (u.x - 0.5) * u.z,
           y = (u.y - 0.5) * u.z;
-        const a = Math.atan2(y * innerHeight, x * innerWidth);
-        ar = { x: 0.5 + Math.cos(a) * 0.4, y: 0.5 + Math.sin(a) * 0.38, a };
+        const a = Math.atan2(y * this.ui.H, x * this.ui.W);
+        ar = ui.edge(a);
       }
     }
     const gd = this.guide();
-    ui.task(gd ? gd.t : '', this.editing);
+    // online, and nothing has been heard from the others for a while: they are being looked for
+    const N = this.net?.session && !this.net.room.hosting && this.net.session.quality(this.net.room.boss),
+      cut = N && N.quiet > 2500;
+    ui.task(cut ? 'Connection lost. Trying again' : gd ? gd.t : '', !cut && this.editing);
     let to = gd?.at ? { p: gd.at, n: gd.n } : null;
-    if (!to && c && !this.editing && play && me.st === 'hand' && !me.join && (!m || m.pl?.human)) {
+    if (!to && c && !this.editing && play && me.st === 'hand' && (!m || m.pl?.human)) {
       const s = c.hits[0] || c.into,
         p = s && this.targetAt(s);
       if (p && this.world.hl.get(s).children.length) to = { p, n: this.surf(s).label, off: 1 };
@@ -400,12 +414,12 @@ export const Hud = {
       if (out) {
         const x = (u.x - 0.5) * u.z,
           y = (u.y - 0.5) * u.z,
-          a = Math.atan2(y * innerHeight * 0.4, x * innerWidth);
-        ar = { x: 0.5 + Math.cos(a) * 0.4, y: 0.5 + Math.sin(a) * 0.34, a };
-        lab.push({ t: to.n, x: clamp(ar.x, 0.1, 0.9), y: ar.y + 0.055, c: 'way' });
-      } else if (!to.off) lab.push({ t: to.n, x: u.x, y: u.y - 0.03 + Math.sin(this.t * 5) * 0.006, c: 'way on' });
+          a = Math.atan2(y * this.ui.H, x * this.ui.W);
+        ar = ui.edge(a);
+        lab.push({ t: to.n, x: clamp(ar.x, 0.1, 0.9), y: ar.y + (ar.y > 0.5 ? -0.05 : 0.05), c: 'way' });
+      } else if (!to.off) lab.push({ t: to.n, x: u.x, y: u.y - 0.04, c: 'way on' });
     }
-    if (this.found && play && !this.editing && me.st === 'hand' && !me.join && this.charge < 0) {
+    if (this.found && play && !this.editing && me.st === 'hand' && this.charge < 0) {
       const S = this.found,
         on = this.taken,
         q = on ? S.spot : S.k.a.pos,
@@ -431,8 +445,8 @@ export const Hud = {
       if (!this.bird)
         ui.chase(
           this.canGrab
-            ? `<kbd>E</kbd> Lie down and grab ${esc(me.data.name)}`
-            : `${esc(me.data.name)} is in ${this.cf.sea}! ${d < 26 && (this.cf.reach?.(s) ?? true) ? this.cf.dash : 'Hope for a miracle'} ${Math.max(0, Math.ceil(this.seaT))}`,
+            ? `<kbd>E</kbd> Grab ${esc(me.data.name)}`
+            : `${esc(me.data.name)} is in ${this.cf.sea}! ${d < 26 && (this.cf.reach?.(s) ?? true) ? this.cf.dash : ''} ${Math.max(0, Math.ceil(this.seaT))}`,
         );
       if (this.seaT <= 0 && me.st === 'sea') this.gone(me, 'sea');
     } else if (play && !this.sneak) {
@@ -455,82 +469,80 @@ export const Hud = {
           !(this.near && this.near === this.found?.k)
         )
           this.near = k;
-    const h = [];
-    if (play && !this.editing) {
-      if (this.isSpectating?.()) {
-        h.push('<kbd>1</kbd>–<kbd>4</kbd>React', '<kbd>Arrows</kbd>Orbit camera', '<kbd>J</kbd>The bag');
-      } else if (me.pk) {
-        if (me.pk.mode === 'hang')
+    // one hint: what matters now, until you have done it a few times. H shows them all, and so does a touch screen, where a hint is a button
+    const h = [],
+      H = hints,
+      list = H.list || ui.device === 'touch',
+      offer = this.near && this.near === this.found?.k && !this.taken;
+    H.near = !!(this.near || this.nearDisp());
+    H.tick(dt, this, me, ui.device === 'pad');
+    if (play && !this.editing && !(gd && !list)) {
+      if (m && m.cur !== me) {
+        if (list) h.push(`${esc(m.cur.name)}'s turn`);
+      } else if (this.nearDisp() && !m && me.st !== 'fly' && !offer) {
+        if (H.want('use')) h.push(`<kbd>E</kbd>${this.save.coins > 0 ? 'Ball: 1 coin' : 'Ball: no coin'}`);
+      } else if (this.near && me.data && me.st === 'hand' && this.charge < 0 && !this.run) {
+        if (offer) h.push(`<kbd>E</kbd>Try ${this.near.name}'s shot`);
+        else if (H.want('use')) h.push(`<kbd>E</kbd>Play ${this.near.name}`);
+      } else if (this.dogs?.hand) h.push(`<kbd>E</kbd>Hold: pet ${esc(this.dogs.hand.name)}`);
+      if (holding(me.p)) {
+        // hanging from an edge both hands are busy: nothing about throwing or catching
+        h.length = 0;
+        if (canUp(this.sim, me.p)) h.push('<kbd>Shift</kbd>Up');
+        h.push('<kbd>Slide</kbd>Let go');
+      } else if (me.st === 'hand' && me.data && !(m && m.cur !== me)) {
+        // the signature move: with a full meter, and the same button takes it back
+        if (me.p.sig && (me.p.sigOn || me.p.meter >= 1) && H.want('sig'))
+          h.unshift(`<kbd>Sig</kbd>${me.p.sigOn ? 'Cancel' : esc(SIGS[me.p.sig].name)}`);
+        if (this.charge >= 0)
           h.push(
-            ...(me.pk.clear
-              ? ['<kbd>W</kbd>Pull up', '<kbd>A D</kbd>Shimmy']
-              : ['<kbd>W</kbd>+<kbd>Shift</kbd>Lunge up', '<kbd>A D</kbd>Shimmy / +<kbd>Shift</kbd>Lunge']),
-            '<kbd>S</kbd>+<kbd>Shift</kbd>Kick off',
-            '<kbd>X</kbd>Drop',
+            ...(this.hadLine
+              ? H.want('green')
+                ? ['Let go in <b class="g">green</b>']
+                : []
+              : H.want('cancel', 'noline' + ((this.t / 60) | 0))
+                ? ['<kbd>X</kbd>No line. Cancel']
+                : []),
+            ...(H.want('back') ? ['<kbd>F</kbd>Behind the back'] : []),
+            ...(this.hadLine && H.want('cancel') ? ['<kbd>X</kbd>Cancel'] : []),
           );
-        else if (me.pk.mode === 'wallrun') h.push('<kbd>Shift</kbd>Wall kick');
-        else if (me.pk.mode === 'climb')
-          h.push('<kbd>W A S D</kbd>Slow climb', '<kbd>Shift</kbd>Kick off', '<kbd>X</kbd>Drop');
-      } else {
-        if (me.st === 'buried')
-          h.push(
-            this.dug?.near ? 'Hold <kbd>E</kbd>Dig' : 'Your ball is in the snow. Go and dig',
-            '<kbd>R</kbd>Ask a friend',
-          );
-        const dog = this.dogs?.offer();
-        if (dog) h.push(dog.t);
-        if (me.st === 'mouth') h.push('<kbd>R</kbd>Call them over');
-        if (m && m.cur !== me) h.push(`${esc(m.cur.name)}'s turn. Watch this`);
-        else if (
-          this.nearDisp() &&
-          !m &&
-          me.st !== 'fly' &&
-          me.st !== 'buried' &&
-          !(this.near && this.near === this.found?.k && !this.taken)
-        )
-          h.push(`<kbd>E</kbd>${this.save.coins > 0 ? 'Get a ball (1 coin)' : 'Ball machine (needs a coin)'}`);
-        else if (!dog && this.near && me.data && me.st === 'hand' && !me.join && this.charge < 0 && !this.run)
-          h.push(
-            this.found?.k === this.near && !this.taken
-              ? `<kbd>E</kbd>Try ${this.near.name}'s shot`
-              : `<kbd>E</kbd>Play ${this.near.name} for letters`,
-          );
-        if (this.pkPrompt === 'vault') h.push('<kbd>Shift</kbd>Vault');
-        else if (this.pkPrompt === 'climb') h.push('<kbd>Shift</kbd>Climb up');
-        else if (this.pkPrompt === 'grab') h.push('<kbd>Shift</kbd>Grab ledge');
-        else if (this.pkPrompt === 'slowclimb') h.push('<kbd>Shift</kbd>Slow climb');
-        else if (this.pkPrompt === 'wallrun') h.push('<kbd>Shift</kbd>Wall run');
-        if (me.st === 'hand' && !me.join && me.data && !(m && m.cur !== me)) {
-          if (this.charge >= 0)
-            h.push(
-              this.hadLine ? 'Let go in the <b class="g">green</b>' : 'No line. Move your aim',
-              '<kbd>F</kbd>Behind the back',
-              '<kbd>X</kbd>Cancel',
-            );
-          else
-            h.push(
-              '<kbd>Space</kbd>Hold to wind up',
-              ...(m && m.phase === 'copy'
-                ? []
-                : m
-                  ? [`<kbd>C</kbd>${this.call ? 'Change the call' : 'Call a shot'}`]
-                  : this.run
-                    ? ['<kbd>G</kbd>Stop the run']
-                    : ['<kbd>G</kbd>Dare me', `<kbd>C</kbd>${this.call ? 'Change the call' : 'Call a shot'}`]),
-              ...(this.save.balls.filter((b) => b.state === 'pocket').length > 1 ? ['<kbd>B</kbd>Switch ball'] : []),
-              `<kbd>X</kbd>${this.lob ? 'High arc' : 'Flat arc'}`,
-              '<kbd>J</kbd>The bag',
-            );
-        } else if (me.st === 'fly' || me.join) h.push('<kbd>Space</kbd>Catch', '<kbd>Shift</kbd>Jump');
-        else if (me.st === 'loose' && !me.tossed) h.push('<kbd>R</kbd>Ask for it back');
-      }
+        else {
+          const pocket = this.save.balls.filter((b) => b.state === 'pocket').length,
+            mine = m && m.phase !== 'copy',
+            i = h.length,
+            call =
+              (mine || (!m && !this.run)) &&
+              H.want('call', mine && !this.call ? 'turn' : 'free') &&
+              `<kbd>C</kbd>${this.call ? 'Change call' : 'Call shot'}`;
+          if (call && mine && !this.call) h.push(call); // nothing else counts before that
+          if (H.want('wind')) h.push('<kbd>Space</kbd>Throw');
+          if (this.run) h.push('<kbd>G</kbd>Stop');
+          else if (!m && H.want('dare', this.place.name)) h.push('<kbd>G</kbd>Dare');
+          if (call && !h.includes(call)) h.push(call);
+          if (pocket > 1 && H.want('switch', String(pocket))) h.push('<kbd>B</kbd>Switch ball');
+          if (ui.device !== 'touch') {
+            if (H.want('sprint')) h.push('<kbd>Sprint</kbd>Sprint');
+            if (H.want('slide')) h.push('<kbd>Slide</kbd>Slide');
+          }
+          if (H.want('arc')) h.push(`<kbd>X</kbd>${this.lob ? 'High arc' : 'Flat arc'}`);
+          if (H.want('bag', String(this.save.balls.length))) h.push('<kbd>J</kbd>Bag');
+          if (H.all <= 0 && H.mode() === 'learn') h.length = Math.min(h.length, i + 3);
+          if (h.length === 0 && H.lost()) h.push('<kbd>H</kbd>Help');
+        }
+      } else if (me.st === 'fly' && (list || !me.call?.spin || me.did.spin)) {
+        if (H.want('catch', 'drops' + (H.drops || 0))) h.push('<kbd>Space</kbd>Catch');
+        if (me.b.sigR && H.want('sig')) h.push(`<kbd>Sig</kbd>${esc(SIGS[me.b.sigR].name)}`);
+        const trick = ABILITIES[me.spec().kind || 0];
+        if (/^(Press|Hold)|Press to/.test(trick?.say || '') && H.want('trick', trick.id))
+          h.push(`<kbd>F</kbd>${trick.name}`);
+        if (H.want('jump')) h.push('<kbd>Shift</kbd>Jump');
+      } else if (me.st === 'loose' && !me.tossed && H.want('ask')) h.push('<kbd>R</kbd>Ask for it');
     }
-    const showGrip =
-      play &&
-      (me.pk?.mode === 'climb' || (me.pk?.mode === 'hang' && !me.pk.clear) || me.pk?.mode === 'lunge') &&
-      (me.grip ?? 1) < 0.92;
-    ui.grip(showGrip ? me.grip : -1);
-    ui.hint(h.map((x) => `<div>${x}</div>`).join(''));
+    const say = this.net ? this.net.hints(h, list) : h;
+    ui.hint(
+      (list ? say : say.slice(0, 1)).map((x) => `<div>${x}</div>`).join(''),
+      this.charge >= 0 || me.a.speed > 0.6,
+    );
     ui.ball(me.data, `${this.save.coins} coin${this.save.coins === 1 ? '' : 's'}`);
     const cam = P.cam,
       rt = V(1, 0, 0).applyQuaternion(cam.quaternion),

@@ -13,7 +13,19 @@ and open http://localhost:5188. Best on a laptop, in Chrome, with sound.
 **Working on it with an AI tool?** Point it at `AGENTS.md`. Gemini CLI reads it by itself.
 
 ## How it plays
-Hold Space (or click) to wind up, let go in the green, tap Space to catch. C calls a shot, G starts a dare run, E plays Juno or Teo for letters. WASD runs; the mouse, trackpad or arrow keys aim.
+Pick who you are: fourteen people, or one you make yourself. Each has their own six stats and one signature move. Then you get a ball out of the machine, give it a name, and throw it at the town.
+
+| Do | Keys |
+|---|---|
+| Run, sprint, jump, slide | WASD, Shift, Space (hold: higher), Q. Run at a ledge or a low wall and you go over or up it |
+| Throw | Hold the mouse button until the ring closes on the mark, let go |
+| Catch | Click |
+| Call your shot | C |
+| Signature move | R |
+| The ball's own trick, while it flies | F, once its dream has come true |
+| High arc, behind the back | X, F while you wind up |
+| The bag | J |
+| All keys | H |
 
 **Controllers.** Ordinary ones just work. Switch 2 Joy-Cons and the Pro Controller 2 connect over Bluetooth from the title screen or the bag (J), in Chrome or Edge: press Connect, hold the small sync button until the lights run, and pick it from the list. Joy-Cons connect one at a time. Don't pair them in the Mac's Bluetooth settings. If one drops out, hold its sync button and the game picks it up again. To keep them across page reloads too, turn on `chrome://flags/#enable-web-bluetooth-new-permissions-backend`, restart the browser and connect them once more. Left stick runs, right stick aims, A or ZR throws and catches, + opens the bag
 
@@ -21,12 +33,13 @@ Hold Space (or click) to wind up, let go in the green, tap Space to catch. C cal
 - **Loss is real.** A ball that goes into the water has a few seconds. After that it's gone.
 - **Luck grows with love.** The closer you are to a ball, the more often the world gives it back: a bird, a fisherman, a driver, or a puddle in an alley days later. Odds are at the top of `game/js/luck.js`
 - **Nothing plays itself.** Running under the ball and turning the camera to it are up to you. Both can be switched on in the bag (J), under Settings
-- **Play with people.** 2 to 8 of you on one computer, each with your own name, ball and settings. Walk up to Juno or Teo, press E, then Pick the players
+- **HORSE.** Whoever copies a shot is lent the move and the ball's trick it was made with, so every shot can be matched. On one computer everybody then throws with equal numbers; everywhere else you keep your own
+- **Play with people.** 2 to 8 of you on one computer, or online with a room code: one person hosts, the others type the code. Tried with several computers in tests, not yet between two real homes
 - **Spinning** is running in a full circle while the ball is in the air
 - **Tapes.** A shot worth a replay goes on the shelf, from matches too. Watch it again from the bag: Your tapes
-- **Scouts.** Juno in Valparaíso and Teo in Bangkok look for hard shots and wait by an X. Press E near them to try it
-- **The ground matters.** Marble barely disturbs a bounce, cobbles send it anywhere. Amber on the aiming meter means a rough landing
-- **Places:** Valparaíso, Bangkok and the Sistine Chapel, all from the bag (J). A ball left in the chapel stays there. Everything that makes a place itself is in `game/js/places.js`
+- **Scouts.** Some kids look for hard shots and wait by an X. Press E near them to try it
+- **The ground matters.** Marble barely disturbs a bounce, cobbles send it anywhere
+- **Places:** Valparaíso, Bangkok, Perugia, the Sistine Chapel and a house in the snow, all from the bag (J). A ball left in the chapel stays there. Everything that makes a place itself is in `game/js/places.js`
 
 ## Where things are
 - `game/` is the whole game: plain JavaScript modules, with three.js from a CDN. No build step
@@ -36,7 +49,10 @@ Hold Space (or click) to wind up, let go in the green, tap Space to catch. C cal
   - `pads.js` game controllers, and Switch 2 ones over Bluetooth
   - `parts.js` exact parts you can call · `shots.js` judging and finding shots · `tapes.js` kept replays · `players.js` settings and group games · `scouts.js` kids who find hard shots · `physics.js` the bounce
   - `places.js` what makes each place itself · `world.js` street life · `locals.js`, `sew.js` and `animals.js` the people and animals who live there · `chapel.js` and `art.js` the Sistine Chapel
-  - `people.js`, `moves.js` and `face.js` characters and how they move (`MOVEMENT.md`) · `cloth.js` and `refine.js` the clothes · `ball.js` the balls
+  - `sim/` the rules of the world, 60 steps a second and the same on every computer: running, climbing, throwing, bouncing, moves, tricks · `net/` rooms and rollback on top of it
+  - `cast/` one file per person · `body/` how they are built and dressed · `anim/` how they move · `dogs/` the dogs
+  - `map/` the parts Valparaíso is built from · `paint/` the painted look · `throwfx/` what you see of a throw · `ceremony/` the ball machine · `balls/` every kind of ball · `ui/` the screens
+  - `people.js`, `moves.js`, `face.js`, `cloth.js`, `refine.js`, `ball.js` the older characters and balls (`MOVEMENT.md`)
   - `render.js` drawing · `fx.js` and `audio.js` feedback · `util.js` small helpers
   - `game.js`, `loop.js`, `catching.js`, `match.js` and the like are parts of one `Game`: each is an object mixed into it at the bottom of `game.js`
 - `assets-src/` holds the Blender and Python scripts that model and bake everything
@@ -44,8 +60,8 @@ Hold Space (or click) to wind up, let go in the green, tap Space to catch. C cal
   - `./crew.sh` rebuilds the characters and re-fits their clothes (`reskin.py`)
   - `python3 -I assets-src/moves.py` turns recorded movement into `game/data/moves.json`
   - `python3 assets-src/bundle.py` packs the textures
-- `node assets-src/physics.test.mjs` and `node assets-src/shots.test.mjs` check bounces and shot finding; `node assets-src/parts.mjs` measures how hittable every exact part is
-- `assets-src/autoplay.js` plays the game by itself; `assets-src/PLAYTEST.md` explains how to use it
+- Tests: `node assets-src/<name>.test.mjs`. Quick: `sim`, `physics`, `abilities`, `balls`, `ball`, `names`. Slow: `net`, `mover`, `clear`, `solid <place>`. `node tools/look.mjs <scene>` plays a scene from `tools/scenes/` in a hidden browser and takes pictures
+- `docs/overhaul/` says how all of it is built and why, one note per part
 
 Street textures, skies and some props: Poly Haven (CC0). The bodies start from Blender's Human Base Meshes. The Perugia map test uses data © OpenStreetMap contributors (ODbL). Everything else was made for this game.
 

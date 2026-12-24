@@ -2,6 +2,8 @@
 // macOS and browsers don't know the Switch 2 controllers, so the page talks to them itself (Web Bluetooth: Chrome, Edge).
 // Message layouts: https://github.com/ndeadly/switch2_controller_research
 import * as Snd from './audio.js';
+import { T } from './tuning.js';
+import { stick, stickTurn } from './controls.js';
 const NINTENDO = 0x0553,
   id = (s) => `ab7de9be-89fe-49ad-828f-118f09df7${s}`,
   SERVICE = id('fd0'),
@@ -24,6 +26,8 @@ const BIT = {
   zr: 7,
   minus: 8,
   plus: 9,
+  rs: 10,
+  ls: 11,
   down: 16,
   up: 17,
   right: 18,
@@ -43,6 +47,8 @@ const STD = {
   zr: 7,
   minus: 8,
   plus: 9,
+  ls: 10,
+  rs: 11,
   up: 12,
   down: 13,
   left: 14,
@@ -169,10 +175,8 @@ export function status() {
   const t = [];
   if (held.length) t.push(`Connected: ${held.map((q) => q.kind).join(', ')}.`);
   if (looking.size)
-    t.push(
-      `Looking for ${[...looking].map((d) => d.name || 'your controller').join(' and ')}. Hold the sync button and it connects by itself.`,
-    );
-  return t.join(' ') || 'Joy-Cons connect one at a time.';
+    t.push(`Looking for ${[...looking].map((d) => d.name || 'your controller').join(' and ')}. Hold the sync button.`);
+  return t.join(' ') || 'One Joy-Con at a time.';
 }
 async function setUp(c, open) {
   const gatt = await c.dev.gatt.connect();
@@ -218,7 +222,12 @@ export function buzz(strength) {
 /** Everything held right now as one controller, so two Joy-Cons make a pair. */
 function read() {
   const far = (a, b) => (Math.abs(b) > Math.abs(a) ? b : a),
-    z = (v) => (Math.abs(v) < 0.16 ? 0 : Math.max(-1, Math.min(1, v)));
+    z = (v) => Math.max(-1.2, Math.min(1.2, v)),
+    shape = (o) => {
+      const a = o.ax;
+      o.ax = [...stick(a[0], a[1], T.look.runCurve), ...stick(a[2], a[3], T.look.lookCurve)];
+      return o;
+    };
   if (held.length) {
     const o = { on: {}, ax: [0, 0, 0, 0] };
     let bits = 0;
@@ -228,7 +237,7 @@ function read() {
       [c.l.x, -c.l.y, c.r.x, -c.r.y].forEach((v, i) => (o.ax[i] = far(o.ax[i], z(v))));
     }
     for (const n of NAMES) o.on[n] = !!((bits >>> BIT[n]) & 1);
-    return o;
+    return shape(o);
   }
   const p = [...(navigator.getGamepads?.() || [])].find((q) => q?.connected && q.axes.length >= 2);
   if (!p) return null;
@@ -238,25 +247,27 @@ function read() {
     const b = p.buttons[STD[(flip && FLIP[n]) || n]];
     o.on[n] = !!b && (b.pressed || b.value > 0.4);
   }
-  return o;
+  return shape(o);
 }
 
 // what each button does, as the key it stands for
 const PLAY = {
-  a: 'Act',
-  zr: 'Act',
-  b: 'KeyX',
+  a: 'Space', // jump
+  zr: 'Act', // the ball
+  b: 'Slide',
   x: 'KeyC',
   y: 'KeyG',
-  l: 'KeyQ',
-  r: 'KeyV',
-  zl: 'KeyV',
+  l: 'KeyF', // behind the back while winding up, the ball's own trick once it flies
+  zl: 'Sprint',
+  ls: 'Dash',
+  rs: 'Shoulder',
   down: 'KeyE',
-  left: 'KeyF',
+  left: 'KeyX',
   up: 'KeyR',
   right: 'KeyT',
   minus: 'KeyB',
   plus: 'KeyJ',
+  r: 'KeyR', // the signature move. Last, so hints for R say R and not d-pad up
 };
 const CALL = {
   a: 'Act',
@@ -278,6 +289,8 @@ const INK = {
   x: 'X',
   y: 'Y',
   l: 'L',
+  zr: 'ZR',
+  zl: 'ZL',
   r: 'R',
   up: '▲',
   down: '▼',
@@ -286,7 +299,8 @@ const INK = {
   minus: '−',
   plus: '+',
 };
-const KEY = { Act: 'Space', KeyV: 'Shift', Backspace: '⌫' };
+// hints are written with Space for the ball and Shift for jumping (see controls.js)
+const KEY = { Act: 'Space', Space: 'Shift', Backspace: '⌫' };
 const words = (map) =>
   Object.fromEntries(
     Object.entries(map)
@@ -294,17 +308,21 @@ const words = (map) =>
       .map(([n, k]) => [KEY[k] || k.replace(/Key|Digit/, ''), INK[n]]),
   );
 const SAY = {
-  play: { ...words(PLAY), 'W A S D': 'Left stick', 'A D': 'Left stick', W: 'Left stick', S: 'Left stick' },
-  call: words(CALL),
+  play: { ...words(PLAY), Sig: 'R', 'W A S D': 'Left stick' },
+  call: { ...words(CALL), 6: 'R', Space: 'A' },
 };
 /** Turns the keys in a hint into controller buttons. */
 export const inked = (html, call) =>
   html
+    .replace('<kbd>X</kbd>Cancel', '<kbd>B</kbd>Cancel')
     .replace(/<kbd>(.*?)<\/kbd>/g, (m, k) => `<kbd>${SAY[call ? 'call' : 'play'][k] || k}</kbd>`)
     .replace('tap Space', 'tap A');
 
-const was = {};
-let nav = 0;
+const was = {},
+  did = {},
+  COUGH = { l: 'KeyQ' };
+let nav = 0,
+  dash = false; // left stick clicked: sprint until it is let go
 /** Once a frame. `g` is the game, `close` shuts the open sheet if it can be shut. */
 export function poll(g, ui, dt, close) {
   const p = read();
@@ -320,23 +338,32 @@ export function poll(g, ui, dt, close) {
   nav = 0;
   if (g.mode === 'title') return;
   if (g.mode === 'play' && p) {
-    g.pad = { x: ax[0], z: -ax[1] };
-    const [, , x, y] = ax;
-    if (x || y) g.turnCam(x * Math.abs(x) * 900 * dt, y * Math.abs(y) * 620 * dt);
+    g.pad = ax[0] || ax[1] ? { x: ax[0], z: -ax[1] } : null;
+    const [x, y] = stickTurn(ax[2], ax[3], dt, g.charge >= 0);
+    if (x || y) g.turnCam(x / T.look.mouse, y / T.look.mouse, 'stick');
+    if (!g.pad) dash = false;
+    g.keys.sprint = on.zl || dash ? 1 : 0;
   }
   for (const n of edge) {
     if (ui.open) break; // the last press opened a sheet
-    const code = (g.editing ? CALL : PLAY)[n],
-      act = n === 'a' || n === 'zr';
-    if (act) {
-      // two buttons do this: only the first press and the last release count
-      if (on[n === 'a' ? 'zr' : 'a']) continue;
-      g.keys.mouse = on[n] ? 1 : 0;
-    }
+    // a button means at its release what it meant when it went down, even if a shot was being called in between
+    const code = on[n] ? (did[n] = (g.editing ? CALL : g.sneak && n === 'l' ? COUGH : PLAY)[n]) : did[n];
     if (n === 'down') g.keys.KeyE = on[n] ? 1 : 0;
-    if (n === 'r' || n === 'zl') g.keys.KeyV = on.r || on.zl ? 1 : 0;
-    if (on[n] && code) g.press({ code });
-    if (!on[n] && act) g.unpress({ code: 'Act' });
+    if (code === 'Act' || code === 'Space') {
+      // two buttons may do the same: only the first press and the last release count
+      if (NAMES.some((q) => q !== n && on[q] && did[q] === code)) continue;
+      if (code === 'Act') g.keys.mouse = on[n] ? 1 : 0;
+      if (on[n]) g.press({ code });
+      else g.unpress({ code });
+    } else if (code === 'Slide') {
+      if (on[n] && g.charge >= 0) g.press({ code: 'KeyX' });
+      else g.keys.slide = on[n] ? 1 : 0;
+      if (on[n] && g.mode === 'replay') g.press({ code });
+    } else if (code === 'KeyF' || code === 'KeyR') {
+      g.keys[code] = on[n] ? 1 : 0; // some tricks are held
+      if (on[n]) g.press({ code });
+    } else if (code === 'Dash') dash = on[n] ? !dash : dash;
+    else if (on[n] && code) g.press({ code });
   }
 }
 /** Sheets: move between the buttons with the d-pad or left stick, A picks, B goes back. */

@@ -3,6 +3,30 @@
 import { THREE } from './render.js';
 import * as Snd from './audio.js';
 import { clamp, lerp, damp, smooth, angleDiff } from './util.js';
+import { Rig, lookPast, veils, gone } from './camrig.js';
+import { launchFrom } from './sim/throw.js';
+import { k as stat } from './sim/stats.js';
+import { veil, fade } from './veil.js';
+import { loose, finder, covers } from './loose.js';
+import { MOVE } from './sim/state.js';
+import { SIGS } from './sim/signature.js';
+import { airborne } from './sim/mover.js';
+import { T } from './tuning.js';
+import { stageCam } from './ui/stage.js';
+let live = null;
+/**
+ * For anybody who wants to show something: import { camera } from './camera.js'
+ *   const shot = camera.request({ from, to, look, fov, priority, blend, maxTime, slot })   see Rig.request in camrig.js
+ *   shot.end(0.2)      blend back early.      shot.alive     still on screen?
+ *   camera.yield()     everybody out
+ */
+export const camera = {
+  request: (o) => live?.request(o) || { alive: false, end() {} },
+  yield: (s) => live?.yield(s),
+  get rig() {
+    return live;
+  },
+};
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 export const Camera = {
   // ---------- camera ----------
@@ -10,79 +34,30 @@ export const Camera = {
     const c = this.R.cam,
       a = this.me.a,
       L = this.R;
+    if (this.stage) {
+      this.rigOff = 'cut';
+      return stageCam(this, c, rdt);
+    }
     if (this.mode === 'title') {
+      this.rigOff = 'glide';
       const t = this.t * 0.06;
-      const [tp, tl] = this.cf.title_ || [
+      const [tp, tl, out] = this.cf.title_ || [
         [0, 1, 5],
         [0, 1, 0],
       ];
       c.position.set(tp[0] + Math.sin(t) * 0.35, tp[1], tp[2] + Math.cos(t * 0.8) * 0.25);
       c.lookAt(...tl);
+      // only what has been drawn before can fade, so not in the first pictures
+      if (out && (this.shots = (this.shots || 0) + 1) > 3) {
+        this.posts ||= this.ready();
+        veil.show((this.loose || []).filter((t) => t.name === out && (t.w = 1)));
+      }
       L.setLens(66, 0.62);
       L.u.uTape.value = 0.0;
       return;
     }
-    if (this.mode === 'studio' && this.studio) {
-      const st = this.studio;
-      if (st.baseYaw === undefined) {
-        /* Pick the clearest sunlit camera direction around the player so alleys/walls never block the portrait */
-        const bestDir = [0, 0.7, -0.7, 1.57, -1.57, Math.PI].reduce(
-          (best, ang) => {
-            const d = this.phys.ray(
-              a.pos.x,
-              a.pos.y + 1.2,
-              a.pos.z,
-              Math.sin(ang),
-              0,
-              Math.cos(ang),
-              3.4,
-              this.phys.now,
-              0.22,
-              'view',
-            );
-            return d > best.d ? { ang, d } : best;
-          },
-          { ang: 0, d: -1 },
-        );
-        st.camAng = bestDir.ang;
-        st.baseYaw = bestDir.ang;
-      }
-      st.yaw = damp(st.yaw, st.targetYaw, 10, rdt);
-      a.yaw = a.face = a.heading = st.baseYaw + st.yaw;
-      const close = st.view === 'face',
-        ang = st.camAng,
-        fx = Math.sin(ang),
-        fz = Math.cos(ang),
-        /* Right vector of camera looking back toward player along (-fx, 0, -fz) is F x Up = (+fz, 0, -fx) */
-        rx = fz,
-        rz = -fx,
-        wantDist = close ? 1.15 : 2.65,
-        clear = Math.max(
-          0.95,
-          this.phys.ray(a.pos.x, a.pos.y + 1.2, a.pos.z, fx, 0, fz, wantDist + 0.35, this.phys.now, 0.22, 'view') -
-            0.22,
-        ),
-        dist = Math.min(wantDist, clear),
-        /* Shift camera & target right so the character stands cleanly centered in the clear left half beside #sheet.right */
-        shiftR = close ? 0.26 : 0.66 * (dist / wantDist),
-        ty = a.pos.y + (close ? 1.56 : 0.96),
-        cy = a.pos.y + (close ? 1.6 : 1.16),
-        p = V(a.pos.x + fx * dist + rx * shiftR, cy, a.pos.z + fz * dist + rz * shiftR),
-        q = V(a.pos.x + rx * shiftR, ty, a.pos.z + rz * shiftR);
-      if (!st.camReady) {
-        this.cp.copy(p);
-        this.ct.copy(q);
-        st.camReady = true;
-      } else {
-        this.cp.lerp(p, 1 - Math.exp(-10 * rdt));
-        this.ct.lerp(q, 1 - Math.exp(-11 * rdt));
-      }
-      c.position.copy(this.cp);
-      c.lookAt(this.ct);
-      L.setLens(damp(L.lens.fov, close ? 38 : 44, 6, rdt), damp(L.lens.fish, close ? 0.06 : 0.1, 6, rdt));
-      return;
-    }
     if (this.mode === 'crank' || this.mode === 'meet') {
+      this.rigOff = 'glide';
       const D = this.world.disp,
         p = D.localToWorld(V(this.mode === 'meet' ? 0.1 : 0.35, 0.98, 0.98)),
         q = D.localToWorld(V(0.03, this.mode === 'meet' ? 0.74 : 0.82, 0.1));
@@ -94,35 +69,14 @@ export const Camera = {
       return;
     }
     if (this.cine) {
+      this.rigOff = 'cut';
       this.cineCam(c);
       return;
     }
     if (this.sneak?.done > 0) {
+      this.rigOff = 'cut';
       this.sneak.camera(c);
       L.setLens(48, 0.1);
-      return;
-    }
-    if (this.isSpectating?.() && this.match?.cur) {
-      const tk = this.match.cur,
-        ta = tk.a,
-        yaw = (ta.yaw || 0) + (this.net.specYaw ?? 0.45),
-        pitch = clamp(this.net.specPitch ?? 0.18, -0.25, 0.9),
-        dist = 4.2,
-        fx = Math.sin(yaw) * Math.cos(pitch),
-        fy = Math.sin(pitch),
-        fz = Math.cos(yaw) * Math.cos(pitch),
-        focus = V(ta.pos.x, ta.pos.y + 1.25, ta.pos.z);
-      if ((tk.st === 'fly' || tk.st === 'loose') && tk.ball.visible) {
-        focus.lerp(tk.ball.position, 0.35);
-      }
-      const rayD = this.phys.ray(focus.x, focus.y, focus.z, fx, fy, fz, dist + 0.3, this.phys.now, 0.2, 'view');
-      const d = Math.max(1.2, Math.min(dist, rayD - 0.25));
-      const want = V(focus.x + fx * d, Math.max(focus.y + fy * d, ta.pos.y + 0.45), focus.z + fz * d);
-      this.cp.lerp(want, 1 - Math.exp(-7 * rdt));
-      this.ct.lerp(focus, 1 - Math.exp(-9 * rdt));
-      c.position.copy(this.cp);
-      c.lookAt(this.ct);
-      L.setLens(damp(L.lens.fov, 54, 6, rdt), damp(L.lens.fish, 0.28, 6, rdt));
       return;
     }
     this.lookT = (this.lookT || 0) + rdt;
@@ -132,7 +86,7 @@ export const Camera = {
       this.yaw += angleDiff(this.yaw, Math.atan2(q.x - a.pos.x, q.z - a.pos.z)) * (1 - Math.exp(-3 * rdt));
       this.pitch = damp(
         this.pitch,
-        clamp(Math.atan2(q.y - a.pos.y - 1.4, Math.hypot(q.x - a.pos.x, q.z - a.pos.z)), -0.6, 0.9),
+        clamp(Math.atan2(q.y - a.pos.y - 0.8 * mb.p.tall, Math.hypot(q.x - a.pos.x, q.z - a.pos.z)), -0.6, 0.9),
         3,
         rdt,
       );
@@ -145,7 +99,12 @@ export const Camera = {
       if (D > 0.9) {
         const w = smooth(0.9, 3, D);
         this.yaw += angleDiff(this.yaw, Math.atan2(dx, dz)) * (1 - Math.exp(-4.2 * w * rdt));
-        this.pitch = damp(this.pitch, clamp(Math.atan2(q.y - a.pos.y - 1.5, D + 2.4) * 0.75, -0.42, 0.6), 3.2 * w, rdt);
+        this.pitch = damp(
+          this.pitch,
+          clamp(Math.atan2(q.y - a.pos.y - 0.86 * mb.p.tall, D + 2.4) * 0.75, -0.42, 0.6),
+          3.2 * w,
+          rdt,
+        );
       }
     } else if (
       (this.match?.last || this.save.auto)?.watch &&
@@ -161,136 +120,126 @@ export const Camera = {
         z = lerp(b.z, t.z, 0.4) - a.pos.z;
       if (Math.hypot(x, z) > 0.8) this.yaw += angleDiff(this.yaw, Math.atan2(x, z)) * (1 - Math.exp(-2.6 * rdt));
       this.pitch = damp(this.pitch, 0.06, 3, rdt);
-    } else if (mb.st === 'hand' && mb.a.grab < 1.2 && this.charge < 0 && this.lookT > 0.3)
+    } else if (this.auto('cam') && mb.st === 'hand' && mb.a.grab < 1.2 && this.charge < 0 && this.lookT > 0.3)
+      // level again after following a ball up. Only for those who asked for the camera to be turned for them
       this.pitch = damp(this.pitch, 0.02, 3, rdt);
-    const aim = this.charge >= 0 || this.editing,
-      pk = mb.pk,
-      onWall = pk && (pk.mode === 'climb' || pk.mode === 'hang' || pk.mode === 'wallrun' || pk.mode === 'lunge'),
-      f = V(Math.sin(this.yaw) * Math.cos(this.pitch), Math.sin(this.pitch), Math.cos(this.yaw) * Math.cos(this.pitch)),
-      r = V(-Math.cos(this.yaw), 0, Math.sin(this.yaw)),
-      up = V().crossVectors(r, f).normalize(),
-      into = onWall && pk.nx !== undefined ? clamp(f.x * pk.nx + f.z * pk.nz, 0, 1) : 0,
-      lookAway = smooth(0.25, 0.85, into),
-      d = aim ? 1.75 : onWall ? (pk.mode === 'lunge' || pk.mode === 'wallrun' ? 3.5 : 3.25) : pk ? 2.95 : 2.75,
-      hh = aim ? 1.6 : onWall ? 1.52 + lookAway * 0.22 : pk ? 1.38 : 1.32,
-      side = aim ? 0.52 : onWall ? lerp(0.24, 0.66, lookAway) : pk ? 0.26 : 0.4;
-    const o = V(a.pos.x, a.pos.y + hh, a.pos.z).addScaledVector(r, side);
-    if (onWall && pk.nx !== undefined) {
-      /* Keep pivot clear of wall while allowing over-the-shoulder look-away framing without landing inside the head */
-      const off = 0.26 + lookAway * 0.14;
-      o.x += pk.nx * off;
-      o.z += pk.nz * off;
+    this.follow(c, dt, rdt);
+  },
+  /** the everyday camera: see camrig.js for what it does and why */
+  follow(c, dt, rdt) {
+    const L = this.R,
+      p = this.me.p,
+      a = this.me.a.pos,
+      b = this.me.b,
+      rig =
+        (live =
+        this.rig ||=
+          new Rig(...['view', 'sight'].map((m) => (x, y, z) => this.phys.near(x, y, z, this.phys.now, m, true)))),
+      k = rdt > 0 ? dt / rdt : 0, // slow motion slows the body, not the camera
+      air = airborne(p),
+      ground = p.mode === MOVE.GROUND || p.mode === MOVE.SLIDE || p.mode === MOVE.LAND || p.mode === MOVE.ROLL,
+      posts = (this.posts ||= this.ready()),
+      s = (this.rigIn ||= { wall: null, ball: null, w: {} });
+    s.x = a.x;
+    s.y = a.y;
+    s.z = a.z;
+    s.vx = (p.vx + p.mvx) * k;
+    s.vz = (p.vz + p.mvz) * k;
+    s.vy = (ground ? p.slope * Math.hypot(p.vx, p.vz) : p.vy) * k;
+    s.yaw = this.yaw;
+    s.pitch = this.pitch;
+    s.aim = this.charge >= 0 || this.editing;
+    s.power = this.charge >= 0 ? this.pw : 0;
+    s.speed = Math.hypot(p.vx, p.vz);
+    s.run = T.move.run * stat(p.sSpeed, 'speed');
+    s.sprint = T.move.sprint * stat(p.sSpeed, 'speed');
+    // hanging and pulling yourself up you really go somewhere: the picture comes along, or it would be left behind inside the wall
+    s.air = air && p.mode !== MOVE.HANG && p.mode !== MOVE.MANTLE;
+    s.top = s.aim && !this.editing && this.charge > 0.03 && this.aim ? this.apex() : null;
+    s.hand = this.save.shoulder === 'left' ? -1 : 1;
+    s.low = p.low;
+    s.tall = p.tall;
+    s.arm = this.me.a.an?.fit.left ? -1 : 1;
+    s.wall = p.mode === MOVE.WALLRUN ? s.w : null;
+    s.w.nx = p.wx;
+    s.w.nz = p.wz;
+    // a ball on a rope goes up over the top of the picture: it is followed
+    s.up = this.me.st === 'fly' && SIGS[b.sig]?.id === 'anchor' ? this.me.ball.position : null;
+    s.ball = this.me.st === 'fly' && b.tt > 0.2 && !this.editing ? this.me.ball.position : null;
+    // coming back from the ball machine, a guard or the title: glide from wherever the picture was
+    if (this.rigOff) {
+      const f = c.getWorldDirection(V());
+      Object.assign(rig.out, { x: c.position.x, y: c.position.y, z: c.position.z });
+      rig.snap();
+      const from = c.position.clone(),
+        look = from.clone().addScaledVector(f, 2.5);
+      if (this.rigOff === 'glide')
+        rig.request({
+          from,
+          look,
+          fov: L.lens.fov,
+          fish: L.lens.fish,
+          blend: { in: 0.001, out: 0.55 },
+          maxTime: 0.56,
+          priority: -1,
+        }).k = 1;
+      this.rigOff = null;
     }
-    /* Keep camera pivot well outside solid geometry (>=0.28m) so r=0.20 sphere-casts never start overlapping a wall */
-    const now = this.phys.now;
-    const on = this.phys.near(o.x, o.y, o.z, now, 'view');
-    if (on.d < 0.28) {
-      const push = 0.28 - on.d;
-      o.x += on.nx * push;
-      o.y += on.ny * push;
-      o.z += on.nz * push;
-    }
-    this.ct.x = damp(this.ct.x, o.x, 16, rdt);
-    this.ct.z = damp(this.ct.z, o.z, 16, rdt);
-    this.ct.y = damp(this.ct.y, o.y, pk ? 13 : 9, rdt);
-    /* Also keep the damped pivot outside walls before sphere-casting (eliminates bStartPenetrating=0 collapses) */
-    const cn0 = this.phys.near(this.ct.x, this.ct.y, this.ct.z, now, 'view');
-    if (cn0.d < 0.26) {
-      const push = 0.26 - cn0.d;
-      this.ct.x += cn0.nx * push;
-      this.ct.y += cn0.ny * push;
-      this.ct.z += cn0.nz * push;
-    }
-    this.cd = damp(this.cd ?? d, d, 9, rdt);
-    /* Primary sphere-cast + 4 frustum whiskers (GDC third-person camera collision) */
-    const maxArm = this.cd + 0.22;
-    let castX = this.ct.x,
-      castY = this.ct.y,
-      castZ = this.ct.z,
-      castLead = 0;
-    const cn1 = this.phys.near(castX, castY, castZ, now, 'view');
-    if (cn1.d < 0.24 && cn1.nx * -f.x + cn1.ny * -f.y + cn1.nz * -f.z > 0.05) {
-      castLead = 0.08;
-      castX -= f.x * castLead;
-      castY -= f.y * castLead;
-      castZ -= f.z * castLead;
-    }
-    let bestHit = castLead + this.phys.ray(castX, castY, castZ, -f.x, -f.y, -f.z, maxArm - castLead, now, 0.2, 'view');
-    for (const [rx, uy] of [
-      [0.22, 0],
-      [-0.22, 0],
-      [0, 0.16],
-      [0, -0.14],
-    ]) {
-      const wx = castX + r.x * rx + up.x * uy,
-        wy = castY + r.y * rx + up.y * uy,
-        wz = castZ + r.z * rx + up.z * uy;
-      if (this.phys.near(wx, wy, wz, now, 'view').d < 0.16) continue;
-      const wh = castLead + this.phys.ray(wx, wy, wz, -f.x, -f.y, -f.z, bestHit - castLead, now, 0.12, 'view');
-      if (wh < bestHit) bestHit = wh;
-    }
-    /* Never clamp above actual ray hit (prevents punching through masonry when orbiting on walls) */
-    const safeArm = clamp(bestHit - 0.16, 0.08, this.cd);
-    /* Snap in quickly when obstructed, recover smoothly when open */
-    this.cArm =
-      this.cArm === undefined
-        ? safeArm
-        : safeArm < this.cArm
-          ? damp(this.cArm, safeArm, 36, rdt)
-          : damp(this.cArm, safeArm, 9, rdt);
-    const arm = Math.min(this.cArm, safeArm);
-    this.cp.copy(this.ct).addScaledVector(f, -arm);
-    /* Enforce head-sphere clearance during wall-orbit look-away so camera never nests inside character's head */
-    if (onWall) {
-      const hx = a.pos.x,
-        hy = a.pos.y + 1.54,
-        hz = a.pos.z;
-      const dx = this.cp.x - hx,
-        dy = this.cp.y - hy,
-        dz = this.cp.z - hz;
-      const hd = Math.hypot(dx, dy, dz);
-      if (hd < 0.62) {
-        const push = 0.62 - hd;
-        const rDotN = r.x * pk.nx + r.z * pk.nz;
-        const sideSign = Math.abs(rDotN) > 0.12 ? (rDotN >= 0 ? 1 : -1) : dx * r.x + dz * r.z >= 0 ? 1 : -1;
-        this.cp.x += (r.x * sideSign * 0.72 + pk.nx * 0.58) * push;
-        this.cp.y += 0.25 * push;
-        this.cp.z += (r.z * sideSign * 0.72 + pk.nz * 0.58) * push;
+    const o = rig.update(rdt, s);
+    c.position.set(o.x, o.y, o.z);
+    const cp = Math.cos(o.pitch);
+    c.lookAt(o.x + Math.sin(o.yaw) * cp, o.y + Math.sin(o.pitch), o.z + Math.cos(o.yaw) * cp);
+    if (o.roll) c.rotateZ(o.roll);
+    this.clearView(o, rig.asks.length > 0, rdt);
+    const body = [a.x, rig.py.x + 0.6 * p.tall, a.z];
+    const l = covers(this.loose, o, body, rdt, posts); // first: it tells the posts about each other
+    veil.show([...l, ...veils(posts, o, body, rdt)]);
+    this.cp.copy(c.position);
+    this.ct.set(o.x + Math.sin(o.yaw) * cp * 2, o.y + Math.sin(o.pitch) * 2, o.z + Math.cos(o.yaw) * cp * 2);
+    const ff = this.fx.camera(c, this.t);
+    L.setLens(clamp(o.fov + ff, 30, 100), o.fish);
+  },
+  /** once for each place: everybody and everything that may have to fade gets ready for it */
+  ready() {
+    for (const k of this.kids) for (const r of [k.a.root, k.ball]) r.userData.actor = true;
+    this.loose = loose(this.phys); // first: posts are what is left
+    return veil(this.R.r, this.R.scene, lookPast(this.phys), this.loose, finder(this.phys, this.loose));
+  },
+  /** nobody but you is ever inside the lens, or between it and you */
+  clearView(cam, tight, dt) {
+    for (const k of this.kids) {
+      if (k === this.me) {
+        if (k.gone) this.shown(k);
+        continue;
       }
+      const at = k.a.pos,
+        to = gone(at, cam, this.me.a.pos, tight),
+        was = k.gone || 0;
+      // eased, but never late for the glass itself
+      k.gone = Math.max(gone(at, cam, null, tight), damp(was, to, to > was ? 26 : 9, dt));
+      const far = Math.hypot(at.x - cam.x, at.z - cam.z);
+      fade(k.a.root, k.gone, far);
+      // their ball goes with them only while it is in their hand
+      fade(k.ball, /fly|loose|sea/.test(k.st) ? 0 : k.gone, far);
     }
-    /* No room behind you: look over your head instead of through your shirt */
-    this.lift = damp(this.lift || 0, onWall ? 0 : smooth(1.3, 0.55, arm), 14, rdt);
-    if (this.lift > 0.01) {
-      const top = a.pos.y + 2.02 + Math.max(0, -f.y) * 0.2,
-        up = Math.max(0, top - this.cp.y) * this.lift;
-      this.cp.y += Math.min(
-        up,
-        Math.max(0, this.phys.ray(this.cp.x, this.cp.y, this.cp.z, 0, 1, 0, up + 0.3, now, 0, 'view') - 0.24),
-      );
-    }
-    const gy = this.phys.ground(this.cp.x, this.cp.y + 0.3, this.cp.z, now, 'crew');
-    this.cp.y = Math.max(this.cp.y, gy + 0.16);
-    /* Multi-pass SDF sphere push-out AFTER floor clamp guarantees zero wall/corner/stair-soffit clipping */
-    for (let i = 0; i < 4; i++) {
-      const cn = this.phys.near(this.cp.x, this.cp.y, this.cp.z, now, 'view');
-      if (cn.d >= 0.22) break;
-      const push = 0.22 - cn.d;
-      this.cp.x += cn.nx * push;
-      this.cp.y += cn.ny * push;
-      this.cp.z += cn.nz * push;
-    }
-    c.position.copy(this.cp);
-    /* and where even that does not fit, under a low roof: better nobody than the inside of a shirt */
-    const by = this.cp.y - a.pos.y,
-      inside = !onWall && by > 0.2 && by < 1.8 && Math.hypot(this.cp.x - a.pos.x, this.cp.z - a.pos.z) < 0.34;
-    if (inside !== !!this.hidden) a.root.visible = !(this.hidden = inside);
-    const t = this.t;
-    c.position.x += Math.sin(t * 0.9) * 0.006;
-    c.position.y += Math.sin(t * 1.3) * 0.005;
-    c.lookAt(c.position.clone().add(f));
-    const ff = this.fx.camera(c, t);
-    this.fb = damp(this.fb ?? 66, aim ? 56 - this.pw * 4 : 66 + clamp(a.speed - 5) * 4, 9, rdt);
-    L.setLens(clamp(this.fb + ff, 30, 100), damp(L.lens.fish, aim ? 0.3 : 0.46, 6, rdt));
+  },
+  /** as if nobody had ever been in the way */
+  shown(k) {
+    k.gone = 0;
+    fade(k.a.root, 0);
+    fade(k.ball, 0);
+  },
+  allShown() {
+    for (const k of this.kids) this.shown(k);
+    veil.show([]);
+  },
+  /** the highest point of the throw being wound up */
+  apex() {
+    const b = launchFrom({ ...this.me.b }, this.aimHand(), this.aim.p, this.pw, this.lob || this.back, 0),
+      g = 9.81 * (b.grav || 1);
+    if (!(b.vy > 0)) return null;
+    const t = b.vy / g;
+    return { x: b.x + b.vx * t, y: b.y + (b.vy * t) / 2, z: b.z + b.vz * t };
   },
   // ---------- replay: like handing the tape to a friend ----------
   record() {
@@ -322,6 +271,8 @@ export const Camera = {
     const R = this.rec,
       k = this.kids.indexOf(this.recK);
     this.mode = 'replay';
+    this.rigOff = 'cut';
+    this.allShown();
     const h = R.map((f, i) => (f.hit ? { i, p: f.hit } : null)).filter(Boolean),
       end = R.length - 1;
     const cuts = [{ a: 0, k: 'hand' }];
@@ -339,25 +290,41 @@ export const Camera = {
     this.world.highlight({});
     this.world.ring.visible = this.world.pin.visible = false;
   },
-  /** for one cut of the tape: the angle nearest to `want` with nobody and nothing between the camera and the thrower */
+  /**
+   * for one cut of the tape: the angle nearest to `want` with nobody and nothing between the camera and the thrower. The camera keeps
+   * its side for the whole cut, so everybody's way until its end counts. A short time in the way is allowed
+   */
   clearSide(cut, f, who, want, dist) {
     if (cut.side !== undefined) return cut.side;
-    const A = f.a[who];
-    return (cut.side =
-      [0, -0.7, 0.7, -1.4, 1.4, 2.2, -2.2]
-        .map((d) => want + d)
-        .find((w) => {
-          const sx = Math.sin(A[3] + w),
-            sz = Math.cos(A[3] + w);
-          if (this.phys.ray(A[0], A[1] + 1.1, A[2], sx, 0, sz, dist + 0.2, 0, 0, 'view') < dist + 0.1) return false;
-          return f.a.every((q, i) => {
-            if (i === who || !f.b[i]) return true;
-            const x = q[0] - A[0],
-              z = q[2] - A[2],
-              on = x * sx + z * sz; // how far along the view they stand, and how far beside it
-            return on < -0.3 || on > dist + 0.6 || Math.abs(x * sz - z * sx) > 0.55;
-          });
-        }) ?? want);
+    const film = [f],
+      p = this.rp;
+    if (p?.cuts?.includes(cut)) {
+      const to = p.cuts[p.cuts.indexOf(cut) + 1]?.a ?? p.end;
+      for (let i = cut.a; i < to; i += 6) film.push(this.rec[i]);
+    }
+    const free = (w, f) => {
+      const A = f.a[who],
+        sx = Math.sin(A[3] + w),
+        sz = Math.cos(A[3] + w);
+      if (this.phys.ray(A[0], A[1] + 1.1, A[2], sx, 0, sz, dist + 0.2, 0, 0, 'view') < dist + 0.1) return false;
+      return f.a.every((q, i) => {
+        if (i === who || !f.b[i]) return true;
+        const x = q[0] - A[0],
+          z = q[2] - A[2],
+          on = x * sx + z * sz; // how far along the view they stand, and how far beside it
+        return on < -0.3 || on > dist + 0.6 || Math.abs(x * sz - z * sx) > 0.55;
+      });
+    };
+    let least = Infinity;
+    for (const d of [0, -0.7, 0.7, -1.4, 1.4, 2.2, -2.2]) {
+      // a face for most of the cut is better than a back for all of it
+      const n = film.filter((q) => !free(want + d, q)).length / film.length + Math.abs(d) * 0.2;
+      if (n < least) {
+        least = n;
+        cut.side = want + d;
+      }
+    }
+    return cut.side;
   },
   replayStep(dt) {
     const p = this.rp,

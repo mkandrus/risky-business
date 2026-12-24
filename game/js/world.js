@@ -1,5 +1,6 @@
 // Everything in the street that moves or gets drawn on.
-import { Tracks, glitter } from './tracks.js';
+import { Tracks, glitter, sprout } from './tracks.js';
+import { packed } from './paint/snow.js';
 import { growTwigs } from './twigs.js';
 import { THREE, G, tex } from './render.js';
 import { makeProp } from './people.js';
@@ -12,6 +13,7 @@ import { PLACES } from './places.js';
 import { soiSigns, soiPaint, steam, takraw } from './soi.js';
 import { LOCAL } from './local.js';
 import { BOUNCES, BOWL, CAT, FISH, PEZ, STICKS, WHALE, covers, hangSign, neonSize, size, spots } from './parts.js';
+import { sin as dsin, cos as dcos } from './sim/dmath.js'; // moving things are part of the simulation: the same on every computer
 /** the solid shapes of one of our own models (assets-src/solids.py makes them), named and put where the model stands. */
 const solids = (prop, s, at = [0, 0, 0], yaw = 0, k = 1) => {
   const c = Math.cos(yaw),
@@ -1283,22 +1285,27 @@ function decal(name, w, h) {
     }),
   );
 }
+const DAB = { time: 8, wall: 6 }; // seconds a mark stays, and how many on one wall
 function smudge() {
   const c = document.createElement('canvas');
   c.width = c.height = 128;
   const x = c.getContext('2d'),
     r = rng(21);
-  const g = x.createRadialGradient(64, 64, 6, 64, 64, 58);
-  g.addColorStop(0, 'rgba(255,255,255,.95)');
-  g.addColorStop(0.55, 'rgba(255,255,255,.55)');
-  g.addColorStop(1, 'rgba(255,255,255,0)');
-  x.fillStyle = g;
-  x.fillRect(0, 0, 128, 128);
-  x.globalCompositeOperation = 'destination-out';
-  for (let i = 0; i < 900; i++) {
-    x.globalAlpha = r();
-    x.fillRect(r() * 128, r() * 128, r() * 5, r() * 4);
+  // one flat dab of paint: a clean edge, not quite round
+  const n = 14,
+    at = Array.from({ length: n }, (_, i) => {
+      const a = (i / n) * TAU,
+        d = 50 + r() * 12;
+      return [64 + Math.cos(a) * d, 64 + Math.sin(a) * d];
+    });
+  x.fillStyle = '#fff';
+  x.beginPath();
+  for (let i = 0; i <= n; i++) {
+    const [p, q] = [at[i % n], at[(i + 1) % n]],
+      m = [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2];
+    i ? x.quadraticCurveTo(p[0], p[1], m[0], m[1]) : x.moveTo(m[0], m[1]);
   }
+  x.fill();
   return new THREE.CanvasTexture(c);
 }
 function chalkX() {
@@ -1487,6 +1494,10 @@ export class World {
     }
     if (this[place.name]) this[place.name]();
     else LOCAL[place.name]?.dress?.(this, THREE, { Tracks, growTwigs, glitter });
+    if (place.mesh?.snow) {
+      packed(place, PLACES[place.name]);
+      sprout(g, place.group, PLACES[place.name]?.patches?.ground);
+    }
     size(phys, place);
     if (PLACES[place.name].disp) this.machine(...PLACES[place.name].disp);
     // paint the ball leaves behind
@@ -1495,6 +1506,7 @@ export class World {
       new THREE.MeshStandardMaterial({
         map: smudge(),
         transparent: true,
+        opacity: 0.6,
         depthWrite: false,
         polygonOffset: true,
         polygonOffsetFactor: -3,
@@ -1681,7 +1693,7 @@ export class World {
           ? null
           : {
               x: -18.3,
-              y: -0.06 + (Math.abs(h) < 4.9 ? 0.96 * Math.cos((Math.PI * h) / 9.8) ** 2 : 0),
+              y: -0.06 + (Math.abs(h) < 4.9 ? 0.96 * dcos((Math.PI * h) / 9.8) * dcos((Math.PI * h) / 9.8) : 0),
               z,
               yaw: Math.PI,
               vx: 0,
@@ -1717,9 +1729,7 @@ export class World {
       (t) => {
         const k = (t + 9) % T2,
           x = -51 + s2 * k;
-        return x > 51
-          ? null
-          : { x, y: -1.75 + Math.sin(t * 1.3) * 0.03, z: 8.8, yaw: Math.PI / 2, vx: s2, vy: 0, vz: 0 };
+        return x > 51 ? null : { x, y: -1.75 + dsin(t * 1.3) * 0.03, z: 8.8, yaw: Math.PI / 2, vx: s2, vy: 0, vz: 0 };
       },
       { h: 1.6, box: [2, 0.3, 0.6] },
     );
@@ -1734,10 +1744,12 @@ export class World {
         const dt = clamp(t - was, 0, 0.05),
           p = this.poses.tuk(t);
         was = t;
-        const near = (globalThis.game?.kids || []).some(({ a: { pos: q } }) => {
-          const d = p ? p.z - q.z : 99;
-          return Math.abs(q.x + 18.3) < 1.15 && q.y < 3 && d > -1.6 && d < 3.9;
-        });
+        const near =
+          !globalThis.game?.net &&
+          (globalThis.game?.kids || []).some(({ a: { pos: q } }) => {
+            const d = p ? p.z - q.z : 99;
+            return Math.abs(q.x + 18.3) < 1.15 && q.y < 3 && d > -1.6 && d < 3.9;
+          });
         if (dt) wait.step(dt, near, 5);
         if (near && !wait.bellT) {
           honk(3);
@@ -1875,6 +1887,7 @@ export class World {
     });
   }
   valparaiso() {
+    if (this.place.dress) return this.place.dress(this); /* the painted map: map/life.js */
     const { phys, props, g } = this;
     phys.surf['bus.wheel'] = { label: 'a wheel of the 802', call: true, risk: 5.5, size: 0.9 };
     phys.surf.bus = { label: 'the 802', mat: 'tin', call: true, risk: 4 };
@@ -2238,22 +2251,44 @@ export class World {
   ringBell(k = 3) {
     for (const b of this.bells) b.v += k;
   }
+  /** the paint a ball leaves where it hits. It shrinks away after some seconds, and a wall never holds more than a few */
   mark(e, c, r) {
     const m = this.mk,
-      i = this.mi++ % 96,
+      l = (this.dabs ||= []),
       n = V(...e.n),
+      p = V(e.x, e.y, e.z),
+      // the same wall: it looks the same way and lies in the same plane
+      wall = l.filter((q) => q.t < DAB.time && q.n.dot(n) > 0.95 && Math.abs(p.clone().sub(q.p).dot(n)) < 0.3);
+    if (wall.length >= DAB.wall) wall.reduce((a, b) => (a.t > b.t ? a : b)).t = DAB.time;
+    const i = this.mi++ % 96,
       q = new THREE.Quaternion()
         .setFromUnitVectors(V(0, 0, 1), n)
-        .multiply(new THREE.Quaternion().setFromAxisAngle(V(0, 0, 1), Math.random() * TAU)),
-      s = r * (2.0 + Math.min(e.v, 14) * 0.28);
-    m.setMatrixAt(
-      i,
-      new THREE.Matrix4().compose(V(e.x, e.y, e.z).addScaledVector(n, 0.004 + i * 0.00002), q, V(s, s, s)),
-    );
+        .multiply(new THREE.Quaternion().setFromAxisAngle(V(0, 0, 1), Math.random() * TAU));
+    l[i] = {
+      n,
+      p,
+      q,
+      s: r * (1.45 + Math.min(e.v, 14) * 0.2),
+      t: 0,
+      at: p.clone().addScaledVector(n, 0.004 + i * 2e-5),
+    };
+    this.dab(i);
     m.setColorAt(i, col(c));
     m.count = Math.min(96, this.mi);
-    m.instanceMatrix.needsUpdate = true;
     m.instanceColor.needsUpdate = true;
+  }
+  dab(i) {
+    const d = this.dabs[i],
+      s = d.s * clamp((DAB.time + 0.4 - d.t) / 0.4);
+    this.mk.setMatrixAt(i, new THREE.Matrix4().compose(d.at, d.q, V(s, s, s)));
+    this.mk.instanceMatrix.needsUpdate = true;
+  }
+  dry(dt) {
+    this.dabs?.forEach((d, i) => {
+      if (d.t > DAB.time + 0.4) return;
+      d.t += dt;
+      if (d.t > DAB.time) this.dab(i);
+    });
   }
   setDots(path, color = '#ffffff', size = 0.02) {
     const d = this.dots,
@@ -2470,9 +2505,11 @@ export class World {
   }
   update(dt) {
     this.t += dt;
+    this.dry(dt);
     const t = this.t;
     if (this.bus) {
-      if (dt > 0) {
+      // they wait for people who stand in the way. Not online yet: how long they waited would have to be the same for everybody
+      if (dt > 0 && this.busClock && !globalThis.game?.net) {
         this.busStep(dt);
         this.carStep(dt);
       }
@@ -2481,7 +2518,8 @@ export class World {
       if (p) {
         this.bus.position.set(p.x, p.y, p.z);
         this.bus.rotation.y = p.yaw;
-        for (const w of this.bus.wheels) w.rotation.x = (-this.busClock(t) * 8.6) / 0.44;
+        for (const w of this.bus.wheels)
+          w.rotation.x = (-(this.lane ? this.lane.at(t) : this.busClock ? this.busClock(t) : t) * 8.6) / 0.44;
       }
       const c = this.carPose(t);
       this.car.position.set(c.x, c.y - 0.2, c.z);

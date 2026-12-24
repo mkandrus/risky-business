@@ -1,12 +1,15 @@
 // The core loop: find a line, wind up, let go in the green, get under it, catch it. Then a harder one.
+import { sweet } from './throwfx/gauge.js';
 import { THREE } from './render.js';
-import { Judge, launch, aimAt, simulate, meet, solve, sturdiness, sentence, risk, riskWord } from './shots.js';
-import { wildness, DT } from './physics.js';
+import { meet, solve, sentence } from './shots.js';
+import { lands, rating, shortlist, twist, whole } from './dares.js';
 import { counts, nameAt, shout } from './parts.js';
+import { speedOf, leaveHand, handHigh } from './sim/throw.js';
+import { BTN, pack } from './sim/input.js';
+import { T } from './tuning.js';
 import * as Snd from './audio.js';
 import { esc, level } from './ui.js';
-import { RELEASE } from './moves.js';
-import { clamp, lerp, damp, smooth, pick, TAU, angleDiff } from './util.js';
+import { clamp, damp, smooth, pick, TAU, angleDiff } from './util.js';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 export const newCall = () => ({
   hits: [],
@@ -19,11 +22,10 @@ export const newCall = () => ({
   free: false,
 });
 const N = 30,
-  vel = (p) => 3.2 + 13.8 * Math.pow(clamp(p), 1.25);
-const e2l = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
+  vel = speedOf;
 export const Loop = {
   speed() {
-    return vel(this.pw);
+    return vel(this.pw, this.lob || this.back, this.me.b);
   },
   // ---- aiming ----
   /** the first thing along a line of sight. part: the exact bit of it, like 'mural.eye' */
@@ -72,68 +74,27 @@ export const Loop = {
   /** would a throw at this power, with this aim, do the job and come back to somewhere you can reach? */
   works(pw, h, q, call, who) {
     const k = this.me,
-      c = call || k.call || newCall(),
-      j = new Judge(c),
-      v = vel(pw),
-      b = launch(
-        h,
-        aimAt(h, q.p, v, call ? !!call.back : this.lob || this.back),
-        v,
-        k.spec(),
-        this.phys.now + RELEASE[(call ? call.back : this.back) ? 1 : 0],
-        this.spin * 55,
-      ),
-      p = who || k.a.pos,
-      /* a bulb is small enough that coarse steps would lie about it: use the same steps as the real ball */
-      dt = c.hits.some((s) => s.includes('.')) ? DT : 1 / 120,
-      per = Math.round(1 / 120 / dt);
-    let ok = false,
-      wild = 0;
-    const bin = c.into && this.place.col.find((x) => x.t === 'cup' && x.s === c.into);
-    simulate(
-      this.phys,
-      b,
-      bin ? 4 : 3.3,
-      (e) => {
-        j.feed(e);
-        if (e.v > 1.5 && e.skin) wild = Math.max(wild, wildness(e.skin));
-        if (c.sac && j.ready) {
-          ok = true;
-          return false;
-        }
-        if (j.fail && !bin) return false;
+      c = call || k.call || newCall();
+    return lands(
+      {
+        phys: this.phys,
+        place: this.place,
+        ball: k.spec(),
+        who: who || k.a.pos,
+        hand: h,
+        aim: q.p,
+        lob: call ? !!call.back : this.lob || this.back,
+        t: this.phys.now + 0.06,
       },
-      (s, i) => {
-        if (i % (4 * per) || c.sac) return;
-        const t = i * dt;
-        if (bin) {
-          if (
-            j.ready &&
-            Math.hypot(s.x - bin.c[0], s.z - bin.c[2]) < bin.r - 0.02 &&
-            s.y < bin.c[1] + bin.h - 0.12 &&
-            s.y > bin.c[1] - bin.h
-          ) {
-            ok = true;
-            return false;
-          }
-          return;
-        }
-        if (t < 0.3 || !j.ready) return;
-        if (!c.hits.length && !j.events.some((e) => e.s !== 'ground' && e.v > 0.8 && this.surf(e.s).call)) return;
-        const y = s.y - p.y,
-          D = Math.hypot(s.x - p.x, s.z - p.z);
-        if (y > 0.45 && y < 1.9 && D < 0.8 + 4.2 * Math.max(0, t - 0.3)) {
-          ok = true;
-          return false;
-        }
-      },
-      dt,
-    );
-    return ok ? (wild > 4 ? 2 : 1) : 0; /* 2: it works, but the ball lands on something rough, so the hop is a guess */
+      c,
+      pw,
+    )
+      ? 1
+      : 0;
   },
   /** where the ball will leave from once you have finished turning to face your aim. Without this the green is wrong for the first quarter second */
   aimHand() {
-    return this.handFrom({ a: { yaw: this.yaw, pos: this.me.a.pos } }, this.back);
+    return leaveHand(this.me.p, this.yaw, this.back);
   },
   /** is an exact part called? Those need finer and dearer sums, so fewer of them each frame */
   get fine() {
@@ -185,69 +146,49 @@ export const Loop = {
     return { a: a / N, b: (b + 1) / N, m: (a + b + 1) / 2 / N };
   },
   windUp() {
-    const k = this.me;
-    this.charge = 0;
-    this.pu = 0;
-    this.pw = 0;
-    this.back = !!k.call?.back;
-    this.spin = 0;
+    this.back = !!this.me.call?.back;
     if (this.fine) this.zone = null; /* fills in within a few frames. Better empty than out of date */
     this.scan(N);
     Snd.tension(0);
     this.fx.kick(0, 0, 0, -14, 0);
   },
   cancel() {
-    if (this.charge >= 0) {
-      this.charge = -1;
-      Snd.tension(-1);
-    }
+    this.hold = false;
+    if (this.charge >= 0) this.pulse |= BTN.CANCEL;
   },
-  letGo() {
-    const k = this.me;
+  /** the button came up. What was shown is what happens: the simulation has already fixed the throw */
+  letGo(k, e) {
+    const run = this.runOf(e.power),
+      best = run && sweet(run.a, run.b);
     Snd.tension(-1);
-    if (this.charge < 0.07) {
-      this.charge = -1;
-      return;
-    }
-    this.scan(N, this.pw);
-    const h = this.aimHand(),
-      q = this.aim || this.aimPoint(),
-      run = this.runOf(this.pw);
-    k.rel = 'wild';
-    if (run) {
-      const w = run.b - run.a,
-        off = Math.abs(this.pw - run.m);
-      k.rel = off < Math.max(0.022, w * 0.2) ? 'pure' : 'good';
-      const t = lerp(this.pw, run.m, k.rel === 'pure' ? 0.9 : 0.35);
-      if (this.works(t, h, q)) this.pw = t;
-    }
-    for (const c of ['KeyW', 'KeyA', 'KeyS', 'KeyD']) this.keys[c] = 0;
-    const v = vel(this.pw),
-      d = aimAt(h, q.p, v, this.lob || this.back);
-    if (this.match?.phase === 'set' && !k.call) this.ui.say('Juno', 'Warm-up. Press C to call one for real.', 2.4);
-    const b = launch(h, d, v, k.spec(), 0, this.spin * 55),
-      back = this.back;
-    this.charge = -1;
+    k.rel = !run ? 'wild' : e.power >= best.a && e.power <= best.b ? 'pure' : 'good';
+    if (this.match?.phase === 'set' && !k.call) this.ui.say(this.juno.name, 'Press C to call it.', 2.4);
     this.zone = null;
     k.a.wind = 1;
-    this.throwSoon(k, b, back);
+    k.a.back = e.back ? 1 : 0;
+    k.a.throwNow();
   },
   /** the arm starts now; the ball leaves the hand a few frames later, when the arm gets there */
   throwSoon(k, b, back) {
     k.a.back = back ? 1 : 0;
     k.a.throwNow();
-    k.pend = { t: RELEASE[back ? 1 : 0], b, back };
+    k.pend = { t: back ? 0.088 : 0.062, b, back };
   },
   pending(k, dt) {
-    const p = k.pend;
+    const p = k._pend; // only the kids' throws. A player's arm is timed by the simulation
     if (!p || (p.t -= dt) > 0) return;
     k.pend = null;
     p.b.t = this.phys.now;
     k.sim = p.b;
-    k.sim.wet = false;
     this.release(k, p.back);
-    const v = Math.hypot(p.b.vx, p.b.vy, p.b.vz),
-      n = V(p.b.vx, p.b.vy, p.b.vz).normalize(),
+    this.trickOut(k);
+    this.thrown(k);
+  },
+  /** what a throw feels like */
+  thrown(k) {
+    if (this.tfx) return this.tfx.thrown(k);
+    const b = k.b,
+      v = Math.hypot(b.vx, b.vy, b.vz),
       f = this.fx;
     f.puff(k.a.pos, V(0, 1, 0), 3, 0.35, '#cfc6b4', 0.35);
     if (k.human) {
@@ -255,14 +196,15 @@ export const Loop = {
       f.punch = Math.max(f.punch, 0.25 + v * 0.03);
       f.rumble(0.2 + v * 0.03, 0.5, 90);
       if (k.rel === 'pure') {
-        f.burst(p.b, 0.9, '#8fffc4', 0.22);
-        f.pop(V(p.b.x, p.b.y + 0.25, p.b.z), 'Pure', 'mint');
+        f.burst(b, 0.9, '#8fffc4', 0.22);
+        f.pop(V(b.x, b.y + 0.25, b.z), 'Pure', 'mint');
         Snd.sfx.pure();
       }
     }
   },
   // ---- impacts ----
   juiceHit(k, e, r) {
+    if (this.tfx) return this.tfx.hit(k, e, r);
     const f = this.fx,
       n = V(...e.n),
       v = e.v,
@@ -280,7 +222,6 @@ export const Loop = {
           cloth: '#d9d2c4',
           plastic: '#eeeeee',
           glass: '#cfe6ee',
-          snow: '#f4f8ff',
         }[e.tone] || '#c9c0ae';
     if (v < 1) return;
     f.puff(e, n, 1 + ((big * 3) | 0), 0.1 + big * 0.28, tone, 0.3 + big * 0.2);
@@ -324,11 +265,10 @@ export const Loop = {
       f.rumble(0.2, 0.3, 60);
     } else f.rumble(0.1 + big * 0.4, 0.2, 40);
   },
-  juiceCatch(k, d, v) {
+  juiceCatch(k, d, v, at) {
+    if (this.tfx) return this.tfx.caughtBy(k, d, v, at);
     const f = this.fx,
-      p = k.ball.position,
-      g = d < 0.55 ? 2 : d < 1.05 ? 1 : 0,
-      at = V(p.x, p.y, p.z),
+      g = k.grade,
       sp = Math.hypot(v.x, v.y, v.z);
     f.freeze(g === 2 ? 0.085 : 0.055);
     f.shake(0.18 + sp * 0.012);
@@ -359,10 +299,7 @@ export const Loop = {
     const lost = this.streak;
     this.streak = 0;
     Snd.heat(0);
-    this.fx.sat = 1;
-    this.fx.kick(0.5, 0, 0.7, 8, 0);
-    this.fx.shake(0.3);
-    this.fx.rumble(0.5, 0.1, 200);
+    this.tfx.sag();
     if (this.run) {
       this.run.lives--;
       if (this.run.lives <= 0) {
@@ -380,7 +317,7 @@ export const Loop = {
     this.streak = 0;
     Snd.heat(0);
     this.run = { score: 0, lives: 3, n: 0 };
-    this.ui.stamp('Dare run', 'Three misses and it is over', 'big', 1.7);
+    this.ui.stamp('Dare run', 'Three misses', 'good', 1.5);
     Snd.sfx.tape();
     this.nextDare(0.7);
   },
@@ -388,143 +325,83 @@ export const Loop = {
     this.dare = { t: wait, gen: null };
     this.call = this.me.call = null;
   },
-  /** how fair a dare is from here: can you see it, reach it, and how forgiving is it */
-  rateDare(...o) {
-    const g = this.rating(...o);
-    let r;
-    while (!(r = g.next()).done);
-    return r.value;
-  },
-  *rating(q, p, n, want) {
-    let hit = null;
-    const b = { ...q.b };
-    simulate(this.phys, b, 2.5, (e) => {
-      hit = { x: e.x, y: e.y, z: e.z };
-      return false;
-    });
-    if (!hit) return { q, s: -9 };
-    const yaw = Math.atan2(hit.x - p.x, hit.z - p.z),
-      h = {
-        x: p.x + Math.sin(yaw) * 0.46 - Math.cos(yaw) * 0.18,
-        y: p.y + 1.62,
-        z: p.z + Math.cos(yaw) * 0.46 + Math.sin(yaw) * 0.18,
-      };
-    const ey = {
-        x: p.x - Math.sin(yaw) * 1.6 - Math.cos(yaw) * 0.5,
-        y: p.y + 1.65,
-        z: p.z - Math.cos(yaw) * 1.6 + Math.sin(yaw) * 0.5,
-      },
-      e2 = V(hit.x - p.x, hit.y - p.y - 1.62, hit.z - p.z),
-      el = e2.length();
-    e2.normalize();
-    if (
-      this.phys.ray(p.x + e2.x * 0.5, p.y + 1.62 + e2.y * 0.5, p.z + e2.z * 0.5, e2.x, e2.y, e2.z, el, 0, 0, 'crew') <
-      el - 0.75
-    )
-      return { q, s: -9 };
-    const e3 = V(hit.x - ey.x, hit.y - ey.y, hit.z - ey.z),
-      e3l = e3.length();
-    e3.normalize();
-    if (
-      this.phys.ray(ey.x + e3.x * 1.7, ey.y + e3.y * 1.7, ey.z + e3.z * 1.7, e3.x, e3.y, e3.z, e3l, 0, 0, 'crew') <
-      e3l - 1.7 - 0.3
-    )
-      return { q, s: -9 };
-    let open = 0;
-    for (let i = 0; i < 20; i++) {
-      open += this.works((i + 0.5) / 20, h, { p: hit }, { ...newCall(), hits: q.call.hits }, p) ? 0.05 : 0;
-      yield;
-    }
+  /** what the sums in dares.js need to know. skip: 'you', and a friend who stands in the way counts */
+  odds(skip = 'crew') {
     return {
-      q,
-      open,
-      s:
-        open < 0.09
-          ? -5 + open
-          : -(e2l(hit, p) < 3 ? 0.45 : 0) -
-            (n < 2 && open < 0.35 ? 0.8 : 0) -
-            Math.abs(open - lerp(0.55, 0.16, clamp(n / 10))) * 1.6 -
-            Math.abs(q.r - want) * 0.1 +
-            Math.random() * 0.16,
+      phys: this.phys,
+      place: this.place,
+      ball: this.me.spec(),
+      t: this.phys.now + 0.06,
+      skip,
+      strict: skip === 'you',
     };
+  },
+  /** how fair a dare is from here: can you see it, reach it, and how forgiving is it. In steps */
+  rating(q, p, n, want, skip) {
+    return rating(this.odds(skip), q, { x: p.x, y: p.y, z: p.z, tall: this.me.p.tall }, n, want);
+  },
+  rateDare(...a) {
+    return whole(this.rating(...a));
   },
   dareStep(dt) {
     const D = this.dare,
       k = this.me;
     if (!D || (D.t -= dt) > 0 || k.st !== 'hand') return;
-    const p = k.a.pos;
+    // nothing fair from where you stand, three times over? Then it is a dare from the middle of the square: the mark shows where
+    const at = D.home || k.a.pos,
+      p = { x: at.x, y: at.y, z: at.z, tall: k.p.tall },
+      n = this.run?.n ?? 2,
+      seen = (this.seen ||= []);
     if (!D.gen)
-      D.gen = solve(this.phys, this.place, this.movers, p, { x: p.x, y: p.y + 1.6, z: p.z }, k.spec(), {
+      D.gen = solve(this.phys, this.place, this.movers, p, { x: p.x, y: p.y + handHigh(p.tall), z: p.z }, k.spec(), {
         tries: 1100,
         enough: 90,
-        parts: (this.run?.n ?? 2) < 2 ? 0 : 0.35,
+        parts: n < 2 ? 0 : 0.35,
       });
     for (let i = 0; i < 4; i++) {
-      const r = D.cand ? { value: [] } : D.gen.next();
-      if (!D.cand && !r.done) continue;
-      const n = this.run?.n ?? 2,
-        want = 2.5 + n * 0.85,
-        seen = (this.seen ||= []);
-      let L =
-        D.cand ||
-        r.value
-          .filter(
-            (q) =>
-              q.call.hits[0] !== 'ground' &&
-              q.call.hits.some((s) => s !== 'ground') &&
-              !seen.includes(q.call.hits.join()) &&
-              q.call.hits.length <= 1 + Math.ceil(n / 2.5) &&
-              !(n < 2 && q.call.hits.includes('ground')),
-          )
-          .sort((a, b) => Math.abs(a.r - want) - Math.abs(b.r - want))
-          .slice(0, 16);
       if (!D.cand) {
-        D.cand = L;
+        const r = D.gen.next();
+        if (!r.done) continue;
+        D.cand = shortlist(r.value, n, seen);
         D.res = [];
         return;
       }
       if (D.cand.length) {
-        D.res.push(this.rateDare(D.cand.shift(), p, n, want));
+        D.res.push(this.rateDare(D.cand.shift(), p, n, undefined, 'you'));
         return;
       }
-      L = D.res;
+      const best = D.res.filter((q) => q.s > -4).sort((a, b) => b.s - a.s)[0];
       D.cand = null;
-      L = L.filter((q) => q.s > -4).sort((a, b) => b.s - a.s);
-      if (!L.length) {
+      if (!best) {
         this.seen = [];
         D.gen = null;
-        D.cand = null;
-        if ((D.tries = (D.tries || 0) + 1) > 3) {
-          L = [{ q: { call: { ...newCall(), hits: ['mural'] } } }];
-        } else return;
+        if ((D.tries = (D.tries || 0) + 1) > 2) {
+          const [x, y, z] = this.cf.respawn;
+          D.home = { x, y: this.phys.ground(x, y + 1.5, z, this.phys.now, 'crew'), z };
+        }
+        return;
       }
-      const c = { ...newCall(), hits: [...L[0].q.call.hits] };
-      if (n >= 3 && Math.random() < 0.3) c.spin = true;
-      else if (n >= 5 && Math.random() < 0.25) {
-        if (c.hits[c.hits.length - 1] !== 'ground' && Math.random() < 0.5) c.air = true;
-        else c.jump = true;
-      } else if (n >= 4 && c.hits.length === 1 && Math.random() < 0.25) c.back = true;
+      const c = { ...newCall(), ...twist(this.odds('you'), best, p, n) };
       seen.push(c.hits.join());
       if (seen.length > 7) seen.shift();
       this.dare = null;
       this.call = k.call = c;
-      this.spot = { x: p.x, y: k.a.gy ?? p.y, z: p.z };
-      const w = pick(['Juno', 'Teo']);
-      this.ui.say(
+      this.spot = { x: p.x, y: D.home ? p.y : (k.a.gy ?? p.y), z: p.z, aim: best.hit }; // aim: where a throw was found that works
+      const w = pick([this.juno, this.teo]).name;
+      this.ui.chat(
         w,
         pick([
           'Off you go.',
           'I dare you.',
           'Easy. Probably.',
           `${k.data.name} can take it.`,
-          'My grandmother does this one.',
+          'Grandma can do this.',
           'You will not.',
           'For the culture.',
         ]),
         2,
       );
       Snd.sfx.dare();
-      this.ui.bump();
       return;
     }
   },
@@ -543,9 +420,9 @@ export const Loop = {
     this.persist();
     this.ui.stamp(
       best && r.score ? `${r.score}. New best!` : `${r.score} points`,
-      `${r.n} landed${coin ? `, +${coin} coin${coin > 1 ? 's' : ''}` : ''}. Best ${S.run || 0}. Press G to go again`,
-      best ? 'big' : 'good',
-      4.6,
+      `${r.n} landed${coin ? `, +${coin} coin${coin > 1 ? 's' : ''}` : ''}. Best ${S.run || 0}. Press G to retry`,
+      best ? 'yes' : 'good',
+      3,
     );
     Snd.sfx.land(best ? 14 : 4);
     if (best) this.crowd();
@@ -569,31 +446,20 @@ export const Loop = {
       }, 2600);
   },
   // ---- moving ----
+  /** turns keys, mouse and pad into this tick's input, and tells the body what to show */
   control(dt) {
     const K = this.keys,
       k = this.me,
       a = k.a,
-      ax = this.pad || { x: 0, z: 0 };
-    if (k.pk) {
-      a.wantReady = false;
-      a.wind = damp(a.wind, 0, 24, dt);
-      a.full = 0;
-      a.reach = null;
-      a.look = null;
-      return;
-    }
-    let x = (K.KeyD ? 1 : 0) - (K.KeyA ? 1 : 0) + ax.x,
-      z = (K.KeyW ? 1 : 0) - (K.KeyS ? 1 : 0) + ax.z;
-    if (this.editing || this.mode !== 'play') x = z = 0;
-    const inp = Math.hypot(x, z) > 0.15,
-      l = Math.max(1, Math.hypot(x, z)),
+      ax = this.pad || this.touchRun || { x: 0, z: 0 },
+      play = this.mode === 'play' && !this.editing && !this.cine,
       aim = this.charge >= 0;
-    this.runT = inp && !aim ? (this.runT || 0) + dt : 0;
-    let sp = aim ? 1.6 : lerp(5.4, 6.7, smooth(0.5, 1.6, this.runT)) * (a.spinT > 0 ? 0.6 : 1);
-    const s = Math.sin(this.yaw),
-      c = Math.cos(this.yaw);
-    let wx = ((s * z - c * x) / l) * sp,
-      wz = ((c * z + s * x) / l) * sp;
+    let mx = play ? (K.KeyD ? 1 : 0) - (K.KeyA ? 1 : 0) + ax.x : 0,
+      mz = play ? (K.KeyW ? 1 : 0) - (K.KeyS ? 1 : 0) + ax.z : 0;
+    const l = Math.max(1, Math.hypot(mx, mz)),
+      inp = Math.hypot(mx, mz) > 0.05;
+    mx /= l;
+    mz /= l;
     // footwork: if the player asked for it, drift under the ball with no keys held
     const g = this.ringAt;
     this.assist = false;
@@ -601,55 +467,41 @@ export const Loop = {
       const dx = g.x - a.pos.x,
         dz = g.z - a.pos.z,
         d = Math.hypot(dx, dz),
-        ux = dx / (d || 1),
-        uz = dz / (d || 1),
-        need = d - 0.24;
-      if (need > 0.04) {
-        const q = Math.min(4.6, need * 8);
-        wx = ux * q;
-        wz = uz * q;
+        q = Math.min(4.6, (d - 0.24) * 8) / T.move.run,
+        s = Math.sin(this.yaw),
+        c = Math.cos(this.yaw);
+      if (d > 0.28) {
+        mx = ((dz * s - dx * c) / d) * q;
+        mz = ((dx * s + dz * c) / d) * q;
         this.assist = true;
       }
     }
-    const kk = a.pos.y > (a.gy ?? 0) + 0.05 ? 3 : inp || this.assist ? 13 : 16;
-    a.vel.x = damp(a.vel.x, inp || this.assist ? wx : 0, kk, dt);
-    a.vel.z = damp(a.vel.z, inp || this.assist ? wz : 0, kk, dt);
-    const fly = k.st === 'fly' || k.st === 'loose',
-      bd = fly ? Math.atan2(k.ball.position.x - a.pos.x, k.ball.position.z - a.pos.z) : 0,
-      dist = fly ? Math.hypot(k.ball.position.x - a.pos.x, k.ball.position.z - a.pos.z) : 0,
-      vd = Math.atan2(a.vel.x, a.vel.z),
-      face =
-        aim || this.editing || k.pend
-          ? this.yaw
-          : fly
-            ? inp && a.speed > 1.5 && dist > 1.5
-              ? vd
-              : bd
-            : inp
-              ? vd
-              : null;
-    if (face !== null) a.yaw += angleDiff(a.yaw, face) * Math.min(1, dt * 13);
+    if (!play) this.hold = false;
+    const b =
+      (this.hold ? BTN.THROW : 0) |
+      (this.back ? BTN.BACK : 0) |
+      (this.lob ? BTN.LOB : 0) |
+      (play && (K.ShiftLeft || K.ShiftRight || K.sprint) ? BTN.SPRINT : 0) |
+      (play && (K.KeyZ || K.slide || (K.KeyQ && !this.sneak)) ? BTN.SLIDE : 0) |
+      (play && (K.jump || (this.hopT = Math.max(0, (this.hopT || 0) - dt)) > 0) ? BTN.JUMP : 0) |
+      (aim && (K.ShiftLeft || K.sprint) ? BTN.LOCK : 0) |
+      // F is behind the back while winding up, and the ball's own trick once it flies
+      (play && K.KeyF && this.charge < 0 ? BTN.ABILITY : 0) |
+      (play && K.KeyE && this.dogs?.hand ? BTN.USE : 0) |
+      (play && K.KeyR ? BTN.SIG : 0) | // the signature move. The simulation knows when it counts
+      (this.editing ? BTN.FACE : 0) |
+      this.pulse;
+    // this.aim is as old as the throw once the ball is gone, and some moves go where you point right now
+    const at = (k.st === 'hand' && this.aim) || ((aim || k.b.sig || k.b.sigR) && this.aimPoint());
+    this.input = pack({ b, mx, mz, yaw: this.yaw, pitch: this.pitch, aim: at?.p });
+    // ---- what the body shows ----
+    const fly = k.st === 'fly' || k.st === 'loose';
     a.wantReady = k.st === 'fly';
-    // a spin is one full turn of the way you run, all the same way round, before the catch
-    if (k.st === 'fly' && inp && a.speed > 1.5) {
-      if (this.runWay !== null) this.turned += angleDiff(this.runWay, vd);
-      this.runWay = vd;
-      if (!k.did.spin && Math.abs(this.turned) > 5.6) {
-        k.did.spin = true;
-        Snd.sfx.throw(0.5);
-        this.fx.kick(0, 0, 0.8, 10, 0);
-        this.fx.pop(V(a.pos.x, a.pos.y + 2, a.pos.z), 'Spun!', 'mint');
-      }
-    } else this.runWay = null;
     a.wind = damp(a.wind, aim ? 0.72 + 0.28 * this.pw : 0, aim ? 17 : 24, dt);
     a.full = aim ? this.pw : 0;
     if (!k.pend && a.swing > 0.4) a.back = aim && this.back ? 1 : 0;
-    a.look = fly || k.join ? k.ball.position : aim && this.aim ? this.aim.p : null;
+    a.look = fly ? k.ball.position : aim && this.aim ? this.aim.p : this.dogs?.petting || null;
     if (aim) {
-      this.charge += dt;
-      this.pu += dt / 0.92;
-      const u = this.pu % 2;
-      this.pw = u < 1 ? u : 2 - u;
       const inG = !!this.runOf(this.pw);
       if (inG && !this.wasG) {
         Snd.sfx.green();
@@ -659,7 +511,8 @@ export const Loop = {
       Snd.tension(this.pw, inG);
     }
     this.stepT -= dt * a.speed;
-    if (this.stepT < 0 && a.speed > 1 && a.pos.y < (a.gy ?? 0) + 0.05) {
+    if (a.steps !== undefined) this.stepT = a.steps === this.stepN ? 1 : ((this.stepN = a.steps), -1); // heard when a foot lands
+    if (this.stepT < 0 && a.speed > 1 && k.p.mode === 0) {
       this.stepT = 1.35;
       Snd.sfx.step(a.speed / 5);
       if (a.speed > 4) this.fx.puff(V(a.pos.x, a.gy ?? 0, a.pos.z), V(0, 1, 0), 1, 0.16, '#cfc6b4', 0.22);
@@ -671,82 +524,33 @@ export const Loop = {
         d < 2.3 &&
         (k.tt > 0.25 || k.judge?.events.length > 0) &&
         (k.judge?.ready || k.st === 'loose') &&
-        ((s.x - a.pos.x) * s.vx + (s.z - a.pos.z) * s.vz < 2 || this.catchDist(k) < 1.2)
+        (s.x - a.pos.x) * s.vx + (s.z - a.pos.z) * s.vz < 2
           ? V(s.x, s.y, s.z)
           : null;
-      a.reachV = V(s.vx, s.vy, s.vz);
       a.two = s.y - a.pos.y < 1.55;
-      if (
-        k.st === 'loose' &&
-        Math.hypot(s.x - a.pos.x, s.z - a.pos.z) < (k.tossed ? 1.0 : 0.85) &&
-        Math.abs(s.y - a.pos.y) < (k.tossed ? 1.9 : 1.4) &&
-        Math.hypot(s.vx, s.vy, s.vz) < (k.tossed ? 14 : 4.5)
-      ) {
-        this.pickUp(k, () => {
-          Snd.sfx.catch();
-          this.fx.burst(k.ball.position, 0.4, '#ffffff', 0.14);
-        });
-      }
     } else if (!k.gift) a.reach = null;
-  },
-  /** which way the body points while its ball is in the air. Slow: it faces the ball and shuffles or backpedals. Fast: it turns
-   * and runs like anybody would, opened up towards the ball. This is only how it looks: a.yaw is what the rules use */
-  footwork(k, dt) {
-    const a = k.a,
-      v = Math.hypot(a.vel.x, a.vel.z);
-    if (!(k.st === 'fly' || k.join) || k.pend || k.pk || a.spinT > 0 || (k.human && this.charge >= 0)) {
-      a.heading = null;
-      k.fastT = 0;
-      return;
-    }
-    const b = k.ball.position,
-      dx = b.x - a.pos.x,
-      dz = b.z - a.pos.z,
-      vd = Math.atan2(a.vel.x, a.vel.z);
-    if (Math.hypot(dx, dz) > 0.35) k.ballWay = Math.atan2(dx, dz);
-    const bd = (k.ballWay ??= a.yaw);
-    /* a tap on a key is a step or two, not a turn */
-    k.fastT = v > 2.9 ? (k.fastT || 0) + dt : v < 2.2 ? 0 : k.fastT || 0;
-    let to = bd;
-    if (k.fastT > 0.07) {
-      const off = angleDiff(vd, bd),
-        n = Math.abs(off);
-      /* straight behind there are two ways to turn: keep to one */
-      if (n < 2.5 || !k.openTo) k.openTo = off < 0 ? -1 : 1;
-      to = vd + k.openTo * Math.min(k.join || a.mover?.soon?.left < 0.25 ? 0.85 : 0.5, n * 0.6);
-    } else k.openTo = 0;
-    a.heading ??= a.face;
-    const d = angleDiff(a.heading, to);
-    a.heading += clamp(d, -12 * dt, 12 * dt);
   },
   act() {
     // the one big button
     const k = this.me,
       m = this.match;
+    if (this.net?.mate()) return void (this.pulse |= BTN.CATCH); // somebody else's ball
     if (k.st === 'hand' && !k.pend) {
-      if (k.pk || k.join) return;
-      if (this.t < (k.calmT || 0)) return void (this.eager = true);
       if (m && m.cur !== k) return;
       if (m?.wait > 0 || this.dare) return;
       if (m?.phase === 'copy' && Math.hypot(k.a.pos.x - m.spot.x, k.a.pos.z - m.spot.z) > 1.3)
-        return this.ui.say('Juno', 'From the X. Those are the rules.', 2.4);
+        return this.ui.say(this.juno.name, 'From the X.', 2.4);
       if (!m && this.taken && Math.hypot(k.a.pos.x - this.found.spot.x, k.a.pos.z - this.found.spot.z) > 1.3)
-        return this.ui.say(this.found.k.name, 'From the X. Or press C and call your own.', 2.6);
-      this.windUp();
+        return this.ui.say(this.found.k.name, 'From the X.', 2.6);
+      this.hold = true;
     } else if ((k.st === 'fly' || k.st === 'loose') && !k.gift) {
-      this.reachOut(k);
-      if ((k.catchCd || 0) > 0) return;
-      const r = this.tryCatch(k, false);
-      if (r) this.buf = 0;
-      else if (k.st === 'fly') {
-        if (k.judge?.ready && this.catchDist(k) > 1.65) {
-          k.catchCd = 0.22;
-          this.buf = 0;
-        } else this.buf = 0.07;
-      }
+      this.pulse |= BTN.CATCH;
+      k.a.sp.R.kick([0, 0.9, 1.2]);
     }
   },
+  /** a whole jump from one call, for scripts. Keys use leap() */
   hop() {
-    this.parkourPress();
+    this.hopT = 0.3;
+    this.pulse |= BTN.JUMP;
   },
 };

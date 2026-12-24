@@ -3,11 +3,13 @@
 // somebody: docs/levels/README.md. Their bodies are sewn in sew.js, their movements come from data/moves_locals.json and data/moves.json.
 import { LOCAL } from './local.js';
 import { THREE } from './render.js';
-import { Actor } from './people.js';
 import { Clips } from './moves.js';
-import { dress, skinMat, unpack, makeFace, B } from './sew.js';
+import { B } from './sew.js';
 import { risk } from './shots.js';
-import { Animals } from './animals.js';
+import { Resident } from './body/resident.js';
+import { bodyReady } from './body/body.js';
+import { LOCALS as LOOKS } from './cast/locals.js';
+import { lampRoom } from './paint/light.js';
 import * as Snd from './audio.js';
 import { clamp, lerp, smooth, pick, angleDiff } from './util.js';
 const NB = 21,
@@ -48,9 +50,8 @@ class Local {
       f: Math.random() * 40,
       hits: 0,
     });
-    const S = d.size || 1;
-    this.face = makeFace(d.face || {});
-    this.mesh = new THREE.SkinnedMesh(dress(kit.parts, d.look), skinMat(this.face, d.lit));
+    const look = LOOKS[d.wear];
+    this.me = new Resident(look, { ...look.does, sits: d.sits });
     this.bones = kit.clips.rest.map((r, i) => {
       const b = new THREE.Bone(),
         p = kit.clips.parent[i];
@@ -58,18 +59,14 @@ class Local {
       return b;
     });
     kit.clips.parent.forEach((p, i) => (p < 0 ? 0 : this.bones[p].add(this.bones[i])));
-    this.root = new THREE.Group();
-    this.root.add(this.bones[0], this.mesh);
-    this.root.updateMatrixWorld(true);
-    this.mesh.bind(new THREE.Skeleton(this.bones));
-    this.mesh.castShadow = this.mesh.receiveShadow = true;
-    this.mesh.boundingSphere = new THREE.Sphere(V(0, 0.9, 0), 1.25);
-    this.root.scale.setScalar(S);
+    // these bones only work out the movement; the body follows them
+    this.face = this.me.face;
+    this.root = this.me.root;
+    this.face.set(d.mood || 'calm');
     this.pos = V(...d.at);
     this.yaw = this.home = d.yaw || 0;
     this.root.position.copy(this.pos);
     this.root.rotation.y = this.yaw;
-    this.root.traverse((o) => (o.name ||= this.id));
     this.cur = new Float32Array(SIZE);
     this.old = new Float32Array(SIZE);
     this.tmp = new Float32Array(SIZE);
@@ -92,15 +89,12 @@ class Local {
   }
   clip(n) {
     const own = kit.clips.c[n];
-    return own
-      ? [kit.clips, own]
-      : Actor.clips?.c[n]
-        ? [Actor.clips, Actor.clips.c[n]]
-        : [kit.clips, kit.clips.c.listen];
+    return own ? [kit.clips, own] : kit.more?.c[n] ? [kit.more, kit.more.c[n]] : [kit.clips, kit.clips.c.listen];
   }
   /** the next thing in their round: [clip, seconds, options] */
   job(first) {
-    const L = this.d.does,
+    // online everybody must find them in the same place, so nobody walks
+    const L = this.d.does.filter((q) => !q[2]?.to),
       s = this.stage;
     s.i = first ? Math.floor(Math.random() * L.length) : (s.i + 1) % L.length;
     const [clip, sec, o = {}] = L[s.i];
@@ -207,10 +201,7 @@ class Local {
   }
   /** a point in one of their hands */
   palm(o, s = 'R') {
-    this.root.updateMatrixWorld();
-    return o
-      .set(s === 'L' ? 0.03 : -0.03, -0.09, 0.03)
-      .applyMatrix4(this.bones[s === 'L' ? B.handL : B.handR].matrixWorld);
+    return this.me.palm(o, s);
   }
   /** throw a lost ball back to the player */
   fling() {
@@ -383,8 +374,16 @@ class Local {
       if (!this.d.sits && !this.ride) this.squat(this.duck * 0.09);
     }
     this.look(dt);
+    this.me.follow(this.told());
     this.root.position.copy(this.pos);
     this.root.rotation.y = this.yaw;
+  }
+  /** what the bones say, as one list */
+  told() {
+    const o = (this.list ||= new Float32Array(SIZE));
+    this.bones.forEach((b, k) => b.quaternion.toArray(o, k * 4));
+    this.bones[0].position.toArray(o, NB * 4);
+    return o;
   }
   /** bend the knees by h metres, feet where they are */
   squat(h) {
@@ -459,25 +458,25 @@ export class Locals {
   /** once per visit, before the game is made: fetch what they are made of, if anybody lives here */
   static async load(id) {
     if (LOCAL[id]?.locals) LOCALS[id] ??= LOCAL[id].locals;
-    if (kit || !LOCALS[id]) return;
+    // only towns whose people have our bodies. The others wait for theirs
+    if (kit || !LOCALS[id]?.some((d) => d.wear)) return;
     const get = async (u) => {
       const r = await fetch(u);
       if (!r.ok) throw new Error('could not load ' + u);
       return r.json();
     };
     try {
-      const [p, m] = await Promise.all([get('data/locals.json'), get('data/moves_locals.json')]);
-      kit = { raw: p, clips: new Clips(m) };
+      const [m, w] = await Promise.all([get('data/moves_locals.json'), get('data/moves.json'), bodyReady]);
+      kit = { clips: new Clips(m), more: new Clips(w) };
     } catch (e) {
       console.warn('The townspeople stayed home:', e.message);
     }
   }
   constructor(g) {
     Object.assign(this, { g, t: 0, all: [], list: [], hush: 6, todo: [], ms: 0 });
-    this.animals = new Animals(g);
-    const L = LOCALS[g.place.name];
+    const L = LOCALS[g.place.name]?.filter((d) => d.wear);
+    lampRoom(L?.find((d) => d.lamp)?.lamp);
     if (!L || !kit) return;
-    kit.parts = unpack(kit.raw);
     for (const d of L) {
       const p = new Local(this, d);
       this.all.push(p);
@@ -487,7 +486,7 @@ export class Locals {
       } else g.R.scene.add(p.root);
       if (!d.extra) this.list.push(p);
       if (d.inside || d.in) continue;
-      const S = d.size || 1,
+      const S = LOOKS[d.wear].body.height / 1.66,
         s = p.id;
       g.phys.surf[s] = { label: d.label || d.name, mat: 'body', call: true, risk: d.risk || 3.5, shy: true };
       const col = d.window
@@ -575,7 +574,6 @@ export class Locals {
   }
   step(dt) {
     const t0 = performance.now();
-    this.animals.step(dt);
     if (!this.all.length) return;
     const g = this.g,
       c = g.R.cam,
@@ -639,12 +637,15 @@ export const LOCALS = {
   valparaiso: [
     {
       id: 'rosa',
+      wear: 'rosa',
       name: 'Rosa',
       at: [0.3, 0, 11.0],
       yaw: Math.PI / 2,
       size: 0.97,
       turn: 1.5,
       returns: ['larder'],
+      // the bulb in her stand is over the hatch, out of sight: its light stays between these walls. at: a little before the bulb, so it reaches her face
+      lamp: { from: [-0.37, 0.95, 9.87], to: [1.0, 2.5, 12.13], at: [0.95, 2.05, 11.0] },
       lit: 0.3,
       does: [
         ['talk', 9, { mood: 'happy' }],
@@ -685,6 +686,7 @@ export const LOCALS = {
     },
     {
       id: 'ines',
+      wear: 'ines',
       name: 'Abuela Inés',
       label: 'Abuela Inés',
       at: [-6.35, 0, -6.05],
@@ -729,6 +731,7 @@ export const LOCALS = {
     },
     {
       id: 'nico',
+      wear: 'nico',
       name: 'Nico',
       at: [-8.75, 0, 2.6],
       yaw: -Math.PI / 2,
@@ -767,6 +770,7 @@ export const LOCALS = {
     },
     {
       id: 'marta',
+      wear: 'marta',
       name: 'Marta',
       label: 'Marta at her window',
       at: [-6.3, 2.98, -7.4],
@@ -800,6 +804,7 @@ export const LOCALS = {
     },
     {
       id: 'lucho',
+      wear: 'lucho',
       name: 'Don Lucho',
       hat: 'Don Lucho’s woolly hat',
       at: [8.95, -10.2, 41.2],
@@ -856,6 +861,7 @@ export const LOCALS = {
     },
     {
       id: 'tito',
+      wear: 'tito',
       name: 'Don Tito',
       label: 'Don Tito from the hardware shop',
       hat: 'Don Tito’s flat cap',
@@ -900,6 +906,7 @@ export const LOCALS = {
     },
     {
       id: 'carmen',
+      wear: 'carmen',
       name: 'Carmen',
       label: 'Carmen and her washing',
       at: [23.12, -3.7, 8.5],
@@ -940,10 +947,11 @@ export const LOCALS = {
     },
     {
       id: 'raul',
+      wear: 'raul',
       name: 'The 802’s driver',
       in: 'bus',
       minds: 'bus',
-      at: [0.56, 0.86, 2.86],
+      at: [0.56, 0.74, 3.08],
       sits: 1,
       does: [['drive', 60]],
       face: { iris: '#3a2a1c', brow: '#1d1814', bw: 16, stache: '#1d1814', big: 0.95 },
@@ -968,10 +976,11 @@ export const LOCALS = {
     },
     {
       id: 'pilar',
+      wear: 'pilar',
       name: 'Señora Pilar',
       in: 'car',
       minds: 'ascensor',
-      at: [0.05, 1.27, 0.55],
+      at: [0.05, 0.57, 0.55],
       size: 0.98,
       does: [
         ['lever', 14],
@@ -1002,12 +1011,13 @@ export const LOCALS = {
       },
     },
     ...[
-      ['bus', [-0.6, 0.86, 1.62], '#5a9a9b', '#e4b13c', 'long'],
-      ['bus', [0.62, 0.86, -0.58], '#c96f5a', '#f4e9d0', 'curls'],
-      ['bus', [-0.62, 0.86, -2.78], '#7a4a7a', '#8fb0a0', 'short'],
-      ['car', [-0.5, 1.27, -0.5], '#e07a9a', '#355c7d', 'long'],
+      ['bus', [-0.6, 0.74, 1.62], '#5a9a9b', '#e4b13c', 'long'],
+      ['bus', [0.62, 0.74, -0.58], '#c96f5a', '#f4e9d0', 'curls'],
+      ['bus', [-0.62, 0.74, -2.78], '#7a4a7a', '#8fb0a0', 'short'],
+      ['car', [-0.5, 0.57, -0.5], '#e07a9a', '#355c7d', 'long'],
     ].map(([ride, at, a, b, hair], i) => ({
       id: 'rider' + i,
+      wear: 'rider' + i,
       name: 'A passenger',
       in: ride,
       extra: 1,

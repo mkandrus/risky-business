@@ -1,5 +1,6 @@
 // All sound is made live, so every bounce answers what was hit, how hard, and how big the ball is.
 import { clamp } from './util.js';
+import { BALL_R } from './sim/state.js';
 let A,
   out,
   wet,
@@ -95,7 +96,7 @@ export function bounce(tone, v, r, dist, pan) {
     vol = (Math.pow(k, 0.8) * 1.5) / (1 + dist * 0.14);
   if (vol < 0.004) return;
   const d = place(vol, pan),
-    p = 0.033 / r,
+    p = BALL_R / r,
     j = 0.97 + Math.random() * 0.06;
   ping(d, 340 * p * j * (1 + k * 0.25), 0.85, 0.075, 'sine', 0.55);
   ping(d, 860 * p * j, 0.28, 0.035, 'sine', 0.7);
@@ -110,7 +111,9 @@ export function bounce(tone, v, r, dist, pan) {
     hiss(d, 3400, 1.5, 0.5, 0.12);
   }
   if (tone === 'metal') for (const f of [713, 1490, 2380, 3720]) ping(d, f * j, 0.2, 0.55 + Math.random() * 0.5);
+  // these two ring for seconds on many notes at once, so each note is quiet: together about as loud as your best catch, never clipping
   if (tone === 'bell') {
+    const d = place(vol * 0.12, pan);
     for (const [f, a, t] of [
       [262, 0.5, 5],
       [524, 0.45, 4],
@@ -124,6 +127,7 @@ export function bounce(tone, v, r, dist, pan) {
     }
   }
   if (tone === 'gong') {
+    const d = place(vol * 0.13, pan);
     for (const [f, a, t] of [
       [98, 0.9, 6],
       [147, 0.6, 5],
@@ -142,14 +146,50 @@ export function bounce(tone, v, r, dist, pan) {
     ping(d, 520 * j, 0.3, 0.05);
   }
   if (tone === 'plastic') ping(d, 190 * j, 0.6, 0.12, 'triangle', 0.8);
-  if (tone === 'snow') {
-    hiss(d, 620, 0.8, 0.55, 0.07, 'lowpass');
-    hiss(d, 3800, 1.2, 0.22 * k + 0.05, 0.05);
-  }
   if (tone === 'cloth') hiss(d, 420, 0.7, 0.7, 0.09, 'lowpass');
   if (tone === 'glass') for (const f of [1900, 3100, 4700]) ping(d, f * j, 0.2, 0.25);
 }
 export const sfx = {
+  /** a hand bell, two strokes, so far away */
+  ding: (dist) => {
+    if (!A || dist > 40) return;
+    for (const wait of [0, 220])
+      setTimeout(() => {
+        const d = place(0.35 / (1 + dist * 0.12), 0);
+        for (const [f, a, t] of [
+          [1244, 1, 0.9],
+          [2510, 0.5, 0.5],
+          [3730, 0.25, 0.3],
+        ])
+          ping(d, f, a * 0.6, t);
+      }, wait);
+  },
+  /** the 802: a short one and a long one, two notes each */
+  honk: (dist) => {
+    if (!A || dist > 45) return;
+    const v = 0.16 / (1 + dist * 0.12),
+      t0 = now() + 0.02;
+    for (const [at, len] of [
+      [0, 0.12],
+      [0.2, 0.34],
+    ])
+      for (const f of [349, 440]) {
+        const o = A.createOscillator(),
+          e = A.createGain(),
+          lp = A.createBiquadFilter();
+        o.type = 'sawtooth';
+        o.frequency.value = f;
+        lp.type = 'lowpass';
+        lp.frequency.value = 1500;
+        e.gain.setValueAtTime(0, t0 + at);
+        e.gain.linearRampToValueAtTime(v, t0 + at + 0.02);
+        e.gain.setValueAtTime(v, t0 + at + len);
+        e.gain.linearRampToValueAtTime(0, t0 + at + len + 0.06);
+        o.connect(lp).connect(e).connect(out);
+        o.start(t0 + at);
+        o.stop(t0 + at + len + 0.1);
+      }
+  },
   throw: (k) => {
     if (!A) return;
     const d = place(0.25 + k * 0.4, 0);
@@ -166,13 +206,6 @@ export const sfx = {
       ping(d, 1318, 0.22, 0.3, 'triangle', 1, 0.03);
       ping(d, 1976, 0.16, 0.35, 'triangle', 1, 0.06);
     }
-  },
-  /** you pressed: a sleeve moves. Says nothing about whether you will get it */
-  reach: () => {
-    if (!A) return;
-    const d = place(0.2, 0);
-    hiss(d, 1700, 0.8, 0.55, 0.07);
-    ping(d, 640, 0.22, 0.035, 'triangle', 1.35);
   },
   plip: (v = 0.6) => {
     if (!A) return;
@@ -273,37 +306,6 @@ export const sfx = {
     if (!A) return;
     const d = place(0.1 + 0.07 * k, (Math.random() - 0.5) * 0.2);
     hiss(d, 500 + Math.random() * 300, 0.9, 0.8, 0.045);
-  },
-  grab: (k = 0.8) => {
-    if (!A) return;
-    const d = place(0.12 + 0.14 * k, (Math.random() - 0.5) * 0.25);
-    hiss(d, 780 + Math.random() * 260, 1.3, 0.9, 0.055);
-    ping(d, 155 + Math.random() * 35, 0.45 * k, 0.06, 'triangle', 0.55);
-  },
-  vault: (k = 1) => {
-    if (!A) return;
-    const d = place(0.24 * k, (Math.random() - 0.5) * 0.2);
-    hiss(d, 1100, 0.85, 0.75, 0.085);
-    ping(d, 210, 0.42, 0.09, 'sine', 1.45);
-  },
-  wallkick: (chain = 1) => {
-    if (!A) return;
-    const d = place(0.32, (Math.random() - 0.5) * 0.25);
-    hiss(d, 920, 0.9, 0.85, 0.075);
-    ping(d, 170 * 2 ** (Math.min(4, chain - 1) * 0.12), 0.65, 0.12, 'triangle', 0.48);
-    ping(d, 380 * 2 ** (Math.min(4, chain - 1) * 0.14), 0.3, 0.09, 'sine', 1.35, 0.02);
-  },
-  lunge: () => {
-    if (!A) return;
-    const d = place(0.26, (Math.random() - 0.5) * 0.2);
-    hiss(d, 1250, 0.7, 0.7, 0.095);
-    ping(d, 195, 0.45, 0.1, 'sine', 1.65);
-  },
-  scrape: (k = 0.7) => {
-    if (!A) return;
-    const d = place(0.14 + 0.12 * k, (Math.random() - 0.5) * 0.25);
-    hiss(d, 960 + Math.random() * 280, 1.5, 0.9, 0.06);
-    ping(d, 130 + Math.random() * 25, 0.38 * k, 0.055, 'triangle', 0.6);
   },
 };
 function ambience() {
@@ -544,37 +546,20 @@ function beat() {
     }
   }, 90);
 }
-/** the small sounds dogs make. size: 1 for a small dog, less for a deeper voice */
-export function dog(kind, vol = 0.5, pan = 0, size = 1) {
-  if (!A || vol < 0.01) return;
-  const d = place(vol, pan),
-    j = 0.95 + Math.random() * 0.1;
-  if (kind === 'bark' || kind === 'far') {
-    const o = A.createOscillator(),
-      f = A.createBiquadFilter(),
-      g = A.createGain(),
-      s = now(),
-      p = 330 * size * j;
-    o.type = 'sawtooth';
-    o.frequency.setValueAtTime(p * 0.8, s);
-    o.frequency.linearRampToValueAtTime(p * 1.5, s + 0.03);
-    o.frequency.exponentialRampToValueAtTime(p * 0.6, s + 0.15);
-    f.type = kind === 'far' ? 'lowpass' : 'bandpass';
-    f.frequency.value = kind === 'far' ? 520 : 950 * size;
-    f.Q.value = 1.1;
-    g.gain.setValueAtTime(0, s);
-    g.gain.linearRampToValueAtTime(0.7, s + 0.012);
-    g.gain.exponentialRampToValueAtTime(0.0001, s + 0.18);
-    o.connect(f).connect(g).connect(d);
-    o.start(s);
-    o.stop(s + 0.2);
-    if (kind === 'bark') hiss(d, 1500 * size, 0.9, 0.35, 0.09);
-  }
-  if (kind === 'pant') hiss(d, 1900 * j, 1.6, 0.12, 0.13);
-  if (kind === 'sniff') for (const t of [0, 0.13, 0.24]) hiss(d, 3200 * j, 2, 0.12, 0.06, 'bandpass', t);
-  if (kind === 'jingle')
-    for (const t of [0, 0.05, 0.11]) ping(d, (4200 + Math.random() * 1600) * j, 0.05, 0.09, 'sine', 1, t);
-  if (kind === 'whine') ping(d, 780 * size * j, 0.13, 0.4, 'sine', 1.35);
-  if (kind === 'growl') for (let i = 0; i < 7; i++) ping(d, 105 * size * j, 0.16, 0.05, 'sawtooth', 0.9, i * 0.045);
-  if (kind === 'huff') hiss(d, 700, 0.8, 0.3, 0.16);
-}
+/** for things that make their own music, like the ball machine. duck(k, t): turn the street down to k over t seconds */
+export const rig = () =>
+  A
+    ? {
+        A,
+        out,
+        wet,
+        noise: noiseBuf,
+        duck: (k, t) => {
+          if (!heatG) return;
+          heatG.gain.cancelScheduledValues(now());
+          heatG.gain.setTargetAtTime(k, now(), t / 3);
+        },
+      }
+    : null;
+/** for effects that make their own sounds (throwfx/sound.js): the parts everything here is made of, or null before the first click */
+export const parts = () => (A ? { A, out, wet, now, place, ping, hiss, noise: noiseBuf } : null);

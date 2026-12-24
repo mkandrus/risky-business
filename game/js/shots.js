@@ -1,5 +1,8 @@
 // Calling shots: what counts, how risky it is, and a solver that finds throws by actually simulating them.
 import { DT, G as g } from './physics.js';
+import { aimAt as aim, fit, launchFrom, speedOf, stepBall } from './sim/throw.js';
+import { BF, BALL } from './sim/state.js';
+import { hash } from './sim/dmath.js';
 import { clamp } from './util.js';
 import { counts, covers, parent, spots } from './parts.js';
 const FLOOR = (s) => s === 'ground' || s === 'road' || s === 'steps' || s === 'quay' || s === 'roofs';
@@ -45,7 +48,7 @@ export function risk(c, surf) {
   return Math.round(r * 10) / 10;
 }
 export const riskWord = (r) =>
-  r < 3 ? 'Warm-up' : r < 5 ? 'Cheeky' : r < 8 ? 'Risky' : r < 12 ? 'Very risky' : 'Risky business';
+  r < 3 ? 'Easy' : r < 5 ? 'Cheeky' : r < 8 ? 'Risky' : r < 12 ? 'Very risky' : 'Risky business';
 /** Watches one throw. feed() contacts, then ask for .state */
 export class Judge {
   constructor(call) {
@@ -93,9 +96,12 @@ export class Judge {
     return this.i >= this.call.hits.length;
   }
 }
+/** a ball set going by hand: in direction d at speed v, no aiming. For little tosses. A real throw is throwAt in sim/throw.js */
 export const launch = (o, d, v, ball, t, spin = 0) => {
   const h = Math.hypot(d[0], d[2]) || 1e-6;
   return {
+    ...fit({ ...BF, ...ball }),
+    mode: BALL.FLY,
     x: o.x,
     y: o.y,
     z: o.z,
@@ -105,35 +111,26 @@ export const launch = (o, d, v, ball, t, spin = 0) => {
     wx: (spin * d[2]) / h,
     wy: 0,
     wz: (-spin * d[0]) / h,
-    r: ball.r,
-    e: ball.e,
-    ex: ball.ex,
-    lop: ball.lop || 0,
-    curve: ball.curve || 1,
     t,
-    skip: ball.skip,
   };
 };
-/** launch direction that carries a throw of speed v from a to b. lob picks the high arc. Falls short gracefully. */
-export function aimAt(a, b, v, lob = false) {
-  const dx = b.x - a.x,
-    dz = b.z - a.z,
-    h = Math.hypot(dx, dz) || 1e-5,
-    dy = b.y - a.y,
-    k = v * v,
-    D = k * k - g * (g * h * h + 2 * dy * k);
-  let th;
-  if (D < 0) th = Math.max(Math.atan2(dy, h), Math.PI / 4);
-  else th = Math.atan((k + (lob ? 1 : -1) * Math.sqrt(D)) / (g * h));
-  return [(Math.cos(th) * dx) / h, Math.sin(th), (Math.cos(th) * dz) / h];
-}
-export function simulate(phys, b, T, onHit, onStep, dt = DT) {
-  let n = Math.round(T / dt),
-    stop = false;
+/** launch direction that carries a throw of speed v from a to b if there were no air. lob picks the high arc */
+export const aimAt = (a, b, v, lob = false) => aim(a, b, v, lob, g);
+/**
+ * Play a ball on for T seconds, with the very steps the game takes. onHit(e) and onStep(b, i): return false to stop. i counts ticks (DT).
+ * b: any ball, also one that is already flying. p: who threw it, for balls that care
+ */
+export function simulate(phys, b, T, onHit, onStep, p = null) {
+  const n = Math.round(T / DT);
+  let stop = false;
+  b.kind ??= 0;
+  b.n ??= 0;
+  b.tt ??= 0;
+  const hit = (e) => {
+    if (onHit && onHit(e) === false) stop = true;
+  };
   for (let i = 0; i < n && !stop; i++) {
-    phys.step(b, dt, (e) => {
-      if (onHit && onHit(e) === false) stop = true;
-    });
+    stepBall(phys, b, DT, hit, null, p);
     if (b.wet) break;
     if (onStep && onStep(b, i) === false) break;
   }
@@ -159,7 +156,7 @@ export function meet(phys, b0, who, o = {}) {
       }
     },
     (q, i) => {
-      if (i % 4) return;
+      if (i % 2) return;
       const t = q.t - t0;
       if (t < 0.25 || (j && !j.ready)) return;
       const h = q.y - gy;
@@ -171,7 +168,7 @@ export function meet(phys, b0, who, o = {}) {
         return false;
       }
     },
-    1 / 120,
+    o.p,
   );
   return best;
 }
@@ -194,7 +191,7 @@ function targets(place, id, movers, t, phys) {
 }
 /** Generator: yields between batches so thinking never drops frames. */
 export function* solve(phys, place, movers, who, hand, ball, o) {
-  const rnd = Math.random,
+  const rnd = o.rnd || Math.random,
     found = [],
     surfs = Object.keys(phys.surf).filter(
       (s) =>
@@ -249,16 +246,13 @@ export function* solve(phys, place, movers, who, hand, ball, o) {
       } else if (!first.includes('.')) q.y = clamp(q.y, who.y + 0.15, who.y + 5.5 + (first === 'bell' ? 9 : 0));
     }
     if (Math.hypot(q.x - hand.x, q.z - hand.z) > 24) continue;
-    const v = 4 + rnd() * (first.includes('.') ? 13 : 12),
-      lob = rnd() < 0.25,
-      d = aimAt(hand, q, v, lob),
-      b = launch(hand, d, v, ball, phys.now || 0, (rnd() - 0.5) * 60),
+    // only throws a player could make: some power, flat or lobbed, at some point
+    const power = rnd(),
+      lob = rnd() < 0.25 || !!want?.back, // behind the back always goes high
+      b = launchFrom(fit({ ...BF, ...ball }), hand, q, power, lob, phys.now || 0),
+      v = speedOf(power, lob, ball),
+      d = [b.vx / v, b.vy / v, b.vz / v],
       seq = [];
-    const dt =
-        first.includes('.') || want?.hits.some((s) => s.includes('.'))
-          ? DT
-          : 1 / 120 /* small things need the real ball's steps */,
-      per = Math.round(1 / 120 / dt);
     let exact = -1; /* which bounce was off the part we went for */
     const j = want ? new Judge(want) : null;
     let bad = false;
@@ -288,8 +282,8 @@ export function* solve(phys, place, movers, who, hand, ball, o) {
         if (seq.length > 4) return false;
       },
       (s, i) => {
-        if (i % (6 * per)) return;
-        const t = i * dt;
+        if (i % 3) return;
+        const t = i * DT;
         if (want?.sac) return;
         if (want?.into) {
           if (j.ready && t > 0.4) {
@@ -309,29 +303,29 @@ export function* solve(phys, place, movers, who, hand, ball, o) {
           return false;
         }
       },
-      dt,
     );
     if (!got || bad) continue;
-    const hits = want ? want.hits : seq.map((s, i) => (i === exact ? first : s)).filter((s) => phys.surf[s].call);
+    // off something nobody can call, or that has no name
+    if (!want && seq.some((s) => !phys.surf[s]?.call)) continue;
+    const hits = want ? want.hits : seq.map((s, i) => (i === exact ? first : s)).filter((s) => phys.surf[s]?.call);
     if (!want && (hits.some((s) => s === 'roofs' || s === 'misc') || !hits.some((s) => s !== 'ground'))) continue;
-    if (!want && seq.some((s) => !phys.surf[s].call)) continue;
     const call = want || { hits, back: false, spin: false, air: false, jump: false, into: null, sac: false };
-    found.push({ b: start, d, v, call, got, r: risk(call, phys.surf), ease: got.D ?? 0 });
+    found.push({ b: start, d, v, aim: q, power, lob, call, got, r: risk(call, phys.surf), ease: got.D ?? 0 });
     if (found.length >= (o.enough ?? 40)) break;
   }
   return found;
 }
-/** Of several throws that work, prefer the one that still works when your hand wobbles. */
+/** Of several throws that work, prefer the one that still works when your hand wobbles. Always tries the same wobbles */
 export function sturdiness(phys, s, who, n = 8, amt = 0.03) {
   let ok = 0;
   for (let i = 0; i < n; i++) {
     const b = { ...s.b },
-      k = () => 1 + (Math.random() - 0.5) * 2 * amt;
-    b.vx *= k();
-    b.vy *= k();
-    b.vz *= k();
-    b.vx += (Math.random() - 0.5) * amt * s.v * 1.5;
-    b.vz += (Math.random() - 0.5) * amt * s.v * 1.5;
+      r = (q) => hash(i, q, 5) * 2 - 1;
+    b.vx *= 1 + r(1) * amt;
+    b.vy *= 1 + r(2) * amt;
+    b.vz *= 1 + r(3) * amt;
+    b.vx += r(4) * amt * s.v * 0.75;
+    b.vz += r(5) * amt * s.v * 0.75;
     if (meet(phys, b, who, { judge: new Judge(s.call), speed: 3.8, react: 0.4, T: 3.6 })) ok++;
   }
   return ok / n;
