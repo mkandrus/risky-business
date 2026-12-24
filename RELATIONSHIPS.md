@@ -10,6 +10,9 @@ From McKane and Joice's talk, 24 December 2026. Read before touching attachment,
 - Lost and abandoned balls you knew stay in the passport, under Lost balls, with a photo of you two
 - A dream that costs you the ball (the sea, a ride, the chapel) makes it a **relic**
 - One favorite at a time
+- A missed ball is **not thrown back**. You go and look for it
+- Quiet players can earn a ball's secret too
+- Places remember
 
 ## Steps
 1. **Done: memory and passport.** `story.js` keeps it, `passport.js` shows it
@@ -47,11 +50,31 @@ All in `bond.js`. `bond` is still the total, so old saves and any `d.bond += n` 
 - The name of a relationship depends on which side is ahead: Daily driver, Travel buddies or Partners in crime, up to Part of you, Family or Ride or die
 - Every ball has a nature (`natureOf`, from its seed): easygoing, loves danger, or likes company. It gains a third more from one side and a third less from the other
 - A repeated trick is worth less, within the last 12 throws
-- Dreams: a first hint at the first level, a second at Travel buddies, and the secret once you are that close, have bounced in two countries (Perugia and Rome are both Italy) and have done something very risky. The passport says what is missing
+- Dreams: a first hint at the first level, a second at Travel buddies, and the secret once you are that close, have bounced in two countries (Perugia and Rome are both Italy) and have either done something very risky or shared two quiet things. The passport says what is missing
 - Pace (`node assets-src/bond.test.mjs`): 5 throws to the first level for an ordinary player, 15 to the second, 45 to the third. Needs people's opinion
 
+## Looking for your ball
+`search.js`. A ball you miss rolls until it stops, often 8 to 24 m away, and lies there. R asks friends: first a landmark, then they point, then somebody fetches it. J, "Stop looking" leaves it where it lies, waiting like any ball you left. Going away or taking another ball does the same. "Show me where my ball is" is a setting, off by default.
+It still comes back by itself in matches, dare runs, online rooms, Rome and a new player's first lesson, where searching would stop the game.
+
+## Secrets
+`secrets.js`. A dream is put together from parts: a **deed** (20 kinds: touch, pair, again, far, walk, home, found...), a **thing or place** from the ball's own history (`story.seen`, its shots, its marks, its parent), sometimes a **twist** (behind your back, without touching the ground), and a **reason** it tells you. One ball in three towns has a few hundred to choose from.
+- What pulls: its name (`NAMES`: Nemo towards the sea, Pickle towards food, La Jefa towards bells), its kind (`KINDS`), its nature, and what your other balls don't already dream of
+- A twist that might be impossible is tried out by the shot solver first (`dreamStep` in `story.js`)
+- `notYetDone` keeps a dream ahead of your best when it is told
+- To add one: a line in `options`, a case in `met`, and `node assets-src/secrets.test.mjs list` to read some
+
+## Quiet things
+`quiet` in `story.js`. Two open a secret, like one very risky moment does: a 60 m walk without it getting away, looking until you find it (25 s, without anybody pointing), going back for one you left, a third day together, taking it back to its machine, showing it where another was lost, meeting its parent. Bouncing on the move is worth more than on the spot.
+
+## Goodbyes
+`goodbyes.js`. Three lines: how it happened, the truest thing about you two (`story`, highest number wins), and a last word. "You knew the risk" is only said when you threw it at a risk of 3 or more.
+
+## Places remember
+`marks.js`, kept in `save.marks`, at most 40. Chalk on the ground where a ball was lost, told you its dream, had it come true, ascended or waited. Stand there with another ball and it says something; throw from there and your friends do. Balls that hardly knew you leave no mark.
+
 ## For whoever merges
-New logic is in new files: `danger.js`, `bond.js`, `story.js`, `passport.js`, `rhythm.js`, `bouncing.js`, `relics.js`, `junior.js`. Elsewhere there are only hooks: `game.js`, `loop.js` (walking pace), `machine.js`, `chapel.js`, `catching.js`, `luck.js`, `hud.js` (the ball list moved to `passport.js`), `tapes.js`, `ui.js`, `main.js`. In the code `risk()` and `riskWord()` in `shots.js` still mean **style**; rename them once all branches are in.
+New logic is in new files: `danger.js`, `bond.js`, `story.js`, `passport.js`, `rhythm.js`, `bouncing.js`, `relics.js`, `junior.js`, `search.js`, `secrets.js`, `goodbyes.js`, `marks.js`. Elsewhere there are only hooks: `game.js`, `loop.js` (walking pace), `machine.js`, `chapel.js`, `catching.js`, `luck.js`, `hud.js` (the ball list moved to `passport.js`), `tapes.js`, `ui.js`, `main.js`. In the code `risk()` and `riskWord()` in `shots.js` still mean **style**; rename them once all branches are in.
 
 ## Playtests
 `assets-src/diary.js` plays the real game in words. How: `docs/playtest/HOW.md`. Reports, the discussion and **the proposals the owner still has to decide on** (`PROPOSALS.md`) are next to it.

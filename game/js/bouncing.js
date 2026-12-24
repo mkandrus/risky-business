@@ -7,6 +7,7 @@ import { clamp, angleDiff } from './util.js';
 import { storyOf, grow, EVERYDAY } from './bond.js';
 import * as Snd from './audio.js';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
+const STROLL = 60; /* metres without it getting away: a quiet thing you two did */
 export const Bouncing = {
   /** where the hand would like the ball: in front, on the right. T: that many seconds from now, if you keep doing what you do */
   bounceHand(k, T = 0) {
@@ -39,7 +40,8 @@ export const Bouncing = {
     k.tt = k.acc = 0;
     k.lastS = null;
     k.gap = null;
-    k.dr = { n: 0, want: 0, hit: 0, back: q.e * 0.98, dip: 0, then: null };
+    k.how = { kind: 'stroll', n: 0 };
+    k.dr = { m: 0, was: k.a.pos.clone(), n: 0, want: 0, hit: 0, back: q.e * 0.98, dip: 0, then: null };
     /* from a run you ease down to walking pace */
     if (this.wish) (this.wish.x *= PACE), (this.wish.z *= PACE);
     this.bouncePush(k);
@@ -67,7 +69,19 @@ export const Bouncing = {
     if (++D.hit === 1) D.in = e.v;
     const s = storyOf(k.data);
     s.taps = (s.taps || 0) + 1;
-    grow(k.data, { known: EVERYDAY.tap / (1 + s.taps / 150) });
+    /* on the move it is worth more than on the spot */
+    const p = k.a.pos,
+      m = Math.min(4, Math.hypot(p.x - D.was.x, p.z - D.was.z));
+    if (D.hit === 1) {
+      D.m += m > 0.35 ? m : 0;
+      D.was.copy(p);
+      k.how.n = D.n;
+      s.stroll = Math.max(s.stroll || 0, D.m);
+      this.wishEvent(k.data, { type: 'walk', n: m > 0.35 || D.m > D.n * 0.5 ? D.n : 0, m: D.m });
+      if (D.m >= STROLL)
+        this.quiet(k.data, 'walk', `${Math.round(D.m)} metres, and ${k.data.name} never once got away.`);
+    }
+    grow(k.data, { known: (m > 0.35 ? EVERYDAY.step : EVERYDAY.tap) / (1 + s.taps / 150) });
     s.rhythm = Math.max(s.rhythm || 0, D.n);
   },
   /** another key was pressed: take the ball first, then do that. Returns true if the key has to wait */

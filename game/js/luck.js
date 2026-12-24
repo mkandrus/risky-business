@@ -5,6 +5,7 @@ import { BallMesh, traitOf } from './ball.js';
 import * as Snd from './audio.js';
 import { esc } from './ui.js';
 import { luckOf } from './bond.js';
+import { wantsToGo } from './secrets.js';
 import { clamp, lerp, damp, smooth, pick, TAU } from './util.js';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const ODDS = [0, 0.08, 0.22, 0.42, 0.64],
@@ -144,7 +145,7 @@ export const Luck = {
     const d = k.data,
       L = luckOf(d);
     if (!SAID[this.place.name]) return null;
-    if (d.dream === (how === 'sea' ? 'sea' : 'bus') && !d.dreamed) return null; // its dream: let it go
+    if (wantsToGo(d, how)) return null; // its dream: let it go
     if (/lil['’]?\s*wayne|weezy/i.test(d.name) && !d.found) return 'puddle';
     if (Math.random() > ODDS[L]) return null;
     const r = Math.random();

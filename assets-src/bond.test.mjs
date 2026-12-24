@@ -1,24 +1,9 @@
 // The two sides of a relationship: does each way of playing lead somewhere different, and how long does it take?
 //   node assets-src/bond.test.mjs
 import assert from 'node:assert';
-const {
-    grow,
-    sides,
-    seeing,
-    luckOf,
-    relation,
-    worth,
-    freshness,
-    natureOf,
-    NATURES,
-    EVERYDAY,
-    FIRST,
-    untold,
-    storyOf,
-    HINTS,
-  } = await import('../game/js/bond.js'),
-  { level } = await import('../game/js/ui.js'),
-  { DREAMS } = await import('../game/js/lines.js');
+const { grow, sides, seeing, luckOf, relation, worth, freshness, natureOf, NATURES, EVERYDAY, FIRST, untold, storyOf } =
+    await import('../game/js/bond.js'),
+  { level } = await import('../game/js/ui.js');
 const ball = (o = {}) => ({ seed: 0, bond: 0, ...o });
 /* a ball from an old save is split evenly, and help is exactly what it was */
 for (const bond of [0, 5, 10, 32, 80, 200]) {
@@ -95,9 +80,14 @@ assert.notEqual(relation(got.safe.d), relation(got.reckless.d));
   s.places = { valparaiso: {}, perugia: {} };
   s.top = 6;
   assert.equal(untold(d).length, 0);
+  /* two quiet things do as well as danger, one doesn't */
+  s.top = 0;
+  s.quiet = { 'walk@perugia': 1 };
+  assert.equal(untold(d).length, 1);
+  s.quiet.waited = 1;
+  assert.equal(untold(d).length, 0);
   s.places = { perugia: {}, chapel: {} };
   assert.equal(untold(d).length, 1, 'Perugia and Rome are one country');
-  for (const q of DREAMS) assert.equal(HINTS[q.id]?.length, 2, q.id);
 }
 /* children: same kind, colours of their own, one mark, and strangers */
 {

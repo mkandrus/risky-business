@@ -10,6 +10,7 @@ const AIM = ['Slow', 'Normal', 'Fast'],
   AIMS = [0.6, 1, 1.6];
 // every helper starts switched off: the player does it themselves
 const SETS = [
+  ['point', 'Show me where my ball is', 'An arrow points at it when you have lost sight of it.', 'Point to my ball'],
   ['run', 'Run to the ball for me', 'You drift under it when no keys are held.', 'Run for me'],
   ['cam', 'Turn the camera to my ball', 'The view follows it while it flies.', 'Follow my ball'],
   ['watch', 'Watch the others play', 'The camera turns to whoever is throwing.', 'Watch the others'],

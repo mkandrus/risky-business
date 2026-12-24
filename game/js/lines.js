@@ -31,16 +31,6 @@ export const LINES = {
     youmiss: ['A brave shape, though.', 'The street said no.', 'We have all been that throw.'],
   },
 };
-export const DREAMS = [
-  { id: 'bell', t: 'to ring something so loud the whole street looks up', deed: 1 },
-  { id: 'steps', t: 'to go down fifteen steps in one throw, and still be caught', deed: 1 },
-  { id: 'far', t: 'to fly twenty metres and come home', deed: 1 },
-  { id: 'funi', t: 'to bounce off something while it is moving', deed: 1 },
-  { id: 'three', t: 'to touch four different things before being caught', deed: 1 },
-  { id: 'sea', t: 'to float away and find out where the water goes', deed: 0 },
-  { id: 'bus', t: 'to hitch a ride and never look back', deed: 0 },
-  { id: 'chapel', t: 'to be left in the Sistine Chapel', deed: 0 },
-];
 export const DARES = Object.values(PLACES).flatMap((p) => p.dares.map(([id, t, c, pay]) => ({ id, t, c, pay })));
 export const NAMES = [
   'Michelangelo',

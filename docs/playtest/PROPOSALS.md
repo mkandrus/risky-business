@@ -1,6 +1,6 @@
 # Proposals: where the relationships could go next
 
-For McKane and Joice, 25 December 2026. Nothing in the proposals is built. Six AI playtesters, each playing one kind of person, played about 30 game minutes each and then argued about it: [the discussion](DISCUSSION.md), and their own reports: [Wren](wren.md) (protective), [Dex](dex.md) (blasé), [Marisol](marisol.md) (love grows with risk), [Olu](olu.md) (happy with anything), [Pim](pim.md) (collector), [June](june.md) (here to win).
+For McKane and Joice, 25 December 2026. **Built since, on 25 December: 1 (goodbyes), 2 (quiet ways to a secret), and places that remember.** The rest is not. Six AI playtesters, each playing one kind of person, played about 30 game minutes each and then argued about it: [the discussion](DISCUSSION.md), and their own reports: [Wren](wren.md) (protective), [Dex](dex.md) (blasé), [Marisol](marisol.md) (love grows with risk), [Olu](olu.md) (happy with anything), [Pim](pim.md) (collector), [June](june.md) (here to win).
 
 ## Is it rewarding?
 **Partly, all six said.** The beginning and the secrets work. The endings don't, and the top goes silent.
@@ -52,7 +52,7 @@ A second way to ascend: call your shot, once, somewhere dangerous. Catch it and 
 - Rescues paid more than brave catches, every time. The first is still worth 12, then about 4, 2 and 1.5
 - "One really risky thing" is now always enough for a ball to travel with you
 - A ball you put down jumped straight back into your hand
-- The harbour bell now counts for the bell dream (changed, not rung again)
+- Every real bell now counts for the bell dream. (This page first said the harbour bell did. It didn't: I had added the ship's bell by mistake)
 - Untrue lines: "starting to trust you" to a best friend, "You had it" as the ball sank, "only just met" after a long walk
 - Relationship names should no longer flip back and forth, and photos near a wall should no longer cut off your head (both changed, not looked at again)
 

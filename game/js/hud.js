@@ -64,7 +64,13 @@ export const Hud = {
     this.ui.stamp(next.name, traitOf(next).label, 'good', 1.2);
   },
   journal() {
-    if (this.sneak?.done || (this.me.data && this.me.st !== 'hand') || this.me.pend || this.me.join) return;
+    if (
+      this.sneak?.done ||
+      (this.me.data && this.me.st !== 'hand' && !this.searching()) ||
+      this.me.pend ||
+      this.me.join
+    )
+      return;
     const S = this.save;
     const e = this.openSheet(
       `<div><h2>The scrotum</h2><p>${S.coins} coin${S.coins === 1 ? '' : 's'}. ${S.stats.landed} shot${S.stats.landed === 1 ? '' : 's'} landed, ${S.stats.wins} match${S.stats.wins === 1 ? '' : 'es'} won.</p><div class="row"><button class="hot" data-a="close" autofocus>Back to the street</button>${this.match || this.run || this.sneak ? '' : '<button data-a="studio">Style &amp; character</button><button data-a="tapes">Your tapes</button>'}${this.net?.room ? '<button data-a="leaveRoom">Leave online room</button>' : this.match ? '<button data-a="quit">Leave the match</button>' : ''}${this.sneak ? '<button data-a="home">Leave the chapel</button>' : ''}${this.toTitle && !this.net?.room ? '<button data-a="title">Title menu</button>' : ''}</div>${this.ballList()}<h3>Controls</h3><p><kbd>Space</kbd> or click: hold to wind up, let go in the green, tap to catch <kbd>Trackpad</kbd> or arrow keys: aim <kbd>W A S D</kbd>Run <kbd>G</kbd>Dare run <kbd>C</kbd>Call your own shot <kbd>X</kbd>While calling: the exact part or the whole thing <kbd>B</kbd>Switch ball <kbd>Q</kbd>Bounce it as you walk: tap each time it comes up <kbd>F</kbd>Behind the back <kbd>X</kbd>High or flat arc <kbd>Shift</kbd>Jump, vault, climb <kbd>T</kbd>Watch the tape <kbd>M</kbd>Mute</p><p>To spin yourself, run in a full circle while the ball is in the air.</p><h3>Controller</h3><p>Left stick runs, right stick aims <kbd>A</kbd>or <kbd>ZR</kbd>Throw and catch <kbd>▼</kbd>Use the machine, play a kid <kbd>X</kbd>Call your own shot <kbd>Y</kbd>Dare run <kbd>B</kbd>High or flat arc <kbd>R</kbd>Jump, vault, climb <kbd>◀</kbd>Behind the back <kbd>▲</kbd>Ask for the ball <kbd>▶</kbd>Watch the tape <kbd>L</kbd>Bounce it as you walk <kbd>−</kbd>Switch ball <kbd>+</kbd>The scrotum</p>${canConnect() ? `<div class="row"><button data-pad>Connect a Switch 2 controller</button></div><p class="padsay" role="status">${status()}</p>${remembers() ? '' : '<p>This browser forgets controllers when the page reloads. To change that, open <b>chrome://flags/#enable-web-bluetooth-new-permissions-backend</b>, choose Enabled, restart the browser and connect them once more.</p>'}` : '<p>Switch 2 controllers need Chrome or Edge.</p>'}<h3>Settings${this.match?.pl.set ? ` for ${esc(this.match.pl.name)}` : ''}</h3>${this.setRows()}${
@@ -127,6 +133,7 @@ export const Hud = {
     e.querySelectorAll('[data-r]').forEach(
       (b) =>
         (b.onclick = () => {
+          this.stopLooking();
           this.you.equip(S.balls.find((q) => q.id === b.dataset.r));
           this.persist();
           this.ui.sheet('');
@@ -136,6 +143,7 @@ export const Hud = {
     e.querySelectorAll('[data-b]').forEach(
       (b) =>
         (b.onclick = () => {
+          this.stopLooking();
           this.you.equip(S.balls.find((q) => q.id === b.dataset.b));
           this.you.a.hold = 1;
           this.zone = null;
@@ -373,7 +381,14 @@ export const Hud = {
     // off-screen ball
     let ar = null;
     const bs =
-      m && !m.pl?.human && m.cur.st === 'fly' ? m.cur.ball : me.st !== 'hand' && me.st !== 'none' ? me.ball : null;
+      m && !m.pl?.human && m.cur.st === 'fly'
+        ? m.cur.ball
+        : me.st === 'hand' || me.st === 'none'
+          ? null
+          : /* a lost ball has to be looked for, unless a friend points or you asked for an arrow */
+            this.searching(me) && !(me.look?.point > 0 || this.auto('point'))
+            ? null
+            : me.ball;
     if (play && bs) {
       const u = P.project(bs.position);
       if (u.z < 0 || u.x < 0.02 || u.x > 0.98 || u.y < 0.02 || u.y > 0.98) {
@@ -401,6 +416,11 @@ export const Hud = {
         ar = { x: 0.5 + Math.cos(a) * 0.4, y: 0.5 + Math.sin(a) * 0.34, a };
         lab.push({ t: to.n, x: clamp(ar.x, 0.1, 0.9), y: ar.y + 0.055, c: 'way' });
       } else if (!to.off) lab.push({ t: to.n, x: u.x, y: u.y - 0.03 + Math.sin(this.t * 5) * 0.006, c: 'way on' });
+    }
+    const chalk = play && !this.editing && this.charge < 0 && this.markLabel();
+    if (chalk) {
+      const u = P.project(chalk.p);
+      if (u.z > 0 && u.x > 0.02 && u.x < 0.98) lab.push({ t: chalk.t, x: u.x, y: clamp(u.y, 0.06, 0.94), c: 'alt' });
     }
     const waits = play && !this.editing && this.charge < 0 && this.waitNear();
     if (waits) {
@@ -529,6 +549,11 @@ export const Hud = {
             );
         } else if (me.st === 'dribble') h.push('<kbd>Q</kbd>Tap as it comes up', 'Stop tapping to hold it');
         else if (me.st === 'fly' || me.join) h.push('<kbd>Space</kbd>Catch', '<kbd>Shift</kbd>Jump');
+        else if (this.searching(me))
+          h.push(
+            `<kbd>R</kbd>${['Ask if anybody saw it', 'Ask them to point', 'Ask somebody to fetch it'][Math.min(2, me.look?.asked || 0)]}`,
+            '<kbd>J</kbd>Stop looking',
+          );
         else if (me.st === 'loose' && !me.tossed) h.push('<kbd>R</kbd>Ask for it back');
       }
     }

@@ -30,6 +30,8 @@ import { Online } from './online.js';
 import { Story } from './story.js';
 import { Bouncing } from './bouncing.js';
 import { Relics } from './relics.js';
+import { Search } from './search.js';
+import { Marks } from './marks.js';
 import { Passport } from './passport.js';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 class Kid {
@@ -249,6 +251,7 @@ export class Game {
     }
     k.judge = new Judge(k.call || newCall());
     this.riskThrow(k);
+    this.howThrown(k);
     k.from = { x: k.a.pos.x, y: k.a.pos.y, z: k.a.pos.z, sim: { ...k.sim } };
     k.tt = 0;
     k.far = 0;
@@ -323,6 +326,7 @@ export class Game {
     }
     if (!k.sim || k.st === 'none' || k.st === 'sea' || k.st === 'buried' || k.st === 'mouth') return;
     if (k.gift) return this.giftStep(k, dt);
+    if (k.rest && k.rest === k.sim && this.searching(k)) return void this.lookStep(k, dt);
     k.tt += dt;
     k.acc += dt;
     let n = 0;
@@ -374,7 +378,11 @@ export class Game {
       if (k.judge.fail || (sp < 0.35 && s.y - this.phys.ground(s.x, s.y, s.z) < 0.1 && k.tt > 0.6) || k.tt > 9)
         this.result(k, false, k.judge.fail === 'air' ? 'air' : 'dropped');
     }
-    if (k.st === 'loose') {
+    if (this.searching(k)) {
+      k.stuck += dt;
+      if (k.tossed && k.stuck > 1.7) k.tossed = false;
+      this.lookStep(k, dt);
+    } else if (k.st === 'loose') {
       k.stuck += dt;
       const cf = this.cf,
         high = s.y - k.a.pos.y > 2.0 || k.lastS === 'roofs' || k.lastS === 'far',
@@ -589,7 +597,7 @@ export class Game {
     if (c === 'KeyF' && this.charge >= 0) this.back = !this.back;
     if (c === 'ShiftLeft' || c === 'ShiftRight' || c === 'KeyV') this.parkourPress();
     if (c === 'KeyB' && !k.pk) this.swapBall();
-    if (c === 'KeyR' && k.st === 'loose') this.toss(k, this.inPlay(k.sim));
+    if (c === 'KeyR' && k.st === 'loose') this.searching(k) ? this.askWhere(k) : this.toss(k, this.inPlay(k.sim));
     if (c === 'KeyR' && k.st === 'buried') this.askDig(k);
     if (c === 'KeyR' && k.st === 'mouth') this.dogs.give(this.dogs.list.find((d) => d.ball === k));
     if (c === 'KeyE' && this.dogs.use()) return;
@@ -825,6 +833,8 @@ for (const o of [
   Story,
   Bouncing,
   Relics,
+  Search,
+  Marks,
   Passport,
 ])
   Object.defineProperties(Game.prototype, Object.getOwnPropertyDescriptors(o));

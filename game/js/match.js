@@ -319,7 +319,10 @@ export const Match = {
       if (w.name === 'You') {
         this.coins(3);
         this.save.stats.wins++;
-        if (this.you.data) this.you.data.bond += 8;
+        if (this.you.data) {
+          this.you.data.bond += 8;
+          this.wishEvent(this.you.data, { type: 'win' });
+        }
         this.ui.stamp('You win', '+3 coins', 'big', 4);
         this.ui.say('Teo', `${this.you.data?.name || 'That ball'} carried you. You know that, right?`, 5);
       } else {

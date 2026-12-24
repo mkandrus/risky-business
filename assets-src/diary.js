@@ -67,7 +67,22 @@ const answer = async (x) => {
 };
 const safely = () => {
   const s = game.you;
-  if (s.st === 'loose' || s.st === 'fly' || s.join) go(14, () => s.st !== 'hand' || !!s.join);
+  if (s.st === 'loose' || s.st === 'fly' || s.join)
+    go(14, () => (s.st !== 'hand' || !!s.join) && !(s.rest && s.rest === s.sim));
+  /* nobody throws it back: walk there. The way is not walked in full, but it takes as long */
+  if (game.searching(s)) {
+    const p = s.sim,
+      a = s.a.pos,
+      d = Math.hypot(p.x - a.x, p.z - a.z),
+      slow = 1 + Math.random() * 1.5;
+    note(`(${s.data.name} rolled off. You go looking: ${Math.round(d)} m away)`);
+    go((d / 4) * slow + 1);
+    if (game.searching(s)) {
+      a.set(s.sim.x - 0.4, s.sim.y, s.sim.z);
+      a.y = game.phys.ground(a.x, a.y + 1, a.z, 0, 'crew');
+      go(2);
+    }
+  }
 };
 window.play = {
   help: () =>

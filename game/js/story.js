@@ -7,8 +7,9 @@ import { sentence } from './shots.js';
 import { Danger, Spot, Aim, dangerWord, dangerStep } from './danger.js';
 import { level } from './ui.js';
 import { PLACES } from './places.js';
-import { DREAMS } from './lines.js';
-import { pick } from './util.js';
+import { dreamUp, dreamOf, met, notYetDone } from './secrets.js';
+import { story, how as howLost, last } from './goodbyes.js';
+import { solve } from './shots.js';
 import {
   storyOf,
   sides,
@@ -22,7 +23,6 @@ import {
   BRAVE,
   FIRST,
   countries,
-  HINTS,
   untold,
 } from './bond.js';
 import * as Snd from './audio.js';
@@ -36,9 +36,9 @@ export const inBag = (save) => save.balls.filter((b) => b.state === 'pocket');
 export const isRelic = (d) =>
   d.state === 'relic' ||
   (!!d.dreamed &&
-    (['sea', 'chapel'].includes(d.dream)
-      ? d.state === d.dream
-      : d.dream === 'bus' && !['pocket', 'left', 'abandoned', 'sea', 'chapel'].includes(d.state)));
+    (['sea', 'chapel'].includes(dreamOf(d)?.cost)
+      ? d.state === dreamOf(d).cost
+      : dreamOf(d)?.cost === 'bus' && !['pocket', 'left', 'abandoned', 'sea', 'chapel'].includes(d.state)));
 
 export const Story = {
   // ---------- risk ----------
@@ -71,6 +71,8 @@ export const Story = {
       if (me.st === 'hand' && !me.pk) (this.spotRisk ||= new Spot(this.phys, this.cf)).think(me.a.pos, me.spec());
     }
     this.waitStep(dt);
+    this.markStep(dt);
+    this.homeStep();
     this.riseStep(dt);
     this.relicStep(dt);
   },
@@ -83,6 +85,16 @@ export const Story = {
       today = new Date().toDateString();
     s.bounces++;
     (s.places[id] ||= { first: Date.now(), bounces: 0, landed: 0 }).bounces++;
+    /* what it has touched, for its dreams */
+    const q = this.surf(e.s);
+    if (q.call && !q.shy && k.st !== 'dribble') {
+      const l = ((s.seen ||= {})[id] ||= {});
+      if (l[e.s] || Object.keys(l).length < 40) l[e.s] = (l[e.s] || 0) + 1;
+    }
+    if (been && !(s.met ||= {})[id]) {
+      s.met[id] = 1;
+      this.wishEvent(k.data, { type: 'bounce', place: id });
+    }
     /* one throw is only worth so much, however long the ball rattles about. Bouncing along is counted in bouncing.js */
     k.bounced = (k.bounced || 0) + EVERYDAY.bounce;
     if (k.st !== 'dribble' && k.bounced <= EVERYDAY.throwMost) grow(k.data, { known: EVERYDAY.bounce });
@@ -91,6 +103,7 @@ export const Story = {
       if (s.day) grow(k.data, { known: EVERYDAY.day });
       s.day = today;
       s.days = (s.days || 0) + 1;
+      if (s.days === 3) this.quiet(k.data, 'days', `A third day with ${k.data.name}.`);
       s.taps = 0;
     }
   },
@@ -100,7 +113,9 @@ export const Story = {
       d = k.data;
     k.risk = null;
     k.danger = danger;
+    if (k.how) k.how.danger = danger;
     if (!d) return;
+    if (ok) storyOf(d).far = Math.max(storyOf(d).far || 0, k.far || 0);
     const s = storyOf(d),
       t = sentence(did, this.phys.surf);
     grow(d, worth({ style, danger, called, ok, fresh: freshness(s, t) }));
@@ -115,7 +130,15 @@ export const Story = {
       if (s.places[this.place.name]) s.places[this.place.name].landed++;
       if (danger >= 1.5) {
         const same = s.shots.find((q) => q.t === t && q.place === this.place.name);
-        if (!same) s.shots.push({ t, danger, style, place: this.place.name, at: Date.now() });
+        if (!same)
+          s.shots.push({
+            t,
+            h: did.into ? null : did.hits.slice(0, 4),
+            danger,
+            style,
+            place: this.place.name,
+            at: Date.now(),
+          });
         else if (danger > same.danger) Object.assign(same, { danger, at: Date.now() });
         s.shots = s.shots.sort((a, b) => b.danger - a.danger).slice(0, MOST);
       }
@@ -186,15 +209,22 @@ export const Story = {
         6.5,
       );
     } else if (l >= 1 && !d.dream && said < 2 && l > said) {
-      s.secret ||= /michel|sistin|leonard|raphael|raffael|botticel/i.test(d.name)
-        ? 'chapel'
-        : pick(DREAMS.filter((x) => x.id !== 'chapel')).id;
+      if (!s.secret?.t) {
+        this.dreamStep(d);
+        return;
+      }
       s.said = said + 1;
-      this.ui.say(`About ${d.name}`, HINTS[s.secret][said], 6);
+      s.hint = s.secret.hints[said];
+      this.ui.say(`About ${d.name}`, s.hint, 6);
     } else if (!d.dream && s.secret && said >= 2 && !untold(d).length) {
-      d.dream = s.secret;
+      d.wish = notYetDone(s.secret, d, this.place.name);
+      d.dream = d.wish.cost || 'wish';
+      this.markPlace('told', d);
       this.ui.stamp(d.name, 'told you a secret', 'good', 3);
-      setTimeout(() => this.ui.say(d.name, `I have a dream. It is ${DREAMS.find((q) => q.id === d.dream).t}.`, 7), 900);
+      setTimeout(() => {
+        this.ui.say(d.name, `I have a dream. It is ${d.wish.t}.`, 7);
+        this.ui.say(d.name, d.wish.why, 5);
+      }, 900);
       Snd.sfx.land(9);
     } else {
       s.see = seeing(d);
@@ -203,6 +233,173 @@ export const Story = {
     }
     this.tellT = 9;
     this.persist();
+  },
+  // ---------- dreams ----------
+  /** what this town and this save have to offer a dream */
+  dreamWorld(d) {
+    const cf = this.cf,
+      here = [...new Set(this.place.col.map((c) => c.s))],
+      up = d.parent && this.save.balls.find((b) => b.id === d.parent.id && isRelic(b));
+    return {
+      place: this.place.name,
+      surf: this.phys.surf,
+      here,
+      moving: (cf.moving || []).filter((m) => this.phys.surf[m]?.call),
+      cups: [...new Set(this.place.col.filter((c) => c.t === 'cup').map((c) => c.s))],
+      roofs: (cf.posts || []).some((p) => p[2] >= 4),
+      stairs: here.includes('steps') || here.includes('stairs'),
+      water: cf.seaY > -20 && !!cf.sea,
+      rides: Object.keys(cf.ride || {}),
+      marks: this.save.marks || [],
+      parent: up || null,
+      wins: this.save.stats.wins,
+    };
+  },
+  /** think of a dream. One that might be impossible is tried out first, a little every frame, before anybody hears of it */
+  dreamStep(d) {
+    const s = storyOf(d),
+      taken = this.save.balls
+        .filter((b) => b !== d && b.state === 'pocket')
+        .map((b) => (b.wish || b.story?.secret)?.key),
+      T = this.trying;
+    if (T?.d !== d || T.place !== this.place.name) {
+      const w = dreamUp(d, this.dreamWorld(d), { taken });
+      if (!w.prove) return void (s.secret = w);
+      const c = {
+        hits: [],
+        back: false,
+        spin: false,
+        air: false,
+        jump: false,
+        into: null,
+        sac: false,
+        free: false,
+        ...w.prove,
+      };
+      const spots = [...this.cf.spots, ...this.cf.homes]
+        .slice(0, 5)
+        .map(([x, z, f = 0]) => ({ x, y: this.phys.ground(x, f + 1.5, z), z }));
+      this.trying = { d, w, c, spots, place: this.place.name };
+      return;
+    }
+    if (!T.gen) {
+      const p = T.spots.shift();
+      if (!p) {
+        s.secret = dreamUp(d, this.dreamWorld(d), { taken, proven: false });
+        this.trying = null;
+        return;
+      }
+      T.gen = solve(this.phys, this.place, this.movers, p, { x: p.x + 0.2, y: p.y + 1.4, z: p.z }, this.you.spec(), {
+        call: T.c,
+        tries: 420,
+        enough: 2,
+      });
+    }
+    const r = T.gen.next();
+    if (!r.done) return;
+    T.gen = null;
+    if (r.value.length) (s.secret = T.w), (this.trying = null);
+  },
+  /** something happened that a dream might have been waiting for */
+  wishEvent(d, e) {
+    if (!d || !d.dream || d.dreamed || d.house) return;
+    if (met(dreamOf(d), { place: this.place.name, ...e })) this.dreamTrue(d);
+  },
+  wishShot(k, did) {
+    const d = k.data;
+    if (!d?.dream || d.dreamed) return;
+    const E = k.judge?.events || [],
+      hits = [...did.hits, ...E.map((e) => e.p || e.s)];
+    const s = storyOf(d),
+      w = dreamOf(d);
+    this.wishEvent(d, {
+      type: 'shot',
+      hits: w.deed === 'again' || w.deed === 'count' ? did.hits : hits,
+      back: k.did.back,
+      air: E.length > 0 && !E.some((e) => ['ground', 'road', 'steps', 'stairs', 'quay'].includes(e.s)),
+      far: k.far,
+      steps: k.steps?.size || 0,
+      from: k.from?.y ?? 0,
+      into: did.into,
+      moving: did.hits.some((h) => (this.cf.moving || []).includes(h.split('.')[0])),
+    });
+    if (
+      !d.dreamed &&
+      (!w.place || w.place === this.place.name) &&
+      ['touch', 'far', 'pair', 'steps', 'again', 'count', 'high'].includes(w.deed)
+    )
+      s.tries = (s.tries || 0) + 1;
+  },
+  dreamTrue(d) {
+    d.dreamed = true;
+    grow(d, { risk: 12, known: 13 });
+    this.markPlace('true', d);
+    const w = dreamOf(d);
+    setTimeout(() => {
+      this.ui.stamp('Dream come true', `${d.name} got ${w.t}`, 'big', 4);
+      Snd.sfx.land(12);
+    }, 2200);
+    this.persist();
+  },
+  /** back at the machine it came from */
+  homeStep() {
+    const d = this.you.data;
+    if (!d?.born || d.born !== this.place.name || d.house || this.you.st !== 'hand' || !this.nearDisp()) return;
+    const s = storyOf(d);
+    this.wishEvent(d, { type: 'near', what: 'machine', place: this.place.name });
+    if (countries(d).length < 2 || s.home) return;
+    s.home = 1;
+    this.quiet(d, 'home', `You took ${d.name} back to its machine.`);
+    this.ui.say(d.name, 'It looks smaller.', 4);
+  },
+  /** quiet things you two did, that take care and could have gone wrong. Two of them open a secret as surely as danger does */
+  quiet(d, kind, t) {
+    if (!d || d.house) return;
+    const s = storyOf(d),
+      key = ['found', 'walk'].includes(kind) ? `${kind}@${this.place.name}` : kind;
+    if ((s.quiet ||= {})[key]) return;
+    s.quiet[key] = { t, place: this.place.name, at: Date.now() };
+    grow(d, { known: 4 });
+    setTimeout(() => this.ui.stamp('A quiet thing', t, 'good', 2.8), 700);
+    this.persist();
+  },
+  // ---------- goodbyes ----------
+  /** how this throw began, in case it is the last one */
+  howThrown(k) {
+    if (!k.human) return;
+    k.look = k.rest = null;
+    k.how = {
+      kind: this.run ? 'dare' : this.match ? 'match' : 'throw',
+      shot: k.call ? sentence(k.call, this.phys.surf) : '',
+      danger: 0,
+      at: k.a.pos.clone(),
+    };
+    this.markThrow();
+  },
+  lastStory(d, how) {
+    const w = !d.dreamed && dreamOf(d),
+      p = d.parent && this.save.balls.find((b) => b.id === d.parent.id);
+    return story(d, {
+      how,
+      place: this.place.name,
+      dream: w ? w.t : null,
+      fav: this.save.fav === d.id,
+      parent: p || d.parent || null,
+    });
+  },
+  goodbye(k, d, how, gift) {
+    const h = k.how || {};
+    if (k.risk) h.danger = k.risk.finish();
+    const b = {
+      how: howLost(d, h),
+      story: gift ? this.lastStory({ ...d, dreamed: false, dream: null }, how) : this.lastStory(d, how),
+      last: last(d, h, gift),
+    };
+    d.bye = `${gift ? 'It got what it dreamed of.' : b.how} ${b.story}`;
+    /* chalk goes where you stood, not where the water is */
+    if (knows(d) || gift) this.markPlace(gift ? 'true' : 'lost', d, h.at);
+    if (this.save.fav === d.id) this.save.fav = null;
+    return b;
   },
   /** a picture of you two, as soon as you know each other. Called right after a frame is drawn */
   photoStep() {
@@ -263,13 +460,17 @@ export const Story = {
   strangers(to) {
     return to === 'chapel' || to === this.save.at ? [] : inBag(this.save).filter((b) => !knows(b));
   },
-  leaveBall(d) {
+  /** at: where it lies, if that isn't under your feet */
+  leaveBall(d, at) {
     const p = this.you.a.pos,
       here = this.place.name === this.save.at,
       s = this.cf.start[0];
     d.state = 'left';
     d.left = Date.now();
-    d.wait = { at: this.save.at, p: here ? [p.x, this.phys.ground(p.x, p.y + 0.5, p.z, 0, 'crew'), p.z] : null };
+    d.wait = {
+      at: this.save.at,
+      p: at || (here ? [p.x, this.phys.ground(p.x, p.y + 0.5, p.z, 0, 'crew'), p.z] : null),
+    };
     if (this.you.data !== d) return;
     this.you.data = null;
     const n = inBag(this.save)[0];
@@ -286,6 +487,7 @@ export const Story = {
     if (knows(d)) {
       d.state = 'abandoned';
       d.lostAt = d.wait?.at;
+      d.bye = `You let it go. ${this.lastStory(d, 'abandoned')}`;
       delete d.wait;
     } else this.save.balls = this.save.balls.filter((b) => b !== d);
     if (this.save.fav === d.id) this.save.fav = null;
@@ -368,6 +570,9 @@ export const Story = {
     if (trip) {
       d.bond += 3;
       this.closeCall(d, 'Left behind, and still there when you came back');
+      storyOf(d).waited = this.place.name;
+      this.markPlace('left', d);
+      this.quiet(d, 'waited', `You went back for ${d.name}.`);
     }
     if (!this.you.data) {
       this.you.equip(d);
@@ -382,7 +587,7 @@ export const Story = {
   waitNear() {
     const p = this.me.a.pos;
     if (this.sneak || this.match || this.run) return null;
-    return (this.waiting || []).find((w) => Math.hypot(p.x - w.p.x, p.y - w.p.y, p.z - w.p.z) < 14) || null;
+    return (this.waiting || []).find((w) => Math.hypot(p.x - w.p.x, p.y - w.p.y, p.z - w.p.z) < 4.5) || null;
   },
 };
 export const placeName = (id) => PLACES[id]?.title || 'somewhere';

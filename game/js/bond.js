@@ -59,8 +59,8 @@ export const worth = ({ style = 0, danger = 0, called = false, ok = true, fresh 
   ok
     ? { risk: 0.5 * danger * fresh, known: (called ? 0.4 : 0.16) * style * fresh }
     : { risk: danger >= 3 ? 0.25 * danger * fresh : 0, known: 0 };
-/** familiarity from simply being around: a bounce, one of a walking pattern (tap, less as the day goes on), a minute in your hand, another day, another country */
-export const EVERYDAY = { bounce: 0.12, tap: 0.05, throwMost: 1, minute: 0.5, day: 3, country: 6 };
+/** familiarity from simply being around: a bounce, one of a walking pattern (tap standing still, step on the move; less as the day goes on), a minute in your hand, another day, another country */
+export const EVERYDAY = { bounce: 0.12, tap: 0.05, step: 0.13, throwMost: 1, minute: 0.5, day: 3, country: 6 };
 /** the first catch this dangerous (dangerStep 3) is something neither of you forgets */
 export const BRAVE = 5,
   FIRST = 5;
@@ -68,23 +68,19 @@ export const BRAVE = 5,
 const countryOf = (id) => (PLACES[id]?.from || id).split(', ').pop();
 export const countries = (d) => [...new Set(Object.keys(storyOf(d).places).map(countryOf))];
 
-/** what a ball lets slip before it tells you its dream: once you know each other a little, and once more later */
-export const HINTS = {
-  bell: ['It goes very still when a bell rings.', 'It asked what the loudest thing in town is.'],
-  steps: ['It keeps looking at the stairs.', 'It counted the steps. Twice.'],
-  far: ['It likes the long way round.', 'It asked how far twenty metres is.'],
-  funi: ['It watches everything that drives past.', 'It asked if you can bounce off something that is leaving.'],
-  three: ['It never wants to stop at one wall.', 'It is making a list of things to touch.'],
-  sea: ['It listens to the water.', 'It asked where the water goes.'],
-  bus: ['It waves at strangers.', 'It asked where the last stop is.'],
-  chapel: ['It keeps looking up.', 'It asked if ceilings can be famous.'],
-};
-/** what still has to happen before it trusts you with its dream. Empty: it is ready to tell */
+/** what still has to happen before it trusts you with its dream. Empty: it is ready to tell.
+ *  Danger opens it, and so do two quiet things that take care: see `quiet` in story.js */
 export function untold(d) {
   const s = storyOf(d),
-    l = [];
+    l = [],
+    calm = Object.keys(s.quiet || {}).length;
   if (level(d.bond) < 2) l.push('get to know it better');
   if (countries(d).length < 2) l.push('bounce it in a second country');
-  if ((s.top || 0) < BRAVE) l.push('dare something very risky together');
+  if ((s.top || 0) < BRAVE && calm < 2)
+    l.push(
+      calm
+        ? 'share one more quiet thing, or dare something very risky together'
+        : 'dare something very risky together, or share two quiet things: a long walk without it getting away, going back for it, looking until you find it',
+    );
   return l;
 }

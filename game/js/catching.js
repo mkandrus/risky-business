@@ -4,21 +4,16 @@ import { parent, missBy, nearMiss } from './parts.js';
 import { THREE } from './render.js';
 import { sentence, risk, FLAIR } from './shots.js';
 import { dangerWord } from './danger.js';
-import { grow, storyOf } from './bond.js';
+import { wantsToGo, dreamOf } from './secrets.js';
 import * as Snd from './audio.js';
 import { esc } from './ui.js';
 import { newCall } from './loop.js';
 import { clamp, lerp, pick } from './util.js';
 import { DT } from './physics.js';
-import { LINES, DREAMS, DARES, has } from './lines.js';
+import { LINES, DARES, has } from './lines.js';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 /** seconds after a catch in which the button does nothing: whoever pressed it still meant to catch. Held longer, it winds up */
 const CALM = 0.4;
-/** for a ball you never landed a shot with: it may still have walked a long way with you */
-const metLine = (d) => {
-  const n = storyOf(d).bounces;
-  return n > 20 ? `It bounced ${n} times beside you.` : 'You had only just met.';
-};
 export const Catching = {
   // ---------- catching ----------
   reachOf(k) {
@@ -140,6 +135,7 @@ export const Catching = {
     k.tossed = false;
     k.a.hold = 1;
     k.a.reach = null;
+    this.foundIt(k);
     this.join(k, (v) => (this.palmed(k, v), then?.()));
     k.sim = null;
   },
@@ -445,27 +441,7 @@ export const Catching = {
           Snd.sfx.coin();
           setTimeout(() => this.ui.say('Dare done', `${x.t}. +${x.pay} coin${x.pay > 1 ? 's' : ''}`), 1800);
         }
-    const D = d.dream && !d.dreamed ? d.dream : null;
-    if (
-      D &&
-      ((D === 'bell' && did.hits.some((h) => ['bell', 'shipbell'].includes(parent(h)))) ||
-        (D === 'steps' && k.steps.size >= 15) ||
-        (D === 'far' && k.far >= 20) ||
-        (D === 'funi' && did.hits.some((h) => this.cf.moving.includes(parent(h)))) ||
-        (D === 'three' && new Set(did.hits.map(parent)).size >= 4))
-    ) {
-      d.dreamed = true;
-      grow(d, { risk: 12, known: 13 });
-      setTimeout(() => {
-        this.ui.stamp(
-          'Dream come true',
-          `${d.name} got ${DREAMS.find((q) => q.id === D).t.replace(/^to /, 'to ')}`,
-          'big',
-          4,
-        );
-        Snd.sfx.land(12);
-      }, 3000);
-    }
+    this.wishShot(k, did);
     this.persist();
   },
   splash(k) {
@@ -529,7 +505,8 @@ export const Catching = {
     }
     this.streak = 0;
     Snd.heat(0);
-    const dream = d.dream === (how === 'sea' ? 'sea' : 'bus');
+    const dream = wantsToGo(d, how),
+      bye = this.goodbye(k, d, how, dream);
     d.state = how;
     d.lostAt = this.place.name;
     d.left = Date.now();
@@ -539,11 +516,12 @@ export const Catching = {
     }
     k.data = null;
     this.persist();
-    this.farewell(d, how, dream);
+    this.farewell(d, how, dream, bye);
   },
-  farewell(d, how, dream) {
+  farewell(d, how, dream, bye) {
+    const where = how === 'sea' ? this.cf.lost : this.cf.ride[how];
     this.openSheet(
-      `<div><h2>${dream ? `${esc(d.name)} did it` : `${esc(d.name)} ${how === 'sea' ? this.cf.lost[0] : this.cf.ride[how][0]}`}</h2><div class="row">${d.thumb ? `<img src="${d.thumb}" width="150" height="150" alt="${esc(d.name)}">` : ''}</div><p>${dream ? `All ${esc(d.name)} ever wanted was ${DREAMS.find((q) => q.id === d.dream).t}. You got it there. It will turn up in Rome, among the relics. And look: it left you a golden token for the ball machine.` : how === 'sea' ? this.cf.lost[1] : this.cf.ride[how][1]}</p><p>${d.landed ? `Together you landed ${d.landed} shot${d.landed > 1 ? 's' : ''}.${d.bestT ? ` The best was ${esc(d.bestT)}.` : ''}` : metLine(d)}${d.scuffs.length ? ` It carried a scuff from ${esc(d.scuffs[d.scuffs.length - 1].s)}.` : ''}</p>${dream ? '' : '<p>You knew the risk. That was the point of it.</p>'}<div class="row"><button class="hot" data-a="close">Say goodbye</button></div></div>`,
+      `<div><h2>${dream ? `${esc(d.name)} did it` : `${esc(d.name)} ${where[0]}`}</h2><div class="row">${d.story?.pic ? `<img class="byepic" src="${d.story.pic}" width="150" height="150" alt="You and ${esc(d.name)}">` : ''}${d.thumb ? `<img src="${d.thumb}" width="150" height="150" alt="${esc(d.name)}">` : ''}</div><p>${dream ? `All ${esc(d.name)} ever wanted was ${esc(dreamOf(d).t)}. You got it there. It will turn up in Rome, among the relics. And look: it left you a golden token for the ball machine.` : where[1]}</p>${dream ? '' : `<p>${esc(bye.how)}</p>`}<p>${esc(bye.story)}</p><p>${esc(bye.last)}</p><div class="row"><button class="hot" data-a="close">Say goodbye</button></div></div>`,
       {
         close: () => {
           if (!this.save.balls.some((b) => b.state === 'pocket') && this.save.coins < 1) {
@@ -559,7 +537,7 @@ export const Catching = {
   },
   arrived(k) {
     const d = k.data,
-      dream = d.dream === 'chapel';
+      dream = dreamOf(d)?.cost === 'chapel';
     d.state = 'chapel';
     if (dream) {
       d.dreamed = true;

@@ -5,6 +5,7 @@ import * as Snd from './audio.js';
 import { esc } from './ui.js';
 import { clamp, damp, smooth, angleDiff, pick } from './util.js';
 import { isRelic } from './story.js';
+import { dreamOf } from './secrets.js';
 const SEEN = [
   'He saw that. It does not count if they see it.',
   'Lovely. Also, he watched the whole thing. Again, but sneaky.',
@@ -140,7 +141,7 @@ export class Chapel {
         here() &&
         g.ui.say(
           'Juno',
-          g.you.data?.dream === 'chapel'
+          g.you.data && dreamOf(g.you.data)?.cost === 'chapel'
             ? `Okay. ${nm} wants to stay here. Find a post, get behind it, and don't let anyone see.`
             : `Look up. Okay, now look for a gold ring behind a post. If ${nm} stays, ${nm} stays for good.`,
           8,

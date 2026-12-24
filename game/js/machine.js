@@ -31,6 +31,7 @@ export const Machine = {
     if (!token && this.save.coins < 1) return this.ui.say('Juno', 'You need a coin. Do a dare, or beat one of us.');
     if (this.save.balls.filter((b) => b.state === 'pocket').length >= 8)
       return this.ui.say('Teo', 'Your scrotum is full. That is a beautiful problem.');
+    this.stopLooking();
     if (!token) this.coins(-1);
     this.token = token || null;
     Snd.sfx.coin();
@@ -177,6 +178,7 @@ export const Machine = {
         return;
       }
       d.name = n;
+      d.born = this.place.name;
       d.thumb = this.thumb(d);
       this.save.balls.push(d);
       this.you.equip(d);

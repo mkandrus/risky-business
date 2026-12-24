@@ -7,6 +7,7 @@ import { esc, level } from './ui.js';
 import { isRelic, inBag } from './story.js';
 import { storyOf } from './bond.js';
 import { tokenOf } from './junior.js';
+import { dreamOf } from './secrets.js';
 import * as Snd from './audio.js';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const UP = V(0, 1, 0),
@@ -18,8 +19,7 @@ const slot = (i) => {
   return V(AT.x + (up ? 0.17 : -0.12), up ? AT.high : AT.low, AT.z0 + (i % AT.n) * AT.step);
 };
 /** a deed is done and you are close: it could go up now. A dream that costs you the ball needs no asking */
-export const canAscend = (d) =>
-  d.state === 'pocket' && !!d.dreamed && !['sea', 'bus', 'chapel'].includes(d.dream) && level(d.bond) >= 3;
+export const canAscend = (d) => d.state === 'pocket' && !!d.dreamed && !dreamOf(d)?.cost && level(d.bond) >= 3;
 
 export const Relics = {
   // ---------- going up ----------
@@ -63,6 +63,7 @@ export const Relics = {
     k.ball.visible = false;
     k.data = null;
     const d = R.d;
+    this.markPlace('up', d);
     d.state = 'relic';
     d.left = Date.now();
     d.lostAt = this.place.name;
@@ -180,6 +181,17 @@ export const Relics = {
       const D = Math.hypot(p.x - q.p.x, (p.z - q.p.z) * 1.6);
       if (D < bd) (bd = D), (best = q);
     }
+    /* a child that came to see its parent */
+    const me = this.you.data,
+      up = me?.parent && this.relics.find((q) => q.d.id === me.parent.id);
+    if (up && Math.hypot(p.x - up.p.x, p.z - up.p.z) < 1.6) {
+      if ((this.meetT1 = (this.meetT1 || 0) + dt) > 2 && !up.met) {
+        up.met = 1;
+        this.ui.say(up.d.name, `You bounce like me. Sorry about that.`, 5);
+        this.quiet(me, 'parent', `${me.name} met ${up.d.name}.`);
+        this.wishEvent(me, { type: 'near', what: 'parent', id: up.d.id, place: this.place.name });
+      }
+    } else this.meetT1 = 0;
     this.relicNear = this.you.st === 'hand' || !this.you.data ? best : null;
   },
   /** E by the shelf: take one, or put it back. True if the key was for this */

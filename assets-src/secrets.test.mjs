@@ -1,0 +1,204 @@
+// Dreams: can every kind be put together from a ball's history, does the right thing make it come true, and do goodbyes tell the truth?
+//   node assets-src/secrets.test.mjs          add `list` to read a page of dreams
+import assert from 'node:assert';
+import fs from 'node:fs';
+const { options, dreamUp, met, wantsToGo, dreamOf, notYetDone } = await import('../game/js/secrets.js'),
+  { story, how, last } = await import('../game/js/goodbyes.js'),
+  { PLACES } = await import('../game/js/places.js');
+const world = (id, o = {}) => {
+  const p = JSON.parse(fs.readFileSync(new URL(`../game/data/${id}.json`, import.meta.url))),
+    cf = PLACES[id],
+    here = [...new Set(p.col.map((c) => c.s))],
+    surf = { ...p.surf };
+  for (const m of cf.moving) surf[m] ||= { label: 'the ' + m, call: true, risk: 4 };
+  return {
+    place: id,
+    surf,
+    here,
+    moving: cf.moving,
+    cups: [...new Set(p.col.filter((c) => c.t === 'cup').map((c) => c.s))],
+    roofs: (cf.posts || []).some((q) => q[2] >= 4),
+    stairs: true,
+    water: cf.seaY > -20,
+    rides: Object.keys(cf.ride),
+    marks: [],
+    parent: null,
+    wins: 0,
+    ...o,
+  };
+};
+const W = { valparaiso: world('valparaiso'), bangkok: world('bangkok'), perugia: world('perugia') };
+const ball = (o = {}) => ({
+  id: 'me',
+  name: 'Gub',
+  kind: 'swirl',
+  seed: 0,
+  bond: 40,
+  born: 'valparaiso',
+  scuffs: [],
+  ...o,
+});
+const lived = (o = {}) =>
+  ball({
+    story: {
+      bounces: 90,
+      places: { valparaiso: {} },
+      shots: [{ t: 'off the telescope and catch it', h: ['scope'], danger: 5.2, place: 'valparaiso' }],
+      recent: [],
+      close: [],
+      brave: 0,
+      seen: {
+        valparaiso: { mural: 9, scope: 1, bench: 2, kiosk: 3 },
+        bangkok: { cart: 2, drum: 1 },
+        perugia: { cafe: 1, well: 2 },
+      },
+      far: 13,
+      rhythm: 14,
+      ...o,
+    },
+  });
+/* every dream reads well and can be recognised */
+const deeds = new Set(),
+  texts = new Set();
+for (const [id, w] of Object.entries(W))
+  for (let i = 0; i < 60; i++) {
+    const c = {
+      ...w,
+      marks: [
+        { kind: 'lost', id: 'x', name: 'Pickle', place: id },
+        { kind: 'left', id: 'me', name: 'Gub', place: id },
+      ],
+      parent: { id: 'pa', name: 'Pa' },
+    };
+    for (const o of options(lived(), c)) {
+      deeds.add(o.deed || o.cost);
+      texts.add(o.t);
+      assert(
+        /^to /.test(o.t) && !/off something|undefined|NaN/.test(o.t + o.why + o.hints.join()),
+        o.t + ' | ' + o.why + ' | ' + o.hints,
+      );
+      assert.equal(o.hints.length, 2);
+      assert(o.hints.every((h) => !/undefined/.test(h)) && o.w > 0);
+    }
+  }
+console.log(deeds.size, 'kinds of dream,', texts.size, 'different ones from one ball in three towns');
+assert(deeds.size >= 20 && texts.size > 150);
+/* only the right thing counts */
+const shot = { type: 'shot', place: 'valparaiso', hits: [], far: 3, steps: 0, from: 0 };
+assert(met({ deed: 'touch', id: 'scope', place: 'valparaiso' }, { ...shot, hits: ['scope'] }));
+assert(!met({ deed: 'touch', id: 'scope', place: 'valparaiso' }, { ...shot, hits: ['scope'], place: 'bangkok' }));
+assert(!met({ deed: 'touch', id: 'scope', back: 1 }, { ...shot, hits: ['scope'] }));
+assert(met({ deed: 'touch', id: 'mural' }, { ...shot, hits: ['mural.eye'] }), 'a part of it is it');
+assert(!met({ deed: 'pair', ids: ['mural', 'bench'] }, { ...shot, hits: ['mural'] }));
+assert(
+  met({ deed: 'again', ids: ['mural', 'bench'] }, { ...shot, hits: ['mural', 'bench'] }) &&
+    !met({ deed: 'again', ids: ['mural', 'bench'] }, { ...shot, hits: ['bench', 'mural'] }),
+);
+assert(
+  met({ deed: 'far', n: 14 }, { ...shot, far: 14.2 }) && !met({ deed: 'far', n: 14 }, { type: 'walk', n: 99, m: 999 }),
+);
+assert(
+  met({ deed: 'stroll', m: 80 }, { type: 'walk', n: 40, m: 81 }) &&
+    met({ deed: 'walk', n: 25 }, { type: 'walk', n: 25, m: 5 }),
+);
+assert(!met({ cost: 'sea' }, shot));
+/* the kinds that cost a ball */
+const sea = ball({ dream: 'sea', wish: { cost: 'sea', t: 'x' } }),
+  bus = ball({ dream: 'bus', wish: { cost: 'bus', ride: 'larder', t: 'x' } });
+assert(
+  wantsToGo(sea, 'sea') &&
+    !wantsToGo(sea, 'bus') &&
+    wantsToGo(bus, 'larder') &&
+    !wantsToGo(bus, 'bus') &&
+    !wantsToGo(bus, 'sea'),
+);
+/* saves from before: one word */
+for (const id of ['bell', 'steps', 'far', 'funi', 'three', 'sea', 'bus', 'chapel'])
+  assert(dreamOf(ball({ dream: id })).t);
+assert(wantsToGo(ball({ dream: 'bus' }), 'chute'));
+assert.notEqual(
+  notYetDone({ deed: 'see', place: 'bangkok' }, lived({ places: { valparaiso: {}, bangkok: {} } }), 'bangkok').place,
+  'bangkok',
+);
+for (const w of [
+  { deed: 'walk', n: 25 },
+  { deed: 'far', n: 14 },
+  { deed: 'stroll', m: 80 },
+  { deed: 'found', secs: 30 },
+]) {
+  const d = lived({ rhythm: 56, far: 17, stroll: 90, long: 41 }),
+    q = notYetDone(w, d, 'bangkok');
+  assert(q.n > 17 || q.m > 90 || q.secs > 41, JSON.stringify(q));
+  assert(q.deed !== 'walk' || q.n > 56);
+}
+/* names and nature pull, but don't decide */
+const count = (o, f, n = 1500) => {
+  let k = 0;
+  for (let i = 0; i < n; i++) if (f(dreamUp({ ...lived(), ...o }, W.valparaiso))) k++;
+  return k / n;
+};
+const row = (name, f) => {
+  const a = count({ name: 'Gub' }, f),
+    b = count({ name }, f);
+  console.log(name.padEnd(13), 'pull', a.toFixed(2), '->', b.toFixed(2));
+  assert(b > a * 1.8 && b < 0.97, name);
+};
+row('Michelangelo', (o) => o.cost === 'chapel');
+row('Nemo', (o) => o.cost === 'sea');
+row('Moon Two', (o) => ['high', 'far'].includes(o.deed));
+row('Pickle', (o) => o.key === 'food' || o.ride === 'larder');
+row('La Jefa', (o) => o.key === 'bell' || o.key === 'look');
+row('Casper', (o) => o.deed === 'found');
+const quiet = (o) => ['walk', 'stroll', 'home', 'found', 'see', 'mark'].includes(o.deed);
+assert(count({ seed: 2 }, quiet) > count({ seed: 1 }, quiet) + 0.1, 'a homely ball dreams quieter than a daring one');
+if (process.argv.includes('list'))
+  for (const [n, id] of [
+    ['Gub', 'valparaiso'],
+    ['Nemo', 'valparaiso'],
+    ['Pickle', 'bangkok'],
+    ['La Jefa', 'perugia'],
+    ['Moon Two', 'bangkok'],
+    ['Tiny Tim', 'perugia'],
+    ['Casper', 'valparaiso'],
+    ['Gerald', 'bangkok'],
+    ['Plum', 'perugia'],
+    ['Contessa', 'bangkok'],
+  ])
+    for (let i = 0; i < 2; i++) {
+      const o = dreamUp({ ...lived(), name: n }, W[id]);
+      console.log(`${n}: "I have a dream. It is ${o.t}. ${o.why}"\n     ${o.hints.join(' ')}`);
+    }
+/* goodbyes */
+const say = (d, c, k) => [how(d, k), story(d, c), last(d, k)].join(' ');
+const stroll = say(lived(), { how: 'sea', place: 'valparaiso' }, { kind: 'stroll', n: 9, danger: 0 });
+assert(/only walking/.test(stroll) && !/knew the risk/.test(stroll), stroll);
+assert(
+  /knew the risk/i.test(
+    say(lived(), { how: 'sea', place: 'bangkok' }, { kind: 'throw', danger: 6, shot: 'off the drum and catch it' }),
+  ),
+);
+assert(!/knew the risk/i.test(say(lived(), { how: 'sea', place: 'bangkok' }, { kind: 'throw', danger: 1 })));
+assert(
+  /three times|3 times/.test(story(lived({ saved: 3 }), { how: 'sea', place: 'bangkok' })) &&
+    /fourth/.test(story(lived({ saved: 3 }), { how: 'sea', place: 'bangkok' })),
+);
+assert(
+  /never told you/.test(
+    story(lived({ secret: { t: 'x' }, said: 1, hint: 'It keeps looking up.' }), { how: 'bus', place: 'bangkok' }),
+  ),
+);
+assert(
+  /same way/.test(
+    story(lived(), { how: 'sea', place: 'bangkok', parent: { name: 'Pa', state: 'sea', lostAt: 'bangkok' } }),
+  ),
+);
+assert(/only just met/.test(story(ball({ bond: 0 }), { how: 'sea', place: 'bangkok' })));
+console.log(
+  say(
+    lived({ saved: 3 }),
+    { how: 'sea', place: 'bangkok' },
+    { kind: 'throw', danger: 6, shot: 'off the fruit boat and catch it' },
+  ),
+);
+console.log(stroll);
+console.log('SECRETS OK');
