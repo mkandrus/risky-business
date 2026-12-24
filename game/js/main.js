@@ -86,7 +86,7 @@ try {
     await texturesReady();
     R.cubeInit = false;
     R.u.uTape.value = R.u.uSlow.value = 0;
-    R.u.uExpo.value = PLACES[id].expo;
+    R.look(PLACES[id]);
     if (id !== 'chapel') {
       save.at = id;
     }

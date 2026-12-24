@@ -1,6 +1,7 @@
 // Rendering: PBR street with baked sky light, live sun, a fisheye "filmer" lens and tape-style replays.
 import { filesOf } from './local.js';
 import * as THREE from 'three';
+import { growTwigs } from './twigs.js';
 export { THREE };
 const LIN = new Uint16Array(256);
 for (let i = 0; i < 256; i++) {
@@ -8,6 +9,8 @@ for (let i = 0; i < 256; i++) {
   LIN[i] = Math.round((c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4) * 65535);
 }
 export const G = {
+  amb: { value: new THREE.Vector3(1, 1, 1) },
+  ambSnow: { value: new THREE.Vector3(1, 1, 1) },
   // shared uniforms
   time: { value: 0 },
   noise: { value: null },
@@ -124,7 +127,7 @@ const lens = /* glsl */ `
 uniform float uFish, uAsp; // uFish: half-angle bend, 0 = rectilinear
 vec2 bend(vec2 p){ if(uFish<.01) return p; float m=length(vec2(uAsp,1.)); vec2 q=vec2(p.x*uAsp,p.y)/m; float r=length(q); float s=tan(r*uFish)/tan(uFish); q*=s/max(r,1e-4); return vec2(q.x/uAsp,q.y)*m; }`;
 const finalF = /* glsl */ `
-precision highp float; in vec2 v; out vec4 o; uniform sampler2D tA,tB,tN; uniform vec2 uRes; uniform float uTime,uTape,uSlow,uExpo,uSat,uFade,uFocus,uPunch; uniform vec3 uFadeC; ${lens}
+precision highp float; in vec2 v; out vec4 o; uniform sampler2D tA,tB,tN; uniform vec2 uRes; uniform vec2 uLook; uniform float uTime,uTape,uSlow,uExpo,uSat,uFade,uFocus,uPunch; uniform vec3 uFadeC; ${lens}
 vec3 agx(vec3 c){ const mat3 a=mat3(.842479062253094,.0423282422610123,.0423756549057051,.0784335999999992,.878468636469772,.0784336,.0792237451477643,.0791661274605434,.879142973793104);
  const mat3 b=mat3(1.19687900512017,-.0528968517574562,-.0529716355144438,-.0980208811401368,1.15190312990417,-.0980434501171241,-.0990297440797205,-.0989611768448433,1.15107367264116);
  c=a*max(c,vec3(1e-6)); c=clamp((log2(c)+12.47393)/(4.026069+12.47393),0.,1.); vec3 x2=c*c,x4=x2*x2; c=15.5*x4*x2-40.14*x4*c+31.96*x4-6.868*x2*c+.4298*x2+.1191*c-.00232;
@@ -136,7 +139,7 @@ void main(){ vec2 p=v*2.-1.; vec2 pp=p;
  if(uPunch>.02){ vec3 zz=c; for(int i=1;i<6;i++) zz+=src(bend(p*(1.-uPunch*.018*float(i)*smoothstep(.15,.9,r)))); c=mix(c,zz/6.,.85); } vec2 t=1.6/uRes; vec3 bl=(src(q+vec2(t.x,t.y))+src(q+vec2(-t.x,t.y))+src(q+vec2(t.x,-t.y))+src(q-t))*.25; c=max(c+(c-bl)*mix(.35,.9,uTape),0.);
  if(uTape>0.){ vec3 y=vec3(0.); for(int i=-3;i<=3;i++) y+=src(q+vec2(float(i)*.006,0.)); y/=7.; float l=dot(c,vec3(.3,.59,.11)); vec3 ch=y-dot(y,vec3(.3,.59,.11)); c=mix(c,l+ch*1.15,uTape*.75); }
  c*=uExpo; c*=mix(1.,.42,smoothstep(.62,1.12,r*(1.+.12*uFish))*(.55+.45*uTape+.5*uSlow)); c=agx(c); c=pow(max(c,0.),vec3(1.)); 
- c=mix(c,c*c*(3.-2.*c),.22); c*=mix(vec3(1.),vec3(1.03,1.,.965),.8); 
+ c=min(c*uLook.x,vec3(1.)); c=mix(c,c*c*(3.-2.*c),uLook.y); c*=mix(vec3(1.),vec3(1.03,1.,.965),.8); 
  float g=texture(tN,gl_FragCoord.xy/256.+fract(uTime*vec2(13.7,7.3))).a-.5; c+=g*(.028+.05*uTape); if(uTape>0.){ c=mix(c,floor(c*48.+.5)/48.,uTape*.25); c*=1.-uTape*.05*sin(v.y*960.*3.1416); }
  float lensR=length(vec2(pp.x*uAsp,pp.y)); if(uTape>.5) c*=1.-smoothstep(1.86,1.93,lensR);
  c=mix(c,uFadeC,uFade); o=vec4(clamp(c,0.,1.),1.); }`;
@@ -201,6 +204,7 @@ export class Renderer {
       uSlow: { value: 0 },
       uExpo: { value: 1 },
       uSat: { value: 1.12 },
+      uLook: { value: new THREE.Vector2(1, 0.22) },
       uFish: { value: 0.35 },
       uAsp: { value: 1 },
       uFade: { value: 0 },
@@ -238,6 +242,15 @@ export class Renderer {
     this.u.uRes.value.set(this.W, this.H);
     this.asp = w / h;
     this.u.uAsp.value = this.asp;
+  }
+  /** How a place's picture is developed. All optional: expo, sat (colour), white (gain after the film curve), punch (contrast),
+   *  ambient and snowlight (what the baked light is multiplied by, on everything and on snow) */
+  look({ expo = 1, sat = 1.12, white = 1, punch = 0.22, ambient = [1, 1, 1], snowlight = ambient }) {
+    this.u.uExpo.value = expo;
+    this.u.uSat.value = sat;
+    this.u.uLook.value.set(white, punch);
+    G.amb.value.set(...ambient);
+    G.ambSnow.value.set(...snowlight);
   }
   /** Sky from a cube-root encoded panorama: background, reflections and ambient all come from it. */
   async sky(url, range, sun, power = 4.4, color = [1, 0.93, 0.82]) {
@@ -572,11 +585,12 @@ export function streetMat(name, lm, lmRange, clean = false, box = null, panes = 
   }
   m.onBeforeCompile = (s) => {
     s.uniforms.uNz = G.noise;
+    s.uniforms.uAmb = name === 'snow' ? G.ambSnow : G.amb;
     s.vertexShader = s.vertexShader
       .replace('#include <common>', '#include <common>\nvarying vec3 vWp;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvWp=(modelMatrix*vec4(position,1.)).xyz;');
     s.fragmentShader = s.fragmentShader
-      .replace('#include <common>', '#include <common>\nvarying vec3 vWp; uniform sampler2D uNz;')
+      .replace('#include <common>', '#include <common>\nvarying vec3 vWp; uniform sampler2D uNz; uniform vec3 uAmb;')
       .replace(
         '#include <color_fragment>',
         `#include <color_fragment>
@@ -590,8 +604,8 @@ export function streetMat(name, lm, lmRange, clean = false, box = null, panes = 
       /* soft lumps, a fine crust, bluer in the hollows, and here and there a glint */
       s.fragmentShader = s.fragmentShader
         .replace(
-          'varying vec3 vWp; uniform sampler2D uNz;',
-          `varying vec3 vWp; uniform sampler2D uNz;
+          'uniform sampler2D uNz;',
+          `uniform sampler2D uNz;
           float lumps(vec2 p){ return texture2D(uNz,p*.043).r*.5+texture2D(uNz,p*.21+.3).g*.10+texture2D(uNz,p*1.3).r*.022; }`,
         )
         .replace(
@@ -659,7 +673,9 @@ export function streetMat(name, lm, lmRange, clean = false, box = null, panes = 
     if (lm)
       s.fragmentShader = s.fragmentShader.replace(
         '#include <lights_fragment_maps>',
-        THREE.ShaderChunk.lights_fragment_maps.replace(/iblIrradiance \+= getIBLIrradiance\([^)]*\);/, '') +
+        THREE.ShaderChunk.lights_fragment_maps
+          .replace(/iblIrradiance \+= getIBLIrradiance\([^)]*\);/, '')
+          .replace('lightMapTexel.rgb * lightMapIntensity', 'lightMapTexel.rgb * lightMapIntensity * uAmb') +
           `\n { float occ=clamp(dot(texture2D(lightMap,vLightMapUv).rgb*lightMapIntensity,vec3(.33))*1.5,0.,1.); radiance*=${name.startsWith('wet') ? 'mix(1.,occ,.25)' : 'occ'}; }`,
       );
   };
@@ -717,6 +733,7 @@ export async function loadPlace(R, id, look = '', onProgress = () => {}) {
     if (name === 'chain') o.castShadow = false;
     g.add(o);
   }
+  if (d.cards) growTwigs(d.cards, g);
   R.scene.add(g);
   d.group = g;
   return d;
