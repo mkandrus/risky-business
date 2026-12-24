@@ -7,6 +7,7 @@ import { Clips } from './moves.js';
 import * as Snd from './audio.js';
 import { PLACES } from './places.js';
 import { Locals } from './locals.js';
+import { Dogs } from './dogs.js';
 import { connect, recall, looking, status, held, canConnect, poll } from './pads.js';
 const ui = new UI(),
   R = new Renderer(document.getElementById('c'));
@@ -82,6 +83,7 @@ try {
     wearD = wear;
     if (moves && !Actor.clips) Actor.clips = new Clips(moves);
     await Locals.load(id);
+    await Dogs.load(PLACES[id].dogs);
     await Promise.race([document.fonts?.ready, new Promise((r) => setTimeout(r, 2500))]);
     await texturesReady();
     R.cubeInit = false;
