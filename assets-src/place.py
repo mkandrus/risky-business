@@ -353,8 +353,9 @@ class Place:
     def bmat(s,tex,far=False):
         if tex in bpy.data.materials: return bpy.data.materials[tex]
         m=bpy.data.materials.new(tex); m.use_nodes=True; nt=m.node_tree; b=nt.nodes['Principled BSDF']; vc=nt.nodes.new('ShaderNodeVertexColor'); vc.layer_name='Col'
-        f=None
-        if tex in TILE and tex!='chain': f=f'{TEX}/{dict(marble="plaster",wet="asphalt",wet2="asphalt").get(tex,tex)}_c.jpg'
+        f=None; own=tex.startswith('own:')
+        if own: f=os.environ['OWNTEX']+'/'+tex[4:]+'_c.jpg' # pictures that belong to one place: see game/js/render.js
+        elif tex in TILE and tex!='chain': f=f'{TEX}/{dict(marble="plaster",wet="asphalt",wet2="asphalt").get(tex,tex)}_c.jpg'
         elif tex.startswith('ph:'):
             a=tex[3:].split('/')[0]; import glob; g=[x for x in glob.glob(f'{PH}/{a}/textures/*diff*')]; mt=tex.split('/')[1]; g2=[x for x in g if mt in x]; f=(g2 or g or [None])[0]
         if f:

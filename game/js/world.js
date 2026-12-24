@@ -1,4 +1,6 @@
 // Everything in the street that moves or gets drawn on.
+import { Tracks, glitter } from './tracks.js';
+import { growTwigs } from './twigs.js';
 import { THREE, G, tex } from './render.js';
 import { makeProp } from './people.js';
 import { isMuted } from './audio.js';
@@ -1484,7 +1486,7 @@ export class World {
       }
     }
     if (this[place.name]) this[place.name]();
-    else LOCAL[place.name]?.dress?.(this, THREE);
+    else LOCAL[place.name]?.dress?.(this, THREE, { Tracks, growTwigs, glitter });
     size(phys, place);
     if (PLACES[place.name].disp) this.machine(...PLACES[place.name].disp);
     // paint the ball leaves behind

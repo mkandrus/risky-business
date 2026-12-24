@@ -91,7 +91,7 @@ def blanket(P,T,H,keep,box,du=.07,t=.09,surf=None,q=None,edge=.16,tint=SNOW):
     for j in range(nv):
         for i in range(nu):
             u,v=u0+i*du+q.uniform(-.2,.2)*du,v0+j*du+q.uniform(-.2,.2)*du; k=keep(u,v)
-            if k>0: e=min(1,k/edge); e=math.sqrt(max(0,1-(1-e)**2)); Q[i,j]=(u,H(u,v)+.006+t*e*(1+.16*math.sin(u*7+1)*math.cos(v*6)),v)
+            if k>-du*1.3: e=max(0,min(1,k/edge)); e=math.sqrt(max(0,1-(1-e)**2)); Q[i,j]=(u,H(u,v)+(.006 if k>0 else k*.7-.004)+t*e*(1+.16*math.sin(u*7+1)*math.cos(v*6)+.22*math.sin(u*17+v*5)*math.sin(v*19+u*3)+.12*math.sin(u*31+v*23)),v)
     m=P.mesh('snow'); b=len(m['p']); ix={k:b+n for n,k in enumerate(Q)}; col=rgb(tint); g=lambda i,j,k:Vector(T(*Q.get((i,j),k)))
     for (i,j),p in Q.items():
         n=(g(i+1,j,p)-g(i-1,j,p)).cross(g(i,j+1,p)-g(i,j-1,p)); n=n if n.y>0 else -n; n=n.normalized() if n.length>1e-9 else Vector((0,1,0)); m['p'].append(tuple(T(*p))); m['n'].append(tuple(n)); m['uv'].append((0,0)); m['c'].append(col)
@@ -161,3 +161,67 @@ def icicles(P,a,b,n,seed=1,surf=None,l=.22,tint='#dfeaf5'):
         t=q.random(); t=.5+.5*math.copysign(abs(math.sin(t*9+seed)),math.sin(t*23)) if q.random()<.5 else t; p=a.lerp(b,min(.99,max(.01,t))); L=l*q.uniform(.25,1.2)*(1.4 if q.random()<.15 else 1); r=.008+L*.045; w=[p+Vector((r*math.cos(i*2.094),0,r*math.sin(i*2.094))) for i in range(3)]; e=p-Vector((0,L,0))
         for i in range(3): o=(w[i]+w[(i+1)%3])/2-p; tri(P,'glass' if False else 'plastic',[w[i],w[(i+1)%3],e],[o]*3,[rgb(tint)]*3); T.append([tuple(w[i]),tuple(w[(i+1)%3]),tuple(e)])
     P.far=k; P.part(surf,T)
+CARS=dict( # along the car from tail to nose: how high it is, and where the glass begins
+ suv=dict(top=((-2.42,.72),(-2.38,1.02),(-2.30,1.20),(-2.08,1.60),(-1.6,1.71),(-.6,1.75),(.2,1.69),(.52,1.60),(1.24,1.12),(1.7,1.05),(2.1,.95),(2.32,.82),(2.42,.62)),belt=1.04,roof=.68,w=.95,pillars=(-1.52,-.48,.42),rear=(-2.30,-2.08),front=(.52,1.24),wheels=(-1.45,1.46)),
+ sedan=dict(top=((-2.35,.66),(-2.28,.92),(-1.75,1.0),(-1.05,1.38),(-.4,1.45),(.1,1.42),(.42,1.34),(1.15,.96),(1.6,.90),(2.05,.80),(2.28,.70),(2.35,.55)),belt=.92,roof=.62,w=.90,pillars=(-.95,-.25,.38),rear=(-1.75,-1.05),front=(.42,1.15),wheels=(-1.38,1.40)))
+def car(P,T,kind='suv',tint='#eef0f0',snow=.12,seed=1,surf='car',wipe=.35):
+    """a parked car with round shoulders, real glass and snow on it. T(x,y,z): from the car (nose to +x) to the world. wipe: how much of the windscreen is clear"""
+    k=CARS[kind]; q=random.Random(seed); tops=k['top']; f=tops[-1][0]; W=k['w']
+    def top(u):
+        for a,b in zip(tops,tops[1:]):
+            if u<=b[0]: t=max(0,(u-a[0])/(b[0]-a[0])); return a[1]+(b[1]-a[1])*t
+        return tops[-1][1]
+    U=sorted({round(a,3) for a,_ in tops}|{round(p+s,3) for p in k['pillars'] for s in (-.045,.045)}|{round(-f+f*2*i/15,3) for i in range(1,15)}|{round(w+s,3) for w in k['wheels'] for s in (-.42,.42)})
+    def ring(u):
+        t=top(u); e=min(1,(f-abs(u))/.45); w=W*(.80+.20*math.sqrt(max(0,1-(1-e)**2))); b=min(k['belt']+.03*(-u/f),t-.03); g=max(0,min(1,(t-b)/.45)); rw=w*(.90-.90*g)+k['roof']*g; lo=.30+.10*max(0,1-(f-abs(u))/.4)
+        return [(w*.90,lo),(w*.98,min(lo+.14,b-.1)),(w,min(.66,b-.05)),(w*.985,b-.07 if b>.75 else b-.02),(w*.955,b),(rw,t-.06 if g>.5 else t-.025),(rw*.88,t-.018 if g>.5 else t-.006),(rw*.45,t),(0,t+.004)]
+    S=[ring(u) for u in U]; n=len(S[0]); lum=rgb(tint); pil=lambda a,b:any(abs((a+b)/2-p)<.05 for p in k['pillars']); G=[]
+    N={}
+    pt=lambda i,j,s:Vector((U[i],S[i][j][1],s*S[i][j][0]))
+    for s in (1,-1):
+        for i in range(len(U)-1):
+            for j in range(n-1):
+                a,b,c,d=pt(i,j,s),pt(i+1,j,s),pt(i+1,j+1,s),pt(i,j+1,s); nn=(b-a).cross(d-a)+(c-b).cross(d-c); o=(a+c)/2-Vector(((a.x+c.x)/2,.72,0)); nn=nn if nn.dot(o)>0 else -nn
+                if nn.length<1e-9: continue
+                nn.normalize(); gl=0
+                if j==4 and all(top(x)-k['belt']>.30 for x in (U[i],U[i+1])) and not pil(U[i],U[i+1]): gl=1
+                if j>=5 and any(l[0]-.01<=U[i] and U[i+1]<=l[1]+.01 for l in (k['front'],k['rear'])) : gl=1
+                G.append((i,j,s,nn,gl))
+                for v in ((i,j),(i+1,j),(i+1,j+1),(i,j+1)): key=(v,s if v[1]<n-1 else 0); N[key]=N.get(key,Vector())+nn
+    T0=Vector(T(0,0,0)); R=lambda v:Vector(T(*v))-T0; tris=[]; m=P.mesh('paint'); ix={}
+    for i,j,s,nn,gl in G:
+        vs=((i,j),(i+1,j),(i+1,j+1),(i,j+1)); p=[tuple(T(*pt(a,b,s))) for a,b in vs]; tris+=[[p[0],p[1],p[2]],[p[0],p[2],p[3]]]
+        if gl: tri(P,'glass',p,[R(nn)]*4,[(.07,.09,.11)]*4,[(0,0)]*4); continue
+        fc=[] # paint is one skin with shared corners, so that the light runs over it smoothly
+        for v,q_ in zip(vs,p):
+            key=(v,s if v[1]<n-1 else 0)
+            if key not in ix: ix[key]=len(m['p']); m['p'].append(q_); m['n'].append(tuple(R(N[key].normalized()).normalized())); m['uv'].append((0,0)); m['c'].append(lum)
+            fc.append(ix[key])
+        g=(Vector(p[1])-Vector(p[0])).cross(Vector(p[2])-Vector(p[0])); g=g if g.length>1e-7 else (Vector(p[2])-Vector(p[0])).cross(Vector(p[3])-Vector(p[0])); fc=list(dict.fromkeys(fc)); len(fc)>2 and m['f'].append(tuple(fc if g.dot(R(nn))>0 else fc[::-1]))
+    for i in range(0,len(tris),40): P.part(surf,tris[i:i+40])
+    k0,P.of=P.of,surf; box=lambda t,c,x,y,z,a,b,d:[P.poly(t,c,[tuple(T(x+sx*a/2,y+sy*b/2,z+sz*d/2)) for sx,sy,sz in F],n=tuple(R(m))) for F,m in ((((1,-1,-1),(1,-1,1),(1,1,1),(1,1,-1)),(1,0,0)),(((-1,-1,-1),(-1,-1,1),(-1,1,1),(-1,1,-1)),(-1,0,0)),(((-1,-1,1),(1,-1,1),(1,1,1),(-1,1,1)),(0,0,1)),(((-1,-1,-1),(1,-1,-1),(1,1,-1),(-1,1,-1)),(0,0,-1)),(((-1,1,-1),(1,1,-1),(1,1,1),(-1,1,1)),(0,1,0)))]
+    for u in k['wheels']:
+        for s in (-1,1):
+            w=W*.99; P.rod('matte','#0c0c0e',tuple(T(u,.37,s*(w-.30))),tuple(T(u,.37,s*(w+.004))),.41,20); P.rod('matte','#1a1a1c',tuple(T(u,.335,s*(w-.24))),tuple(T(u,.335,s*(w+.022))),.335,20); P.rod('metal','#3a3d41',tuple(T(u,.335,s*w)),tuple(T(u,.335,s*(w+.028))),.235,16)
+            P.mute+=1
+            for i in range(7): # spokes
+                a=i*.8976; d=Vector((math.cos(a),math.sin(a),0)); e=Vector((-d.y,d.x,0)); c=Vector((u,.335,s*(w+.034))); P.poly('chrome','#d4d8dc',[tuple(T(*(c+d*.03+e*.035))),tuple(T(*(c+d*.03-e*.035))),tuple(T(*(c+d*.225-e*.022))),tuple(T(*(c+d*.225+e*.022)))],n=tuple(R((0,0,s))))
+            P.mute-=1
+    P.mute+=1
+    for s in (-1,1):
+        for u in k['pillars'][:2]+(k['pillars'][2]+.42,): # door lines and handles
+            r=ring(u); L=[(r[1][0],r[1][1]),(r[2][0],r[2][1]),(r[3][0],r[3][1]),(r[4][0],r[4][1])]
+            for a,b in zip(L,L[1:]): P.poly('matte','#26282b',[tuple(T(u-.006,a[1],s*(a[0]+.003))),tuple(T(u+.006,a[1],s*(a[0]+.003))),tuple(T(u+.006,b[1],s*(b[0]+.003))),tuple(T(u-.006,b[1],s*(b[0]+.003)))],n=tuple(R((0,0,s))))
+        for u in (k['pillars'][1]+.16,k['pillars'][0]+.2): box('paint',tint,u,.86,s*(W*.985),.17,.03,.05)
+        box('paint','#1d1f22',0,.33,s*W*.93,k['wheels'][1]*2-1.0,.10,.05)
+        box('glow','#cfd8de',f-.16,.74,s*W*.62,.10,.10,.36); box('paint','#9c1f1a',-f+.10,.95,s*W*.72,.08,.26,.16)
+    P.mute-=1
+    for s in (-1,1): box('paint',tint,k['front'][1]-.32,k['belt']+.09,s*(W+.07),.12,.13,.17)
+    box('matte','#17181a',f-.045,.60,0,.09,.20,W*1.15); box('paint',tint,f-.03,.42,0,.10,.13,W*1.5); box('paint','#e9e9e4',f+.025,.45,0,.02,.11,.30); box('paint','#e9e9e4',-f-.01,.80,0,.03,.11,.30); box('matte','#17181a',-f+.03,.44,0,.10,.14,W*1.5); P.of=k0
+    if snow:
+        hw=lambda u:ring(u)[5][0]*.99; H=lambda u,v:top(u)-.05*min(1,abs(v)/max(hw(u),.1))**6; m=(k['front'][0]+k['front'][1])/2
+        def keep(u,v):
+            e=min(hw(u)-abs(v)-.02+.025*math.sin(u*8+seed),u+f-.10,f-.16-u)
+            if k['front'][0]-.02<u<k['front'][1]: e=min(e,abs(v+.1)-W*wipe+.05*math.sin(u*9))
+            return e
+        blanket(P,T,H,keep,(-f,f,-W,W),.095,snow,surf,q,.2)

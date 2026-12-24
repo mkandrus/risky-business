@@ -1,6 +1,6 @@
 // Places that exist only on this computer: game/local/ (in .gitignore), for a place that should not be on the internet.
 // game/local/index.js exports a list, each { id, ...an entry like those in places.js } plus, all optional:
-//   dress(world, THREE)  signs, tracks and other things drawn by the game    locals, animals  who lives there    said  how a lost ball comes back
+//   dress(world, THREE, { Tracks, growTwigs, glitter })  signs, tracks and other things drawn by the game    locals, animals  who lives there    said  how a lost ball comes back
 //   arrive  what Juno says when you get there    loading  the line under the loading bar    maxClimb  how high anybody may climb, in metres
 // Its files (<id>.json, lm_<id>.jpg, sky_<id>.jpg) stand next to index.js. Without the folder nothing happens. How such a place is made: docs/levels/from-photos.md
 const url = new URL('../local/index.js', import.meta.url);

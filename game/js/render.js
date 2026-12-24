@@ -10,6 +10,10 @@ for (let i = 0; i < 256; i++) {
 }
 export const G = {
   amb: { value: new THREE.Vector3(1, 1, 1) },
+  /* what has been done to the snow on the ground: see tracks.js */
+  track: [{ value: null }, { value: null }],
+  trackAt: [{ value: new THREE.Vector4(1e6, 1e6, 0, 0) }, { value: new THREE.Vector4(1e6, 1e6, 0, 0) }],
+  trackOf: [{ value: new THREE.Vector3() }, { value: new THREE.Vector3() }],
   ambSnow: { value: new THREE.Vector3(1, 1, 1) },
   // shared uniforms
   time: { value: 0 },
@@ -162,6 +166,7 @@ export class Renderer {
     r.shadowMap.autoUpdate = false;
     this.scene = new THREE.Scene();
     this.cam = new THREE.PerspectiveCamera(60, 1, 0.05, 1200);
+    this.cam.layers.enable(1); /* see twigs.js */
     this.scale = 1;
     this.fps = 60;
     this.lens = { fov: 62, fish: 0.35 };
@@ -541,6 +546,7 @@ export function streetMat(name, lm, lmRange, clean = false, box = null, panes = 
     return m;
   }
   const ph = name.startsWith('ph:'),
+    own = name.startsWith('own:') /* a picture that belongs to one place, next to its other files */,
     base = ph ? name.slice(3).split('/')[1] : name;
   let o = { vertexColors: true, envMapIntensity: 1 };
   if (ph) {
@@ -553,6 +559,16 @@ export function streetMat(name, lm, lmRange, clean = false, box = null, panes = 
       metalness: 1,
     });
     o.metalnessMap = o.roughnessMap;
+    o.aoMap = o.roughnessMap;
+  } else if (own) {
+    const p = `local/tex/${name.slice(4)}`;
+    Object.assign(o, {
+      map: tex(p + '_c.jpg', true),
+      normalMap: tex(p + '_n.jpg'),
+      roughnessMap: tex(p + '_r.jpg'),
+      roughness: 1,
+      metalness: 0,
+    });
     o.aoMap = o.roughnessMap;
   } else if (FLAT[name]) {
     [o.roughness, o.metalness] = FLAT[name];
@@ -594,32 +610,59 @@ export function streetMat(name, lm, lmRange, clean = false, box = null, panes = 
       .replace(
         '#include <color_fragment>',
         `#include <color_fragment>
-        { vec2 q=abs(vWp.x*.7+vWp.z*.7)*vec2(.0)+vec2(vWp.x+vWp.y*.37,vWp.z-vWp.y*.73); vec4 a=texture2D(uNz,q*.031),b=texture2D(uNz,q*.13+.4); float st=a.r*.62+b.g*.38; ${ph || clean || FLAT[name] ? '' : 'diffuseColor.rgb*=mix(.70,1.16,smoothstep(.22,.74,st)); float drip=texture2D(uNz,vec2(vWp.x*.9+vWp.z*.9,vWp.y*.045)).g; diffuseColor.rgb*=1.-.22*smoothstep(.58,.80,drip)*smoothstep(.5,2.5,vWp.y);'} }`,
+        { vec2 q=abs(vWp.x*.7+vWp.z*.7)*vec2(.0)+vec2(vWp.x+vWp.y*.37,vWp.z-vWp.y*.73); vec4 a=texture2D(uNz,q*.031),b=texture2D(uNz,q*.13+.4); float st=a.r*.62+b.g*.38; ${own ? 'diffuseColor.rgb*=mix(.86,1.10,smoothstep(.2,.8,st)); diffuseColor.rgb*=1.-.05*smoothstep(.58,.80,texture2D(uNz,vec2(vWp.x*.9+vWp.z*.9,vWp.y*.045)).g);' : ph || clean || FLAT[name] ? '' : 'diffuseColor.rgb*=mix(.70,1.16,smoothstep(.22,.74,st)); float drip=texture2D(uNz,vec2(vWp.x*.9+vWp.z*.9,vWp.y*.045)).g; diffuseColor.rgb*=1.-.22*smoothstep(.58,.80,drip)*smoothstep(.5,2.5,vWp.y);'} }`,
       )
       .replace(
         '#include <roughnessmap_fragment>',
         `#include <roughnessmap_fragment>\n ${ph || clean || FLAT[name] ? '' : 'roughnessFactor*=mix(.80,1.08,texture2D(uNz,vWp.xz*.09+vWp.y*.05).g);'}`,
       );
-    if (name === 'snow')
-      /* soft lumps, a fine crust, bluer in the hollows, and here and there a glint */
+    if (name === 'snow') {
+      /* soft lumps, a grain you can see up close, blue hollows, glints that come and go as you move, light that seeps through thin edges.
+         On level ground also what people and cars have done to it, and wet ground where it is gone (tracks.js) */
+      for (const i of [0, 1])
+        Object.assign(s.uniforms, { ['uTr' + i]: G.track[i], ['uTa' + i]: G.trackAt[i], ['uTg' + i]: G.trackOf[i] });
       s.fragmentShader = s.fragmentShader
         .replace(
           'uniform sampler2D uNz;',
-          `uniform sampler2D uNz;
-          float lumps(vec2 p){ return texture2D(uNz,p*.043).r*.5+texture2D(uNz,p*.21+.3).g*.10+texture2D(uNz,p*1.3).r*.022; }`,
+          `uniform sampler2D uNz,uTr0,uTr1; uniform vec4 uTa0,uTa1; uniform vec3 uTg0,uTg1;
+          float lumps(vec2 p){ return texture2D(uNz,p*.043).r*.5+texture2D(uNz,p*.21+.3).g*.13+texture2D(uNz,p*.83).r*.045+texture2D(uNz,p*3.1).g*.012; }
+          vec4 tr_; float bare_, near_, up_, press_; vec2 slope_;`,
+        )
+        .replace(
+          '#include <color_fragment>',
+          `#include <color_fragment>
+          { near_=1.-smoothstep(5.,38.,length(cameraPosition-vWp)); vec3 fn=normalize(cross(dFdx(vWp),dFdy(vWp))); up_=smoothstep(.3,.75,abs(fn.y)); float flat_=smoothstep(.985,.998,abs(fn.y));
+            vec2 a=(vWp.xz-uTa0.xy)*uTa0.zw, b=(vWp.xz-uTa1.xy)*uTa1.zw; vec3 of=uTg0; tr_=vec4(.502,.502,.627,0.);
+            if(vWp.y<.35){ if(all(greaterThan(a,vec2(.001)))&&all(lessThan(a,vec2(.999)))) tr_=texture2D(uTr0,a); else if(all(greaterThan(b,vec2(.001)))&&all(lessThan(b,vec2(.999)))){ tr_=texture2D(uTr1,b); of=uTg1; } }
+            tr_=mix(vec4(.502,.502,.627,0.),tr_,flat_);
+            vec4 n1=texture2D(uNz,vWp.xz*.37), n2=texture2D(uNz,vWp.xz*1.9+.3), n3=texture2D(uNz,vWp.xz*7.3);
+            float e=tr_.a+((n1.r-.5)*.20+(n2.g-.5)*.26+(n3.r-.5)*.16)*step(.02,tr_.a)*(.3+.7*near_); bare_=smoothstep(.44,.52,e); press_=(.627-tr_.b)*1.6; slope_=(tr_.rg-.502)*5.*(1.-bare_*.8);
+            float rim=smoothstep(.30,.46,e)*(1.-bare_), wet=smoothstep(.46,.86,e+(n1.g-.5)*.5); /* slush at the edge, wet next to it, drying further in */
+            float l=lumps(vWp.xz); vec3 sn=diffuseColor.rgb*mix(vec3(.82,.89,1.),vec3(1.),smoothstep(.18,.44,l))*(1.-.10*clamp(press_,0.,1.))*mix(vec3(1.),vec3(.80,.86,.95),clamp(press_*.8,0.,1.)); sn*=mix(vec3(1.),vec3(.66,.70,.76),rim); sn*=.96+.08*(n3.g-.5)*near_*2.;
+            vec3 gd=of*(.72+.5*n1.r+.34*(n2.r-.5)+.30*(n3.g-.5)+.16*(texture2D(uNz,vWp.xz*17.).b-.5)); gd*=mix(.42,1.05,wet*wet);
+            diffuseColor.rgb=mix(sn,gd,bare_); }`,
         )
         .replace(
           '#include <normal_fragment_maps>',
           `#include <normal_fragment_maps>
-          { float up=smoothstep(.35,.8,abs((vec4(normal,0.)*viewMatrix).y)), e=.02; vec2 p=vWp.xz; float a=lumps(p), k=up*4.2*(1.-.7*smoothstep(8.,60.,length(cameraPosition-vWp)));
-            normal=normalize(normal+(viewMatrix*vec4((a-lumps(p+vec2(e,0.)))*k,0.,(a-lumps(p+vec2(0.,e)))*k,0.)).xyz); }`,
+          { float e=.02, k=up_*4.6*(.35+.65*near_)*(1.-bare_*.85); vec2 p=vWp.xz; float a=lumps(p); vec2 g=vec2(a-lumps(p+vec2(e,0.)),a-lumps(p+vec2(0.,e)))*k; vec4 q1=texture2D(uNz,p*11.), q2=texture2D(uNz,p*11.+vec2(.021,0.)), q3=texture2D(uNz,p*11.+vec2(0.,.021));
+            g+=vec2(q1.r-q2.r,q1.r-q3.r)*.55*near_*up_; g-=slope_; normal=normalize(normal+(viewMatrix*vec4(g.x,0.,g.y,0.)).xyz); }`,
         )
         .replace(
           '#include <roughnessmap_fragment>',
           `#include <roughnessmap_fragment>
-          { float l=lumps(vWp.xz); diffuseColor.rgb*=mix(vec3(.86,.91,1.),vec3(1.),smoothstep(.2,.42,l)); vec2 g=floor(vWp.xz*90.); float d=length(cameraPosition-vWp);
-            float r=fract(sin(dot(g+floor(cameraPosition.xz*3.),vec2(12.99,78.23)))*43758.5); if(r>.9985&&d<9.) roughnessFactor=.12; }`,
+          roughnessFactor=mix(roughnessFactor,mix(.42,.92,smoothstep(.5,.9,tr_.a)),bare_);`,
+        )
+        .replace(
+          '#include <opaque_fragment>',
+          `{ /* glints: single grains that catch the sun, each for one direction only */
+            float d=length(cameraPosition-vWp); vec3 v=normalize(cameraPosition-vWp); float cell=mix(85.,34.,smoothstep(2.,14.,d)); vec3 g=floor(vWp*cell); float r=fract(sin(dot(g,vec3(12.99,78.23,37.7)))*43758.5), h=fract(r*917.3);
+            float tw=smoothstep(.93,1.,sin(h*400.+dot(v,vec3(61.,47.,53.))*(3.+h*4.))); outgoingLight+=(1.-bare_)*step(.986,r)*tw*(1.-smoothstep(9.,26.,d))*min(length(reflectedLight.directDiffuse),1.)*vec3(3.2,3.3,3.6);
+            outgoingLight-=bare_*.55*totalSpecular; /* thin edges and the far side of heaps glow a little */
+            outgoingLight+=(1.-bare_)*pow(1.-max(dot(normal,normalize(vViewPosition)),0.),3.)*vec3(.018,.035,.075)*uAmb; }
+          #include <opaque_fragment>`,
         );
+    }
     if (RIBS[name])
       /* Corrugated iron and shutters are fine even stripes. Once a stripe is only a few pixels wide it beats against the pixels, and again when the
          finished picture is bent like a lens and sharpened: that drew the false rings. So stripes fade to their own average before they get that thin */

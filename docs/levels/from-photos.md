@@ -38,6 +38,30 @@ Reading the project's own code and notes first cost about as much as steps 1 to 
 
 - **Kids walk in straight lines** from the far side of one door to the far side of the next. Seven tables, trees and posts stood on those lines. Walk one kid from every room to every other, by script, before calling a place done
 
+## Making it look like the photos (second pass)
+The first version was right in size and wrong in richness: "very low visual quality". Measured against Perugia, within 12 m of the player:
+
+| | Perugia | first version | now |
+|---|---|---|---|
+| Baked light, dots a metre | 15.6 | 19.6 | 19 to 20 |
+| Triangles a square metre | 12.6 | 13 to 17 | about 15, plus 5,000 painted cards |
+| **Surface with a picture, bumps and gloss** | **about 95%** | **about 15%** | nearly all |
+| Dots a metre in those pictures | 320 to 430 | none | 420 to 800 |
+
+So more triangles or a sharper bake would not have helped. **Count the area that is one flat colour first.**
+
+- **Develop the picture like the phone did** (`expo`, `sat`, `white`, `punch`, `ambient`, `snowlight` of a place, see `look()` in `render.js`). Write the game's film curve in Python, turn it round, and ask it which light gives the colour in the photo. The sky came out right the first time: read its colour at eight heights from photos with known cameras, and paint those. From 19 to 28 apart (CIE76) down to 2 or 3
+- **Baked light can be tinted afterwards.** Walls in the shade are warm in a phone picture, snow in the shade is blue. One bake, two multipliers: one for snow, one for everything else
+- **Pictures out of the photos:** straighten a patch, divide by a wide blur (that takes the light out), then quilt it (Efros and Freeman: pieces that overlap, cut along the least visible line, wrapped round so that it repeats). Bumps from fine and middle brightness. Good for stone, bark, block. Worth knowing: never let the same piece win twice in a row, mend snow and holes first, and bring the average to a light grey so that a tint decides the colour. A surface that is nearly even (stucco) is better made than cut: every speck repeats. A thing that has one face (a garage door) is one picture, straightened
+- They load as `own:<name>` from `game/local/tex/`, so they stay as private as the photos
+- **Boulders:** cut the wall into cells round scattered points, big ones low down, and make every cell the tight hull of a few points. They wedge like real ones. Rings with noise never did
+- **Snow** is one shader on everything white (`render.js`) and one drawing of what happened to the ground (`tracks.js`): footprints and tyres pressed in as heights, bare ground as a mask whose edge the shader breaks up with noise. That gives sharp edges from 58 dots a metre. Snow that lies on something is one sheet over a height, and its edge dips below the surface so that no saw teeth show
+- **Wet ground towards a low sun** turns into one pale mirror. Take most of the shine off
+- **Trees need cards** (`twigs.js`): small painted sheets of twigs, fir or leaves. Real thin geometry cost 5 MB and looked worse
+- **Blue sky light turns brown twigs purple.** Give thin things a warm tint
+- Cars: a skin with shared corners over 25 slices. Loose faces each get their own scrap of light map and look like patchwork
+- The first view counts: `look` and `start` of the place, chosen like a photo of the house
+
 ## Snow
 - `ice` (packed snow): bounce 0.90, grip 0.03. A ball keeps 94% of its speed along the ground (56% on concrete) and spin does a quarter of what it does on concrete. Bare patches are laid over it with `patches`: they are where throws work, and players find that out
 - `powder` (deep): `stick` takes 80% of all movement at every touch, so a ball stops dead
@@ -56,9 +80,7 @@ Reading the project's own code and notes first cost about as much as steps 1 to 
 
 ## Next for the first place made this way
 - Hands that really go into the snow when digging. Now somebody kneels and snow flies, but the arms hang
-- Boulders with edges, a thicker spruce, bark on the trunks, a wide garage door with flat panels instead of deep ones
-- The neighbours are boxes from the map: right place and size, wrong faces
-- `solid.test.mjs` finds 0.8% of the surface not solid (the hand-made towns are allowed 0.1 to 0.2%): twigs and far trees
+- The neighbours are boxes from the map: right place, size and material, wrong faces
 
 ## Taking the photos next time
 - Walk once round everything, a picture every 5 m, phone level, wide lens. Two or three known things in every picture
