@@ -201,7 +201,7 @@ The owner liked it, and it is now one of two looks: `perugia_stone.py` dresses t
 - `sources/` (Blender source files) and `previews/` aren't in git
 
 ## Dogs (branch `dogs`)
-- `game/js/dogrig.js`: a dog's body (fur in layers, gaits, paws that stay planted, springs in ears and tail). `game/js/dogs.js`: what they want and do. A place turns them on with `dogs: { file, yard, seed, barks, perches, hides, list }`; without it nothing loads
+- `game/js/dogrig.js`: a dog's body (fur in layers, gaits, paws that stay planted, springs in ears and tail). `game/js/dogs.js`: what they want and do. A place turns them on with `dogs: { file, yard, seed, barks, perches, hides, list }`; without it nothing loads A dog file with `map` and `nor` pictures gets a sculpted skin with short fuzz instead of layered fur; brows move if it has brow bones, and `size` in its look scales the whole dog.
 - Small hooks in `game.js`, `main.js` and `hud.js`, sounds in `audio.js` (`Snd.dog`). A ball in a dog's mouth has `st === 'mouth'`; it always comes back, and R calls it back at once
 - Checked: ten simulated minutes without leaving the yard, fetch, digging, petting, tug, a match, the other towns
 - Next: a look on a slower computer, and tuning how often they do things after somebody has played with them
