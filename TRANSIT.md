@@ -21,11 +21,14 @@ From Joice's design talk, 24 December 2026. Nothing is in the game yet. Read bef
 - **Real transit maps,** so that you learn the city by playing. Two or three stations a city are places you can walk around in; the others are names you pass
 - The map is mostly for looking at. Dreams, a ball in lost property and a missed stop give you reasons to look, but it never becomes a puzzle or a menu
 - **One airport terminal, slightly unreal, the same one between all cities.** It is where the game loads and where you look at your balls and their memories
+- The airport's baggage carousel goes round with suitcases and, now and then, a ball that isn't yours
 - No mending balls, no practice mode on board, and balls don't tell you where to go next
 
 ## Ideas, not decided
 - Caught by the guard: the ball goes to the station's lost property office, and you can fetch it
 - The nonchalant bounce as the main move on board
+- An unclaimed baggage office by the carousel, with a pile of abandoned balls. The save already keeps them (`state: 'abandoned'`, with `lostAt`), and counts the forgotten strangers it threw away (`save.strangers`), which could be the nameless ones at the bottom. Open: can you take one back? `RELATIONSHIPS.md` says abandoning is for good
+- Three places, three meanings: a station's lost property is for balls that were taken from you, the airport office for balls you gave up, and balls that are gone for good are in neither
 - Some stations as real places, with ball machines of their own
 - Dreams about a thing in another city ("to bounce off a tuk-tuk", told in Valparaíso). Today `options` in `secrets.js` takes things only from the town you are in
 
