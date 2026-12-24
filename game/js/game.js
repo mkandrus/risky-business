@@ -763,7 +763,6 @@ export class Game {
     // a tap shorter than one step of the game counts too
     if (c === 'KeyR') this.pulse |= BTN.SIG;
     if (c === 'KeyF' && this.charge < 0) this.pulse |= BTN.ABILITY;
-    if (c === 'KeyR' && k.st === 'loose') this.searching(k) ? this.askWhere(k) : this.toss(k, this.inPlay(k.sim));
     if (c === 'KeyT' && this.rec.length > 30 && k.st === 'hand' && !m) this.replay();
     if (c === 'KeyJ' || c === 'Tab') this.journal();
     if (c === 'KeyM') Snd.setMute(!Snd.isMuted());
@@ -787,6 +786,8 @@ export class Game {
         offer = r && this.found?.k === r && !this.taken; // a kid waiting with a shot comes before the ball machine
       if (this.nearDisp() && !m && !offer) return this.buy();
       if (this.dogs.hand) return; // held, not pressed: loop.js sends it on
+      /* a ball that got away: who saw it? Or, when it counts, somebody throws it back */
+      if (k.st === 'loose') return this.searching(k) ? this.askWhere(k) : this.toss(k, this.inPlay(k.sim));
       if (r && !m && k.data && k.st === 'hand' && !k.pend && this.charge < 0 && !this.run) {
         if (offer) this.scoutTake();
         else this.askMatch(r);

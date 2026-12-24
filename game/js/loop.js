@@ -499,16 +499,12 @@ export const Loop = {
         this.eased = null;
       }
     }
-    // Q bounces a ball you hold. Sprinting, without one, or when it counts, it slides
-    const bounces =
-      k.st === 'dribble' ||
-      (k.st === 'hand' && k.data && !aim && !this.match && !this.run && !this.net && !K.ShiftLeft && !K.sprint);
     const b =
       (this.hold ? BTN.THROW : 0) |
       (this.back ? BTN.BACK : 0) |
       (this.lob ? BTN.LOB : 0) |
       (play && (K.ShiftLeft || K.ShiftRight || K.sprint) ? BTN.SPRINT : 0) |
-      (play && (K.KeyZ || K.slide || (K.KeyQ && !this.sneak && !bounces)) ? BTN.SLIDE : 0) |
+      (play && (K.KeyZ || K.slide) ? BTN.SLIDE : 0) |
       (play && (K.jump || (this.hopT = Math.max(0, (this.hopT || 0) - dt)) > 0) ? BTN.JUMP : 0) |
       (aim && (K.ShiftLeft || K.sprint) ? BTN.LOCK : 0) |
       // F is behind the back while winding up, and the ball's own trick once it flies

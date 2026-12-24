@@ -662,6 +662,8 @@ function wallAt(ph, t, p, ux, uz) {
 
 // ---------- hanging ----------
 const E = { x: 0, y: 0, z: 0, nx: 0, nz: 0, len: 0 };
+const LEAP = 1.7, // how far up the hands jump to the next edge
+  OVER = 5; // and how far down the other side of a wall may be
 const HALF = 0.22; // half the way between the hands
 /** the hands stay on the edge: the middle of the body keeps a little away from its ends */
 const fitU = (u, len) => (len < HALF * 2 ? len / 2 : clamp(u, HALF, len - HALF));
@@ -789,7 +791,8 @@ function hanging(sim, p, wx, wz, mag, dt) {
     return wallJump(sim, p, wx, wz, mag);
   }
   if (p.slideBuf > 0 || p.holdT > P.hangBack) return letGo(sim, p, 'letgo');
-  if (still && (p.jumpBuf > 0 || (into > 0.5 && into > abs(side) && p.modeT > 0.3)) && pullUp(sim, p)) {
+  // never by itself: you press jump, and the hands go wherever there is a way
+  if (still && p.jumpBuf > 0 && pullUp(sim, p)) {
     p.jumpBuf = 0;
     return;
   }
@@ -839,11 +842,72 @@ const standAbove = (sim, p) =>
 /** the same for whoever writes on the screen what you can do */
 export function canUp(sim, p) {
   if (p.mode !== MOVE.HANG || !edgeOf(sim.phys, p, E)) return false;
-  return standAbove(sim, p);
+  return standAbove(sim, p) || overTop(sim, p) || nextUp(sim, p) > 0;
 }
-/** from hanging to standing on the edge, if there is room */
+/** too narrow to stand on: is there ground on the other side, not too far down? Leaves the place just past it, level with the top, in F */
+function overTop(sim, p) {
+  const ph = sim.phys,
+    t = sim.t,
+    top = E.y,
+    ex = E.x - E.nx * 0.035,
+    ez = E.z - E.nz * 0.035;
+  for (let q = 0.05; q <= T.parkour.vaultDeep; q += 0.13) {
+    const x = ex - E.nx * q,
+      z = ez - E.nz * q;
+    drop(ph, t, x, top + 0.3, z, 0.6, 0.05);
+    if (G.is === 2) return false;
+    if (G.is) continue;
+    const w = q + T.move.radius + 0.12,
+      cx = ex - E.nx * w,
+      cz = ez - E.nz * w;
+    if (off(sim, cx, top, cz) || !room(ph, t, p.x, top - 0.3, p.z, T.move.height, 0.17)) return false;
+    if (!room(ph, t, (ex + cx) / 2, top + 0.03, (ez + cz) / 2, T.move.height, 0.17)) return false;
+    if (!room(ph, t, cx, top + 0.03, cz, T.move.height, T.move.radius - 0.01)) return false;
+    drop(ph, t, cx, top + 0.3, cz, OVER);
+    if (G.is !== 1) return false;
+    F.cx = cx;
+    F.cy = top + 0.03;
+    F.cz = cz;
+    return true;
+  }
+  return false;
+}
+/** no way onto this edge: the next one above it that the hands can jump to, and a free way there. Its number, with E on it and p's place along it in upU */
+let upU = 0;
+function nextUp(sim, p) {
+  const H = sim.phys.holds,
+    { x, y, z, nx, nz } = E;
+  let best = 9,
+    n = 0;
+  for (const h of [0.6, 1.4])
+    for (const m of H.about(x, y + h, z)) {
+      const u = H.along(m, x, z);
+      H.at(m, 0, E);
+      if (E.nx * nx + E.nz * nz < 0.9 || u < -0.5 || u > E.len + 0.5) continue;
+      const v = fitU(u, E.len);
+      H.at(m, v, E);
+      const up = E.y - y,
+        d = hypot2(E.x - x, E.z - z);
+      if (up < 0.25 || up > LEAP || d > 0.7 || up + d >= best) continue;
+      if (!hangRoom(sim, E) || !wayRound(sim, p)) continue;
+      best = up + d;
+      n = m;
+      upU = v;
+    }
+  if (n) H.at(n, upU, E);
+  else H.at(p.hold, p.holdU, E);
+  return n;
+}
+/** from hanging to standing on the edge, over it, or on to the next edge above: whatever there is room for */
 function pullUp(sim, p) {
-  if (!standAbove(sim, p)) return false;
+  if (!standAbove(sim, p) && !overTop(sim, p)) {
+    const n = nextUp(sim, p);
+    if (!n) return false;
+    hold(sim, p, n, upU, 0);
+    p.dur = 0.16 + 0.12 * hypot3(p.x - E.x, p.y + HANG - E.y, p.z - E.z);
+    sim.emit(p, 'hang', { x: E.x, y: E.y, z: E.z, nx: E.nx, ny: 0, nz: E.nz, speed: 2, fall: 0 });
+    return true;
+  }
   F.bx = E.x - E.nx * 0.035;
   F.by = E.y;
   F.bz = E.z - E.nz * 0.035;
@@ -986,12 +1050,13 @@ export function movePlayer(sim, p, i, dt) {
   s = hypot2(p.vx, p.vz);
   if (P.on && !face && mag > 0.4 && !p.thr) {
     if (p.mode === MOVE.GROUND || p.mode === MOVE.SLIDE || p.mode === MOVE.LAND) {
-      if (s > P.speed && p.mode !== MOVE.SLIDE) {
+      // on foot only at a sprint. Otherwise a wall is a wall, until you jump at it (below)
+      if (down(BTN.SPRINT) && s > P.speed && p.mode !== MOVE.SLIDE) {
         const dx = p.vx / s,
           dz = p.vz / s;
         if (
           dx * wx + dz * wz > 0.6 &&
-          ahead(sim, p, dx, dz, M.radius + 0.1 + s * P.ahead, sprint && !p.wind ? P.reach : P.vaultHigh, M.step + 0.03)
+          ahead(sim, p, dx, dz, M.radius + 0.1 + s * P.ahead, sprint ? P.reach : P.vaultHigh, M.step + 0.03)
         )
           if ((F.thin || !p.wind) && !catching(sim, p)) {
             climb(sim, p, s, dx, dz);
@@ -1001,6 +1066,7 @@ export function movePlayer(sim, p, i, dt) {
     } else if (p.mode === MOVE.AIR && p.air > 0.05) {
       // in the air: whatever the hands can reach, in the direction you push
       if (
+        (p.jumps > 0 || sprint) &&
         ahead(sim, p, wx, wz, M.radius + 0.12 + max(0, p.vx * wx + p.vz * wz) * 0.05, P.reach, M.airStep) &&
         !p.wind
       ) {

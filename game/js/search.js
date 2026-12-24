@@ -1,5 +1,5 @@
 // A ball you don't catch is not thrown back to you. It bounces off, rolls, comes to rest somewhere, and lies there until you find it.
-// R asks around. Only somebody it bounced past, or who stands near where it lies, can tell you, then point, and hand it over if it is
+// E asks around. Only somebody it bounced past, or who stands near where it lies, can tell you, then point, and hand it over if it is
 // at their feet. If nobody saw it, nobody knows.
 // Not in matches, dare runs, online rooms or Rome, where waiting for you would spoil it: there it still comes back by itself.
 // Mixed into Game.prototype by game.js, so `this` is the game.
@@ -166,7 +166,7 @@ export const Search = {
     const last = all.filter((o) => k.saw?.has(o.name)).sort((a, b) => k.saw.get(b.name).t - k.saw.get(a.name).t)[0];
     return last ? { ...last, by: false, at: k.saw.get(last.name) } : null;
   },
-  /** R: did anybody see it? */
+  /** E: did anybody see it? */
   askWhere(k) {
     const L = k.look,
       s = k.sim,

@@ -148,7 +148,7 @@ part('player stats', () => {
     `run ${f2(r1)} to ${f2(r10)}, sprint ${f2(s1)} to ${f2(s10)}, jump ${f2(h1)} to ${f2(h10)} m`,
   );
   for (const n of [1, 10]) {
-    const r = go(world(box(-6, 0, 3, 6, 0.8, 3.3)), { T: 2, setup: at(n) }),
+    const r = go(world(box(-6, 0, 3, 6, 0.8, 3.3)), { T: 2, setup: at(n), in: () => ({ b: BTN.SPRINT }) }),
       m = go(world(box(-6, 0, 3, 6, 1.6, 9)), {
         T: 3,
         setup: at(n),
@@ -350,7 +350,7 @@ const tries = (make, o, want, speeds, angles, hits = {}) => {
             yaw: a,
             v,
             T: 2.2,
-            in: (t, p) => ({ mz: Math.min(1, v / T.move.run), b: v > T.move.run + 0.3 ? BTN.SPRINT : 0 }),
+            in: (t, p) => ({ mz: Math.min(1, v / T.move.run), b: BTN.SPRINT }),
             ...o,
           });
         if (want(r)) good++;
@@ -403,6 +403,7 @@ part('vault', () => {
   ok('over a railing', rail.good === rail.n, `${rail.good} of ${rail.n} ${rail.miss}`);
   const chain = go(world(box(-6, 0, 2, 6, 0.8, 2.3), box(-6, 0, 6, 6, 0.8, 6.3), box(-6, 0, 10, 6, 0.8, 10.3)), {
     T: 2.6,
+    in: () => ({ b: BTN.SPRINT }),
   });
   ok(
     'three in a row',
@@ -546,6 +547,8 @@ part('never by accident', () => {
         'brushing along a low wall at 20 degrees',
         () => go(world(box(1, 0, -8, 1.3, 0.8, 30)), { yaw: 0.35, T: 2.5, v: 6.2 }),
       ],
+      ['running at a low wall', () => go(low(), { T: 3, v: 6.2 })],
+      ['running at a ledge', () => go(world(box(-6, 0, 2, 6, 0.9, 9)), { T: 3, v: 6.2 })],
       ['walking up to a low wall', () => go(low(), { T: 3, in: () => ({ mz: 0.4 }) })],
       ['standing at a low wall and pushing', () => go(low(), { at: [0, 0, 1.7], T: 2 })],
       ['backing off from a low wall', () => go(low(), { at: [0, 0, 1.4], T: 1, v: 6.2, in: () => ({ mz: -1 }) })],
@@ -649,7 +652,7 @@ part('hands', () => {
   };
   const M = T.move.aim;
   T.move.aim = 6.2;
-  const v = with_(() => world(box(-6, 0, 2, 6, 0.8, 2.3)), {}, MOVE.VAULT),
+  const v = with_(() => world(box(-6, 0, 2, 6, 0.8, 2.3)), { in: () => ({ b: BTN.SPRINT }) }, MOVE.VAULT),
     a = with_(() => world(), { in: (t) => ({ b: t > 0.2 && t < 0.6 ? BTN.JUMP : 0 }) }, MOVE.AIR),
     w = with_(
       () => world(box(1.2, 0, -8, 1.5, 5, 14)),
@@ -928,7 +931,7 @@ part('towns', () => {
         py = p.y;
         if (n % 30 === 0) {
           // inside something solid, or out of the place
-          if (!p.stuck && ph.near(p.x, p.y + 0.9, p.z, sim.t, 'crew').d < 0.1) esc++, note('inside', p);
+          if (!p.stuck && ph.near(p.x, p.y + 0.9, p.z, sim.t, 'feet', true).d < 0.1) esc++, note('inside', p);
           trail.push([p.x, p.z, p.y]);
           const l = trail.slice(-14);
           // hardly moved in seven seconds: is there any way out at all?
@@ -1105,12 +1108,33 @@ part('hang', () => {
   r = hangOn(roof, { at: [-1, 0, 0] }, () => ({ mz: 1 }));
   ok('not up where there is no room', r.end.mode === MOVE.HANG && !r.has('mantle'));
   for (const [n, up] of [
-    ['up where you can stand', { mz: 1 }],
-    ['or with jump', { mz: 0, b: BTN.JUMP }],
+    ['up with jump where you can stand', { mz: 0, b: BTN.JUMP }],
+    ['also while pushing at it', { mz: 1, b: BTN.JUMP }],
   ]) {
     r = hangOn(roof, { at: [-1, 0, 0], T: 6 }, (t, p) => (p.x < 0.5 ? { mz: 0, mx: dir } : up));
     ok(n, r.has('mantle') && r.log.some((q) => q.mode === MOVE.GROUND && q.y > 2.89));
   }
+  r = hangOn(roof, { at: [1, 0, 0] }, () => ({ mz: 1 }));
+  ok('but never by itself', r.end.mode === MOVE.HANG && !r.has('mantle'));
+  // a wall too thin to stand on: over it, down the other side
+  const press = (t) => ({ mz: 0, b: t > 0.5 ? BTN.JUMP : 0 }),
+    fence = gym(box(-4, 0, 2, 4, 2.8, 2.12));
+  r = hangOn(fence, {}, press);
+  ok(
+    'over a thin wall',
+    r.has('mantle') && r.end.z > 2.3 && r.end.y < 0.01 && r.p.stuck < 0.1,
+    `ends at z ${f2(r.end.z)}`,
+  );
+  // a narrow ledge with another one above it
+  const two = gym(wall, lip(-2, 2, 2.6), lip(-1.5, 2, 4));
+  r = hangOn(two, {}, press);
+  ok(
+    'up to the next ledge',
+    r.end.mode === MOVE.HANG && Math.abs(r.end.y - (4 - HANG)) < 1e-6,
+    `feet at ${f2(r.end.y)}`,
+  );
+  r = hangOn(w, {}, press);
+  ok('nowhere to go: you stay', r.end.mode === MOVE.HANG && Math.abs(r.end.y - (2.6 - HANG)) < 1e-6);
   // whoever jumps badly gets hold of the same edges
   const band = gym(wall, lip(-2, 2, 2.92));
   r = [1, 3, 6, 10].map((n) => hangOn(band, { setup: (sim, p) => (p.sJump = n) }).end.mode === MOVE.HANG);
@@ -1247,7 +1271,16 @@ part('the camera while pulling up', () => {
           clamp: PLACES.valparaiso.walk,
           T: 2.6,
           setup: (sim, p) => (p.tall = tall),
-          in: (t, p) => (seen.add(p.mode), { mz: 1, b: p.z > 26.4 && p.z < 27 ? BTN.JUMP : 0 }),
+          in: (t, p) => (
+            seen.add(p.mode),
+            {
+              mz: 1,
+              b:
+                (p.z > 26.4 && p.z < 27 && p.mode !== MOVE.HANG) || (p.mode === MOVE.HANG && p.modeT > 0.4)
+                  ? BTN.JUMP
+                  : 0,
+            }
+          ),
         }),
         up = f.slice(10, 100);
       ok(
@@ -1694,7 +1727,8 @@ part('names', () => {
   const at = Object.create(null),
     twice = [],
     parts = game
-      .match(/for \(const o of \[([\w, \n\r]+)\]\)\s+Object\.defineProperties/)[1]
+      .match(/for \(const o of \[([\w,.\[\] \n\r]+)\]\)\s+Object\.defineProperties/)[1]
+      .replace(/[.[\]]/g, ' ')
       .split(/[\s,]+/)
       .filter(Boolean),
     look = (src, f) => {

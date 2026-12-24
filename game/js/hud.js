@@ -581,10 +581,10 @@ export const Hud = {
         if (H.want('bounce')) h.push('<kbd>Bounce</kbd>Tap as it comes up');
       } else if (this.searching(me))
         h.push(
-          `<kbd>R</kbd>${['Who saw it?', 'Ask them to point', 'Ask them for it'][Math.min(2, me.look?.asked || 0)]}`,
+          `<kbd>E</kbd>${['Who saw it?', 'Ask them to point', 'Ask them for it'][Math.min(2, me.look?.asked || 0)]}`,
           '<kbd>J</kbd>Stop looking',
         );
-      else if (me.st === 'loose' && !me.tossed && H.want('ask')) h.push('<kbd>R</kbd>Ask for it');
+      else if (me.st === 'loose' && !me.tossed && H.want('ask')) h.push('<kbd>E</kbd>Ask for it');
       /* these are about something right next to you, so they come first, known or not */
       if (!this.net) {
         const drain = this.drainHint();

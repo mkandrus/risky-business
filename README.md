@@ -17,7 +17,7 @@ Pick who you are: fourteen people, or one you make yourself. Each has their own 
 
 | Do | Keys |
 |---|---|
-| Run, sprint, jump, slide | WASD, Shift, Space (hold: higher), Q. Run at a ledge or a low wall and you go over or up it |
+| Run, sprint, jump, slide | WASD, Shift, Space (hold: higher), Z. Sprint at a ledge or a low wall, or jump at it, and you go over or up it. Hanging from an edge: Space climbs, Z lets go |
 | Throw | Hold the mouse button until the ring closes on the mark, let go |
 | Catch | Click |
 | Call your shot | C |
