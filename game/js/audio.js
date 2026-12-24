@@ -544,3 +544,37 @@ function beat() {
     }
   }, 90);
 }
+/** the small sounds dogs make. size: 1 for a small dog, less for a deeper voice */
+export function dog(kind, vol = 0.5, pan = 0, size = 1) {
+  if (!A || vol < 0.01) return;
+  const d = place(vol, pan),
+    j = 0.95 + Math.random() * 0.1;
+  if (kind === 'bark' || kind === 'far') {
+    const o = A.createOscillator(),
+      f = A.createBiquadFilter(),
+      g = A.createGain(),
+      s = now(),
+      p = 330 * size * j;
+    o.type = 'sawtooth';
+    o.frequency.setValueAtTime(p * 0.8, s);
+    o.frequency.linearRampToValueAtTime(p * 1.5, s + 0.03);
+    o.frequency.exponentialRampToValueAtTime(p * 0.6, s + 0.15);
+    f.type = kind === 'far' ? 'lowpass' : 'bandpass';
+    f.frequency.value = kind === 'far' ? 520 : 950 * size;
+    f.Q.value = 1.1;
+    g.gain.setValueAtTime(0, s);
+    g.gain.linearRampToValueAtTime(0.7, s + 0.012);
+    g.gain.exponentialRampToValueAtTime(0.0001, s + 0.18);
+    o.connect(f).connect(g).connect(d);
+    o.start(s);
+    o.stop(s + 0.2);
+    if (kind === 'bark') hiss(d, 1500 * size, 0.9, 0.35, 0.09);
+  }
+  if (kind === 'pant') hiss(d, 1900 * j, 1.6, 0.12, 0.13);
+  if (kind === 'sniff') for (const t of [0, 0.13, 0.24]) hiss(d, 3200 * j, 2, 0.12, 0.06, 'bandpass', t);
+  if (kind === 'jingle')
+    for (const t of [0, 0.05, 0.11]) ping(d, (4200 + Math.random() * 1600) * j, 0.05, 0.09, 'sine', 1, t);
+  if (kind === 'whine') ping(d, 780 * size * j, 0.13, 0.4, 'sine', 1.35);
+  if (kind === 'growl') for (let i = 0; i < 7; i++) ping(d, 105 * size * j, 0.16, 0.05, 'sawtooth', 0.9, i * 0.045);
+  if (kind === 'huff') hiss(d, 700, 0.8, 0.3, 0.16);
+}
