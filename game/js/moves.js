@@ -900,6 +900,7 @@ export class Mover {
     this.extras(dt, ctx, go);
     this.fk();
     this.shiftBody(dt, ctx);
+    this.keepBodyOut();
     this.legs(dt, ctx, feet, scale, go);
     this.arms(dt, ctx);
     this.write(dt);
@@ -1796,6 +1797,39 @@ export class Mover {
         F.yaw = face;
         pitch = 0.3;
       }
+      /* keep shoes (both toes/ball AND heel/ankle) outside vertical walls — ray from cleared hips stops thin-wall crossing */
+      if (a.rayAt) {
+        const hp = this.world(X[HIPS]),
+          fy = F.p[1] + 0.11,
+          dx = F.p[0] - hp[0],
+          dz = F.p[2] - hp[2],
+          dl = hypot(dx, dz);
+        if (dl > 0.02) {
+          const hit = a.rayAt(hp[0], fy, hp[2], dx / dl, 0, dz / dl, dl, 0.13);
+          if (hit < dl) {
+            F.p[0] = hp[0] + (dx / dl) * max(0, hit);
+            F.p[2] = hp[2] + (dz / dl) * max(0, hit);
+          }
+        }
+      }
+      if (a.nearAt) {
+        const hs = sin(F.yaw),
+          hc = cos(F.yaw);
+        for (let it = 0; it < 2; it++) {
+          for (const [ox, oz, rad] of [
+            [0, 0, 0.12],
+            [-hs * 0.15, -hc * 0.15, 0.12],
+          ]) {
+            const fn = a.nearAt(F.p[0] + ox, F.p[1] + 0.11, F.p[2] + oz);
+            if (!fn.m && fn.d < rad && abs(fn.ny) < 0.72) {
+              const fl = hypot(fn.nx, fn.nz) || 1,
+                push = rad - fn.d;
+              F.p[0] += (fn.nx / fl) * push;
+              F.p[2] += (fn.nz / fl) * push;
+            }
+          }
+        }
+      }
       // the ball of the foot is where we want it; the clip says how the foot is tilted
       const down = F.st === 'plant' || F.st === 'step';
       let q = qmul([0, sin((F.yaw - face) / 2), 0, cos((F.yaw - face) / 2)], t.q);
@@ -2145,6 +2179,88 @@ export class Mover {
         /* it is the palm that has to be at the ball, not the wrist */
         t = add(t, sub(M ? this.meetAt() : this.goal, this.palmAt(s)), exact);
       }
+      /* keep hands, palms, forearms and elbows out of nearby walls — sphere-ray from cleared shoulder stops thin-wall crossing */
+      if (a.nearAt) {
+        const hr = M ? 0.08 : 0.11,
+          pr = M ? 0.05 : 0.08,
+          er = 0.1;
+        const sh = this.world(X[i]);
+        let fixPole = [...pole];
+        for (let pass = 0; pass < 3; pass++) {
+          let fixW = this.world(X[i + 2]),
+            needFix = false;
+          if (a.rayAt) {
+            const dx = fixW[0] - sh[0],
+              dy = fixW[1] - sh[1],
+              dz = fixW[2] - sh[2],
+              dl = hypot(dx, dy, dz);
+            if (dl > 0.02) {
+              const hit = a.rayAt(sh[0], sh[1], sh[2], dx / dl, dy / dl, dz / dl, dl, hr);
+              if (hit < dl) {
+                const k = max(0.05, hit) / dl;
+                fixW = [sh[0] + dx * k, sh[1] + dy * k, sh[2] + dz * k];
+                needFix = true;
+              }
+            }
+            const ew = this.world(X[i + 1]),
+              edx = ew[0] - sh[0],
+              edy = ew[1] - sh[1],
+              edz = ew[2] - sh[2],
+              edl = hypot(edx, edy, edz);
+            if (edl > 0.02) {
+              const ehit = a.rayAt(sh[0], sh[1], sh[2], edx / edl, edy / edl, edz / edl, edl, er);
+              if (ehit < edl) {
+                const ex = sh[0] + (edx / edl) * ehit,
+                  ey = sh[1] + (edy / edl) * ehit,
+                  ez = sh[2] + (edz / edl) * ehit,
+                  en = a.nearAt(ex, ey, ez);
+                const el = hypot(en.nx, en.nz) || 1,
+                  nx = en.nx / el,
+                  nz = en.nz / el;
+                fixPole = [(nx * this.C - nz * this.S) * 1.8, -0.35, (nx * this.S + nz * this.C) * 1.8];
+                fixW[0] += nx * 0.06;
+                fixW[2] += nz * 0.06;
+                needFix = true;
+              }
+            }
+          }
+          const hn = a.nearAt(fixW[0], fixW[1], fixW[2]);
+          if (!hn.m && hn.d < hr && abs(hn.ny) < 0.8) {
+            const hl = hypot(hn.nx, hn.nz) || 1,
+              push = hr - hn.d;
+            fixW[0] += (hn.nx / hl) * push;
+            fixW[2] += (hn.nz / hl) * push;
+            needFix = true;
+          }
+          const pw = this.world(this.palmAt(s)),
+            pn = a.nearAt(
+              pw[0] + (fixW[0] - this.world(X[i + 2])[0]),
+              pw[1],
+              pw[2] + (fixW[2] - this.world(X[i + 2])[2]),
+            );
+          if (!pn.m && pn.d < pr && abs(pn.ny) < 0.8) {
+            const pl = hypot(pn.nx, pn.nz) || 1,
+              push = pr - pn.d;
+            fixW[0] += (pn.nx / pl) * push;
+            fixW[2] += (pn.nz / pl) * push;
+            needFix = true;
+          }
+          const ew = this.world(X[i + 1]),
+            en = a.nearAt(ew[0], ew[1], ew[2]);
+          if (!en.m && en.d < er && abs(en.ny) < 0.8) {
+            const el = hypot(en.nx, en.nz) || 1,
+              nx = en.nx / el,
+              nz = en.nz / el;
+            fixPole = [(nx * this.C - nz * this.S) * 1.8, -0.35, (nx * this.S + nz * this.C) * 1.8];
+            fixW[0] += nx * (er - en.d) * 0.65;
+            fixW[2] += nz * (er - en.d) * 0.65;
+            needFix = true;
+          }
+          if (!needFix) break;
+          this.limb(i, this.local(fixW), fixPole, 0.95, 0.985);
+          mul(W, (i + 2) * 4, W, (i + 1) * 4, this['p' + s], 0);
+        }
+      }
       this['h_' + s] = this['p' + s];
     }
     this.near2 = gr > 0.2 && gr < 2 && len(sub(this.palmAt('L'), this.palmAt('R'))) < 0.17;
@@ -2384,6 +2500,21 @@ export class Mover {
       }
     const l = hypot(m[0], m[1]);
     if (l > 0.2) (m[0] *= 0.2 / l), (m[1] *= 0.2 / l);
+    /* never let braking/stopping momentum carry the drawn torso into a wall */
+    const a = this.a;
+    if (a.nearAt && hypot(m[0], m[1]) > 0.005) {
+      const wn = a.nearAt(a.pos.x + m[0], a.pos.y + 1.15, a.pos.z + m[1]);
+      if (!wn.m && wn.d < 0.27 && abs(wn.ny) < 0.72) {
+        const nl = hypot(wn.nx, wn.nz) || 1,
+          nx = wn.nx / nl,
+          nz = wn.nz / nl,
+          push = 0.27 - wn.d;
+        m[0] += nx * push;
+        m[1] += nz * push;
+        const into = V[0] * nx + V[1] * nz;
+        if (into < 0) (V[0] -= nx * into), (V[1] -= nz * into);
+      }
+    }
     /* the same in the body's own directions */
     this.heft = [m[0] * this.C - m[1] * this.S, m[0] * this.S + m[1] * this.C];
   }
@@ -2432,8 +2563,93 @@ export class Mover {
       }
     }
     if (!this.lunge) return;
+    /* keep catch lunges, pre-catch reaches, and post-catch follow-through outside walls and below ceilings */
+    if (a.nearAt) {
+      for (let it = 0; it < 2; it++)
+        for (const h of [0.95, 1.38]) {
+          const wn = a.nearAt(a.pos.x + s[0], a.pos.y + h + s[1], a.pos.z + s[2]);
+          if (!wn.m && wn.d < 0.27 && abs(wn.ny) < 0.72) {
+            const nl = hypot(wn.nx, wn.nz) || 1,
+              nx = wn.nx / nl,
+              nz = wn.nz / nl,
+              push = 0.27 - wn.d;
+            s[0] += nx * push;
+            s[2] += nz * push;
+            const into = v[0] * nx + v[2] * nz;
+            if (into < 0) (v[0] -= nx * into), (v[2] -= nz * into);
+          }
+        }
+      if (s[1] > 0.02) {
+        const cn = a.nearAt(a.pos.x + s[0], a.pos.y + 1.65 + s[1], a.pos.z + s[2]);
+        if (!cn.m && cn.d < 0.16 && cn.ny < -0.45) {
+          s[1] = max(0, s[1] - (0.16 - cn.d));
+          if (v[1] > 0) v[1] = 0;
+        }
+      }
+    }
     const q = this.slideNow();
     for (let c = 0; c < 3; c++) this.now[NB * 4 + c] += q[c];
+    for (let k = 0; k < NB; k++) this.X[k] = add(this.X[k], q);
+  }
+  /** push the drawn torso, head, and shoulders cleanly out of walls before legs/arms solve (stops throw/catch/lean clipping) */
+  keepBodyOut() {
+    const a = this.a;
+    if (!a.nearAt) return;
+    const checks = [
+      [HIPS, 0.23],
+      [CHEST, 0.24],
+      [HEAD, 0.2],
+      [ARML, 0.18],
+      [ARMR, 0.18],
+    ];
+    let totX = 0,
+      totZ = 0;
+    /* first stop any bone from crossing a thin wall's centerline by raycasting from cleared a.pos */
+    if (a.rayAt) {
+      for (const [k, rad] of checks) {
+        const w = this.world(this.X[k]),
+          dx = w[0] + totX - a.pos.x,
+          dz = w[2] + totZ - a.pos.z,
+          dl = hypot(dx, dz);
+        if (dl > 0.02) {
+          const hit = a.rayAt(a.pos.x, w[1], a.pos.z, dx / dl, 0, dz / dl, dl, rad);
+          if (hit < dl) {
+            const back = dl - max(0, hit);
+            totX -= (dx / dl) * back;
+            totZ -= (dz / dl) * back;
+          }
+        }
+      }
+    }
+    for (let it = 0; it < 4; it++) {
+      let px = 0,
+        pz = 0,
+        best = 0;
+      for (const [k, rad] of checks) {
+        const w = this.world(this.X[k]),
+          n = a.nearAt(w[0] + totX, w[1], w[2] + totZ);
+        if (!n.m && n.d < rad && abs(n.ny) < 0.72) {
+          const push = rad - n.d;
+          if (push > best) {
+            const nl = hypot(n.nx, n.nz) || 1;
+            best = push;
+            px = (n.nx / nl) * push;
+            pz = (n.nz / nl) * push;
+          }
+        }
+      }
+      if (best < 0.002) break;
+      totX += px;
+      totZ += pz;
+    }
+    const tl = hypot(totX, totZ);
+    if (tl < 0.002) return;
+    const cap = min(tl, 0.78) / tl;
+    totX *= cap;
+    totZ *= cap;
+    const q = [totX * this.C - totZ * this.S, 0, totX * this.S + totZ * this.C];
+    this.now[NB * 4] += q[0];
+    this.now[NB * 4 + 2] += q[2];
     for (let k = 0; k < NB; k++) this.X[k] = add(this.X[k], q);
   }
   /** how much the game should move the person this frame, so the lunge isn't taken back */
