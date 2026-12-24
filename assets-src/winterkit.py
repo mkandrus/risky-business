@@ -36,10 +36,10 @@ def mound(P,poly,t,surf=None,tint=SNOW,step=.13,most=7,rough=1.,q=None):
     for a,b in zip(C,C[1:]+C[:1]): n=max(1,min(most,round((b-a).length/step))); E+=[a.lerp(b,i/n) for i in range(n)]
     n=len(E); up=Vector((0,1,0)); w=[max((p-c).length,1e-4) for p in E]; jit=[q.uniform(-.004,.018)*rough for _ in E]; rim=min(.11,min(w)*.75); L=[]
     for d,h in ((0,-.014),(.10,.30),(.28,.62),(.60,.90),(1,1)): L.append([p.lerp(c,min(.97,(jit[i]+rim*d)/w[i]))+up*(t*h*(1 if h<0 else q.uniform(.92,1.08)) if h>0 else h) for i,p in enumerate(E)])
-    m=P.mesh('snow'); b=len(m['p']); col=rgb(tint); dh=[.9,.8,.55,.28,.05]
+    m=P.mesh('snow'); b=len(m['p']); col=rgb(tint); dh=[.9,.8,.55,.28,.10]
     for k,ring in enumerate(L):
         for i,p in enumerate(ring): o=p-c; o.y=0; o=o.normalized() if o.length>1e-6 else Vector(); m['p'].append(tuple(p)); m['n'].append(tuple((o*dh[k]*min(1.6,t/rim*1.4)+up).normalized())); m['uv'].append((0,0)); m['c'].append(col)
-    m['p'].append(tuple(sum(L[-1],Vector())/n+up*t*.05)); m['n'].append((0,1,0)); m['uv'].append((0,0)); m['c'].append(col); z=b+len(L)*n
+    m['p'].append(tuple(sum(L[-1],Vector())/n+up*t*.05)); m['n'].append((.06,.998,.02)); m['uv'].append((0,0)); m['c'].append(col); z=b+len(L)*n
     flip=sum(((E[i]-c).cross(E[(i+1)%n]-c)).y for i in range(n))<0; F=lambda *f:m['f'].append(f[::-1] if flip else f)
     for k in range(len(L)-1):
         for i in range(n): j=(i+1)%n; F(b+k*n+i,b+k*n+j,b+(k+1)*n+j,b+(k+1)*n+i)
@@ -88,13 +88,13 @@ def stonewall(P,path,y0,y1,size=.55,surf='rocks',tints=('#8d8371','#75736f','#9a
     for i,(s,y,r) in enumerate(sites):
         c=[(-.04,-.12),(L+.04,-.12),(L+.04,H),(-.04,H)]
         for j,(a,b,e) in enumerate(sites):
-            if j!=i and c: d=math.hypot(a-s,b-y); w=.5+.5*(r*r-e*e)/max(d*d,1e-6)*.35; w=max(.25,min(.75,w)); c=clip(c,(s+(a-s)*w,y+(b-y)*w),((a-s)/d,(b-y)/d))
+            if j!=i and c: d=math.hypot(a-s,b-y); w=.5+.5*(r*r-e*e)/max(d*d,1e-6)*.35; c=clip(c,(s+(a-s)*w,y+(b-y)*w),((a-s)/d,(b-y)/d))
         if len(c)<3: continue
         cx,cy=sum(p[0] for p in c)/len(c),sum(p[1] for p in c)/len(c); top=max(p[1] for p in c)>H-.02; g=1-.028/size; bulge=depth*q.uniform(.55,1.05); tx,ty=q.uniform(-.25,.25),q.uniform(-.3,.12); pts=[]
         for a,b in c:
             a,b=cx+(a-cx)*g,cy+(b-cy)*g+(q.uniform(-.10,.06) if top and b>H-.02 else 0); pts.append(W(a,y0+b,-.14)[0]); pts.append(W(a,y0+b,bulge*q.uniform(.12,.42))[0]); k=q.uniform(.70,.84); u,v=cx+(a-cx)*k,cy+(b-cy)*k; pts.append(W(u,y0+v,bulge*(1+tx*(a-cx)/size+ty*(b-cy)/size)*q.uniform(.97,1.02))[0])
-        ALL+=stone(P,pts,q.choice(tints),surf,q,tex,0 if top else snow,.34,W(cx,y0+cy,0)[1],16)
-    for k in range(len(N)): a,b=S[k],S[k+1]; P.of=surf; P.poly('matte',back,[W(a+.001,y0-.1,-.05)[0],W(b-.001,y0-.1,-.05)[0],W(b-.001,y1-.1,-.05)[0],W(a+.001,y1-.1,-.05)[0]],n=tuple(N[k]))
+        ALL+=stone(P,pts,q.choice(tints),surf,q,tex,0 if top else snow,.34,None,16)
+    for k in range(len(N)): a,b=S[k],S[k+1]; P.of=surf; P.poly('matte',back,[W(a+.001,y0-.1,.05)[0],W(b-.001,y0-.1,.05)[0],W(b-.001,y1-.1,.05)[0],W(a+.001,y1-.1,.05)[0]],n=tuple(N[k]))
     P.of=None; return ALL
 def inside(poly,u,v):
     """how far (u, v) is inside a polygon; negative outside"""
@@ -113,7 +113,7 @@ def blanket(P,T,H,keep,box,du=.07,t=.09,surf=None,q=None,edge=.16,tint=SNOW):
             if k>-du*1.3: e=max(0,min(1,k/edge)); e=math.sqrt(max(0,1-(1-e)**2)); Q[i,j]=(u,H(u,v)+(.006 if k>0 else k*.7-.004)+t*e*(1+.16*math.sin(u*7+1)*math.cos(v*6)+.22*math.sin(u*17+v*5)*math.sin(v*19+u*3)+.12*math.sin(u*31+v*23)),v)
     m=P.mesh('snow'); b=len(m['p']); ix={k:b+n for n,k in enumerate(Q)}; col=rgb(tint); g=lambda i,j,k:Vector(T(*Q.get((i,j),k)))
     for (i,j),p in Q.items():
-        n=(g(i+1,j,p)-g(i-1,j,p)).cross(g(i,j+1,p)-g(i,j-1,p)); n=n if n.y>0 else -n; n=n.normalized() if n.length>1e-9 else Vector((0,1,0)); m['p'].append(tuple(T(*p))); m['n'].append(tuple(n)); m['uv'].append((0,0)); m['c'].append(col)
+        n=(g(i+1,j,p)-g(i-1,j,p)).cross(g(i,j+1,p)-g(i,j-1,p)); n=n if n.y>0 else -n; n=n.normalized() if n.length>1e-9 else Vector((0,1,0)); n=n if n.y<.9975 else Vector((.07,.9975,.02)); m['p'].append(tuple(T(*p))); m['n'].append(tuple(n)); m['uv'].append((0,0)); m['c'].append(col)
     F=[]
     for j in range(nv-1):
         for i in range(nu-1):

@@ -634,7 +634,7 @@ export function streetMat(name, lm, lmRange, clean = false, box = null, panes = 
           { near_=1.-smoothstep(5.,38.,length(cameraPosition-vWp)); vec3 fn=normalize(cross(dFdx(vWp),dFdy(vWp))); up_=smoothstep(.3,.75,abs(fn.y)); float flat_=smoothstep(.985,.998,abs(fn.y)), slope_ok=smoothstep(.84,.90,abs(fn.y));
             vec2 a=(vWp.xz-uTa0.xy)*uTa0.zw, b=(vWp.xz-uTa1.xy)*uTa1.zw; vec3 of=uTg0; tr_=vec4(.502,.502,.627,0.);
             if(vWp.y<.35){ if(all(greaterThan(a,vec2(.001)))&&all(lessThan(a,vec2(.999)))) tr_=texture2D(uTr0,a); else if(all(greaterThan(b,vec2(.001)))&&all(lessThan(b,vec2(.999)))){ tr_=texture2D(uTr1,b); of=uTg1; } }
-            /* tracks also run down a hill, but it stays white */ tr_.a*=flat_; tr_=mix(vec4(.502,.502,.627,0.),tr_,slope_ok);
+            /* tracks also run down a hill, but it stays white */ tr_.a*=flat_*smoothstep(.9988,.9996,abs((vec4(normalize(vNormal),0.)*viewMatrix).y)); /* only the ground itself: snow lying on things has normals that lean */ tr_=mix(vec4(.502,.502,.627,0.),tr_,slope_ok);
             vec4 n1=texture2D(uNz,vWp.xz*.37), n2=texture2D(uNz,vWp.xz*1.9+.3), n3=texture2D(uNz,vWp.xz*7.3);
             float e=tr_.a+((n1.r-.5)*.20+(n2.g-.5)*.26+(n3.r-.5)*.16)*step(.02,tr_.a)*(.3+.7*near_); bare_=smoothstep(.44,.52,e); press_=(.627-tr_.b)*1.6; slope_=(tr_.rg-.502)*5.*(1.-bare_*.8);
             float rim=smoothstep(.30,.46,e)*(1.-bare_), wet=smoothstep(.46,.86,e+(n1.g-.5)*.5); /* slush at the edge, wet next to it, drying further in */
