@@ -7,43 +7,86 @@ const paint = (w, h, draw) => {
   const c = document.createElement('canvas');
   c.width = w;
   c.height = h;
-  draw(c.getContext('2d'), w, h);
-  const t = new THREE.CanvasTexture(c);
+  const x = c.getContext('2d', { willReadFrequently: true });
+  draw(x, w, h);
+  /* the colour under see-through pixels counts too once a picture shrinks: without this, thin twigs get a black rim */
+  const D = x.getImageData(0, 0, w, h).data,
+    m = [0, 0, 0, 0];
+  for (let i = 0; i < D.length; i += 4) if (D[i + 3] > 200) for (let k = 0; k < 4; k++) m[k] += k < 3 ? D[i + k] : 1;
+  const o = new Uint8Array(D.length);
+  for (let y = 0; y < h; y++)
+    for (let q = 0; q < w; q++) {
+      const i = (y * w + q) * 4,
+        j = ((h - 1 - y) * w + q) * 4,
+        seen = D[i + 3] > 24;
+      for (let k = 0; k < 3; k++) o[j + k] = seen ? D[i + k] : m[k] / (m[3] || 1);
+      o[j + 3] = D[i + 3];
+    }
+  const t = new THREE.DataTexture(o, w, h);
+  t.magFilter = THREE.LinearFilter;
+  t.minFilter = THREE.LinearMipmapLinearFilter;
+  t.generateMipmaps = true;
   t.colorSpace = THREE.SRGBColorSpace;
   t.anisotropy = 4;
-  /* smaller copies of thin lines fade away: so the cut-off follows the size (see material) */
+  t.needsUpdate = true;
   return t;
 };
-/** a bare branch that forks and forks. Grows from the middle of the bottom edge */
-const branch = (seed, col, wide, curl, up) => (x, w, h) => {
-  const r = rnd(seed);
+/** a branch as it grows, from the middle of the bottom edge: a stem that gets thinner all the way, shoots left and right by turns, theirs again.
+ *  o: stems, wide (how far shoots stand off), every (shoots a stem), up (how much they turn back up), thick, leaf [length, width, how many], leaves, snow */
+const branch = (seed, col, o) => (x, w, h) => {
+  const r = rnd(seed),
+    tips = [];
   x.lineCap = 'round';
   const go = (px, py, a, l, t, n) => {
+    const seg = Math.max(4, Math.round(l / 9)),
+      side = r() < 0.5 ? 1 : -1,
+      bend = (r() - 0.5) * 0.05;
+    let next = 0.16 + r() * 0.1,
+      k = 0;
     x.strokeStyle = col[(r() * col.length) | 0];
-    x.lineWidth = t;
-    x.beginPath();
-    x.moveTo(px, py);
-    const b = a + (r() - 0.5) * curl,
-      qx = px + Math.sin(a) * l * 0.5,
-      qy = py - Math.cos(a) * l * 0.5,
-      ex = qx + Math.sin(b) * l * 0.5,
-      ey = qy - Math.cos(b) * l * 0.5;
-    x.quadraticCurveTo(qx, qy, ex, ey);
-    x.stroke();
-    if (n <= 0) return;
-    for (let i = 0; i < (n > 2 ? 4 : 3); i++) {
-      const k = 0.35 + 0.65 * r();
-      go(
-        px + (ex - px) * k,
-        py + (ey - py) * k,
-        b * up + (r() - 0.5) * wide,
-        l * (0.5 + r() * 0.35),
-        Math.max(1.1, t * 0.6),
-        n - 1,
-      );
+    const own = x.strokeStyle;
+    for (let i = 0; i < seg; i++) {
+      const u = i / seg,
+        q = Math.max(0.75, t * (1 - u * 0.82));
+      a += bend + (r() - 0.5) * 0.09 - a * 0.012 * o.up;
+      const ex = px + (Math.sin(a) * l) / seg,
+        ey = py - (Math.cos(a) * l) / seg;
+      x.strokeStyle = own;
+      x.lineWidth = q;
+      x.beginPath();
+      x.moveTo(px, py);
+      x.lineTo(ex, ey);
+      x.stroke();
+      px = ex;
+      py = ey;
+      if (n > 0 && u > next) {
+        next += (0.8 / o.every) * (0.7 + r() * 0.6);
+        k++;
+        const b = a + (k % 2 ? side : -side) * o.wide * (0.65 + r() * 0.6);
+        go(px, py, b, l * (0.62 - 0.36 * u) * (0.7 + r() * 0.5), q * 0.68, n - 1);
+      }
+      if (n < 2 || u > 0.6) tips.push([px, py, a]);
     }
   };
-  for (let i = 0; i < 3; i++) go(w / 2, h, (i - 1) * 0.32 * wide, h * 0.42, 4, 3);
+  for (let i = 0; i < o.stems; i++)
+    go(w / 2, h, (i - (o.stems - 1) / 2) * 0.42 + (r() - 0.5) * 0.12, h * (0.72 + r() * 0.18), o.thick, 3);
+  for (const [px, py, a] of tips) {
+    if (o.leaf && r() < o.leaf[2])
+      for (const s of [-1, 1]) {
+        const b = a + s * (0.5 + r() * 0.6),
+          q = o.leaf[0] * (0.6 + r() * 0.7);
+        x.fillStyle = o.leaves[(r() * o.leaves.length) | 0];
+        x.beginPath();
+        x.ellipse(px + Math.sin(b) * q, py - Math.cos(b) * q, o.leaf[1], q, b, 0, 7);
+        x.fill();
+      }
+    if (o.snow && r() < o.snow) {
+      x.fillStyle = r() < 0.6 ? '#ffffff' : '#dfe8f6';
+      x.beginPath();
+      x.ellipse(px, py - 1, 3 + r() * 6, 1.8 + r() * 3, (r() - 0.5) * 0.8, 0, 7);
+      x.fill();
+    }
+  }
 };
 /** a fir bough from above: the stick, side shoots with side shoots of their own, fine needles, and on some a little snow */
 const bough = (seed, snowy) => (x, w, h) => {
@@ -110,49 +153,90 @@ const bough = (seed, snowy) => (x, w, h) => {
       x.fill();
     }
 };
-/** stems with leaves: a hedge that kept its brown ones, or sage. snowy: some lies on them */
-const leafy = (seed, stem, cols, long, snowy) => (x, w, h) => {
-  const r = rnd(seed);
-  branch(seed, stem, 1.3, 0.7, 0.9)(x, w, h);
-  for (let i = 0; i < (long ? 420 : 330); i++) {
+/** a hedge that kept its brown leaves. snowy: some lies on them */
+const leafy = (seed, snowy) => (x, w, h) => {
+  const r = rnd(seed),
+    cols = ['#6e5040', '#8a6248', '#58402f', '#7d6a48', '#a07a58'];
+  branch(seed, ['#4a3a30'], { stems: 3, wide: 0.7, every: 6, up: 0.4, thick: 4 })(x, w, h);
+  for (let i = 0; i < 330; i++) {
     const t = Math.sqrt(r()),
       a = (r() - 0.5) * 1.5,
-      px = w / 2 + Math.sin(a) * h * 0.92 * t,
-      py = h - Math.cos(a) * h * 0.92 * t,
-      q = (long ? 13 : 7) + r() * (long ? 11 : 9);
+      q = 7 + r() * 9;
     x.save();
-    x.translate(px, py);
-    x.rotate(long ? a + (r() - 0.5) * 0.9 : r() * 6.3);
+    x.translate(w / 2 + Math.sin(a) * h * 0.92 * t, h - Math.cos(a) * h * 0.92 * t);
+    x.rotate(r() * 6.3);
     x.fillStyle = snowy && r() < 0.5 ? (r() < 0.5 ? '#fff' : '#e3ecfa') : cols[(r() * cols.length) | 0];
     x.beginPath();
-    x.ellipse(0, 0, long ? 2.6 : q * 0.42, q, 0, 0, 7);
+    x.ellipse(0, 0, q * 0.42, q, 0, 0, 7);
     x.fill();
     x.fillStyle = 'rgba(0,0,0,.22)';
     x.beginPath();
-    x.ellipse(q * 0.12, 0, long ? 1 : q * 0.12, q * 0.9, 0, 0, 7);
+    x.ellipse(q * 0.12, 0, q * 0.12, q * 0.9, 0, 0, 7);
     x.fill();
     x.restore();
   }
 };
+/* thin: fine twigs, which fade into the sky as they shrink instead of clotting */
+const bare = (seed, col, o, w = 0.9, px = 512) => ({
+  tex: () => paint(px, px, branch(seed, col, { stems: 1, wide: 0.7, every: 7, up: 1, thick: 4.4, ...o })),
+  w,
+  thin: 1,
+});
 const KIND = {
   fir: { tex: () => paint(448, 672, bough(5, 0)), w: 0.66, flat: 1 },
   firsnow: { tex: () => paint(448, 672, bough(9, 1)), w: 0.66, flat: 1 },
-  twig: { tex: () => paint(384, 384, branch(4, ['#6a6050', '#7a705d', '#5a5243'], 1.5, 0.7, 0.8)), w: 1 },
-  pale: { tex: () => paint(384, 384, branch(12, ['#b3a897', '#9c8f80', '#c6bcab'], 1.2, 0.5, 0.6)), w: 0.9 },
-  whip: {
-    tex: () => paint(384, 384, branch(21, ['#8a5236', '#9a6040', '#74452e', '#a87250', '#6a4634'], 0.95, 0.4, 0.75)),
-    w: 0.95,
-  },
-  bush: { tex: () => paint(384, 384, branch(33, ['#7d5a48', '#6b4a3e', '#92705a'], 1.7, 0.8, 0.9)), w: 1.25 },
-  hedge: {
-    tex: () => paint(256, 256, leafy(3, ['#4a3a30'], ['#6e5040', '#8a6248', '#58402f', '#7d6a48', '#a07a58'], 0, 0)),
-    w: 1.1,
-  },
-  hedgesnow: { tex: () => paint(256, 256, leafy(8, ['#4a3a30'], ['#6e5040', '#8a6248', '#7d6a48'], 0, 1)), w: 1.1 },
-  sage: {
-    tex: () => paint(384, 384, leafy(6, ['#6b6250'], ['#7d8a70', '#93a083', '#66745c', '#a3ad95', '#85866a'], 1, 1)),
-    w: 1.1,
-  },
+  twig: bare(4, ['#6a6050', '#7a705d', '#5a5243'], { every: 8 }),
+  pale: bare(12, ['#857a6a', '#6f6456', '#978b79'], { wide: 0.5, every: 9, up: 2 }, 0.8),
+  whip: bare(
+    21,
+    ['#7c4a30', '#8f5a3a', '#643d28', '#9c6a48'],
+    { stems: 2, wide: 0.42, every: 6, up: 1.6, thick: 3.6 },
+    0.85,
+  ),
+  bush: bare(33, ['#7d5a48', '#6b4a3e', '#92705a'], { stems: 2, wide: 0.75, snow: 0.006 }),
+  sage: bare(6, ['#6b6250', '#7a7060'], {
+    stems: 2,
+    wide: 0.6,
+    every: 9,
+    leaf: [4.5, 1.3, 0.62],
+    leaves: ['#8a917a', '#747c66', '#9ea48e', '#666c58'],
+    snow: 0.05,
+  }),
+  seed: bare(17, ['#8a7a5e', '#75674f', '#9d8d70'], {
+    stems: 3,
+    wide: 0.34,
+    every: 6,
+    up: 2,
+    thick: 3,
+    leaf: [3, 1.5, 0.3],
+    leaves: ['#6f5f48', '#a3947a'],
+    snow: 0.035,
+  }),
+  rose: bare(25, ['#4a4636', '#5a5442'], {
+    stems: 2,
+    wide: 0.5,
+    every: 9,
+    up: 1.4,
+    leaf: [6, 1.2, 0.8],
+    leaves: ['#46543a', '#3a4832', '#5a6848', '#647252'],
+    snow: 0.04,
+  }),
+  dark: bare(
+    29,
+    ['#23241f'],
+    {
+      stems: 2,
+      wide: 0.6,
+      every: 8,
+      leaf: [6.5, 1.8, 0.9],
+      leaves: ['#20251e', '#2a3026', '#171a16', '#343b2e'],
+      snow: 0.004,
+    },
+    1,
+    256,
+  ),
+  hedge: { tex: () => paint(256, 256, leafy(3, 0)), w: 1.1 },
+  hedgesnow: { tex: () => paint(256, 256, leafy(8, 1)), w: 1.1 },
 };
 /** two sheets that cross, or for a bough one that hangs over and a low ridge along it */
 const sheet = (w, flat) => {
@@ -202,6 +286,7 @@ export function growTwigs(cards, scene, tint = {}) {
       envMapIntensity: 0.8,
     });
     m.alphaToCoverage = true;
+    m.customProgramCacheKey = () => 'card' + !!k.thin;
     /* thin things catch more sun than sky, and the sky is very blue */
     m.color.setRGB(
       ...(tint[kind] || k.flat
@@ -218,6 +303,12 @@ export function growTwigs(cards, scene, tint = {}) {
         '#include <normal_fragment_begin>',
         '#include <normal_fragment_begin>\n normal=normalize(vNormal);',
       );
+      if (k.thin)
+        /* how much of a pixel a twig covers, kept up a little as the picture shrinks */
+        s.fragmentShader = s.fragmentShader.replace(
+          '#include <alphatest_fragment>',
+          'vec2 tq=vMapUv*vec2(textureSize(map,0)); float mp=max(0.,.5*log2(max(dot(dFdx(tq),dFdx(tq)),dot(dFdy(tq),dFdy(tq))))); diffuseColor.a=min(1.,diffuseColor.a*(1.05+mp*.20)); if(diffuseColor.a<.07) discard;',
+        );
     };
     const o = new THREE.InstancedMesh(sheet(k.w, k.flat), m, list.length),
       M = new THREE.Matrix4(),
@@ -237,7 +328,7 @@ export function growTwigs(cards, scene, tint = {}) {
       const g = 0.72 + 0.5 * (q[7] ?? 0.5);
       o.setColorAt(i, c.setRGB(g, g, g));
     });
-    o.castShadow = !/pale|hedge|sage/.test(kind);
+    o.castShadow = !/pale|hedge|sage|seed|rose|dark/.test(kind);
     o.receiveShadow = true;
     o.layers.set(1); /* the mirror in the ball leaves them out: nobody could see them there */
     o.computeBoundingSphere();

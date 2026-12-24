@@ -3,7 +3,7 @@ Every maker takes the Place first and makes what it draws solid itself. Used by 
 import math,random
 import numpy as np
 import bpy,bmesh
-from mathutils import Vector,Matrix
+from mathutils import Vector,Matrix,noise
 SNOW='#f4f7fc'
 def rgb(h): h=h.lstrip('#'); return tuple(int(h[i:i+2],16)/255 for i in (0,2,4))
 def tile(tex):
@@ -225,3 +225,34 @@ def car(P,T,kind='suv',tint='#eef0f0',snow=.12,seed=1,surf='car',wipe=.35):
             if k['front'][0]-.02<u<k['front'][1]: e=min(e,abs(v+.1)-W*wipe+.05*math.sin(u*9))
             return e
         blanket(P,T,H,keep,(-f,f,-W,W),.095,snow,surf,q,.2)
+
+def around(poly,per):
+    """an outline cut into even steps: per points on every side"""
+    return [(a[0]+(b[0]-a[0])*i/per,a[1]+(b[1]-a[1])*i/per) for a,b in zip(poly,poly[1:]+poly[:1]) for i in range(per)]
+def crag(P,rings,tint,surf,tex='conc',amp=.035,crack=.045,layers=9,seed=1,lump=2.6):
+    """weathered rock from rings of points (bottom to top; the last ones may close it): layers that stand out and fall back, cracks and hollows.
+    One skin with shared corners. Darker where it is hollow. Gives back its triangles, so that snow can be laid on the real thing"""
+    n=len(rings[0]); R=[[Vector(p) for p in r] for r in rings]; C=sum((p for r in R for p in r),Vector())/(n*len(R)); off=Vector((seed*3.1,seed*1.7,seed*2.3)); D=[]; dep=[]
+    def nrm(G,j,i): a=G[min(j+1,len(G)-1)][i]-G[max(j-1,0)][i]; b=G[j][(i+1)%n]-G[j][i-1]; k=a.cross(b); k=k if k.dot(G[j][i]-C)>0 else -k; return k.normalized() if k.length>1e-9 else Vector((0,1,0))
+    for j,r in enumerate(R):
+        o=[]; h=[]
+        for i,p in enumerate(r):
+            w=p+off; tilt=p.y+.10*noise.noise(w*1.1)+.05*p.x; l=noise.noise(Vector((3.3,tilt*layers,seed)))+.5*noise.noise(Vector((1.1,tilt*layers*2.7,seed+4))); m=noise.fractal(w*lump,1.,2.,4); c1=abs(noise.noise(w*1.9)); c2=abs(noise.noise(w*3.7+Vector((9,2,5)))); d=amp*(l*1.1+m*1.2)-crack*(math.exp(-(c1/.05)**2)+.5*math.exp(-(c2/.06)**2)); o.append(p+nrm(R,j,i)*d); h.append(d)
+        D.append(o); dep.append(h)
+    m=P.mesh(tex); b0=len(m['p']); t=tile(tex); base=rgb(tint); arc=[0]
+    for i in range(n): arc.append(arc[-1]+(R[0][(i+1)%n]-R[0][i]).length)
+    k=arc[-1]/max(t,round(arc[-1]/t)*t); up=0
+    for j,r in enumerate(D):
+        up+=(R[j][0]-R[j-1][0]).length if j else 0
+        for i in range(n+1):
+            q=i%n; g=max(.45,min(1.18,1+dep[j][q]*7)); w=noise.noise(r[q]*2.3+off)*.12; m['p'].append(tuple(r[q])); m['n'].append(tuple(nrm(D,j,q))); m['uv'].append((arc[i]/k/t,up/t)); m['c'].append((min(1,base[0]*g*(1+w)),min(1,base[1]*g),min(1,base[2]*g*(1-w))))
+    T=[]
+    for j in range(len(D)-1):
+        for i in range(n):
+            a,b_,c,d=D[j][i],D[j][(i+1)%n],D[j+1][(i+1)%n],D[j+1][i]; f=(b0+j*(n+1)+i,b0+j*(n+1)+i+1,b0+(j+1)*(n+1)+i+1,b0+(j+1)*(n+1)+i); g=(c-a).cross(d-b_); m['f'].append(f if g.dot(nrm(D,j,i))>0 else f[::-1]); T+=[[tuple(a),tuple(b_),tuple(c)],[tuple(a),tuple(c),tuple(d)]]
+    for i in range(0,len(T),36): P.part(surf,T[i:i+36])
+    return T
+def ground_of(T):
+    """how high these triangles are at (x, z), or None"""
+    from mathutils.bvhtree import BVHTree
+    V=[p for t in T for p in t]; B=BVHTree.FromPolygons(V,[(i,i+1,i+2) for i in range(0,len(V),3)]); return lambda x,z:(lambda h:h[0].y if h[0] else None)(B.ray_cast(Vector((x,50,z)),Vector((0,-1,0))))
