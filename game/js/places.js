@@ -694,3 +694,5 @@ for (const [id, d] of Object.entries(LOCAL)) {
     }),
   );
 }
+/** every street people can play in: the towns, and places that live only on this computer */
+export const TOWNS = ['valparaiso', 'bangkok', 'perugia', ...Object.keys(LOCAL)];

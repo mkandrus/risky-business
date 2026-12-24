@@ -24,6 +24,8 @@ import { Climb } from './climb.js';
 import { Dig } from './dig.js';
 import { Locals } from './locals.js';
 import { Dogs } from './dogs.js';
+import { Wardrobe, normalizeLook } from './wardrobe.js';
+import { writeSlot } from './saves.js';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 class Kid {
   constructor(game, id, name, data, human) {
@@ -45,7 +47,8 @@ class Kid {
       plan: null,
       wait: 0,
     });
-    this.a = new Actor(game.crew[id], id);
+    const look = id === 'you' ? normalizeLook(game.save.look) : null;
+    this.a = new Actor(look ? game.crew[look.fit] || game.crew.you : game.crew[id], id, look, game.crew);
     if (human) this.a.wallAhead = (x, y, z, dx, dz) => game.phys.ray(x, y, z, dx, 0, dz, 1, game.phys.now, 0, 'you');
     this.a.nearAt = (x, y, z) => game.phys.near(x, y, z, game.phys.now, id);
     this.a.rayAt = (x, y, z, dx, dy, dz, max, r = 0) => game.phys.ray(x, y, z, dx, dy, dz, max, game.phys.now, r, id);
@@ -74,13 +77,14 @@ class Kid {
   }
 }
 export class Game {
-  constructor(R, place, crew, props, ui, save) {
+  constructor(R, place, crew, props, ui, save, saveSlot = 'slot-1') {
     Object.assign(this, {
       R,
       place,
       crew,
       ui,
       save,
+      saveSlot,
       t: 0,
       ts: 1,
       mode: 'title',
@@ -186,8 +190,30 @@ export class Game {
     clearTimeout(this.saveT);
     this.saveT = 0;
     try {
-      localStorage.setItem('risky-business', JSON.stringify(this.save));
+      writeSlot(this.saveSlot || 'slot-1', this.save);
     } catch {}
+  }
+  /** Swap the active save file live (used when picking or creating a save on the opening menu). */
+  useSave(nextSave, slotId) {
+    this.flush();
+    this.save = nextSave;
+    this.saveSlot = slotId;
+    this.applyLook(nextSave.look, false);
+    const cur =
+      nextSave.balls.find((b) => b.state === 'pocket' && b.id === nextSave.cur) ||
+      nextSave.balls.find((b) => b.state === 'pocket') ||
+      null;
+    if (cur) {
+      this.you.equip(cur);
+      this.you.a.hold = 1;
+    } else {
+      this.you.data = null;
+      this.you.st = 'none';
+      this.you.sim = null;
+      this.you.ball.visible = false;
+      this.you.a.hold = 0;
+    }
+    this.tut = 0;
   }
   surf(s) {
     return this.phys.surf[s] || { label: 'something' };
@@ -586,6 +612,17 @@ export class Game {
     this.rdt = rdt;
     const w = this.world,
       me = this.me;
+    if (this.mode === 'studio') {
+      this.t += rdt;
+      this.world.update(rdt);
+      this.locals.step(rdt);
+      this.you.a.vel.set(0, 0, 0);
+      this.you.a.speed = 0;
+      this.you.a.update(rdt, this.you.a.gy ?? 0, false);
+      this.camera(rdt, rdt);
+      this.after(rdt);
+      return;
+    }
     if (this.mode === 'replay') {
       this.replayStep(rdt);
       this.locals.step(rdt);
@@ -731,5 +768,5 @@ export class Game {
   }
 }
 // Each of these holds one part of Game. The later one wins if two share a name.
-for (const o of [Catching, Machine, Match, Camera, Hud, Loop, Luck, Scouts, Players, Tapes, Climb, Dig])
+for (const o of [Catching, Machine, Match, Camera, Hud, Loop, Luck, Scouts, Players, Tapes, Climb, Dig, Wardrobe])
   Object.defineProperties(Game.prototype, Object.getOwnPropertyDescriptors(o));

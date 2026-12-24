@@ -68,7 +68,7 @@ export class Face {
   constructor(id) {
     this.w = typeof id === 'object' ? id : WHO[id];
     const c = (this.c = document.createElement('canvas'));
-    c.width = c.height = typeof id === 'object' ? 256 : 512;
+    c.width = c.height = typeof id === 'object' && !id.hiRes ? 256 : 512;
     this.x = c.getContext('2d');
     this.x.scale(c.width / 512, c.width / 512);
     this.tex = new THREE.CanvasTexture(c);
@@ -343,6 +343,25 @@ export class Face {
       x.beginPath();
       x.arc(330, 330, 5.5, 0, TAU);
       x.fill();
+    }
+    if (w.freckles) {
+      x.fillStyle = 'rgba(122,64,42,.52)';
+      for (const [fx, fy, fr] of [
+        [152, 286, 3.6],
+        [170, 296, 3.2],
+        [186, 284, 3.4],
+        [204, 294, 2.8],
+        [238, 286, 2.6],
+        [274, 288, 2.6],
+        [308, 294, 2.8],
+        [326, 284, 3.4],
+        [342, 296, 3.2],
+        [360, 286, 3.6],
+      ]) {
+        x.beginPath();
+        x.arc(fx, fy, fr, 0, TAU);
+        x.fill();
+      }
     }
     if (w.tash) {
       x.strokeStyle = 'rgba(31,20,17,.55)';

@@ -65,9 +65,32 @@ export const Machine = {
   nameIt() {
     const d = this.newB;
     const sug = [...NAMES].sort(() => Math.random() - 0.5).slice(0, 4);
-    if (!this.save.balls.length && !sug.includes('Michelangelo')) sug[0] = 'Michelangelo';
+    if (d.inspoName && !sug.includes(d.inspoName)) sug[0] = d.inspoName;
+    else if (!this.save.balls.length && !sug.includes('Michelangelo')) sug[0] = 'Michelangelo';
+    const k = kindOf(d),
+      noBallWord = [
+        'planet',
+        'galaxy',
+        'cateye',
+        'swirl',
+        'baseball',
+        'bball',
+        'vball',
+        'melon',
+        'skull',
+        'smiley',
+        'critter',
+      ].includes(k.id);
+    const desc =
+      k.id === 'eyeball'
+        ? 'An eyeball. It is looking at you'
+        : k.id === 'smiley'
+          ? 'A smiley face staring right back at you'
+          : k.id === 'critter'
+            ? 'A clear ball with a tiny critter floating inside'
+            : `${/^[aeiou]/.test(k.name) ? 'An' : 'A'} ${k.name}${noBallWord ? '' : ' ball'}`;
     const el = this.openSheet(
-      `<div><h2>What's its name?</h2><p>${kindOf(d).id === 'eyeball' ? 'An eyeball. It is looking at you' : `${/^[aeiou]/.test(kindOf(d).name) ? 'An' : 'A'} ${kindOf(d).name}${kindOf(d).id === 'planet' || kindOf(d).id === 'galaxy' || kindOf(d).id === 'cateye' || kindOf(d).id === 'swirl' ? '' : ' ball'}`}. ${traitOf(d).label.charAt(0).toUpperCase() + traitOf(d).label.slice(1)}.</p><form><input id="nm" maxlength="22" autocomplete="off" aria-label="Ball name" autofocus placeholder="Give it a name"><div class="row chips">${sug.map((n) => `<button type="button" data-n="${n}">${n}</button>`).join('')}</div><button class="hot">Nice to meet you</button></form></div>`,
+      `<div><h2>What's its name?</h2><p>${desc}. ${traitOf(d).label.charAt(0).toUpperCase() + traitOf(d).label.slice(1)}.</p><form><input id="nm" maxlength="22" autocomplete="off" aria-label="Ball name" autofocus placeholder="Give it a name"><div class="row chips">${sug.map((n) => `<button type="button" data-n="${n}">${n}</button>`).join('')}</div><button class="hot">Nice to meet you</button></form></div>`,
       {},
       'right',
     );
@@ -101,19 +124,19 @@ export const Machine = {
       }
     };
   },
-  thumb(d) {
+  thumb(d, n = 192) {
     const R = this.R,
       r = R.r,
-      n = 192,
-      rt = (this.trt ||= new THREE.WebGLRenderTarget(n, n)),
+      rt = (this._trts ||= {})[n] || (this._trts[n] = new THREE.WebGLRenderTarget(n, n)),
       sc = new THREE.Scene(),
       cam = new THREE.PerspectiveCamera(24, 1, 0.1, 10),
       m = new BallMesh(R, d);
     m.noGrow = true;
     m.scale.setScalar(1);
-    m.rotation.set(0.35, 0.7, 0.2);
+    const front = ['eyeball', 'smiley', 'skull', 'heart', 'critter'].includes(d.kind);
+    m.rotation.set(front ? 0.08 : 0.35, front ? -0.22 : 0.7, front ? 0 : 0.2);
     sc.add(m);
-    cam.position.set(1.4, 1.2, 4.6);
+    cam.position.set(front ? 0.45 : 1.4, front ? 0.35 : 1.2, front ? 4.85 : 4.6);
     cam.lookAt(0, 0, 0);
     m.frame(0, cam, n);
     const cc = r.getClearColor(new THREE.Color()),

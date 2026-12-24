@@ -1,27 +1,21 @@
 // Starts everything: loads the place, connects keys and mouse, handles travel, and calls the frame loop.
 import { Renderer, loadPlace, loadTextures, texturesReady } from './render.js';
 import { Game } from './game.js';
-import { UI } from './ui.js';
+import { UI, esc } from './ui.js';
 import { Actor } from './people.js';
 import { Clips } from './moves.js';
 import * as Snd from './audio.js';
-import { PLACES } from './places.js';
+import { PLACES, TOWNS } from './places.js';
 import { Locals } from './locals.js';
 import { Dogs } from './dogs.js';
 import { connect, recall, looking, status, held, canConnect, poll } from './pads.js';
+import { SLOT_IDS, loadStore, setActiveSlot, createSlot, deleteSlot, slotSummary } from './saves.js';
 const ui = new UI(),
   R = new Renderer(document.getElementById('c'));
 R.u.uExpo.value = 1.75;
-let save = { v: 1, coins: 1, balls: [], cur: null, dares: {}, stats: { landed: 0, bails: 0, wins: 0 }, tut: 0 };
-try {
-  const s = JSON.parse(localStorage.getItem('risky-business'));
-  if (s?.v === 1) {
-    save = { ...save, ...s };
-    save.balls = (Array.isArray(save.balls) ? save.balls : [])
-      .filter((b) => b && b.name && b.kind && b.col)
-      .map((b) => ({ bond: 0, landed: 0, dropped: 0, best: 0, scuffs: [], state: 'pocket', ...b }));
-  }
-} catch {}
+let store = loadStore(),
+  saveSlot = store.active,
+  save = store.save;
 const json = async (u) => {
   const r = await fetch(u);
   if (!r.ok) throw new Error('could not load ' + u);
@@ -94,8 +88,12 @@ try {
     }
     Snd.scene(PLACES[id].night);
     const old = g;
-    g = window.game = new Game(R, place, crewD, props, ui, save);
-    if (old) g.onclose = old.onclose;
+    g = window.game = new Game(R, place, crewD, props, ui, save, saveSlot);
+    if (old) {
+      g.onclose = old.onclose;
+      g.showTitle = old.showTitle;
+      g.toTitle = old.toTitle;
+    }
     g.travel = async (to) => {
       if (trip) return;
       trip = 1;
@@ -165,7 +163,7 @@ try {
   }
   ui.progress(0.02, 'Mixing concrete');
   await loadTextures();
-  await enter(['bangkok', 'perugia'].includes(save.at) || PLACES[save.at]?.own ? save.at : 'valparaiso');
+  await enter(TOWNS.includes(save.at) ? save.at : 'valparaiso');
   const cv = document.getElementById('c');
   let locked = false,
     lx = null,
@@ -226,6 +224,21 @@ try {
     if (e.repeat && !down.has(e.code)) return e.preventDefault();
     down.add(e.code);
     if (ui.open) {
+      if (e.code === 'Escape' && !e.repeat && g.mode === 'studio') {
+        e.preventDefault();
+        g.closeStudio(false);
+        return;
+      }
+      if (e.code === 'Escape' && !e.repeat && document.querySelector('.bpick')) {
+        e.preventDefault();
+        document.querySelector('.bpick [data-back]')?.click();
+        return;
+      }
+      if (e.code === 'Escape' && !e.repeat && g.mode === 'title' && document.querySelector('.saves, .lineup')) {
+        e.preventDefault();
+        g.showTitle?.();
+        return;
+      }
       if (
         (e.code === 'KeyJ' || e.code === 'Tab' || e.code === 'Escape') &&
         !e.repeat &&
@@ -319,9 +332,23 @@ try {
     g.arT = x || y ? Math.min(1, (g.arT || 0.25) + dt * 1.6) : 0;
     if (x || y) g.turnCam(x * 760 * g.arT * dt, y * 520 * g.arT * dt);
   };
-  const go = () => {
+  const launchPlay = async (opts = {}) => {
     Snd.start();
     ui.sheet('');
+    const wantTown = opts.town || (TOWNS.includes(save.at) ? save.at : 'valparaiso');
+    if (g.place.name !== wantTown) {
+      if (trip) return;
+      trip = 1;
+      try {
+        await enter(wantTown);
+      } catch (e) {
+        console.error(e);
+        ui.progress(0.99, 'Something went wrong: ' + e.message);
+        trip = 0;
+        return;
+      }
+      trip = 0;
+    }
     g.mode = 'play';
     g.juno.home = { x: g.cf.homes[0][0], z: g.cf.homes[0][1] };
     g.teo.home = { x: g.cf.homes[1][0], z: g.cf.homes[1][1] };
@@ -330,6 +357,14 @@ try {
     lock();
     /* browsers only allow sound after a click or a key, and a controller that came back by itself is neither */
     setTimeout(() => Snd.waiting() && ui.say('Juno', 'Click once, or press a key, to turn the sound on.', 6), 600);
+    if (opts.match) {
+      const m = opts.match;
+      g.startMatch(
+        m.kids.map((k) => g[k]),
+        m.people,
+      );
+      return;
+    }
     if (!save.balls.some((b) => b.state === 'pocket')) {
       if (save.coins < 1) g.coins(1);
       setTimeout(() => ui.say('Juno', "You can't play without a ball. Here, take my last coin.", 6), 700);
@@ -346,11 +381,173 @@ try {
       }
     }
   };
+  const selectSlot = (id) => {
+    store = loadStore();
+    if (!store.slots[id]) return false;
+    saveSlot = id;
+    save = store.slots[id];
+    setActiveSlot(id);
+    g.useSave(save, saveSlot);
+    return true;
+  };
+  const showSaves = (confirmId = null) => {
+    g.flush();
+    store = loadStore();
+    const cards = SLOT_IDS.map((id, idx) => {
+      const s = store.slots[id],
+        num = idx + 1,
+        active = id === saveSlot;
+      if (!s) {
+        return `<li class="slot empty">
+          <div class="sl-top"><b>Slot ${num}</b><span class="sl-tag">Empty</span></div>
+          <p class="sl-meta">Start a fresh trip in Valparaíso with a new skater.</p>
+          <div class="row sl-act">
+            <button type="button" data-new="${id}">New save</button>
+            <button type="button" class="txt" data-new-play="${id}">Quick start</button>
+          </div>
+        </li>`;
+      }
+      const sum = slotSummary(s),
+        L = sum.look;
+      const stats = sum.fresh
+        ? `Fresh save · ${sum.coins} coin${sum.coins === 1 ? '' : 's'}`
+        : `${sum.pocketCount} ball${sum.pocketCount === 1 ? '' : 's'} · ${sum.coins} coin${sum.coins === 1 ? '' : 's'} · ${sum.wins} win${sum.wins === 1 ? '' : 's'}`;
+      return `<li class="slot${active ? ' on' : ''}" data-pick="${id}">
+        <div class="sl-top">
+          <span class="dots"><i style="background:${L.skin}"></i><i style="background:${L.teeCol}"></i><i style="background:${L.teeAcc}"></i><i style="background:${L.pantsCol}"></i></span>
+          <div><b>${esc(L.name)}</b><span class="sl-num">Slot ${num}${active ? ' · Active' : ''}</span></div>
+          <span class="sl-town">${esc(sum.town)}</span>
+        </div>
+        <p class="sl-meta">${esc(stats)}${sum.curBallName ? ` · Carrying <em>${esc(sum.curBallName)}</em>` : ''} · ${esc(sum.when)}</p>
+        <div class="row sl-act">
+          <button type="button" class="${active ? 'hot' : ''}" data-play="${id}">${sum.fresh ? 'Start' : 'Play'}</button>
+          ${active ? '' : `<button type="button" data-use="${id}">Preview</button>`}
+          <button type="button" class="txt sl-del${confirmId === id ? ' warn' : ''}" data-del="${id}">${confirmId === id ? 'Really erase?' : 'Erase'}</button>
+        </div>
+      </li>`;
+    }).join('');
+    const e = ui.sheet(
+      `<div class="saves"><h2>Save files</h2><p>Three slots saved in this browser. Pick a file to preview that skater on the street, or start fresh in an empty slot.</p><ul class="slots">${cards}</ul><div class="row"><button type="button" class="txt" data-back>Back to title</button></div></div>`,
+    );
+    e.querySelectorAll('[data-use]').forEach(
+      (b) =>
+        (b.onclick = () => {
+          Snd.sfx.tick();
+          selectSlot(b.dataset.use);
+          showSaves();
+        }),
+    );
+    e.querySelectorAll('[data-play]').forEach(
+      (b) =>
+        (b.onclick = () => {
+          Snd.sfx.tick();
+          selectSlot(b.dataset.play);
+          launchPlay();
+        }),
+    );
+    e.querySelectorAll('[data-new]').forEach(
+      (b) =>
+        (b.onclick = () => {
+          Snd.start();
+          Snd.sfx.tick();
+          const id = b.dataset.new;
+          save = createSlot(id);
+          saveSlot = id;
+          g.useSave(save, saveSlot);
+          g.openStudio('title');
+        }),
+    );
+    e.querySelectorAll('[data-new-play]').forEach(
+      (b) =>
+        (b.onclick = () => {
+          Snd.sfx.tick();
+          const id = b.dataset.newPlay;
+          save = createSlot(id);
+          saveSlot = id;
+          g.useSave(save, saveSlot);
+          launchPlay();
+        }),
+    );
+    e.querySelectorAll('[data-del]').forEach(
+      (b) =>
+        (b.onclick = () => {
+          const id = b.dataset.del;
+          Snd.sfx.tick();
+          if (confirmId !== id) return void showSaves(id);
+          store = deleteSlot(id);
+          saveSlot = store.active;
+          save = store.save;
+          g.useSave(save, saveSlot);
+          showSaves();
+        }),
+    );
+    e.querySelector('[data-back]').onclick = () => {
+      Snd.sfx.tick();
+      showTitle();
+    };
+  };
+  const openQuickMp = () => {
+    Snd.start();
+    Snd.sfx.tick();
+    g.lineUp([], null, {
+      fromTitle: true,
+      town: TOWNS.includes(save.at) ? save.at : 'valparaiso',
+      onStart: (m) => launchPlay({ town: m.town, match: m }),
+    });
+  };
   const touch = matchMedia('(pointer:coarse)').matches;
-  const e = ui.sheet(
-    `<div><h1>Risky<br>Business</h1><p>Find a bouncy ball. Give it a name. Then say something ridiculous out loud, like "off the mural, off the lamp post, and I catch it behind my back", and actually do it.</p>${touch ? '<p>This one needs a keyboard, or a game controller.</p>' : ''}<div class="row"><button class="hot" id="go">${save.balls.length ? 'Back to the street' : 'Hit the street'}</button>${canConnect() ? '<button data-pad>Connect a Switch 2 controller</button>' : ''}</div><p class="padsay" role="status"></p><p>Best with sound on.</p></div>`,
-  );
-  e.querySelector('#go').onclick = go;
+  const showTitle = () => {
+    g.flush();
+    const sum = slotSummary(save),
+      L = sum.look,
+      slotNum = SLOT_IDS.indexOf(saveSlot) + 1;
+    const meta = sum.fresh
+      ? `Slot ${slotNum} · Fresh save · ${sum.town}`
+      : `Slot ${slotNum} · ${sum.town} · ${sum.pocketCount} ball${sum.pocketCount === 1 ? '' : 's'} · ${sum.coins} coin${sum.coins === 1 ? '' : 's'}${sum.wins ? ` · ${sum.wins} win${sum.wins === 1 ? '' : 's'}` : ''}`;
+    const e = ui.sheet(
+      `<div><h1>Risky<br>Business</h1><p>Find a bouncy ball. Give it a name. Then say something ridiculous out loud, like "off the mural, off the lamp post, and I catch it behind my back", and actually do it.</p>${touch ? '<p>This one needs a keyboard, or a game controller.</p>' : ''}<div class="save-bar"><span class="dots"><i style="background:${L.skin}"></i><i style="background:${L.teeCol}"></i><i style="background:${L.teeAcc}"></i><i style="background:${L.pantsCol}"></i></span><div class="sb-info"><b>${esc(L.name)}</b><small>${esc(meta)}</small></div><button type="button" id="saves-inline">Switch save</button></div><div class="row"><button class="hot" id="go">${sum.fresh ? 'Hit the street' : 'Continue'}</button><button id="mp">Multiplayer</button><button id="style">Character</button><button id="saves">Save files</button>${canConnect() ? '<button data-pad>Connect a Switch 2 controller</button>' : ''}</div><p class="padsay" role="status"></p><p>Best with sound on.</p></div>`,
+    );
+    e.querySelector('#go').onclick = () => launchPlay();
+    e.querySelector('#mp').onclick = openQuickMp;
+    e.querySelector('#style').onclick = () => {
+      Snd.start();
+      g.openStudio('title');
+    };
+    e.querySelector('#saves').onclick = () => {
+      Snd.sfx.tick();
+      showSaves();
+    };
+    e.querySelector('#saves-inline').onclick = () => {
+      Snd.sfx.tick();
+      showSaves();
+    };
+  };
+  const toTitle = () => {
+    g.flush();
+    if (g.match) g.dropMatch();
+    g.run = null;
+    g.editing = false;
+    g.call = g.you.call = null;
+    g.quietUnlock = true;
+    document.exitPointerLock?.();
+    setTimeout(() => (g.quietUnlock = false), 80);
+    g.ui.hud(false);
+    g.mode = 'title';
+    const resetKid = (k, [x, z, y]) => {
+      k.a.pos.set(x, 0, z);
+      k.a.vel.set(0, 0, 0);
+      k.a.speed = 0;
+      k.a.yaw = k.a.face = k.a.heading = y;
+      k.home = { x, z };
+    };
+    resetKid(g.you, g.cf.start[0]);
+    resetKid(g.juno, g.cf.start[1]);
+    resetKid(g.teo, g.cf.start[2]);
+    showTitle();
+  };
+  g.showTitle = showTitle;
+  g.toTitle = toTitle;
+  showTitle();
   recall({
     lost: (k) => {
       say(status());
