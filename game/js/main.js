@@ -8,6 +8,7 @@ import * as Snd from './audio.js';
 import { PLACES, TOWNS } from './places.js';
 import { Locals } from './locals.js';
 import { Dogs } from './dogs.js';
+import { airport } from './transit/airport.js';
 import { connect, recall, looking, status, held, canConnect, poll } from './pads.js';
 import { SLOT_IDS, loadStore, setActiveSlot, createSlot, deleteSlot, slotSummary } from './saves.js';
 const ui = new UI(),
@@ -99,11 +100,13 @@ try {
         g.net.rebind(g);
       }
     }
-    g.travel = async (to) => {
+    g.travel = async (to, o) => {
       if (trip) return;
       trip = 1;
+      const gate = airport(g, to, o); /* between towns only: null for every other way of going somewhere */
       try {
         await enter(to);
+        await gate?.board();
         g.mode = 'play';
         g.juno.home = { x: g.cf.homes[0][0], z: g.cf.homes[0][1] };
         g.teo.home = { x: g.cf.homes[1][0], z: g.cf.homes[1][1] };
@@ -130,8 +133,10 @@ try {
             900,
           );
         ui.hud(true);
+        gate?.arrived(g);
       } catch (e) {
         console.error(e);
+        gate?.close();
         ui.progress(0.99, 'Something went wrong: ' + e.message);
       }
       trip = 0;
@@ -587,7 +592,7 @@ try {
     requestAnimationFrame(loop);
     const dt = Math.min(Math.max((t - last) / 1000, 0), 0.05);
     last = t;
-    if (trip) return;
+    if (trip) return void (ui.gate && poll(g, ui, dt, back)); /* a controller works at the airport too */
     if (g.mode === 'play') {
       arrows(dt);
     }

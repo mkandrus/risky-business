@@ -28,15 +28,19 @@ const day = (t) => new Date(t).toLocaleDateString('en-GB', { day: 'numeric', mon
     'frosted',
     'marble',
   ];
-const looks = (b) =>
+export const looks = (b) =>
   `${/^[aeiou]/.test(kindOf(b).name) ? 'An' : 'A'} ${kindOf(b).name}${BALLS.includes(b.kind) ? ' ball' : ''} from ${esc(b.from)} that ${traitOf(b).label.replace(/^(big|tiny|slightly|way|a )/, 'is $1')}.`;
 /** where a ball is, if it isn't with you */
-const whereabouts = (b) => {
+export const whereabouts = (b) => {
   const P = PLACES[b.lostAt || 'valparaiso'] || PLACES.valparaiso;
   if (b.state === 'relic') return 'It ascended. It has a cushion in the courtyard by the Sistine Chapel';
   if (isRelic(b) && b.state !== 'chapel')
     return `Last seen in ${placeName(b.lostAt)}. Nobody can explain how it got to Rome`;
   if (b.state === 'left' && b.wait?.grate) return `Under a grate in ${placeName(b.wait.at)}`;
+  if (b.state === 'left' && b.wait?.office) return `In lost property in ${placeName(b.wait.at)}`;
+  if (b.state === 'left' && b.wait?.away) return `Not where you left it in ${placeName(b.wait.at)}. Somebody moved it`;
+  if (b.state === 'claimed')
+    return `Somebody else took it home, from the carousel. You had left it in ${placeName(b.lostAt)}`;
   if (b.state === 'left') return `Waiting in ${placeName(b.wait?.at)}`;
   if (b.state === 'abandoned') return `You left it in ${placeName(b.lostAt)}`;
   if (b.state === 'chapel')
@@ -161,7 +165,7 @@ export const Passport = {
   setOff(to, f = () => this.travel(to)) {
     if (this.searching())
       return void (this.openSheet(
-        `<div><h2>${esc(this.you.data.name)} is still out there</h2><p>You haven't found it yet. If you go now it stays where it lies, somewhere in ${placeName(this.save.at)}, and it will be there when you come back.</p><div class="row"><button class="hot" data-a="close" autofocus>Keep looking</button><button data-go>Leave it</button></div></div>`,
+        `<div><h2>${esc(this.you.data.name)} is still out there</h2><p>You haven't found it yet. If you go now it stays where it lies, somewhere in ${placeName(this.save.at)}. Most likely it will be there when you come back.</p><div class="row"><button class="hot" data-a="close" autofocus>Keep looking</button><button data-go>Leave it</button></div></div>`,
       ).querySelector('[data-go]').onclick = () => {
         this.stopLooking();
         this.ui.sheet('');
@@ -188,7 +192,7 @@ export const Passport = {
         `<div><h2>You need a friend first</h2><p>${list} hardly ${one ? 'knows' : 'know'} you, and there is no ball machine in ${PLACES[to].title}. Get to know a ball here, then bring it along.</p><div class="row"><button class="hot" data-a="close" autofocus>Back to the street</button></div></div>`,
       );
     this.openSheet(
-      `<div><h2>${list} ${one ? "isn't" : "aren't"} coming</h2><div class="row">${who.map((d) => (d.thumb ? `<img src="${d.thumb}" width="110" height="110" alt="">` : '')).join('')}</div><p>You hardly know each other. A ball travels with you once you've bounced it around for a while, or done one really risky thing together.</p><p>If you go now, ${one ? 'it waits' : 'they wait'} in ${placeName(this.save.at)}. ${one ? 'It' : 'They'} will be there when you come back.${none ? ' There is a machine where you are going.' : ''}</p><div class="row"><button class="hot" data-a="stay" autofocus>Stay a bit longer</button><button data-go>Go without ${one ? 'it' : 'them'}</button></div></div>`,
+      `<div><h2>${list} ${one ? "isn't" : "aren't"} coming</h2><div class="row">${who.map((d) => (d.thumb ? `<img src="${d.thumb}" width="110" height="110" alt="">` : '')).join('')}</div><p>You hardly know each other. A ball travels with you once you've bounced it around for a while, or done one really risky thing together.</p><p>If you go now, ${one ? 'it waits' : 'they wait'} in ${placeName(this.save.at)}. Most likely ${one ? 'it is' : 'they are'} still there when you come back.${none ? ' There is a machine where you are going.' : ''}</p><div class="row"><button class="hot" data-a="stay" autofocus>Stay a bit longer</button><button data-go>Go without ${one ? 'it' : 'them'}</button></div></div>`,
       { stay: null },
     ).querySelector('[data-go]').onclick = go;
   },

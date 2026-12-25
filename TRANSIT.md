@@ -1,6 +1,6 @@
 # Transit: the plan
 
-From Joice's design talk, 24 December 2026. Nothing is in the game yet. Read before working on travel.
+From Joice's design talk, 24 December 2026. In the game so far: the airport as a loading screen, balls that get moved or claimed, and dreams about other towns. Read before working on travel.
 
 ## Decided
 - A bus and a subway are the same game: mischief on board, in the spirit of Untitled Goose Game. Annoying people is the temptation, not simply a failure
@@ -25,15 +25,15 @@ From Joice's design talk, 24 December 2026. Nothing is in the game yet. Read bef
 - **Balls that are lost for good show up at the airport,** in passing. Relics stay in Rome
 - **Somebody else can claim a ball you left behind,** at the baggage claim. A left ball is still in its place 70% of the time you go back. Only some of the times it isn't, you see it claimed
 - **You can play that person for it:** HORSE, by the carousel, for keeps. You stake a ball from your bag, and you choose which, but they only accept one that knows you (`knows` in `story.js`): "That one? You two just met." With no such ball there is no match. Win and you have both, lose and both are gone
+- **An unclaimed baggage office** by the carousel, with the balls you abandoned. You can only look: giving a ball up is for good
+- **Dreams about a thing in another city** ("to bounce off a tuk-tuk, in Bangkok", told in Valparaíso), to see the ocean and come home, and to ride something with you. `ELSEWHERE` and `RIDE` in `secrets.js`: a short list by hand, because other towns aren't loaded. Between a quarter and a third of dreams
 - No mending balls, no practice mode on board, and balls don't tell you where to go next
 
 ## Ideas, not decided
 - Caught by the guard: the ball goes to the station's lost property office, and you can fetch it
 - The nonchalant bounce as the main move on board
-- An unclaimed baggage office by the carousel with a pile of abandoned balls, and what you may do there
 - A station's lost property stays what it is: balls taken from you on a ride, which you can fetch
 - Some stations as real places, with ball machines of their own
-- Dreams about a thing in another city ("to bounce off a tuk-tuk", told in Valparaíso). Today `options` in `secrets.js` takes things only from the town you are in
 
 ## The generator (a sketch in words)
 `game/js/transit/`: `rules.js` (20 kinds of goal, the same everywhere), `cities.js` (people, things, customs, guards), `ride.js` (makes one ride). `box.js` makes grey-box places in code. The commands below print things.
@@ -68,6 +68,10 @@ Simulated throws that come back to the hand, from three places in the aisle: 45%
 Sizes are outside sizes of the real ones, made a little smaller for the walls. The bus is measured from a sister bus in the USA; how wide and high the Perugia cabin is, is a guess. Nobody rides along to guard the real Perugia cabins, hence The Voice in the ceiling: it has no hands and has to ask passengers to take your ball.
 
 ## Balls at the airport
+**Built** (`airport.js` the screen, `baggage.js` the rules, `game/css/airport.css`). It covers the loading screen on a trip to another town, straight or after a ride, and `board()` waits for the button. Pressing early is allowed: it then leaves as soon as the town is ready. Not for Rome, places you pass through, online rooms, tapes, or the same town. Check: `node assets-src/transit/airport.test.mjs`
+- `wait.away`: moved, missing for this visit only. `wait.office`: in a station's lost property, so never at the airport and never in the street
+- State `claimed`: somebody else has it. `claim` and `unclaim` in `baggage.js` do it and undo it
+- The match is offered only if the game has `strangerMatch(stake, to, { claimed, who })`, called once you have landed
 `game/js/transit/baggage.js` decides on the way to a town what became of the balls you left there: 70% still in place, 20% missing this time ("Somebody moved it. Maybe next time"), 10% claimed by somebody else, for good. The 10% is a guess to try out. At most one claim a trip. Of balls lost for good you meet at most two a trip, and often none.
 
 **The match for a claimed ball.** Open: how long it lasts, and what your ball does in their hand. It makes the baggage hall a place you can play in, so it comes after the terminal that is only a loading screen. `docs/playtest/PROPOSALS.md` already says that playing for keeps needs a talk of its own: June wants it, Wren would hate it. So walking away must be possible too.
