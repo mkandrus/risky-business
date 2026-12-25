@@ -1,7 +1,9 @@
 // Houses: walls with real openings, tin that is really corrugated, windows, doors, balconies, cornices and roofs.
 // A wall is described flat, as you look at it: x from its left end, y up, and z out of the wall towards you.
 import { dice, tone, mix } from './shape.js';
-const { PI, sin, cos, min, max, abs, hypot, floor, round } = Math;
+import * as exact from '../sim/dmath.js'; // the same to the last bit in every browser
+const { PI, min, max, abs, floor, round } = Math,
+  { sin, cos, hypot } = exact;
 const INK = '#17163a',
   RIB = [
     [0, 0],
@@ -15,11 +17,11 @@ export function pickets(out, a, b, h, o = {}) {
     dy = b[1] - a[1],
     dz = b[2] - a[2],
     l = hypot(dx, dz),
-    yaw = Math.atan2(-dz, dx),
+    yaw = exact.atan2(-dz, dx),
     n = max(1, round(l / (o.gap || 0.165))),
     c = o.c || '#2f5d66',
     low = o.low ?? 0.09,
-    slope = Math.atan2(dy, l),
+    slope = exact.atan2(dy, l),
     len = hypot(l, dy),
     M = (t, y) => [a[0] + dx * t, a[1] + dy * t + y, a[2] + dz * t];
   for (let i = 0; i < n; i++)
@@ -197,7 +199,7 @@ const MAKE = {
         out.box(
           [(A[i][0] + A[i + 1][0]) / 2, (A[i][1] + A[i + 1][1]) / 2, 0.025],
           [hypot(A[i][0] - A[i + 1][0], A[i][1] - A[i + 1][1]) + 0.02, s, 0.06],
-          { c: T, roll: Math.atan2(A[i + 1][1] - A[i][1], A[i + 1][0] - A[i][0]), d: 1 },
+          { c: T, roll: exact.atan2(A[i + 1][1] - A[i][1], A[i + 1][0] - A[i][0]), d: 1 },
         );
       for (const q of [x - s, x + w]) out.span([q, y, -0.01], [q + s, y + h - R, 0.055], { c: T, d: 1 });
     } else if (o.style !== 'bare') {
@@ -816,7 +818,7 @@ export function awning(out, { x, y, w, deep = 1.15, drop = 0.55, cols = ['#e2402
     out.poly(f, { m: 'cloth', c, s: null, two: 1, back: tone(c, -0.35) });
   }
   out.hardBox([x + w / 2, y - drop / 2 - 0.01, deep / 2], [w, 0.03, hypot(deep, drop)], {
-    pitch: Math.atan2(drop, deep),
+    pitch: exact.atan2(drop, deep),
     s,
     d,
   });
@@ -932,7 +934,7 @@ const ROOF = {
     sheet(out, [-w / 2 - g, y - e * k + 0.03, e], [w + g * 2, 0, 0], [0, R + e * k, -d / 2 - e], P);
     sheet(out, [w / 2 + g, y - e * k + 0.03, -d - e], [-w - g * 2, 0, 0], [0, R + e * k, d / 2 + e], P);
     out.box([0, y + R + 0.05, -d / 2], [w + g * 2 + 0.04, 0.07, 0.3], { m: 'metal', c: tone(c, 0.2), s: o.s, d: 1 });
-    const a = Math.atan2(R, d / 2),
+    const a = exact.atan2(R, d / 2),
       L = hypot(d / 2 + e, R + e * k);
     for (const q of [-1, 1]) {
       out.box([q * (w / 2 + g), y + R / 2 - (e * k) / 2 - 0.02, -d / 4 + e / 2], [0.07, 0.2, L], {
@@ -995,7 +997,7 @@ const ROOF = {
         [0, R + 2 * e * k, -d - 2 * e],
         { c, s: o.s, p: o.p && o.p + '.roof', d: 1 },
       );
-    const a = Math.atan2(R, d),
+    const a = exact.atan2(R, d),
       L = hypot(d + 2 * e, R + 2 * e * k),
       m = y + abs(R) / 2 - 0.03;
     // from the top of the wall up to the tin

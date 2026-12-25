@@ -3,7 +3,7 @@
 //
 // Each hold is [ax, ay, az, bx, by, bz, nx, nz, kind]: from a to b along the edge, (nx, nz) level and pointing away from the wall.
 // Seen from the wall outwards, u grows from a to b. kind: EDGE is all there is so far.
-import { sqrt, abs, min, max, clamp } from './dmath.js';
+import { sqrt, abs, min, max, clamp, sq } from './dmath.js';
 export const HOLD = { EDGE: 0 };
 export const HANG = 1.56; // the feet of a hanging body are this far under the edge, whoever hangs there
 export const OUT = 0.34; // and its middle this far out from the wall
@@ -16,7 +16,7 @@ export class Holds {
     this.a = new Float64Array(this.n * 10); // the nine numbers and the length
     this.grid = new Map();
     list.forEach((h, i) => {
-      const len = sqrt((h[3] - h[0]) ** 2 + (h[4] - h[1]) ** 2 + (h[5] - h[2]) ** 2);
+      const len = sqrt(sq(h[3] - h[0]) + sq(h[4] - h[1]) + sq(h[5] - h[2]));
       this.a.set([...h, len], i * 10);
       const lo = [0, 1, 2].map((k) => Math.floor((min(h[k], h[k + 3]) - PAD) / CELL)),
         hi = [0, 1, 2].map((k) => Math.floor((max(h[k], h[k + 3]) + PAD) / CELL));
@@ -70,7 +70,7 @@ export class Holds {
         u = clamp(this.along(m, p.x, p.z), 0, len),
         q = this.at(m, u, P2);
       if (abs(q.y - p.y) > 0.16 || q.nx * p.nx + q.nz * p.nz < -0.3) continue;
-      const d = sqrt((q.x - p.x) ** 2 + (q.z - p.z) ** 2) + abs(q.y - p.y);
+      const d = sqrt(sq(q.x - p.x) + sq(q.z - p.z)) + abs(q.y - p.y);
       if (d < best - 1e-6) {
         // only one that leads on: from there you can go further the same way, not back to where you came from
         const way = end ? 1 : -1,

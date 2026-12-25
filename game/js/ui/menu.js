@@ -3,6 +3,7 @@
 //   swap(slot)        play that save from now on: main.js builds the street again and comes back here
 import { logo } from './logo.js';
 import { el, esc } from './el.js';
+import { thumbs, full, can, go, STEPS } from '../fullscreen.js';
 import { pod, infoOf } from './balls.js';
 import { capsule } from './shapes.js';
 import { settingsHtml, controlsHtml } from './bag.js';
@@ -44,16 +45,19 @@ export function openMenu(M, at = 'go') {
     e = page(
       M,
       'front',
-      `<div>${logo()}<div class="menu"><button class="hot big" id="go">Play${b ? `<span class="yours">${ballOf(b)}<span class="nm slab">${esc(b.name)}</span></span>` : ''}</button><button data-free>Freeplay</button><button data-local>Local multiplayer</button><button data-net>Online</button><button data-pads>Controller</button><button data-saves>Saves</button><button data-sets>Settings</button></div></div>`,
+      `<div>${logo()}<div class="menu"><button class="hot big" id="go">Play${b ? `<span class="yours">${ballOf(b)}<span class="nm slab">${esc(b.name)}</span></span>` : ''}</button><button data-free>Freeplay</button><button data-local>Local multiplayer</button><button data-net>Online</button>${thumbs() ? (full() ? '' : '<button data-full>Full screen</button>') : '<button data-pads>Controller</button>'}<button data-saves>Saves</button><button data-sets>Settings</button></div></div>`,
     );
   e.querySelector('#go').onclick = M.go;
   e.querySelector('[data-free]').onclick = () => freePage(M);
   e.querySelector('[data-local]').onclick = M.local;
   e.querySelector('[data-net]').onclick = M.online;
-  e.querySelector('[data-pads]').onclick = () => padsPage(M);
+  const wide = e.querySelector('[data-full]'),
+    pads = e.querySelector('[data-pads]');
+  if (pads) pads.onclick = () => padsPage(M);
+  if (wide) wide.onclick = () => (can() ? go().then(() => openMenu(M)) : fullPage(M));
   e.querySelector('[data-saves]').onclick = () => savesPage(M);
   e.querySelector('[data-sets]').onclick = () => settingsPage(M);
-  e.querySelector(at === 'go' ? '#go' : at).focus({ preventScroll: true });
+  (e.querySelector(at === 'go' ? '#go' : at) || e.querySelector('#go')).focus({ preventScroll: true });
 }
 /** Freeplay: where, who, with which ball. It remembers what you picked last, and none of it changes your own story */
 function freePage(M, at = '.hot') {
@@ -142,6 +146,16 @@ function savesPage(M, sure = -1, on = M.saves.active) {
   on1('gone', (i) => M.erase(i));
   // the safe one has the focus: pressing twice in a hurry erases nothing
   (e.querySelector(sure >= 0 ? `[data-keep="${sure}"]` : `[data-play="${on}"]`) || e.querySelector('[data-a]')).focus({ preventScroll: true }); // prettier-ignore
+}
+/** an iPhone only drops the bars for a page on the Home Screen */
+function fullPage(M) {
+  const e = page(
+    M,
+    '',
+    `<div><h2 class="top">Full screen</h2><p>An iPhone hides the bars when the game is on your Home Screen.</p><ol class="steps">${STEPS.map((t) => `<li>${t}</li>`).join('')}</ol><button class="txt" data-a="close">Back</button></div>`,
+    () => openMenu(M, '[data-full]'),
+  );
+  e.className = '';
 }
 /** how to play with a controller. The button with data-pad is connected in main.js, wherever it is */
 function padsPage(M) {

@@ -1,7 +1,9 @@
 // The toys of the lower street and the harbour of the full-size Valparaíso: things a dare or a throw is about.
 import { arc } from './houses.js';
 import { dice, tone } from './shape.js';
-const { PI, abs, cos, max, sin, round } = Math,
+import * as exact from '../sim/dmath.js'; // the same to the last bit in every browser
+const { PI, abs, max, round } = Math,
+  { cos, sin } = exact,
   TAU = PI * 2,
   CREAM = '#fff1d6',
   RED = '#e2402f',
@@ -134,13 +136,16 @@ export const HARBOUR = {
         n = 12,
         m = 12,
         // plan of the boat: a pointed bow on the right, a narrower flat stern on the left
-        b = (t) => (t > 0.5 ? max(0.02, (1 - ((t - 0.5) / 0.5) ** 2.4) ** 0.75) : 1 - 0.3 * ((0.5 - t) / 0.5) ** 2),
+        b = (t) =>
+          t > 0.5
+            ? max(0.02, exact.pow(1 - exact.pow((t - 0.5) / 0.5, 2.4), 0.75))
+            : 1 - 0.3 * exact.sq((0.5 - t) / 0.5),
         P = (i, k) => {
           const t = i / n,
             a = (k / m) * PI,
             w = (W / 2) * b(t),
-            sheer = 0.1 * (2 * t - 1) ** 2;
-          return [(t - 0.5) * L, y0 - sheer + h * (0.62 + 0.38 * b(t)) * sin(a) ** 0.72, -w * cos(a)];
+            sheer = 0.1 * exact.sq(2 * t - 1);
+          return [(t - 0.5) * L, y0 - sheer + h * (0.62 + 0.38 * b(t)) * exact.pow(sin(a), 0.72), -w * cos(a)];
         },
         V = [],
         I = [];
@@ -189,7 +194,7 @@ export const HARBOUR = {
         f = r.in(0, 6),
         n = 20,
         m = 7,
-        y = (q, a) => h * max(0, 1 - q * q) ** 0.6 * (0.86 + 0.16 * sin(a * 2 + f) + 0.1 * sin(a * 3 + q * 5)),
+        y = (q, a) => h * exact.pow(max(0, 1 - q * q), 0.6) * (0.86 + 0.16 * sin(a * 2 + f) + 0.1 * sin(a * 3 + q * 5)),
         P = (q, a, up = 0) => [(w / 2) * q * sin(a), y(q, a) + up, (d / 2) * q * cos(a)],
         V = [],
         I = [];
@@ -197,8 +202,8 @@ export const HARBOUR = {
         for (let k = 0; k < m; k++) {
           const a = (i / n) * TAU,
             b = ((i + 1) / n) * TAU,
-            p = (k / m) ** 0.8,
-            q = ((k + 1) / m) ** 0.8,
+            p = exact.pow(k / m, 0.8),
+            q = exact.pow((k + 1) / m, 0.8),
             F = k ? [P(p, a), P(q, a), P(q, b), P(p, b)] : [P(0, a), P(q, a), P(q, b)];
           out.poly(F, { m: 'prop', c: tone(c, k > 4 ? -0.35 : k > 2 ? -0.16 : 0), s: null });
           const at = V.length;
@@ -217,7 +222,7 @@ export const HARBOUR = {
           const t = (i / 14) * TAU,
             X = cx * sin(a0) + s * sin(t),
             Z = cx * cos(a0) + s * 0.8 * cos(t),
-            p = P(Math.min(0.96, Math.hypot(X, Z)), Math.atan2(X, Z), 0.012);
+            p = P(Math.min(0.96, exact.hypot(X, Z)), exact.atan2(X, Z), 0.012);
           if (was) out.rod(was, p, 0.017, { m: 'thin', c: cc, s: null, seg: 4, open: 1 });
           was = p;
         }

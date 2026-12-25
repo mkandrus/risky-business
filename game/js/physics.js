@@ -8,7 +8,7 @@ import { Holds } from './sim/holds.js';
 import { hangPictures, partAt, size } from './parts.js';
 import { define, T } from './tuning.js';
 import { k as stat } from './sim/stats.js';
-import { sin, cos } from './sim/dmath.js';
+import { sin, cos, sq } from './sim/dmath.js';
 import { BALL_R } from './sim/state.js';
 const hypot = (x, y, z = 0) => Math.sqrt(x * x + y * y + z * z); // not Math.hypot: that one differs between browsers
 define(
@@ -165,8 +165,8 @@ export class Physics {
       m = [0, 1, 2].map((i) => (lo[i] + hi[i]) / 2),
       e = b.map((v, i) => v - a[i]),
       f = c.map((v, i) => v - a[i]);
-    const ee = e[0] ** 2 + e[1] ** 2 + e[2] ** 2,
-      ff = f[0] ** 2 + f[1] ** 2 + f[2] ** 2,
+    const ee = e[0] * e[0] + e[1] * e[1] + e[2] * e[2],
+      ff = f[0] * f[0] + f[1] * f[1] + f[2] * f[2],
       ef = e[0] * f[0] + e[1] * f[1] + e[2] * f[2];
     if (ee * ff - ef * ef < 1e-14) return null; /* no area */
     return {
@@ -551,14 +551,14 @@ export class Physics {
       const dx = px - p.x,
         dy = py - p.y,
         dz = pz - p.z;
-      if (dx * dx + dy * dy + dz * dz > (m.R + Math.min(h.d, 1.5)) ** 2) continue;
+      if (dx * dx + dy * dy + dz * dz > sq(m.R + Math.min(h.d, 1.5))) continue;
       const c = cos(p.yaw),
         s = sin(p.yaw),
         lx = dx * c - dz * s,
         lz = dx * s + dz * c;
       for (const k of m.parts) {
         const w = k.R + h.d;
-        if ((lx - k.x) ** 2 + (dy - k.y) ** 2 + (lz - k.z) ** 2 > w * w) continue;
+        if (sq(lx - k.x) + sq(dy - k.y) + sq(lz - k.z) > w * w) continue;
         const d = this._d(k, lx, dy, lz);
         if (d < h.d) {
           h.d = d;

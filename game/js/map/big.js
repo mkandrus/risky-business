@@ -2,7 +2,9 @@
 //   raw: what assets-src/bigtown.mjs could not turn into a proper piece yet: plain shapes at the exact place, in our paint. A list to work off
 import { arc } from './houses.js';
 import { dice, tone } from './shape.js';
-const { PI, abs, cos, sin, round } = Math;
+import * as exact from '../sim/dmath.js'; // the same to the last bit in every browser
+const { PI, abs, round } = Math,
+  { cos, sin } = exact;
 export const BIG = {
   raw: {
     label: 'Plain shapes',

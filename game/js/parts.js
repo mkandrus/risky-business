@@ -4,6 +4,7 @@
 //   shapes    a collider carries p: 'lamp.bulb'. The Blender scripts do that: give any builder call surf='lamp.bulb', name it with P.tag().
 //   pictures  an area of something painted, listed in PICTURES below. The painter (world.js, art.js) reads the same numbers.
 // Nothing here draws or needs a browser, so the tests use it too.
+import * as exact from './sim/dmath.js'; // the same to the last bit in every browser
 export const parent = (id) => id.split('.')[0];
 /** is `got` the thing that was called, or a part of it? */
 export const covers = (want, got) => !!got && (got === want || got.startsWith(want + '.'));
@@ -42,7 +43,7 @@ export const STICKS = [
   [0.66, 0.61, 0.92, 0.49],
 ];
 /** the three neon balls, from the sign's height over its width in pixels */
-export const BOUNCES = [0, 1, 2].map((i) => [0.7 + i * 0.1, 0.62 - Math.abs(Math.sin(i * 1.4 + 0.5)) * 0.3]);
+export const BOUNCES = [0, 1, 2].map((i) => [0.7 + i * 0.1, 0.62 - Math.abs(exact.sin(i * 1.4 + 0.5)) * 0.3]);
 /** Bangkok's catfish */
 export const FISH = {
   mouth: [0.79, 0.545, 0.04, 0.09],
@@ -196,16 +197,16 @@ function corners(q, w, h, px) {
     const [x, y, a, b] = q.r;
     return [M(x, y, -a, -b), M(x, y, a, -b), M(x, y, a, b), M(x, y, -a, b)];
   }
-  if (q.o) return ring(28, (a) => M(q.o[0], q.o[1], Math.cos(a) * q.o[2], Math.sin(a) * q.o[3]));
-  if (q.arc) return q.arc[3].map((a) => M(q.arc[0], q.arc[1], Math.cos(a) * q.arc[2], Math.sin(a) * q.arc[2]));
+  if (q.o) return ring(28, (a) => M(q.o[0], q.o[1], exact.cos(a) * q.o[2], exact.sin(a) * q.o[3]));
+  if (q.arc) return q.arc[3].map((a) => M(q.arc[0], q.arc[1], exact.cos(a) * q.arc[2], exact.sin(a) * q.arc[2]));
   const [x0, y0, x1, y1, r] = q.c,
     a = M(x0, y0),
     b = M(x1, y1),
-    t = Math.atan2(b[1] - a[1], b[0] - a[0]);
+    t = exact.atan2(b[1] - a[1], b[0] - a[0]);
   return [a, b].flatMap((e, k) =>
     Array.from({ length: 9 }, (_, i) => {
       const u = t + (k ? -1 : 1) * Math.PI * 0.5 + (i / 8) * Math.PI;
-      return [e[0] + Math.cos(u) * r * w, e[1] + Math.sin(u) * r * w];
+      return [e[0] + exact.cos(u) * r * w, e[1] + exact.sin(u) * r * w];
     }),
   );
 }
@@ -219,14 +220,14 @@ export function away(P, x, y) {
       ex = bx - ax,
       ey = by - ay,
       t = Math.max(0, Math.min(1, ((x - ax) * ex + (y - ay) * ey) / (ex * ex + ey * ey || 1)));
-    d = Math.min(d, Math.hypot(x - ax - ex * t, y - ay - ey * t));
+    d = Math.min(d, exact.hypot(x - ax - ex * t, y - ay - ey * t));
     if (ay > y !== by > y && x < ((bx - ax) * (y - ay)) / (by - ay) + ax) inside = !inside;
   }
   return inside ? -d : d;
 }
 /** a flat picture on a wall: metres on the picture <-> the street */
 function flat(d) {
-  const n = [Math.sin(d.yaw || 0), 0, Math.cos(d.yaw || 0)],
+  const n = [exact.sin(d.yaw || 0), 0, exact.cos(d.yaw || 0)],
     r = [n[2], 0, -n[0]],
     o = d.o,
     e = d.d || 0;
@@ -245,10 +246,10 @@ const VAULT = { r: 6.7, z0: -20, len: 38, y: 9.5, up: 3.3 };
 const bent = {
   w: Math.PI * VAULT.r,
   h: VAULT.len,
-  into: (x, y, z) => [Math.acos(Math.max(-1, Math.min(1, -x / VAULT.r))) * VAULT.r, z - VAULT.z0],
+  into: (x, y, z) => [exact.acos(Math.max(-1, Math.min(1, -x / VAULT.r))) * VAULT.r, z - VAULT.z0],
   out: (u, v, k = 0) => {
     const a = u / VAULT.r;
-    return [-VAULT.r * Math.cos(a), VAULT.y + VAULT.up * Math.sin(a) - k - 0.02, VAULT.z0 + v];
+    return [-VAULT.r * exact.cos(a), VAULT.y + VAULT.up * exact.sin(a) - k - 0.02, VAULT.z0 + v];
   },
   n: () => [0, -1, 0],
 };
@@ -279,7 +280,7 @@ export function hangPictures(phys, place) {
 /** a neon sign that hangs in front of the wall is solid by itself. Gives back its collider */
 export function hangSign(phys, place, d) {
   const y = d.yaw || 0,
-    n = [Math.sin(y), 0, Math.cos(y)],
+    n = [exact.sin(y), 0, exact.cos(y)],
     q = [d.o[0] + (n[2] * d.w) / 2 + n[0] * 0.012, d.o[1] + d.h / 2, d.o[2] - (n[0] * d.w) / 2 + n[2] * 0.012];
   if (phys.near(...q).d <= 0.035) return;
   phys.surf.neon ||= { label: 'the neon sign', mat: 'glass', call: true, risk: 3 };
@@ -335,7 +336,7 @@ export function spots(phys, place, id, t = 0) {
           pic: q,
           c: q.out(u, v),
           h: up ? [w[0], 0.005, w[1]] : [w[0], w[1], 0.005],
-          r: [up ? 0 : Math.atan2(n[0], n[2]), 0, 0],
+          r: [up ? 0 : exact.atan2(n[0], n[2]), 0, 0],
         });
       }
     for (const m of phys.movers)
@@ -343,8 +344,8 @@ export function spots(phys, place, id, t = 0) {
         if (has(q)) {
           const p = m.pose(t);
           if (!p) continue;
-          const c = Math.cos(p.yaw),
-            s = Math.sin(p.yaw);
+          const c = exact.cos(p.yaw),
+            s = exact.sin(p.yaw);
           out.push({
             col: q,
             mover: m,
@@ -373,7 +374,7 @@ export function size(phys, place) {
       big = Math.max(big, Math.sqrt(d[1] * Math.min(d[0], d[1] * 4)));
     }
     /* a door is about 1.5 m, the cat's eye 70 cm, a bulb 35 cm. Ten sills are easier to hit than one */
-    const k = 1.5 * Math.log2(1.7 / big) - 0.35 * Math.log2(S.length);
+    const k = 1.5 * exact.log2(1.7 / big) - 0.35 * exact.log2(S.length);
     f.size = big;
     f.risk = up.risk + Math.max(0.5, Math.min(3.5, Math.round(k * 2) / 2));
   }
@@ -397,11 +398,11 @@ export function missBy(phys, place, id, e) {
       a = e.x - q.c[0],
       b = e.y - q.c[1],
       c = e.z - q.c[2],
-      u = a * Math.cos(y) - c * Math.sin(y),
-      v = a * Math.sin(y) + c * Math.cos(y);
+      u = a * exact.cos(y) - c * exact.sin(y),
+      v = a * exact.sin(y) + c * exact.cos(y);
     d = Math.min(
       d,
-      Math.hypot(
+      exact.hypot(
         Math.max(0, Math.abs(u) - q.h[0]),
         Math.max(0, Math.abs(b) - q.h[1]),
         Math.max(0, Math.abs(v) - q.h[2]),

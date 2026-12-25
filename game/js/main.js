@@ -22,6 +22,7 @@ import { connect, recall, looking, status, held, poll } from './pads.js';
 import { spaceJumps } from './controls.js';
 import { KeyGuard } from './keyguard.js';
 import { touchControls } from './touch.js';
+import { firstTap } from './fullscreen.js';
 import { D } from './detail.js';
 const ui = new UI(),
   R = new Renderer(document.getElementById('c'));
@@ -485,6 +486,7 @@ try {
     here.searchParams.delete('key');
     history.replaceState(history.state, '', here);
   }
+  firstTap();
   if (asked) table(asked);
   else if (here.searchParams.has('living')) {
     // "Living room.command" opens this. Gone from the address at once, so a reload doesn't host a second time

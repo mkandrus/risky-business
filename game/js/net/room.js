@@ -280,7 +280,7 @@ export class Room {
     if (s.digest !== this.world.digest) {
       this.links.get(s.slot)?.l.tell({
         t: 'no',
-        why: 'Your computer has a different version of this place, or works numbers out differently. Reload both pages.',
+        why: 'This device has another version of the place, or works numbers out differently. Reload the page on both.',
       });
       return this.remove(s.slot, 'different');
     }

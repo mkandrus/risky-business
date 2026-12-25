@@ -1,7 +1,9 @@
 // Toys: the things in the square that ask for a shot. All face +z.
 import { TAU, dice, tone } from './shape.js';
 import { arc } from './houses.js';
-const { PI, sin, cos, min, max, hypot } = Math;
+import * as exact from '../sim/dmath.js'; // the same to the last bit in every browser
+const { PI, min, max } = Math,
+  { sin, cos, hypot } = exact;
 const flat = (out, pts, c, k = {}) => out.poly(pts, { m: 'mark', c, s: null, ...k });
 const ring = (out, x, y, z, r, c, n = 12) =>
   flat(
@@ -19,15 +21,15 @@ function hull(out, L, W, H, o) {
       const t = i / n,
         w =
           (t < 0.15 ? 0.78 + t * 1.2 : 1) *
-          (t > 0.45 ? Math.sqrt(max(0, 1 - ((t - 0.45) / 0.55) ** 2.4)) : 1) *
+          (t > 0.45 ? Math.sqrt(max(0, 1 - exact.pow((t - 0.45) / 0.55, 2.4))) : 1) *
           (W / 2),
-        up = H * (0.92 + 0.5 * max(0, t - 0.4) ** 1.7 + (t < 0.2 ? 0.05 : 0)),
-        k = 0.1 * H + H * 0.9 * max(0, (t - 0.72) / 0.28) ** 2.6 * 0.75;
+        up = H * (0.92 + 0.5 * exact.pow(max(0, t - 0.4), 1.7) + (t < 0.2 ? 0.05 : 0)),
+        k = 0.1 * H + H * 0.9 * exact.pow(max(0, (t - 0.72) / 0.28), 2.6) * 0.75;
       return Array.from({ length: m + 1 }, (_, j) => {
         const e = j / m;
         return [
-          w * Math.sqrt(1 - (1 - e) ** 2.2) * (0.86 + 0.14 * e),
-          k + (up - k) * e ** 1.25,
+          w * Math.sqrt(1 - exact.pow(1 - e, 2.2)) * (0.86 + 0.14 * e),
+          k + (up - k) * exact.pow(e, 1.25),
           -L / 2 + L * t + 0.12 * L * max(0, t - 0.7) * e,
         ];
       });
@@ -167,7 +169,7 @@ export const TOYS = {
       // the roof slopes to the front, so a lob rolls back to you
       const pit = 0.4,
         dz = d + 0.65,
-        a = Math.atan2(pit, dz),
+        a = exact.atan2(pit, dz),
         top = h + 0.12 + pit / 2,
         L = hypot(dz, pit),
         zc = -d / 2 + 0.22;
@@ -237,7 +239,7 @@ export const TOYS = {
         const [d0, v0] = P[i],
           [d1, v1] = P[i + 1],
           n = hypot(d1 - d0, v1 - v0),
-          a = Math.atan2(v0 - v1, d1 - d0),
+          a = exact.atan2(v0 - v1, d1 - d0),
           c = [0, (v0 + v1) / 2 - 0.02, (d0 + d1) / 2];
         out.box(c, [w, 0.04, n + 0.02], {
           m: 'metal',
@@ -689,10 +691,10 @@ export const TOYS = {
               return TOP[i][1] + ((TOP[i + 1][1] - TOP[i][1]) * (z - TOP[i][0])) / (TOP[i + 1][0] - TOP[i][0]);
           return TOP.at(-1)[1];
         },
-        wide = (z) => 1 - 0.09 * max(0, (Math.abs(z) - L + 0.5) / 0.5) ** 2,
+        wide = (z) => 1 - 0.09 * exact.sq(max(0, (Math.abs(z) - L + 0.5) / 0.5)),
         yLow = (z) => {
           for (const q of wheels)
-            if (Math.abs(z - q) < arch - 1e-6) return max(0.22, R + Math.sqrt(arch * arch - (z - q) ** 2));
+            if (Math.abs(z - q) < arch - 1e-6) return max(0.22, R + Math.sqrt(arch * arch - exact.sq(z - q)));
           return 0.22;
         },
         Z = [

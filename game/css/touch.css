@@ -46,3 +46,6 @@ body.touch #score{top:calc(env(safe-area-inset-top) + 3.7rem);left:calc(env(safe
 @media(max-height:32rem) and (min-aspect-ratio:1/1){
   body.touch:has(#score>*) #say{top:auto;bottom:calc(env(safe-area-inset-bottom) + .6rem)}
 }
+
+/* how to get rid of an iPhone's bars */
+.steps{margin:.4rem 0 1.4rem;padding-left:1.6rem;display:grid;gap:.7rem;font-size:1.25rem}.steps li::marker{font-weight:700}

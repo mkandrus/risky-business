@@ -10,6 +10,7 @@ import { drawn } from './pictures.js';
 import { plant } from '../paint/foliage.js';
 import { limbsOf, lumpMesh } from './plants.js';
 import { SKIES } from '../paint/sky.js';
+import * as exact from '../sim/dmath.js'; // the same to the last bit in every browser
 const MARK = { polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 },
   // no shadow. thin: wires, flags, rails and poles, whose shadows would only be scribbles
   QUIET = { leaf: 1, water: 0.5, glow: 0, mark: 1, thin: 1 };
@@ -73,7 +74,7 @@ export function buildMap(doc) {
         vx = p[c] - p[a],
         vy = p[c + 1] - p[a + 1],
         vz = p[c + 2] - p[a + 2],
-        A = Math.hypot(uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx) / 2;
+        A = exact.hypot(uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx) / 2;
       (A > SPECK ? big : small).push(i[k], i[k + 1], i[k + 2]);
     }
     g.big = big.length;

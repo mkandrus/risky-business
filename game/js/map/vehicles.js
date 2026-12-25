@@ -1,5 +1,6 @@
 // The 802 (a trolleybus, older than anybody who rides it) and the car of the funicular. Built like everything else; life.js drives them.
 import { tone } from './shape.js';
+import * as exact from '../sim/dmath.js'; // the same to the last bit in every browser
 const { PI } = Math;
 const flat = (out, p, c) => out.poly(p, { m: 'mark', c, s: null });
 const IN = '#3a3364'; // the inside of a bus, in its own shade
@@ -148,8 +149,8 @@ function cabin(out, A, L, stripe) {
   out.box([0, 1.02, L / 2 - 0.36], [A * 1.7, 0.72, 0.3], o('#2b2547'));
   const ring = (i) => {
     const a = (i / 10) * PI * 2,
-      v = Math.sin(a) * 0.2;
-    return [0.57 + Math.cos(a) * 0.2, 1.61 + v * 0.57, 3.56 + v * 0.82];
+      v = exact.sin(a) * 0.2;
+    return [0.57 + exact.cos(a) * 0.2, 1.61 + v * 0.57, 3.56 + v * 0.82];
   };
   for (let i = 0; i < 10; i++) out.rod(ring(i), ring(i + 1), 0.016, { ...o('#1c1838'), seg: 5 });
   out.rod([0.57, 1.61, 3.56], [0.57, 1.36, 3.76], 0.03, { ...o('#1c1838'), seg: 5 });
@@ -267,7 +268,7 @@ export const VEHICLES = {
       for (let i = 0; i < 5; i++)
         for (const q of [-1, 1])
           out.box(
-            [q * (w + 0.004), Math.cos(i * 1.2566) * r * 0.48, Math.sin(i * 1.2566) * r * 0.48],
+            [q * (w + 0.004), exact.cos(i * 1.2566) * r * 0.48, exact.sin(i * 1.2566) * r * 0.48],
             [0.02, 0.07, 0.07],
             { m: 'prop', c: '#262a52', s: null },
           );

@@ -16,8 +16,8 @@ import { BOUNCES, BOWL, CAT, FISH, PEZ, STICKS, WHALE, covers, hangSign, neonSiz
 import { sin as dsin, cos as dcos } from './sim/dmath.js'; // moving things are part of the simulation: the same on every computer
 /** the solid shapes of one of our own models (assets-src/solids.py makes them), named and put where the model stands. */
 const solids = (prop, s, at = [0, 0, 0], yaw = 0, k = 1) => {
-  const c = Math.cos(yaw),
-    n = Math.sin(yaw),
+  const c = dcos(yaw),
+    n = dsin(yaw),
     P = (p) => {
       const x = p[0] * k,
         y = p[1] * k,
