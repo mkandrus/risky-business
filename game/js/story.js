@@ -9,7 +9,7 @@ import { Danger, Spot, Aim, dangerWord, dangerStep } from './danger.js';
 import { level } from './ui.js';
 import { PLACES } from './places.js';
 import { dreamUp, dreamOf, met, notYetDone, isRelic } from './secrets.js';
-import { story, how as howLost, last } from './goodbyes.js';
+import { story } from './goodbyes.js';
 import { solve } from './shots.js';
 import {
   storyOf,
@@ -401,33 +401,23 @@ export const Story = {
   heard() {
     return (this.save.heard ||= []);
   },
-  /** gift: it went where it wanted to go, and the page says so already */
+  /** what the ball says, now that it is gone. gift: it went where it wanted to go */
   lastStory(d, how, gift) {
-    const w = !d.dreamed && dreamOf(d),
-      p = d.parent && this.save.balls.find((b) => b.id === d.parent.id);
+    const w = !d.dreamed && dreamOf(d);
     return story(d, {
       how,
-      place: this.place.name,
+      /* a ball you gave up on is wherever you left it */
+      place: how === 'abandoned' ? d.lostAt : this.place.name,
       dream: w && !gift ? w.t : null,
       gift,
       heard: this.heard(),
       fav: this.save.fav === d.id,
-      parent: p || d.parent || null,
     });
   },
   goodbye(k, d, how, gift) {
-    const h = k.how || {};
-    if (k.risk) h.danger = k.risk.finish();
-    const q = k.last !== how && this.phys.surf[k.last];
-    if (q?.call && !q.shy) h.touched = q.label;
-    const heard = this.heard(),
-      b = {
-        /* not shown for a gift, so not counted as heard */
-        how: gift ? '' : howLost(d, { ...h, heard }),
-        story: gift ? this.lastStory({ ...d, dreamed: false }, how, true) : this.lastStory(d, how),
-        last: last(d, { ...h, heard }, gift),
-      };
-    d.bye = `${gift ? 'It went where it had wanted to go.' : b.how} ${b.story}`;
+    const h = k.how || {},
+      b = { story: gift ? this.lastStory({ ...d, dreamed: false }, how, true) : this.lastStory(d, how) };
+    d.bye = b.story;
     /* chalk goes where you stood, not where the water is */
     if (knows(d) || gift) this.markPlace(gift ? 'true' : 'lost', d, h.at);
     if (this.save.fav === d.id) this.save.fav = null;
@@ -539,7 +529,7 @@ export const Story = {
     if (knows(d)) {
       d.state = 'abandoned';
       d.lostAt = d.wait?.at;
-      d.bye = `You made up your mind: it stays in ${placeName(d.lostAt)}, and you go on. ${this.lastStory(d, 'abandoned')}`;
+      d.bye = this.lastStory(d, 'abandoned');
       delete d.wait;
     } else {
       /* no name left, but it still lies in the pile at the airport */

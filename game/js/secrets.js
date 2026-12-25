@@ -317,7 +317,7 @@ export function options(d, c) {
       prove: { hits: [id], air: true },
       place: P,
       t: `to go off ${L(id)} in ${T} and be caught before touching the ground`,
-      why: `Only ${L(id)}, and then you.`,
+      why: `I want to go off ${L(id)} and come straight back to you, without the ground getting in between.`,
       hints: [
         'It likes the part before it comes down.',
         `It asked if there is a way from ${L(id)} straight back to you.`,
@@ -515,7 +515,7 @@ export function options(d, c) {
       deed: 'rode',
       place: p,
       t: `to ride ${it} with you, in ${town(p)}`,
-      why: 'Sitting next to each other, going somewhere, not saying much.',
+      why: 'I want us to sit next to each other while something takes us somewhere, and not have to say much.',
       hints,
     });
   add('found', 0.5, {

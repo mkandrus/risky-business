@@ -5,10 +5,8 @@ import { THREE } from './render.js';
 import { BallMesh, traitOf } from './ball.js';
 import { esc, level } from './ui.js';
 import { isRelic, inBag } from './story.js';
-import { storyOf } from './bond.js';
 import { tokenOf } from './junior.js';
 import { dreamOf } from './secrets.js';
-import { story } from './goodbyes.js';
 import * as Snd from './audio.js';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const UP = V(0, 1, 0),
@@ -68,14 +66,14 @@ export const Relics = {
     d.state = 'relic';
     d.left = Date.now();
     d.lostAt = this.place.name;
+    d.bye = this.lastStory(d, 'relic');
     if (this.save.fav === d.id) this.save.fav = null;
     this.giveToken(d);
     this.persist();
     Snd.sfx.land(14);
-    const s = storyOf(d);
     this.nextBall();
     this.openSheet(
-      `<div><h2>${esc(d.name)} ascended</h2><div class="row">${d.thumb ? `<img src="${d.thumb}" width="150" height="150" alt="${esc(d.name)}">` : ''}</div><p>It wanted ${esc(dreamOf(d)?.t || 'one thing')}, and you two did that. You could have held on to it after, safe in your pocket. You opened your hand.</p><p>${esc(story({ ...d, dreamed: false }, { how: 'relic', place: d.lostAt, heard: this.heard() }))}</p><p>It is on a cushion in the courtyard of the Sistine Chapel now, and you can visit. What's in your hand now is a golden token, still warm. It fits the ball machine.</p><div class="row"><button class="hot" data-a="on" autofocus>Look up a little longer</button></div></div>`,
+      `<div><h2>${esc(d.name)} ascended</h2><div class="row">${d.thumb ? `<img src="${d.thumb}" width="150" height="150" alt="${esc(d.name)}">` : ''}</div><p>${esc(d.bye)}</p><div class="row"><button class="hot" data-a="on" autofocus>Look up a little longer</button></div></div>`,
       { on: null },
     );
   },
