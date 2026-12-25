@@ -479,6 +479,12 @@ try {
     openMenu(menu, from || 'go');
   };
   openMenu(menu);
+  // ?speed=1 after the address: a panel that says how fast this machine is going (speed.js). Remembered until it is switched off
+  try {
+    const asked = new URLSearchParams(location.search).get('speed');
+    if (asked !== null) localStorage.setItem('risky-speed', asked === '0' ? '' : '1');
+    if (localStorage.getItem('risky-speed')) import('./speed.js').then((m) => m.speed(() => g, R));
+  } catch {}
   const here = new URL(location.href),
     asked = here.searchParams.get('room') || here.searchParams.get('table');
   // the key to private places has done its work (serve.mjs keeps it in a cookie). It should not stay in the address, where people see and copy it

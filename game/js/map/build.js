@@ -21,6 +21,15 @@ const lightly = (mesh, big) => {
   mesh.onBeforeShadow = (r, o, c, cam, g) => cam.right > 50 && g.setDrawRange(0, big);
   mesh.onAfterShadow = (r, o, c, cam, g) => g.setDrawRange(0, Infinity);
 };
+/** the numbers of every piece are kept, so that one can be changed and its batch put together again. In packed arrays they take half
+ *  the room, and a phone has little. p, n, c are only ever copied into packed arrays anyway */
+const compact = (outs) => {
+  for (const o of outs)
+    for (const g of Object.values(o.geo)) {
+      if (!g.p) continue;
+      for (const k of ['p', 'n', 'c']) if (Array.isArray(g[k])) g[k] = new Float32Array(g[k]);
+    }
+};
 const SPLIT = /^near.(wall|metal|prop|leaf)$/;
 export function buildMap(doc) {
   const t0 = performance.now(),
@@ -283,6 +292,7 @@ export function buildMap(doc) {
       if (doc.ends) dress(world, doc, model); // what moves in Valparaíso. A place of its own has its own (transit/stage.js)
     },
   };
+  compact(outs);
   map.stats = {
     ms: performance.now() - t0,
     triangles: [...batch.values()].reduce((a, m) => a + m.geometry.index.count / 3, 0),

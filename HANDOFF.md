@@ -271,3 +271,15 @@ The owner liked it, and it is now one of two looks: `perugia_stone.py` dresses t
 **Not checked.** Any real phone. Starting with `--living` for real (opening to the network, the firewall question, `caffeinate`, opening the browser).
 
 **Open.** A plain http page may not keep a phone's screen awake (no wake lock). The first load is about 31 MB. Phone memory is the main risk on older iPhones: the game holds a few hundred MB. The Controller button does nothing useful on a phone. Three.js and two fonts still come from the internet.
+
+## Speed (25 December, branch `perf`, cut from `phones`)
+**Seeing it.** `?speed=1` after the address (remembered; the panel's "off" forgets it): frame time, where the program's time goes, the size the scene and canvas are drawn at, and "test drawing", which times the picture with one part left out at a time. `game/js/speed.js`.
+
+**Done.** The 13 MB of photographs are no longer fetched: `data/colours.json` holds the one colour each becomes (run `assets-src/colours.js` again after `bundle.py`). Valparaíso no longer lists every triangle to ask about snow. Phones only: scene at 1.5x into a 2x canvas with sharpening, shrinking no further than 1.125x; the near shadow picture every other frame.
+
+**Measured on the Mac (M4 Pro), Valparaíso, 844x390 phone setting.** Program 2 to 5 ms a frame (green meter, risk, the kids' searches and their rays; spikes to 6). Simulation 0.05 ms offline, under 0.4 ms a frame with 8 people at 60 ms ping. About 1 to 1.4M triangles a frame, half of them for shadows. Loading: town build 0.5 s warm (plants 0.28, pieces 0.16), far more the first time.
+
+**Not checked.** Any iPhone: all of the above is this Mac.
+
+**Next.** Read the panel from the phone. If the drawing is the limit: fewer shadow triangles (leaves), then a 9-tap shadow filter. If the program is: a time budget for the searches (`scan`, scouts, kids, risk). Loading: `slim()` in the Blender towns (0.25 s), plants and pieces of the built town.
+

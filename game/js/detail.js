@@ -16,12 +16,15 @@ const FULL = {
   people: 95, // townspeople further away than this are not drawn
   mirror: 7, // metres a ball travels before what it mirrors is taken again
   fps: 0, // 0: as fast as the screen
+  out: 0, // canvas pixels per CSS pixel, when the screen gets more than the scene is drawn with. 0: the same
+  crisp: 0, // and how much the step from one to the other sharpens
+  stagger: false, // the near shadow picture only every other frame, taking turns with the one from above
 };
 const LIGHT = {
   light: true,
   dpr: 1.5,
   close: 2,
-  least: 0.6,
+  least: 0.75,
   samples: 2,
   smooth: false,
   near: 1024,
@@ -31,6 +34,9 @@ const LIGHT = {
   people: 50,
   mirror: 25,
   fps: 60,
+  out: 2,
+  crisp: 0.3,
+  stagger: true,
 };
 /** 'light' or 'full'. chosen: what somebody asked for. coarse: a finger is the pointer. short: the shorter side of the screen */
 export function pick({ chosen, coarse, short } = {}) {
