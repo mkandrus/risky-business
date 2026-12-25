@@ -247,6 +247,26 @@ export function rooms(o) {
         el('b.at', {}, at[0]),
         at.length > 1 && el('small', {}, 'If that doesn’t load: ' + at.slice(1).join(' or ')),
       ),
+      away(),
+    );
+  };
+  /** and for the others, who are not in the house */
+  const away = () => {
+    if (!S.farLink)
+      return el('p.away', {}, 'Somebody somewhere else? Double-click “Invite far away” in the game folder. Their link then appears here.'); // prettier-ignore
+    const b = button('far', 'Copy link for far away', async () => {
+      const ok = await navigator.clipboard.writeText(S.farLink).then(() => true, () => false); // prettier-ignore
+      if (ok) b.textContent = 'Copied. Send it to them';
+      else field.hidden = false;
+      setTimeout(() => (b.textContent = 'Copy link for far away'), 2500);
+    });
+    const field = el('input.url', { readOnly: true, hidden: true, value: S.farLink, 'aria-label': 'Link for far away', onfocus: (e) => e.target.select() }); // prettier-ignore
+    return el(
+      'div.away',
+      {},
+      b,
+      el('p', {}, 'For anyone who isn’t on this Wi-Fi. They end up in this same room.'),
+      field,
     );
   };
   const room = () => {
