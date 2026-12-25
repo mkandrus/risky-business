@@ -6,6 +6,7 @@
 import { clamp, pick } from './util.js';
 import { grow, storyOf } from './bond.js';
 import { Reach, seedsOf, keepIn, hop } from './reach.js';
+import { after as dogAfter } from './sim/dogs.js';
 import * as Snd from './audio.js';
 const POINT = 5 /* seconds somebody points */,
   PAST = 4.5 /* metres: it bounced by them */,
@@ -79,7 +80,9 @@ export const Search = {
     L.still = sp < 0.3 ? (L.still || 0) + dt : 0;
     /* a few never settle by themselves: they get put down at the nearest place to stand */
     const over = L.t > OVER && sp >= 0.3;
-    if (over || L.still > 0.7 || (L.t > LONG && sp < 1.2)) {
+    /* a dog on its way to it gets a moment: once the ball is put to rest nobody but you can take it */
+    const dog = L.still < 5 && dogAfter(this.sim, k.slot);
+    if (over || (!dog && (L.still > 0.7 || (L.t > LONG && sp < 1.2)))) {
       L.still = 0;
       if (over) L.hops = 9;
       L.how = over ? null : R.how(s);

@@ -96,6 +96,7 @@ export function act(c) {
   if (!isSlot(c?.slot) || !isTick(c.tick)) return null;
   const o = { type: c.type, slot: c.slot, tick: c.tick };
   if (['loose', 'back', 'hand', 'unlend', 'refill'].includes(c.type)) return o;
+  if (c.type === 'rest') return isTick(c.of) ? { ...o, of: c.of } : null;
   if (c.type === 'lend') return { ...o, loan: c.loan && typeof c.loan === 'object' ? tidy(c.loan) : null };
   return c.type === 'as'
     ? { ...o, pick: known(c.pick), spec: spec(c.spec), meter: num(c.meter, 0, 1, 0), ball: c.ball !== false }

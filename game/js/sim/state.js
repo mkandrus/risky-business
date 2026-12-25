@@ -5,7 +5,7 @@ import { NAMES } from './loan.js';
 export const BALL_R = 0.045;
 export const MAXP = 8;
 export const MOVE = { GROUND: 0, AIR: 1, SLIDE: 2, WALLRUN: 3, VAULT: 4, MANTLE: 5, HANG: 6, LAND: 7, ROLL: 8 };
-export const BALL = { NONE: 0, HAND: 1, FLY: 2, LOOSE: 3, HELD: 4 }; // HELD: something outside the simulation carries it (a bird, the sea)
+export const BALL = { NONE: 0, HAND: 1, FLY: 2, LOOSE: 3, HELD: 4, MOUTH: 5 }; // HELD: something outside the simulation carries it (a bird, the sea). MOUTH: a dog of ours has it (sim/dogs.js)
 export const PF = {
   on: 0,
   x: 0,
@@ -159,7 +159,7 @@ export const BF = {
 for (let n = 0; n < 48; n++) BF['k' + n] = 0;
 /** the dogs of a place (sim/dogs.js). All zeros where there are none */
 export const MAXD = 2;
-export const DOG = { SIT: 0, STROLL: 1, SNIFF: 2, LIE: 3, BOW: 4, CHASE: 5, GUARD: 6, PET: 7, ASIDE: 8, WATCH: 9, ALERT: 10, HIDE: 11, SULK: 12, REST: 13 }; // prettier-ignore
+export const DOG = { SIT: 0, STROLL: 1, SNIFF: 2, LIE: 3, BOW: 4, CHASE: 5, GUARD: 6, PET: 7, ASIDE: 8, WATCH: 9, ALERT: 10, HIDE: 11, SULK: 12, REST: 13, CARRY: 14, BRING: 15 }; // prettier-ignore
 export const DF = {
   on: 0,
   x: 0,
@@ -177,7 +177,9 @@ export const DF = {
   trust: 0, // 0..1
   wary: 0, // seconds until it dares again
   bored: 0, // seconds until a ball is worth it again
-  rest: 0, // 1: HORSE. It lies out of the way, and nothing touches it
+  ball: 0, // 1 + the slot whose ball is in its mouth
+  held: 0, // seconds it has had it
+  rest: 0, // not 0: HORSE. It lies out of the way, and nothing touches it. Online: the tick of the command that began the match
 };
 /**
  * A loan that makes everybody the same (loan.js): the ordinary player with the ordinary ball. Moves, tricks and height stay their own; a trick is

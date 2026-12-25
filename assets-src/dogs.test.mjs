@@ -38,8 +38,16 @@ const loaded = performance.now(),
   most = () => Math.round(process.resourceUsage().maxRSS / 1024),
   mb0 = most();
 wakeDogs(sim, cf.dogs);
+/** everybody in the garden, where the dogs are */
+const garden = (s) => {
+  s.players.slice(0, 2).forEach((p, i) => {
+    const a = s.yard.close(s.dogs[i].x - 3, s.dogs[i].z + 1.5);
+    Object.assign(p, { x: s.yard.x[a], y: s.yard.y[a], z: s.yard.z[a], gy: s.yard.y[a] });
+  });
+  return s;
+};
 const Y = sim.yard,
-  first = sim.save(),
+  first = garden(sim).save(),
   again = (dogs = true) => {
     sim.yard = dogs ? Y : null;
     sim.load(first);
@@ -102,6 +110,25 @@ const script = Array.from({ length: 60 * 240 }, (_, t) => t).map(
     };
   })(),
 );
+/** every tick of this test goes through here: a dog may only ever take a ball that was lying about */
+let taken = 0;
+const stolen = [],
+  FREE = (b) => b.mode === BALL.LOOSE && !b.tossed && !b.wet;
+const tick = (s, i = []) => {
+  const was = s.balls.map((b) => [b.mode, FREE(b)]);
+  s.step(i);
+  s.balls.forEach((b, k) => {
+    if (b.mode !== BALL.MOUTH) return;
+    if (was[k][0] !== BALL.MOUTH) taken++;
+    if (was[k][0] !== BALL.MOUTH && !was[k][1]) stolen.push(was[k][0]);
+    if (s.dogs.filter((d) => d.ball === k + 1).length !== 1) stolen.push('two mouths');
+  });
+};
+// what the rules of the game do: a throw is over some time after it began, and the ball lies about
+const drop = (t) => {
+  const b = sim.balls[0];
+  if (t % 240 === 239 && b.mode === BALL.FLY && b.n) b.mode = BALL.LOOSE;
+};
 // ---- four minutes: where are they, what do they do?
 {
   const seen = {},
@@ -113,9 +140,10 @@ const script = Array.from({ length: 60 * 240 }, (_, t) => t).map(
     far = 0,
     slide = 0;
   again();
-  for (const i of script) {
+  for (const [t, i] of script.entries()) {
     const was = D.map((d) => ({ ...d }));
-    sim.step(i);
+    drop(t);
+    tick(sim, i);
     D.forEach((d, k) => {
       seen[NAMES[d.act]] = (seen[NAMES[d.act]] || 0) + 1;
       if (Y.at(d.x, d.z) < 0) off++;
@@ -148,8 +176,11 @@ const script = Array.from({ length: 60 * 240 }, (_, t) => t).map(
 {
   const marks = [];
   again();
+  let mouth = 0;
   for (let t = 0; t < 3600; t++) {
-    sim.step(script[t]);
+    drop(t);
+    tick(sim, script[t]);
+    if (sim.balls[0].mode === BALL.MOUTH) mouth++;
     if (t % 300 === 299) marks.push(sim.hash());
   }
   again();
@@ -157,17 +188,18 @@ const script = Array.from({ length: 60 * 240 }, (_, t) => t).map(
   const at = sim.save();
   let same = true;
   for (let t = 0; t < 3600; t++) {
+    drop(t);
     sim.step(script[t]);
-    if (t % 300 !== 299) continue;
-    if (sim.hash() !== marks[(t - 299) / 300]) same = false;
+    if (t % 300 !== 299 && !(sim.balls[0].mode === BALL.MOUTH && t % 7 === 0)) continue;
+    if (t % 300 === 299 && sim.hash() !== marks[(t - 299) / 300]) same = false;
     sim.save(at);
     for (let q = 1; q <= 15; q++) sim.step(script[t - q]);
     sim.load(at);
   }
   ok(
     'the same inputs give the same dogs, going back again and again included',
-    same,
-    `${marks.length} moments compared`,
+    same && mouth > 60,
+    `${marks.length} moments compared, a ball in a mouth for ${mouth} ticks`,
   );
 }
 // ---- a loose ball
@@ -176,35 +208,200 @@ const lay = (s, d, dist) => {
   for (let k = 0; k < 40; k++) {
     const x = d.x + Math.sin(k) * dist,
       z = d.z + Math.cos(k) * dist;
-    if (s.yard.close(x, z, 0.3) < 0) continue;
+    const a = s.yard.close(x, z, 0.3);
+    if (a < 0 || Math.abs(s.phys.ground(x, d.y + 1, z, 0, 'crew') - s.yard.y[a]) > 0.15) continue; // on the table is for later
     Object.assign(s.balls[0], { mode: BALL.LOOSE, x, y: s.phys.ground(x, d.y + 1, z, 0, 'crew') + 0.05, z, vx: 0, vy: 0, vz: 0 }); // prettier-ignore
     return true;
   }
 };
-{
-  let found = 0,
-    slowest = 0;
-  for (let n = 0; n < 20; n++) {
-    const s = again(),
-      d = s.dogs[0];
-    for (let t = 0; t < n * 37; t++) s.step([]);
-    d.wind = 1;
-    lay(s, d, 5);
-    const b0 = { ...s.balls[0] };
-    let t = 0;
-    while (t++ < 600 && d.act !== DOG.GUARD) s.step([]);
-    if (d.act === DOG.GUARD) found++;
-    slowest = Math.max(slowest, t / 60);
-    for (let q = 0; q < 60; q++) s.step([]);
-    const b = s.balls[0];
-    if (b.mode !== BALL.LOOSE || Math.hypot(b.x - b0.x, b.z - b0.z) > 1.5)
-      ok('the ball is where it was', false, `${b.mode}`);
+/** somebody stands that far from the ball, in the yard */
+const stand = (s, dist, k = 0) => {
+  const b = s.balls[0],
+    p = s.players[k];
+  for (let q = 0; q < 60; q++) {
+    const a = s.yard.close(b.x + Math.sin(q * 2.4) * dist, b.z + Math.cos(q * 2.4) * dist, 0.4);
+    if (a < 0 || Math.hypot(s.yard.x[a] - b.x, s.yard.z[a] - b.z) < dist - 0.6) continue;
+    return Object.assign(p, {
+      x: s.yard.x[a],
+      y: s.yard.y[a],
+      z: s.yard.z[a],
+      gy: s.yard.y[a],
+      vx: 0,
+      vy: 0,
+      vz: 0,
+      mode: 0,
+    });
   }
+};
+/** a dog with the ball of player 0 in its mouth, picked up the proper way. null: it did not get it */
+const carrying = (k, n = 0) => {
+  const s = again(),
+    d = s.dogs[k];
+  for (let t = 0; t < n * 37; t++) tick(s);
+  s.dogs[1 - k].bored = 99;
+  Object.assign(d, { wind: 1, bored: 0, wary: 0 });
+  lay(s, d, k ? 2.5 : 5);
+  stand(s, 6);
+  let t = 0;
+  while (t++ < 600 && !d.ball) tick(s);
+  return d.ball === 1 ? { s, d, b: s.balls[0], p: s.players[0], t } : null;
+};
+const back = (b) => b.mode === BALL.HAND || (b.mode === BALL.LOOSE && b.tossed === 1);
+for (const k of [0, 1]) {
+  const name = ['ichi', 'luna'][k];
+  let got = 0,
+    slowest = 0,
+    longest = 0,
+    home = 0,
+    hands = 0,
+    off = 0,
+    jump = 0,
+    near = 0;
+  for (let n = 0; n < 20; n++) {
+    const c = carrying(k, n);
+    if (!c) continue;
+    const { s, d, b, q = s.pack[k] } = c;
+    got++;
+    slowest = Math.max(slowest, c.t / 60);
+    let t = 0,
+      was = { ...b };
+    while (b.mode === BALL.MOUTH && t < 1200) {
+      tick(s);
+      t++;
+      if (b.mode !== BALL.MOUTH) break;
+      jump = Math.max(jump, Math.hypot(b.x - was.x, b.y - was.y, b.z - was.z));
+      if (t > 20) off = Math.max(off, Math.hypot(b.x - d.x - Math.sin(d.yaw) * q.mouth[0], b.y - d.y - q.mouth[1], b.z - d.z - Math.cos(d.yaw) * q.mouth[0])); // prettier-ignore
+      was = { ...b };
+    }
+    longest = Math.max(longest, t / 60);
+    if (back(b)) home++;
+    if (Math.hypot(d.x - c.p.x, d.z - c.p.z) < 1.6) near++;
+    for (let i = 0; i < 180 && b.mode !== BALL.HAND; i++) tick(s);
+    if (b.mode === BALL.HAND) hands++;
+  }
+  ok(`${name} finds a ball and picks it up`, got === 20, `${got} of 20, after ${f2(slowest)} s at most`);
+  ok(`${name} gives it back without being asked, within 12 s`, home === got && longest <= 12.05, `${home} of ${got}, ${f2(longest)} s at most, ${near} times standing in front of you, ${hands} caught without pressing anything`); // prettier-ignore
+  ok(`${name} has it at the mouth, and it never jumps`, off < 0.02 && jump < 0.2, `${f2(off)} m off, ${f2(jump)} m in a tick at most`); // prettier-ignore
+}
+{
+  const use = { ...blank(), b: BTN.USE },
+    all = (f) => [0, 1].flatMap((k) => [1, 5, 9].map((n) => ((c) => c && f(c, k))(carrying(k, n)))),
+    list = (l) => l.map((v) => (typeof v === 'number' ? f2(v) : v)).join(' ');
+  const recall = all(({ s, b }) => (tick(s, [{ ...blank(), b: BTN.RECALL }]), back(b)));
   ok(
-    'a ball five metres away is found, and nobody takes it',
-    found === 20,
-    `${found} of 20, after ${f2(slowest)} s at most`,
+    'the button for a lost ball: at once',
+    recall.every((v) => v === true),
+    list(recall),
   );
+  const by = all(({ s, d, b, p }) => {
+    Object.assign(p, { x: d.x, y: d.y, z: d.z - 1.2 });
+    tick(s, [use]);
+    return back(b);
+  });
+  ok(
+    'asked with the hand next to it: at once',
+    by.every((v) => v === true),
+    list(by),
+  );
+  const call = all(({ s, b }) => {
+    let t = 0;
+    while (b.mode === BALL.MOUTH && t++ < 900) tick(s, [use]);
+    return back(b) ? t / 60 : 99;
+  });
+  ok(
+    'asked from six metres away: it comes and gives it',
+    call.every((v) => v < 6),
+    list(call) + ' s',
+  );
+  const run = all(({ s, b }) => {
+    // the owner runs about all the time
+    let t = 0;
+    while (b.mode === BALL.MOUTH && t++ < 900)
+      tick(s, [{ ...blank(), mz: 127, b: BTN.SPRINT, yaw: ((t >> 6) * 14000) & 65535 }]);
+    return back(b) ? t / 60 : 99;
+  });
+  ok(
+    'you run about: still back within 12 s',
+    run.every((v) => v <= 12.05),
+    list(run) + ' s',
+  );
+  const aim = all(({ s, b, d }) => {
+    // somebody else aims at it the whole time, so it only ever steps aside
+    let t = 0;
+    const p = s.players[1];
+    while (b.mode === BALL.MOUTH && t++ < 900) {
+      Object.assign(p, { x: d.x, y: d.y, z: d.z - 2 });
+      tick(s, [blank(), { ...blank(), b: BTN.THROW }]);
+    }
+    return back(b) ? t / 60 : 99;
+  });
+  ok(
+    'whatever else it is doing: back within 12 s',
+    aim.every((v) => v <= 12.05),
+    list(aim) + ' s',
+  );
+  const horse = all(({ s, b }) => (restDogs(s, 1), tick(s), back(b)));
+  ok(
+    'HORSE begins: at once',
+    horse.every((v) => v === true),
+    list(horse),
+  );
+  const gone = all(({ s, b, d }) => (s.leave(0), tick(s), b.mode === BALL.NONE && !d.ball && !d.held));
+  ok(
+    'its owner leaves: the mouth is empty in the same tick',
+    gone.every((v) => v === true),
+    list(gone),
+  );
+  const other = all(({ s, b, d }) => (s.give(0, { r: 0.04 }), tick(s), b.mode === BALL.HAND && !d.ball));
+  ok(
+    'somebody hands them a new ball: the mouth is empty in the same tick',
+    other.every((v) => v === true),
+    list(other),
+  );
+  const lone = all(({ s, b, d }) => ((d.ball = 0), tick(s), b.mode === BALL.LOOSE));
+  ok(
+    'a ball in no mouth at all lies about again',
+    lone.every((v) => v === true),
+    list(lone),
+  );
+  // the friend it belongs to may ask as well
+  const friend = all(({ s, b }) => ((b.own = 2), tick(s, [blank(), { ...blank(), b: BTN.RECALL }]), back(b)));
+  ok(
+    'whoever the ball belongs to can call it back too',
+    friend.every((v) => v === true),
+    list(friend),
+  );
+}
+// ---- which balls: only one that lies about
+{
+  const kinds = {
+      'in a hand': { mode: BALL.HAND },
+      'in the air': { mode: BALL.FLY },
+      'with the sea or a bird': { mode: BALL.HELD },
+      'on its way to its owner': { mode: BALL.LOOSE, tossed: 1 },
+      'in the water': { mode: BALL.LOOSE, wet: 1 },
+      'as big as a dog': { mode: BALL.LOOSE, big: 3, r: 0.14 },
+      'lying about in HORSE': { mode: BALL.LOOSE, rest: 1 },
+    },
+    out = [];
+  for (const [n, { rest, ...how }] of Object.entries(kinds))
+    for (const k of [0, 1]) {
+      const s = again(),
+        d = s.dogs[k];
+      Object.assign(d, { wind: 1, bored: 0 });
+      if (rest) restDogs(s, 1);
+      for (let t = 0; t < 420; t++) {
+        // held under its nose the whole time
+        const at = { x: d.x + Math.sin(d.yaw) * 0.45, y: d.y + 0.05, z: d.z + Math.cos(d.yaw) * 0.45 };
+        Object.assign(s.balls[0], how, at, { vx: 0, vy: 0, vz: 0 });
+        tick(s);
+        if (s.balls[0].mode === BALL.MOUTH || d.ball) {
+          out.push(`${n}: ${d.id ?? k}`);
+          break;
+        }
+      }
+    }
+  ok('no dog takes a ball that is not lying about', !out.length, out.join(', ') || Object.keys(kinds).join(', '));
 }
 // ---- a hand held out
 {
@@ -342,6 +539,11 @@ again();
   );
 }
 again();
+ok(
+  'every ball a dog took was lying about, and only one dog had it',
+  taken > 60 && !stolen.length,
+  `${taken} taken ${stolen.slice(0, 5)}`,
+);
 ok('this test stays small', most() < 400, `${most()} MB at most, ${mb0} of it to read the place`);
 ok(
   'all of it is in the state',
