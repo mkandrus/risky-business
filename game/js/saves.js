@@ -49,6 +49,8 @@ export function clean(raw) {
 export const started = (s) =>
   !!s &&
   !!(s.balls.length || s.odd || s.who || s.look || s.stats.landed || s.stats.wins || Object.keys(s.dares).length || s.coins > 1); // prettier-ignore
+/** which lesson they are at. 1: throw and catch, 2: call a shot, 0: whoever landed a few without calling knows enough */
+export const lesson = (s) => (!s.stats.landed ? 1 : s.stats.landed < 5 ? 2 : 0);
 /** the ball they love most: one they still have, if there is one */
 export const best = (s) => {
   const top = (l) => l.reduce((a, b) => (!a || (b.bond || 0) > (a.bond || 0) ? b : a), null);

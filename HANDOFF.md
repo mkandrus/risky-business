@@ -234,6 +234,9 @@ The owner liked it, and it is now one of two looks: `perugia_stone.py` dresses t
 - One square to play in, or a whole block to roam?
 
 ## Rules learned the hard way
+- **Walking on by yourself after a click (again, 25 December).** In McKane's browser a click swallows the release of every key that is down. The guard in `main.js` only watched the key pressed last, so Shift, a jump or any key right after the click switched it off. Now `game/js/keyguard.js`, with a pretend keyboard in `assets-src/keyguard.test.mjs`. The price: in such a browser whoever really goes on holding W through a click may have to press it again. If it comes back: `copy(keylog())` in the console, right after it happened
+- **Missed balls thrown back at random (fixed, 25 December).** The lesson for new players (`tut`) threw every miss back until a *called* shot was landed, began again with every Play and every new ball, and was forgotten when you travelled. Now only before the first landed shot (`game.learning`); five landed shots end the lessons (`lesson` in `saves.js`)
+- **The bag opening by itself with Shift + click + W.** Not reproduced: the bag opens when the browser takes the cursor back, and it seems to do that in the middle of a click. Now it stays shut while a key or the mouse is busy, and Esc opens it
 - **Stuck direction after a catch (fixed).** When frames drop, the keyboard's "still held" repeat can arrive after the key was let go. `main.js` now ignores repeats for keys that aren't down. Saving also waits about a second, so it no longer lands on the catch
 - **Gameplay before world building** (owner, 22 December). Maps are mostly for trying shots
 - **Use a research subagent** for reading papers and long pages, and ask for findings only. This conversation filled up on picture sheets, code dumps and papers read in full

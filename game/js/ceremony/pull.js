@@ -23,6 +23,7 @@ import { junior } from '../junior.js';
 import { storyOf, grow } from '../bond.js';
 import { ADORE, feeling } from '../machine.js';
 import { esc } from '../ui.js';
+import { lesson } from '../saves.js';
 import { keyed } from '../controls.js';
 import { BEAT, EASE, ENTRANCE, ENTRANCE2 } from './beats.js';
 import { Cabinet, TELL } from './cabinet.js';
@@ -500,7 +501,7 @@ export class Pull {
     this.end();
     const last = bag[bag.length - 1];
     g.ui.stamp(last.name, bag.length > 1 ? `+${bag.length - 1}` : 'New', 'good', 2);
-    if (!S.tut) g.tut = 1;
+    if (!S.tut) g.tut = lesson(S);
   }
   // ---- coins in. Each one is a ball
   *coins() {

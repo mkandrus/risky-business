@@ -136,8 +136,8 @@ export const Drains = {
     )
       return false;
     const h = swallowed(this.holes, b);
-    if (!h || (h.kind === 'grate' && (this.match || this.run || this.tut))) return false;
-    if (h.kind === 'gutter' && this.tut) return false;
+    if (!h || (h.kind === 'grate' && (this.match || this.run || this.learning))) return false;
+    if (h.kind === 'gutter' && this.learning) return false;
     k.fell = h;
     return true;
   },

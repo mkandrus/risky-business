@@ -14,7 +14,7 @@ export const Traffic = {
       k.join ||
       k.gift ||
       this.sneak ||
-      this.tut ||
+      this.learning ||
       !this.rules.lose ||
       !this.cf.ride?.crushed
     )

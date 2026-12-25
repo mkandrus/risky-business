@@ -289,6 +289,10 @@ export class Game {
     this.transit?.begin();
     if (place.name === 'airport') this.terminal = new Terminal(this);
   }
+  /** before their very first landed shot, a ball somebody misses is thrown back to them. Never after that: `tut` alone goes on until a called shot */
+  get learning() {
+    return this.tut === 1 && !this.save.stats.landed;
+  }
   /** what holds in this way to play: modes.js */
   get rules() {
     return rulesOf(this);
