@@ -4,6 +4,7 @@
 //   over   from straight above: how close is the thing on top of me? That is the dark under a car, a bench or a shoe
 import * as THREE from 'three';
 import { L, NEAR_N, FAR_N, OVER_N, OVER_FAR } from './light.js';
+import { D } from '../detail.js';
 
 const NEAR = 17,
   FAR = 60,
@@ -118,12 +119,13 @@ export class Shadows {
     const m = Math.hypot(R.x, R.z) || 1;
     this.mid ||= new THREE.Vector3();
     this.mid.set(at.x + (R.x / m) * 9, at.y, at.z + (R.z / m) * 9);
-    this.aim(this.sun, this.mid, d, 60, (NEAR * 2) / NEAR_N);
     const late = this.fresh > 0 && this.fresh-- % 8 === 1,
       far = late || this.farAt.distanceTo(at) > 24 || this.farDir.dot(d) < 0.99999;
     // never all three in one frame: the one from above waits
     const above = !this.taken || (!far && this.n++ % 2 === 0);
     if (above) this.aim(this.over, this.mid, UP, 40, (OVER * 2) / OVER_N);
+    /* a phone takes the near picture only when the one from above is not being taken: who moves casts a frame late, at most */
+    if (!D.stagger || !above || !this.taken) this.aim(this.sun, this.mid, d, 60, (NEAR * 2) / NEAR_N);
     this.taken = true;
     this.full = above || far; // this frame has its one extra picture: the ball's mirror waits for the next
     if (far) {

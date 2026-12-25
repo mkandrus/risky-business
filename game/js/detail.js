@@ -18,6 +18,7 @@ const FULL = {
   fps: 0, // 0: as fast as the screen
   out: 0, // canvas pixels per CSS pixel, when the screen gets more than the scene is drawn with. 0: the same
   crisp: 0, // and how much the step from one to the other sharpens
+  stagger: false, // the near shadow picture only every other frame, taking turns with the one from above
 };
 const LIGHT = {
   light: true,
@@ -35,6 +36,7 @@ const LIGHT = {
   fps: 60,
   out: 2,
   crisp: 0.3,
+  stagger: true,
 };
 /** 'light' or 'full'. chosen: what somebody asked for. coarse: a finger is the pointer. short: the shorter side of the screen */
 export function pick({ chosen, coarse, short } = {}) {
