@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import { Physics } from '../game/js/physics.js';
 import { PLACES } from '../game/js/places.js';
 import { Sim } from '../game/js/sim/sim.js';
+import { wakeDogs } from '../game/js/sim/dogs.js';
 import { BTN, pack } from '../game/js/sim/input.js';
 import { catchDist, catchOf } from '../game/js/sim/throw.js';
 import { OnlineSession } from '../game/js/net/rollback.js';
@@ -59,11 +60,25 @@ import { use as useCast } from '../game/js/net/cast.js';
   }
 }
 // the small old town, which is quick. TOWN=big: the one people play in, with the 802 and the cable car, which wait for them
-const big = process.env.TOWN === 'big';
-export const place = big
-  ? await (await import('./mapfile.mjs')).readPlace('valparaiso')
-  : JSON.parse(fs.readFileSync(new URL('../game/data/valparaiso.json', import.meta.url)));
-export const cf = PLACES.valparaiso;
+// TOWN=snow: the garden of the snow house, with the two dogs
+const big = process.env.TOWN === 'big',
+  snow = process.env.TOWN === 'snow';
+export const place = snow
+  ? await (await import('./mapfile.mjs')).readPlace('snowhouse')
+  : big
+    ? await (await import('./mapfile.mjs')).readPlace('valparaiso')
+    : JSON.parse(fs.readFileSync(new URL('../game/data/valparaiso.json', import.meta.url)));
+export const cf = snow ? PLACES.snowhouse : PLACES.valparaiso;
+// the garden takes a lot of memory: one for all, but everybody has their own moving things in it
+const garden = snow && new Physics(place, cf);
+/** the middle of where people play, and where each of them starts */
+const HOME = snow ? [27, 9] : [0, 0];
+export const spot = (slot) => ({
+  x: HOME[0] + slot * 1.2 - 4,
+  y: snow ? garden.ground(HOME[0] + slot * 1.2 - 4, 2, HOME[1] + 1 + (slot % 2), 0, 'crew') : 0,
+  z: HOME[1] + 1 + (slot % 2),
+  yaw: 3,
+});
 export const IDS = Array.from({ length: 8 }, (_, i) => 'p' + i);
 // characters made up for the tests, at least one for each signature move
 export const FOLK = Array.from({ length: Math.max(3, SIGS.length - 1) }, (_, i) => ({
@@ -85,16 +100,18 @@ export const rng = (seed) => () => {
   return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
 };
 export const newSim = () => {
-  const phys = new Physics(place, cf);
+  const phys = snow ? Object.assign(Object.create(garden), { movers: [], clocks: [] }) : new Physics(place, cf);
   for (const i of IDS) phys.surf[i] = { label: i, mat: 'body', call: false, risk: 2 };
   if (big) phys.life = place.life(phys, { ...place, col: [...place.col] });
-  return new Sim(phys, {
+  const sim = new Sim(phys, {
     ids: IDS,
     clamp: cf.walk,
     respawn: cf.respawn,
     floorY: Math.max(-14, cf.seaY - 2),
     t0: big ? 28 : 5,
   }); // the 802 comes at 34
+  wakeDogs(sim, cf.dogs);
+  return sim;
 };
 const VOLLEY = sigIndex('volley');
 /** plays roughly the way a person does: runs about with the mouse moving, stops, winds up, throws at the wall, runs under it, catches */
@@ -109,7 +126,14 @@ export class Bot {
     this.go = [0, 0];
     this.up = this.down = 0;
     this.fast = true;
-    this.aim = [0, 2, -7];
+    this.aim = snow ? this.wall() : [0, 2, -7];
+    this.lazy = snow; // leaves a ball that lies about to the dogs
+  }
+  /** somewhere on the wall of the house, or here on the ground some way off */
+  wall() {
+    const r = this.r;
+    if (snow) return [HOME[0] + r() * 14 - 7, 0.2, HOME[1] + r() * 10 - 5];
+    return [r() * 8 - 4, 1 + r() * 3, -7];
   }
   input(s, dt) {
     const p = s.sim.players[s.slot],
@@ -135,7 +159,17 @@ export class Bot {
     if (b.mode === 1 && p.sigOn && r() < 0.05) k |= BTN.ABILITY; // pinball: mark this place
     if (b.sigR || b.sig ? b.sigR !== VOLLEY && r() < 0.06 : b.mode === 1 && p.meter >= 1 && !p.sigOn && r() < 0.2)
       k |= BTN.SIG;
-    if (b.mode >= 2) {
+    if (this.lazy && b.mode === 5) {
+      // a dog has it: walk about, and now and then ask for it or call it back
+      if (far(...this.go) < 0.8 || r() < 0.01) this.go = [HOME[0] + r() * 15 - 7.5, HOME[1] + r() * 13 - 6];
+      face(...this.go);
+      mz = 1;
+      if (r() < 0.003) this.ask = 0.5 + r();
+      if ((this.ask = (this.ask || 0) - dt) > 0) k |= BTN.USE;
+      if (r() < 0.002) k |= BTN.RECALL;
+    } else if (this.lazy && (b.mode === 2 || (b.mode === 3 && !b.tossed)) && s.sim.dogs[0].on) {
+      mz = 0;
+    } else if (b.mode >= 2) {
       if (r() < 0.08) this.press = !this.press; // tap the ability, or hold it for a while
       if (this.press) k |= BTN.ABILITY;
       this.hold = 0;
@@ -155,18 +189,18 @@ export class Bot {
         else this.kick = false;
         if (this.kick) k |= BTN.SIG;
       } else if (near < 0.9 && r() < 0.5) k |= BTN.CATCH;
-      if (r() < 0.05) this.aim = [r() * 8 - 4, 1 + r() * 3, -7]; // some moves go where you point now, not where you threw
+      if (r() < 0.05) this.aim = this.wall(); // some moves go where you point now, not where you threw
     } else if (this.hold > 0) {
       this.hold -= dt;
       face(this.aim[0], this.aim[2]);
       if (this.hold > 0) k |= BTN.THROW;
       else this.next = this.t + 0.8 + r() * 2;
     } else if (this.t > this.next && b.mode === 1) {
-      this.hold = 0.35 + r() * 0.6;
-      this.aim = [r() * 8 - 4, 1 + r() * 3, -7];
+      this.hold = snow ? 0.15 + r() * 0.35 : 0.35 + r() * 0.6;
+      this.aim = this.wall();
       k |= BTN.THROW;
     } else {
-      if (far(...this.go) < 0.8 || r() < 0.004) this.go = [r() * 15 - 7.5, r() * 13 - 6];
+      if (far(...this.go) < 0.8 || r() < 0.004) this.go = [HOME[0] + r() * 15 - 7.5, HOME[1] + r() * 13 - 6];
       face(...this.go);
       mz = 1;
       // parkour: sprint about, jump and hold it, slide, and run along any wall that is near
@@ -253,10 +287,7 @@ export class Table {
   }
   join(slot) {
     return {
-      x: slot * 1.2 - 4,
-      y: 0,
-      z: 1 + (slot % 2),
-      yaw: 3,
+      ...spot(slot),
       spec: specFor(slot + (this.o.seed || 0)),
       pick: this.o.pick || FOLK[(slot + (this.o.seed || 0)) % FOLK.length].id,
     };
@@ -344,7 +375,7 @@ export class Party {
           }),
           digest: this.o.digest?.(n) || 'same',
           safe: cf.safe,
-          spawn: (slot) => ({ x: slot * 1.2 - 4, y: 0, z: 1 + (slot % 2), yaw: 3 }),
+          spawn: spot,
         };
       },
       spare: this.o.spare === false ? undefined : (slot, signal) => this.spare(q, slot, signal),

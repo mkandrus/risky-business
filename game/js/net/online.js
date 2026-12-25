@@ -4,6 +4,8 @@ import { THREE } from '../render.js';
 import { Sim } from '../sim/sim.js';
 import { BALL, MAXP } from '../sim/state.js';
 import { BTN, pack } from '../sim/input.js';
+import { wakeDogs } from '../sim/dogs.js';
+import { READY as DOGS } from '../dogs/index.js';
 import { SIGS } from '../sim/signature.js';
 import { STATS } from '../cast/index.js';
 import { ABILITIES } from '../sim/abilities.js';
@@ -23,7 +25,7 @@ const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const IDS = Array.from({ length: MAXP }, (_, i) => 'p' + i),
   CREW = ['you', 'juno', 'teo'],
   // the last one is not 'sea': that is the offline swim, with a ball that drifts. Online the sea just keeps it until the rules bring it back
-  MODES = ['none', 'hand', 'fly', 'loose', 'held'];
+  MODES = ['none', 'hand', 'fly', 'loose', 'held', 'mouth'];
 export const looks = CREW;
 const WAITS = new Set([
   'release',
@@ -187,6 +189,7 @@ export class Online {
     phys.movers = phys.movers.filter((m) => !m.crew);
     for (const i of IDS) phys.surf[i] = { label: 'somebody', mat: 'body', call: false, risk: 2 };
     this.sim = new Sim(phys, { ids: IDS, clamp: cf.walk, respawn: cf.respawn, floorY: Math.max(-14, cf.seaY - 2) });
+    if (DOGS) wakeDogs(this.sim, cf.dogs); // before the fingerprint: whoever has another yard does not get in
     this.ball =
       game.you.data ||
       drawable({ name: 'Loaner', kind: 'swirl', trait: 'true', col: ['#ff5a1f', '#ffd23f', '#fff1d6'] });
@@ -371,7 +374,8 @@ export class Online {
     if (c === 'KeyR') {
       // the signature move, also in flight. A ball that lies about, or has been away for long, comes back instead
       const b = g.me.b,
-        away = b.mode === BALL.LOOSE || (b.mode === BALL.FLY && b.tt > 2.5 && !b.sig && !b.sigR);
+        away =
+          b.mode === BALL.LOOSE || b.mode === BALL.MOUTH || (b.mode === BALL.FLY && b.tt > 2.5 && !b.sig && !b.sigR);
       g.pulse |= away ? BTN.RECALL : BTN.SIG;
       return true;
     }
@@ -382,7 +386,9 @@ export class Online {
     const R = this.rule,
       me = this.room.slot,
       wait = R.mode === 'horse' && R.turn >= 0 && (R.turn !== me || R.phase === 'copy');
-    const l = h.filter((x) => !/<kbd>(E|G|B|J)<\/kbd>/.test(x) && !(wait && x.includes('<kbd>C</kbd>')));
+    const l = h.filter(
+      (x) => !/<kbd>(E<\/kbd>(?!Hold: pet |Ask for it)|[GBJ]<\/kbd>)/.test(x) && !(wait && x.includes('<kbd>C</kbd>')),
+    );
     if (R.mode === 'horse' && R.turn >= 0 && R.turn !== me) l.unshift(`${esc(this.who(R.turn))}'s turn`);
     if (this.mate()) l.push('<kbd>Space</kbd>Catch');
     if (list || !l.length) l.push('<kbd>Tab</kbd>Room');
@@ -443,6 +449,7 @@ export class Online {
       const v = h && this.session.view(h.slot);
       if (v?.mode && ((v.own && this.kids[v.own - 1]) || h) === k) s = h.slot;
     }
+    k.drawn = s; // for dogs/index.js: a dog may have it
     const m = k.mesh,
       h = this.kids[s],
       b = h && this.session.sim.balls[s],

@@ -1,8 +1,10 @@
 # Dogs
 
-**New bodies, sculpted from the originals. Still switched off:** `READY` in `js/dogs/index.js` is false until the owner has seen the sheet and said yes. The first look was rejected: they were not the original dogs' breeds. The owner has since passed Luna's head as it is (24 December): **do not change its look**. Both whole dogs wait for the owner's yes. Another try at the head, with round bundles of hair, is on `swarm/luna-round3` and is not used.
+**With the searching of `js/search.js` (24 December):** offline a missed ball is put to rest where it lies; while a dog is on its way it waits up to 5 s, so the dog can take it. The dog holds it for its 12 s and tosses it back; is nobody near enough to catch it, it lies in the garden again and is searched for like any other. Tried only with the person 30 to 50 m away.
 
-**To switch them on, one line:** `const READY = true;` in `js/dogs/index.js` (line 15). Only after the owner's yes. Tried in a separate copy on 24 December with `tools/scenes/dogs-play.mjs`: they wake up, run after a loose ball, are petted and lie down for HORSE, no page errors. Online there are still none, with or without the switch.
+**Switched on.** Both whole dogs were passed by the owner on 24 December: **do not change Luna's head**. `READY` in `js/dogs/index.js` switches them off everywhere, online too. Another try at the head, with round bundles of hair, is on `swarm/luna-round3` and is not used.
+
+They are in online games too, the same for everybody, and they carry balls. Digging, tug and the bird are not built.
 
 ## The bodies
 
@@ -14,20 +16,49 @@
 - `node tools/dog/bake.js` writes `game/data/dogs.bin`. It measures the originals, so it needs `previews/dog-cache/map-i.png`, which is not in git
 - `hold` in `clay.js` ties the harness and the coat of the shoulder to chest and waist, so they keep their line in a gallop. In a gallop knee and elbow stay down at the belly (`limb` in `body.js`)
 - `pale: true` in `paint()`: white stays white out of the sun, one step lighter than other things. Only the dogs use it. `alone: true`: a dog throws no shadow on itself, only its form shades it. The edge of a shadow is as wide as a small dog's back, so it came out as blurred patches. Weak spot: closer than 45 cm to a thin wall that keeps the sun off, a dog can be lit when it should not be
-- `room` in `looks.js`: how far a body may come down when it lies or sits. `bite`: where a ball will sit
+- `room` in `looks.js`: how far a body may come down when it lies or sits. `bite`: where the teeth are, from the middle of the head. `bite()` in `index.js` hangs a ball there by its radius
 - What a ball bounces off (`BUILD` in `sim/dogs.js`): trunk, head, front legs, hind legs. The test compares it with the drawn dog
 - Compare: `node tools/look.mjs tools/scenes/dogs-same.mjs` (our dogs through the originals' cameras; `STRIP=5` shows a gallop in eight steps, and it prints how high each paw is), `node tools/dog/close.js out.png ichi` (outline against outline)
 
 ## Built (24 December)
 
 - `sim/dogs.js`: `wakeDogs(sim, cf.dogs)` makes the grid and puts them there, `stepDogs` runs at the end of `Sim.step`, `restDogs(sim, on)` for HORSE. State: `DF`, `DK`, `MAXD`, `DOG` in `state.js`, saved after the balls, before the clocks. `fast`, `differ` and `sane` in `net/snap.js` know them. All zeros in places without dogs
-- They stroll, sniff, sit, lie, dash about, look at throws, step out of the line when somebody winds up, run after a loose ball and sit down next to it, are petted (`BTN.USE`, hold E), look up or hide at a loud bounce, sulk when hit
-- They do **not** take a ball yet. No line of theirs writes to a ball or a person
-- Balls bounce off them. While `rest` is 1 (a match) nothing touches them and they lie in the corner furthest from the start
+- They stroll, sniff, sit, lie, dash about, look at throws, step out of the line when somebody winds up, run after a loose ball and pick it up, step out of the line of an aim, are petted (`BTN.USE`, hold E), look up or hide at a loud bounce, sulk when hit
+- Balls bounce off them. While `rest` is not 0 (a match) nothing touches them and they lie in the corner furthest from the start
 - `js/dogs/index.js` draws them from `session.dog(k)`, `js/dogs/sound.js` is their voice, `js/dogs/body.js` the bodies. Sculpting: `tools/dog/bake.js`
 - Test: `node assets-src/dogs.test.mjs`. Pictures: `tools/scenes/dogs-head.mjs` and `dogs-body.mjs` (`DOG=1` Luna, `0` Ichi), `dogs-look.mjs` (both beside a person), `tools/scenes/dogs-play.mjs`
 
-**Not yet:** online there are no dogs. For that `net/online.js` has to call `wakeDogs`, the rules `restDogs`, and the online session needs `dog(k)`. Then the ball in the mouth, tug, digging, the bird, prints, the two dares, and the 500-game test. `js/dogs.js`, `js/dogrig.js` and `snowhouse/dogs.json` are the old ones: nothing loads them any more, they are kept to read until the rest is done.
+## Carrying a ball (24 December)
+
+- `mine` (may it take this one), `take`, `give`, `hold` (give it back?), `carry` (where to go with it) in `sim/dogs.js`. Only a `LOOSE` ball, not `tossed`, not `wet`. `DOG.CARRY` is running about with it, `DOG.BRING` is on the way to its owner. New in the state: `ball` (slot + 1) and `held` (seconds)
+- Ichi teases for 5.5 s before he brings it, Luna brings it at once
+- It gives it back: E (`BTN.USE`) next to it at once, from further away it comes first; R (`BTN.RECALL`) at once; by itself when it has reached you, and after 12 s wherever it is; HORSE begins; its owner leaves: in that tick
+- `give` sends the ball with `tossTo`, so it flies to its owner and the hand catches it
+- The hint is `E Ask for it`, at the bottom right, where the one for petting is
+- To get out of an aim a dog takes the shortest real way (`Yard.first`), not the straight line, and keeps to the place it chose. It used to swing from side to side by the long table
+- Drawn between the jaws of the dog you see, 0.033 to 0.087 m. Look: `node tools/look.mjs tools/scenes/dogs-carry.mjs`
+
+## Online (24 December)
+
+- `Online` calls `wakeDogs` before the fingerprint of the place, behind the loading screen (0.3 to 0.9 s, once for a place). Who has another yard is not let in
+- `rest` holds the tick in which the match began, not just 1. The rules end it with `act('rest', { of })`: if another match has begun by then, it does nothing
+- `session.dog(k)`: corrections fade as they do for people
+- A lost ball in the garden comes back from where it lies. The safe place is on the other side of the house and it got stuck there. **Not in HORSE**: there it takes the old way, or a place with dogs would play differently from one without
+- The rules bring a lost ball back after 5.5 s. If a dog is on its way to it they wait up to 5 s longer (`dogs(k)` in `net/rules.js`), as the game does offline
+- People begin in front of the house, the dogs live in the garden behind it: one has to walk there to meet them
+
+## Tests
+
+- `dogs.test.mjs` (20 s): the yard, how they move, aiming, taking and giving back in every way, going back 15 ticks
+- `net.test.mjs dogs`, `dogs2`, `dogs3` (a minute each): three and four people, up to 200 ms and 10% loss, somebody late, HORSE twice, somebody leaving while a dog has their ball
+- `horse-dogs.test.mjs` (a minute for 12 games): each game twice, with dogs and without, compared tick by tick. `horse-dogs.test.mjs 1000 250` plays 250 others. Matches begin at three or four letters, or they would hardly ever end
+- Pictures online: `tools/scenes/net-dogs.mjs`, two players side by side
+
+**The fetch dare** (`s17`) is back: you throw, Ichi picks it up more than 4 m from you, and it ends up in your hand. `fetch()` in `js/dogs/index.js`, each computer for its own ball. The tug dare stays out until there is a tug.
+
+**Tried in the browser** (24 December, two games in one page): the same dogs in both, petting, Ichi with a ball in his mouth in both, giving it back, HORSE and after, leaving with a ball in a mouth, joining late, Valparaíso without dogs. Once, in one of about fifteen throws, the game reported and repaired a difference in `player 1 yaw` (not a dog's number); it did not come back. Looked for afterwards and not found: about 73,000 ticks of six more simulated games, four minutes of two bots in the browser with a check that nothing outside `sim/` writes to the state, and leaving and joining again a dozen times. All the same.
+
+**Not yet:** tug, digging, the bird, the tug dare. `js/dogs.js`, `js/dogrig.js` and `snowhouse/dogs.json` are the old ones: nothing loads them any more, they are kept to read until the rest is done.
 
 # The plan (approved)
 

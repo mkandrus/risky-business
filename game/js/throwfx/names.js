@@ -289,7 +289,8 @@ export class Names {
     for (const n of this.all) {
       if (!n.k) continue;
       n.t += dt;
-      if (n.t >= LIFE || !n.k.a) {
+      // over, or whoever it belongs to is no longer here: they left the room, or we did
+      if (n.t >= LIFE || !n.k.a || !fx.game.kids.includes(n.k)) {
         n.off();
         continue;
       }

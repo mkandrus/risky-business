@@ -94,8 +94,8 @@ export function sane(o) {
   for (let i = 0; i < MAXD; i++) {
     const d = dAt(i),
       of = (n) => o[d + DK.indexOf(n)];
-    if (!whole(of('on'), 1) || !whole(of('rest'), 1) || !whole(of('act'), acts) || !whole(of('who'), MAXP))
-      return false;
+    if (!whole(of('on'), 1) || !whole(of('rest'), 2 ** 31) || !whole(of('act'), acts)) return false;
+    if (!whole(of('who'), MAXP) || !whole(of('ball'), MAXP) || !(of('held') >= 0)) return false;
     if (!['x', 'y', 'z', 'yaw', 'gx', 'gz'].every((n) => Math.abs(of(n)) < 1e4) || !(of('v') >= 0 && of('v') < 20))
       return false;
   }
@@ -103,7 +103,7 @@ export function sane(o) {
     const p = pAt(s),
       b = bAt(s);
     if (!whole(o[p + PI_.on], 1) || !whole(o[p + PI_.mode], Math.max(modes, 32))) return false;
-    if (!whole(o[b + BI_.mode], 4) || !whole(o[b + BI_.kind], ABILITIES.length - 1) || !whole(o[b + BI_.own], MAXP))
+    if (!whole(o[b + BI_.mode], 5) || !whole(o[b + BI_.kind], ABILITIES.length - 1) || !whole(o[b + BI_.own], MAXP))
       return false;
     if (!(o[b + BI_.r] > 0.001 && o[b + BI_.r] < 1)) return false;
     if (![o[p + PI_.sig], o[b + BI_.sig], o[b + BI_.sigR]].every((v) => whole(v, SIGS.length - 1))) return false;

@@ -1,4 +1,4 @@
-import { dogs } from './dogs-config.js';
+import { dogs, dogDares } from './dogs-config.js';
 // The snow house. How it was made: docs/levels/from-photos.md. See ../js/local.js. Nothing here may be imported from the game (it loads this file first)
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)),
   H = Math.PI / 2;
@@ -462,8 +462,8 @@ snow.dress = (w, THREE, { Tracks, glitter }) => {
   });
 };
 snow.dogs = dogs;
-// both need a dog that takes a ball or a rope, and in the new simulation they can't yet (docs/overhaul/notes/dogs.md). Until then nobody could
-// ever finish them. Bring them back with the ball in the mouth: snow.dares.push(...dogDares)
+// only the first: dogs carry balls now. The second needs tug, which is not built (docs/overhaul/notes/dogs.md), so nobody could finish it
+snow.dares.push(dogDares[0]);
 // ---------- everything to its real size ----------
 {
   const S = SIZE,

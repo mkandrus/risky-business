@@ -49,12 +49,13 @@ import { makeRoom } from './saves.js';
 import { DT } from './physics.js';
 import { ThrowFX } from './throwfx/index.js';
 import { Dogs } from './dogs/index.js';
+import { after as dogAfter } from './sim/dogs.js';
 import { Locals } from './locals.js';
 import { Onboard, Transit } from './transit/onboard.js';
 import { Stranger } from './transit/stranger.js';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const fallOf = (b) => T.ball.gravity * b.grav; // how hard gravity pulls on this ball
-const MODES = ['none', 'hand', 'fly', 'loose'];
+const MODES = ['none', 'hand', 'fly', 'loose', 'held', 'mouth'];
 /**
  * One person as the rules and the drawing see them. Where they are and what their ball does belongs to the simulation (sim/):
  * st, sim and pend are windows onto it, and a.pos is where to DRAW them, smoothed between ticks.
@@ -127,7 +128,7 @@ class Kid {
   get b() {
     return this.game.sim.balls[this.slot];
   }
-  /** what the ball is doing: none, hand, fly, loose, sea. Setting it is for offline play only */
+  /** what the ball is doing: none, hand, fly, loose, mouth (a dog has it), sea. Setting it is for offline play only */
   get st() {
     const m = this.b.mode;
     return m === BALL.HELD ? this.ext : MODES[m];
@@ -425,6 +426,14 @@ export class Game {
     }
     if (!k.sim || k.st === 'none' || k.st === 'sea') return;
     if (k.gift) return this.giftStep(k, dt);
+    if (k.st === 'mouth') {
+      // a dog has it and brings it back (sim/dogs.js). dogs.update() draws it there
+      k.stuck = 0;
+      k.look = k.rest = null; // found, though not by you
+      k.tossed = true;
+      k.ball.position.set(k.b.x, k.b.y, k.b.z);
+      return;
+    }
     if (k.rest && this.searching(k)) return void this.lookStep(k, dt);
     if (k.st === 'dribble') return this.bounceBall(k, dt);
     k.tt += dt;
@@ -501,6 +510,7 @@ export class Game {
       if (
         k.human &&
         !k.tossed &&
+        !(k.stuck < 5 && dogAfter(this.sim, k.slot)) &&
         ((sp < 0.7 && k.stuck > 2.0 && (high || s.y > cf.deepY)) ||
           (home && k.stuck > 0.75 && (sp < 3 || k.stuck > 1.5)))
       )
@@ -779,6 +789,7 @@ export class Game {
     // a tap shorter than one step of the game counts too
     if (c === 'KeyR') this.pulse |= BTN.SIG;
     if (c === 'KeyF' && this.charge < 0) this.pulse |= BTN.ABILITY;
+    if (c === 'KeyR' && k.st === 'mouth') this.pulse |= BTN.RECALL;
     if (c === 'KeyT' && this.rec.length > 30 && k.st === 'hand' && !m) this.replay();
     if (c === 'KeyJ' || c === 'Tab') this.journal();
     if (c === 'KeyM') Snd.setMute(!Snd.isMuted());
