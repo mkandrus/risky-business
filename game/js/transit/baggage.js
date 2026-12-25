@@ -12,13 +12,13 @@ export const STAYS = 0.7 /* how often a ball is still where you left it, each ti
 /** balls: { id, name, state, wait: { at, grate, office } }, as in the save. to: where you are flying. lost(b): is it lost for good? rnd: seeded, please.
  *  stays, moved: the balls in the town you fly to, still there or missing for this visit. claimed: at most one, from any town, in somebody's hand.
  *  In the town you fly to it is always one of the missing, or STAYS would not be true. So with a single ball left, and left exactly there, it happens
- *  as often as that ball is missing: 30%. Under a grate nobody can take it, and what a station keeps in its lost property (office) is no business of ours */
+ *  as often as that ball is missing: 30%. Under a grate nobody can take it, one you left just before this trip (fresh) nobody has found yet, and what a station keeps in its lost property (office) is no business of ours */
 export function terminal(balls, to, lost, rnd) {
   const seen = { stays: [], moved: [], claimed: [], passing: [] },
     out = balls.filter((b) => b.state === 'left' && b.wait && !b.wait.office),
     here = out.filter((b) => b.wait.at === to),
     free = here.filter((b) => !b.wait.grate).length,
-    away = out.filter((b) => b.wait.at !== to && !b.wait.grate);
+    away = out.filter((b) => b.wait.at !== to && !b.wait.grate && !b.wait.fresh);
   for (const b of here) seen[b.wait.grate || rnd() < STAYS ? 'stays' : 'moved'].push(b);
   const pool = seen.moved.length ? seen.moved : away,
     /* balls elsewhere can always be the one. Without any, only the trips on which something is missing count, so it must happen more often on those */
@@ -52,6 +52,7 @@ export function setOut(save, to, rnd = Math.random) {
   comeBack(save);
   const seen = terminal(save.balls, to, lostForGood, rnd);
   for (const b of seen.moved) b.wait.away = true;
+  for (const b of save.balls) if (b.wait) delete b.wait.fresh;
   return seen;
 }
 /** what somebody moved is back where it was */

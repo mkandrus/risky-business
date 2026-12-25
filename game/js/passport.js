@@ -164,7 +164,8 @@ export const Passport = {
     });
   },
   /** go somewhere, after saying who can't come. f does the going */
-  setOff(to, f = () => this.depart(to)) {
+  /** f(pack): how you go. pack() leaves behind who isn't coming, and f calls it when you really go: until then you may still stay */
+  setOff(to, f = (pack) => this.depart(to, pack)) {
     if (this.searching())
       return void (this.openSheet(
         `<div><h2>${esc(this.you.data.name)} is still out there</h2><p>You haven't found it yet. If you go now it stays where it lies, somewhere in ${placeName(this.save.at)}. Most likely it will be there when you come back.</p><div class="row"><button class="hot" data-a="close" autofocus>Keep looking</button><button data-go>Leave it</button></div></div>`,
@@ -175,10 +176,11 @@ export const Passport = {
       });
     const who = this.strangers(to),
       go = () => {
-        who.forEach((d) => this.leaveBall(d));
-        this.persist();
         this.ui.sheet('');
-        return f();
+        return f(() => {
+          who.forEach((d) => this.leaveBall(d));
+          this.persist();
+        });
       };
     if (this.rules.shy && to === 'chapel' && this.you.data && !knows(this.you.data))
       return this.openSheet(

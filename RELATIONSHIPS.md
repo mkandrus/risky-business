@@ -6,7 +6,7 @@ From McKane and Joice's talk, 24 December 2026. Read before touching attachment,
 - **Two things build a relationship**: risk (what you dared together) and familiarity (daily bouncing, countries shared). A ball can have a lot of one and little of the other. Each ball may weigh them differently
 - **Risk is not style.** Risk is how likely you are to lose the ball: water, slopes, height, hard throws, where you stand, a ball that ends up far away. Style is how you pulled it off
 - The bag is called **the scrotum**. That is what the family called the pouches on the trip. (The sling bag people wear is still a bag)
-- *(Off for now: `shy` in `modes.js`.)* A ball that hardly knows you doesn't travel. It waits, grey in the scrotum, in the town where you left it. You can abandon it for good
+- A ball that hardly knows you doesn't travel. It waits, grey in the scrotum, in the town where you left it. You can abandon it for good
 - Lost and abandoned balls you knew stay in the passport, under Lost balls, with a photo of you two
 - A dream that costs you the ball (the sea, a ride, the chapel) makes it a **relic**
 - One favorite at a time

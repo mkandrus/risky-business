@@ -48,6 +48,13 @@ assert(B.lostForGood(b) && B.stakes(S).length === 0);
 b = left({}, { at: 'perugia' });
 r = B.setOut(save(b), 'bangkok', say(0.1));
 assert(r.claimed[0] === b);
+/* not one you left a minute ago. From the next trip on it can be */
+b = left({}, { at: 'valparaiso', fresh: true });
+S = save(b);
+r = B.setOut(S, 'bangkok', say(0.1));
+assert(!r.claimed.length && !b.wait.fresh, 'nobody has found it yet');
+r = B.setOut(S, 'bangkok', say(0.1));
+assert(r.claimed[0] === b);
 /* never: a grate's or a lost property's, wherever it is */
 for (const w of [{ grate: 'g1' }, { office: 1, p: null }, { grate: 'g1', at: 'perugia' }, { office: 1, at: 'perugia' }]) {
   b = left({}, w);

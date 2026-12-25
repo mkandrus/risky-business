@@ -121,7 +121,7 @@ An idea for which stations to build, not decided: the ones where something **cha
 - **The floor pulls** through `phys.push`, one hook in `Physics.step`
 - Residents walk about again, but only on board (`job` in `locals.js`): that is never online
 - H is the game's own key for help. While it shows everything, it also says how each goal is done
-- **70% and `shy` (`modes.js`):** in `main` every ball travels with you for now. The 70% rule is still ours, see above
+- **70% and `shy` (`modes.js`):** both are on (McKane, 25 December). A ball you left just before a trip can't be with a stranger yet on that same trip (`wait.fresh`), and one from the machine at a station travels with you, however new
 
 ## Next: Joice's ideas, nothing decided yet
 - Make the stations more interesting

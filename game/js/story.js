@@ -472,9 +472,11 @@ export const Story = {
     return m.toDataURL('image/jpeg', 0.75);
   },
   // ---------- balls that wait in a town ----------
-  /** balls that don't know you yet stay behind when you go somewhere else */
+  /** balls that don't know you yet stay behind when you go somewhere else. Not one from the machine at a station: it is on its way already */
   strangers(to) {
-    return !this.rules.shy || to === 'chapel' || to === this.save.at ? [] : inBag(this.save).filter((b) => !knows(b));
+    return !this.rules.shy || PLACES[this.place.name]?.through || to === 'chapel' || to === this.save.at
+      ? []
+      : inBag(this.save).filter((b) => !knows(b));
   },
   /** nobody leaves a ball in the road: it waits at the nearest curb instead */
   offRoad(p) {
@@ -498,6 +500,7 @@ export const Story = {
     d.wait = {
       at: this.save.at,
       p: at || (here ? this.offRoad([p.x, this.phys.ground(p.x, p.y + 0.5, p.z, 0, 'crew'), p.z]) : null),
+      fresh: true, // nobody has had the time to pick it up before your next trip: transit/baggage.js
     };
     if (this.you.data !== d) return;
     this.you.data = null;

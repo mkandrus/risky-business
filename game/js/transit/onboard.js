@@ -650,7 +650,8 @@ export class Onboard {
   leave() {
     if (this.held) return void this.tell(`${this.held.l.p.name} still has your ball`);
     const to = this.trip.to || Object.keys(LINES).find((c) => c !== this.city);
-    this.g.setOff(to, () => {
+    this.g.setOff(to, (pack) => {
+      pack();
       next = null;
       document.querySelectorAll('#ride, #heads').forEach((e) => e.remove());
       return this.g.travel(to);
@@ -782,18 +783,19 @@ export const plan = (t) => (next = t);
 // ---------- hooks for the rest of the game ----------
 export const Transit = {
   /** leave town: by the line, if there is one, or straight to the airport */
-  depart(to) {
-    const city = this.save.at;
-    if (!LINES[city] || to === 'chapel' || PLACES[to]?.through || this.transit || !this.rules.journeys || this.match || to === city) return this.travel(to);
+  depart(to, pack = () => {}) {
+    const city = this.save.at,
+      go = (id) => (pack(), this.travel(id));
+    if (!LINES[city] || to === 'chapel' || PLACES[to]?.through || this.transit || !this.rules.journeys || this.match || to === city) return go(to);
     const N = LINES[city];
     this.openSheet(
       `<div><h2>To ${esc(PLACES[to].title)}</h2><p>${esc(N.from)} to ${esc(N.to)}, and then ${esc(N.then)}.</p><div class="row"><button class="hot" data-a="ride" autofocus>${esc(N.board)}</button><button data-a="skip">Skip to the airport</button></div><button class="txt" data-a="close">Stay a bit</button></div>`,
       {
         ride: () => {
           next = { city, to, seed: 1 + Math.floor(Math.random() * 1e6) };
-          this.travel(lineId(city));
+          go(lineId(city));
         },
-        skip: () => this.travel(to),
+        skip: () => go(to),
       },
     );
   },

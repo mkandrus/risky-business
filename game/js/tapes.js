@@ -182,7 +182,10 @@ export const Tapes = {
     if (t.place !== this.place.name) {
       this.persist();
       if (this.strangers(t.place).length)
-        return this.setOff(t.place, async () => (await this.travel(t.place, { tape: true }), window.game.watchTape(t)));
+        return this.setOff(
+          t.place,
+          async (pack) => (pack(), await this.travel(t.place, { tape: true }), window.game.watchTape(t)),
+        );
       await this.travel(t.place, { tape: true });
       g = window.game;
       if (g.place.name !== t.place) return;
