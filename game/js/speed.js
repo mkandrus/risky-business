@@ -1,0 +1,200 @@
+// How fast is it, on the machine in front of you? Put ?speed=1 after the address (it is remembered; "off" or ?speed=0 forgets it).
+// A small panel says how long a picture takes and where the time goes. "test drawing" switches parts of the drawing off one at a time and
+// times each, and "picture" changes how sharp it is while you look. Take a screenshot and send it. Only looks: nothing the game reads
+import { D } from './detail.js';
+
+const KEY = 'risky-speed';
+const SHARP = [1, 1.5, 2, 2.5, 3];
+
+export function speed(game, R) {
+  const took = {}, // ms spent in each part since the panel was last written
+    ready = performance.now();
+  let frames = 0,
+    slow = 0,
+    last = 0,
+    since = ready,
+    steps = 0,
+    stats = null,
+    report = '',
+    testing = false;
+  const time = (o, name, label, then) => {
+    const f = o?.[name];
+    if (!f || f.timed) return;
+    const w = function (...a) {
+      const t = performance.now(),
+        r = f.apply(this, a);
+      took[label] = (took[label] || 0) + performance.now() - t;
+      then?.(r);
+      return r;
+    };
+    w.timed = true;
+    o[name] = w;
+  };
+  /* a new town brings a new game, a new session and a new simulation */
+  const watch = () => {
+    const g = game();
+    time(g, 'frame', 'game');
+    time(g.session, 'advance', 'sim', (n) => (steps += n || 0));
+    time(g, 'scan', 'green');
+    time(g, 'storyStep', 'story');
+    time(g, 'ai', 'kids');
+    time(g.phys, 'ray', 'rays');
+    time(R, 'render', 'draw');
+  };
+
+  const el = document.createElement('div');
+  el.style.cssText =
+    'position:fixed;left:50%;top:env(safe-area-inset-top,0px);transform:translateX(-50%);z-index:999;pointer-events:none;' +
+    'font:10px/1.35 ui-monospace,Menlo,monospace;color:#fff;background:rgba(14,10,30,.92);padding:4px 7px;border-radius:0 0 6px 6px;' +
+    'white-space:pre;max-width:96vw;overflow:hidden;-webkit-user-select:none;user-select:none';
+  const text = document.createElement('div'),
+    bar = document.createElement('div');
+  bar.style.cssText = 'display:flex;gap:6px;margin-top:3px';
+  el.append(text, bar);
+  const button = (label, f) => {
+    const b = document.createElement('button');
+    b.textContent = label;
+    b.style.cssText =
+      'all:unset;cursor:pointer;pointer-events:auto;font:inherit;color:inherit;background:#3a3170;border:0;border-radius:4px;padding:5px 8px';
+    /* the game listens to the whole window: none of this is a throw or a step */
+    for (const n of ['pointerdown', 'pointerup', 'touchstart', 'touchend', 'mousedown', 'mouseup', 'click'])
+      b.addEventListener(n, (e) => {
+        e.stopPropagation();
+        if (n === 'click') f(b);
+      });
+    bar.append(b);
+    return b;
+  };
+  document.body.append(el);
+
+  const sharpness = () => (R.W / (innerWidth || 1)).toFixed(2);
+  button('picture: as it is', (b) => {
+    const now = SHARP.indexOf(D.dpr),
+      next = SHARP[(now + 1) % SHARP.length];
+    D.dpr = D.close = D.least = next; // held there, so what you see is what you asked for
+    R.scale = 1;
+    R.stale = true;
+    b.textContent = `picture: ${next}x`;
+  });
+  button('test drawing', () => test());
+  button('off', () => {
+    try {
+      localStorage.removeItem(KEY);
+    } catch {}
+    el.remove();
+    stats = false;
+  });
+
+  /* each line draws the same view with one thing left out, and waits for the graphics chip after every picture */
+  async function test() {
+    if (testing) return;
+    testing = true;
+    const r = R.r,
+      gl = r.getContext(),
+      px = new Uint8Array(4),
+      g = game(),
+      plain = r.render;
+    const wait = () => {
+      r.setRenderTarget(null);
+      gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
+    };
+    const without = (skip) => {
+      r.render = function (s, c) {
+        if (!skip(s)) plain.call(this, s, c);
+      };
+      return () => (r.render = plain);
+    };
+    const resize = (k) => {
+      const w = R.rt.width,
+        h = R.rt.height;
+      R.rt.setSize(Math.round(w * k), Math.round(h * k));
+      return () => R.rt.setSize(w, h);
+    };
+    const parts = [
+      ['everything', null],
+      [
+        'no shadows drawn',
+        () => {
+          const u = R.shadows.update;
+          R.shadows.update = () => {};
+          Object.defineProperty(r.shadowMap, 'needsUpdate', { get: () => false, set() {}, configurable: true });
+          return () => {
+            R.shadows.update = u;
+            Object.defineProperty(r.shadowMap, 'needsUpdate', { value: true, writable: true, configurable: true });
+          };
+        },
+      ],
+      ['no glow', () => without((s) => s === R.fsScene && R.quad.material === R.blur)],
+      ['no last pass', () => without((s) => s === R.fsScene && R.quad.material === R.fin)],
+      ['no town or people', () => without((s) => s === R.scene)],
+      ['half as sharp', () => resize(0.5)],
+    ];
+    const took = parts.map(() => []),
+      adapt = () => (R.adapt = -1e9);
+    for (let round = 0; round < 5; round++)
+      for (let i = 0; i < parts.length; i++) {
+        text.textContent = `testing drawing ${round + 1}/5: ${parts[i][0]}`;
+        await new Promise((ok) => setTimeout(ok, 30));
+        adapt();
+        const undo = parts[i][1]?.();
+        R.render(0, g.focusBall);
+        wait();
+        const t = performance.now();
+        for (let n = 0; n < 8; n++) {
+          R.render(0, g.focusBall);
+          wait();
+        }
+        took[i].push((performance.now() - t) / 8);
+        undo?.();
+      }
+    R.adapt = 0;
+    const mid = took.map((v) => v.sort((a, b) => a - b)[2]);
+    report = parts
+      .map(
+        ([n], i) =>
+          `${n.padEnd(18)}${mid[i].toFixed(1).padStart(6)} ms${i ? `  (saves ${(mid[0] - mid[i]).toFixed(1)})` : ''}`,
+      )
+      .join('\n');
+    testing = false;
+  }
+
+  const ms = (k) => ((took[k] || 0) / Math.max(frames, 1)).toFixed(1);
+  const loop = (t) => {
+    if (stats === false) return;
+    requestAnimationFrame(loop);
+    watch();
+    /* count the game's pictures, not the screen's: on a phone at 120 a second only every other one is drawn */
+    const n = R.r.info.render.frame;
+    if (n !== loop.n) {
+      loop.n = n;
+      if (last) slow = Math.max(slow, t - last);
+      last = t;
+      frames++;
+    }
+    if (t - since < 1000 || testing) return;
+    const g = game(),
+      s = g.net ? g.session?.stats : null,
+      info = R.r.info.render,
+      secs = (t - since) / 1000,
+      js = ((took.game || 0) + (took.draw || 0)) / Math.max(frames, 1);
+    let online = '';
+    if (s) {
+      const was = stats || { rolls: s.rolls, ticks: s.ticks, ms: s.ms };
+      online =
+        `\nonline ${(steps / Math.max(frames, 1)).toFixed(1)} steps a picture, ${((s.rolls - was.rolls) / secs).toFixed(0)} corrections a second, ` +
+        `${((s.ticks - was.ticks) / Math.max(1, s.rolls - was.rolls)).toFixed(1)} steps each, ${((s.ms - was.ms) / Math.max(frames, 1)).toFixed(1)} ms a picture`;
+      stats = { rolls: s.rolls, ticks: s.ticks, ms: s.ms };
+    }
+    text.textContent =
+      `${(frames / secs).toFixed(0)} pictures a second, slowest ${slow.toFixed(0)} ms\n` +
+      `program ${js.toFixed(1)} ms: game ${ms('game')} (sim ${ms('sim')}, green ${ms('green')}, story ${ms('story')}, kids ${ms('kids')}, rays ${ms('rays')}), drawing ${ms('draw')}\n` +
+      `${R.W}x${R.H} = ${sharpness()}x of a ${devicePixelRatio}x screen, shrunk to ${R.scale.toFixed(2)}, ${D.light ? 'light' : 'full'}\n` +
+      `${info.calls} draw calls, ${(info.triangles / 1e6).toFixed(2)}M triangles, ready in ${(ready / 1000).toFixed(1)} s` +
+      online +
+      (report ? `\n${report}` : '');
+    for (const k in took) took[k] = 0;
+    frames = steps = slow = 0;
+    since = t;
+  };
+  requestAnimationFrame(loop);
+}
