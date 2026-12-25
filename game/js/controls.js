@@ -7,6 +7,7 @@
 // Touch: left thumb run (push past the rim to sprint) · right side look · buttons for the ball, jump and slide (touch.js)
 // While calling a shot, time stands still and Space / A picks a target, as it always did.
 import { define, T } from './tuning.js';
+import { renamed } from './remap.js';
 define('look', 'Controls', {
   mouse: [0.0023, 0.0003, 0.01, 'Mouse: turn per count', 'rad'],
   aim: [0.68, 0.1, 1, 'Slower while winding up, times'],
@@ -50,5 +51,7 @@ export const keyed = (html) => {
     Sig: 'R',
     ...(T.look.space === 'jump' && { Space: 'Click', Shift: 'Space' }),
   };
-  return html.replace(/<kbd>(Space|Shift|Sprint|Slide|Bounce|Sig)<\/kbd>/g, (m, k) => `<kbd>${now[k] || k}</kbd>`);
+  return renamed(
+    html.replace(/<kbd>(Space|Shift|Sprint|Slide|Bounce|Sig)<\/kbd>/g, (m, k) => `<kbd>${now[k] || k}</kbd>`),
+  );
 };

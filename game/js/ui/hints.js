@@ -6,6 +6,7 @@
 //   hints.recall()          show everything for a while: the H key, a tap on the chip, or standing still with a controller
 //   hints.mode()            'learn' | 'all' | 'off'. The bag has the switch
 import { T } from '../tuning.js';
+import { meant } from '../remap.js';
 /** how often you do a thing before we take it as known */
 const KNOWN = { wind: 4, green: 4, back: 2, cancel: 2, call: 3, dare: 2, arc: 2, switch: 2, bag: 3, catch: 4, jump: 4, ask: 2, sprint: 3, slide: 3, bounce: 4, trick: 3, sig: 3, use: 4, help: 2 }; // prettier-ignore
 const BACK = 7, // seconds a known hint stays when it returns
@@ -103,14 +104,15 @@ class Hints {
   listen(busy) {
     addEventListener('keydown', (e) => {
       if (e.repeat || busy() || /^(INPUT|TEXTAREA)$/.test(e.target?.tagName)) return;
-      if (e.code === 'KeyH') return this.did('help'), this.recall(this.all > 0 ? 0 : ALL);
-      if (e.code === 'KeyE' && this.near) this.did('use');
+      const code = meant(e.code);
+      if (code === 'KeyH') return this.did('help'), this.recall(this.all > 0 ? 0 : ALL);
+      if (code === 'KeyE' && this.near) this.did('use');
       const now = T.look?.space === 'jump';
-      if (e.code === (now ? 'Space' : 'ShiftLeft')) this.did('jump');
-      if (now && e.code === 'ShiftLeft') this.did('sprint');
-      if (now && e.code === 'KeyZ') this.did('slide');
-      if (now && e.code === 'KeyQ' && this.was?.st === 'dribble') this.did('bounce');
-      if (e.code === 'KeyF' && this.was?.st === 'fly') this.did('trick');
+      if (code === (now ? 'Space' : 'ShiftLeft')) this.did('jump');
+      if (now && code === 'ShiftLeft') this.did('sprint');
+      if (now && code === 'KeyZ') this.did('slide');
+      if (now && code === 'KeyQ' && this.was?.st === 'dribble') this.did('bounce');
+      if (code === 'KeyF' && this.was?.st === 'fly') this.did('trick');
     });
   }
 }

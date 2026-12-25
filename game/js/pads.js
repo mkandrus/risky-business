@@ -4,6 +4,7 @@
 import * as Snd from './audio.js';
 import { T } from './tuning.js';
 import { stick, stickTurn } from './controls.js';
+import { padMap, padName, ink, madeBy, asking, ask } from './remap.js';
 const NINTENDO = 0x0553,
   id = (s) => `ab7de9be-89fe-49ad-828f-118f09df7${s}`,
   SERVICE = id('fd0'),
@@ -229,6 +230,7 @@ function read() {
       return o;
     };
   if (held.length) {
+    madeBy('');
     const o = { on: {}, ax: [0, 0, 0, 0] };
     let bits = 0;
     for (const c of held) {
@@ -241,6 +243,7 @@ function read() {
   }
   const p = [...(navigator.getGamepads?.() || [])].find((q) => q?.connected && q.axes.length >= 2);
   if (!p) return null;
+  madeBy(p.id);
   const flip = p.mapping === 'standard' && /057e/i.test(p.id),
     o = { on: {}, ax: [0, 1, 2, 3].map((i) => z(p.axes[i] || 0)) };
   for (const n of NAMES) {
@@ -250,25 +253,7 @@ function read() {
   return shape(o);
 }
 
-// what each button does, as the key it stands for
-const PLAY = {
-  a: 'Space', // jump
-  zr: 'Act', // the ball
-  b: 'Slide',
-  x: 'KeyC',
-  y: 'KeyG',
-  l: 'KeyF', // behind the back while winding up, the ball's own trick once it flies
-  zl: 'Sprint',
-  ls: 'Dash',
-  rs: 'Shoulder',
-  down: 'KeyE',
-  left: 'KeyX',
-  up: 'KeyR',
-  right: 'KeyT',
-  minus: 'KeyB',
-  plus: 'KeyJ',
-  r: 'KeyR', // the signature move. Last, so hints for R say R and not d-pad up
-};
+// what each button does while a shot is being called. The rest of the time: remap.js
 const CALL = {
   a: 'Act',
   zr: 'Act',
@@ -282,47 +267,26 @@ const CALL = {
   l: 'Digit5',
   r: 'Digit6',
 };
-// the same, as written on the controller, for the hints on screen
-const INK = {
-  a: 'A',
-  b: 'B',
-  x: 'X',
-  y: 'Y',
-  l: 'L',
-  zr: 'ZR',
-  zl: 'ZL',
-  r: 'R',
-  up: '▲',
-  down: '▼',
-  left: '◀',
-  right: '▶',
-  minus: '−',
-  plus: '+',
-};
 // hints are written with Space for the ball and Shift for jumping (see controls.js)
-const KEY = { Act: 'Space', Space: 'Shift', Backspace: '⌫' };
-const words = (map) =>
-  Object.fromEntries(
-    Object.entries(map)
-      .filter(([n]) => INK[n])
-      .map(([n, k]) => [KEY[k] || k.replace(/Key|Digit/, ''), INK[n]]),
-  );
-const SAY = {
-  play: { ...words(PLAY), Sig: 'R', 'W A S D': 'Left stick' },
-  call: { ...words(CALL), 6: 'R', Space: 'A' },
-};
+const HINT = { Space: 'Act', Shift: 'Space', Sprint: 'Sprint', Slide: 'Slide', Sig: 'KeyR', Bounce: 'KeyF' },
+  CALLED = { Space: 'a', X: 'y', C: 'x', '⌫': 'b', 1: 'up', 2: 'right', 3: 'down', 4: 'left', 5: 'l', 6: 'r' };
 /** Turns the keys in a hint into controller buttons. */
 export const inked = (html, call) =>
   html
-    .replace('<kbd>X</kbd>Cancel', '<kbd>B</kbd>Cancel')
-    .replace(/<kbd>(.*?)<\/kbd>/g, (m, k) => `<kbd>${SAY[call ? 'call' : 'play'][k] || k}</kbd>`)
-    .replace('tap Space', 'tap A');
+    .replace('<kbd>X</kbd>Cancel', '<kbd>Slide</kbd>Cancel')
+    .replace(/<kbd>(.*?)<\/kbd>/g, (m, k) => {
+      if (k === 'W A S D') return '<kbd>Left stick</kbd>';
+      const n = call ? CALLED[k] && ink(CALLED[k]) : padName(HINT[k] || 'Key' + k);
+      return `<kbd>${n || k}</kbd>`;
+    })
+    .replace('tap Space', `tap ${ink('a')}`);
 
 const was = {},
-  did = {},
-  COUGH = { l: 'KeyQ' };
+  did = {};
 let nav = 0,
   dash = false; // left stick clicked: sprint until it is let go
+/** in Rome the button for tricks makes a friend cough */
+const means = (g, n) => (g.editing ? CALL[n] : g.sneak && padMap()[n] === 'KeyF' ? 'KeyQ' : padMap()[n]);
 /** Once a frame. `g` is the game, `close` shuts the open sheet if it can be shut. */
 export function poll(g, ui, dt, close) {
   const p = read();
@@ -334,6 +298,14 @@ export function poll(g, ui, dt, close) {
   if (edge.some((n) => on[n]) || ax.some((v) => Math.abs(v) > 0.3)) ui.usePad(true);
   if (edge.some((n) => on[n])) Snd.start();
   const down = (n) => edge.includes(n) && on[n];
+  if (asking()) {
+    // somebody is choosing a button: it means nothing else now
+    const n = NAMES.find(down);
+    if (!n) return;
+    const f = asking();
+    ask(null);
+    return f(n);
+  }
   if (ui.open) return menu(ui, ax, dt, down, close);
   nav = 0;
   if (g.mode === 'title') return;
@@ -342,13 +314,13 @@ export function poll(g, ui, dt, close) {
     const [x, y] = stickTurn(ax[2], ax[3], dt, g.charge >= 0);
     if (x || y) g.turnCam(x / T.look.mouse, y / T.look.mouse, 'stick');
     if (!g.pad) dash = false;
-    g.keys.sprint = on.zl || dash ? 1 : 0;
+    g.keys.sprint = dash || NAMES.some((n) => on[n] && padMap()[n] === 'Sprint') ? 1 : 0;
   }
   for (const n of edge) {
     if (ui.open) break; // the last press opened a sheet
     // a button means at its release what it meant when it went down, even if a shot was being called in between
-    const code = on[n] ? (did[n] = (g.editing ? CALL : g.sneak && n === 'l' ? COUGH : PLAY)[n]) : did[n];
-    if (n === 'down') g.keys.KeyE = on[n] ? 1 : 0;
+    const code = on[n] ? (did[n] = means(g, n)) : did[n];
+    if (code === 'KeyE') g.keys.KeyE = on[n] ? 1 : 0;
     if (code === 'Act' || code === 'Space') {
       // two buttons may do the same: only the first press and the last release count
       if (NAMES.some((q) => q !== n && on[q] && did[q] === code)) continue;

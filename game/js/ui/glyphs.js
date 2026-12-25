@@ -3,6 +3,7 @@
 //
 //   draw(html, device)     device: 'keys' | 'pad' | 'touch'.  For a pad, run pads.js inked() first: it knows which button is which
 //   key('Space')           one key as a string
+import { keyName, padName } from '../remap.js';
 const svg = (d, o = '') => `<svg viewBox="0 0 24 24" aria-hidden="true" ${o}>${d}</svg>`,
   I = '#1e1b45',
   P = '#fff1d6',
@@ -24,8 +25,25 @@ const arm = { '▲': 0, '▶': 90, '▼': 180, '◀': 270 },
 const mouse = svg(
   `<rect x="4.6" y="1.4" width="14.8" height="21.2" rx="7.4" fill="${P}" stroke="${I}" stroke-width="1.5"/><path d="M11.4 2V10.4H5.2V8.8A7 7 0 0 1 11.4 2Z" fill="${O}"/><path d="M12 2V10.4M5 10.4H19" stroke="${I}" stroke-width="1.5"/>`,
 );
-const FACE = new Set(['A', 'B', 'X', 'Y', '+', '−']),
-  SHOULDER = new Set(['L', 'R', 'ZL', 'ZR', 'LB', 'RB', 'LT', 'RT']),
+const FACE = new Set(['A', 'B', 'X', 'Y', '+', '−', '✕', '○', '□', '△']),
+  SHOULDER = new Set([
+    'L',
+    'R',
+    'ZL',
+    'ZR',
+    'LB',
+    'RB',
+    'LT',
+    'RT',
+    'L1',
+    'R1',
+    'L2',
+    'R2',
+    'View',
+    'Menu',
+    'Create',
+    'Options',
+  ]),
   // what a finger does, for the keys people know
   TOUCH = { Space: 'tap', Click: 'tap', 'W A S D': 'stick' };
 const sr = (t) => `<span class="sr">${t}</span>`;
@@ -50,10 +68,18 @@ export function key(k, device = 'keys', hold) {
   return `<kbd class="k">${k}</kbd>`; // with a class, so nobody translates it a second time
 }
 // sprinting and sliding are written by name. keyed() and inked() know them once swarm/mover is merged; until then this does
-const NAMED = { Sprint: ['Shift', 'ZL'], Slide: ['Z', 'B'], Bounce: ['Q', 'L'], Sig: ['R', 'R'] };
+const NAMED = {
+  Sprint: ['ShiftLeft', 'Sprint'],
+  Slide: ['KeyZ', 'Slide'],
+  Bounce: ['KeyQ', 'KeyF'],
+  Sig: ['KeyR', 'KeyR'],
+};
 export const draw = (html, device = 'keys') =>
   html
     ? html
-        .replace(/<kbd>(Sprint|Slide|Bounce|Sig)<\/kbd>/g, (m, k) => `<kbd>${NAMED[k][+(device === 'pad')]}</kbd>`)
+        .replace(
+          /<kbd>(Sprint|Slide|Bounce|Sig)<\/kbd>/g,
+          (m, k) => `<kbd>${device === 'pad' ? padName(NAMED[k][1]) : keyName(NAMED[k][0])}</kbd>`,
+        )
         .replace(/<kbd>([^<]*)<\/kbd>(\s*)(Hold)?/g, (m, k, s, h) => key(k, device, !!h) + s + (h || ''))
     : html;

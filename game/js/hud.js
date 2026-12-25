@@ -13,7 +13,7 @@ import { seeing } from './bond.js';
 import { PLACES } from './places.js';
 import { clamp } from './util.js';
 import { spots } from './parts.js';
-import { bagHtml, about, lookOf, textSize, SIZES, DOORS } from './ui/bag.js';
+import { bagHtml, bindControls, about, lookOf, textSize, SIZES, DOORS } from './ui/bag.js';
 import { tabs } from './ui/nav.js';
 import { capsule } from './ui/shapes.js';
 import { hints, MODES } from './ui/hints.js';
@@ -89,6 +89,7 @@ export const Hud = {
       Snd.sfx.tick();
     };
     this.bindRows(e);
+    bindControls(e);
   },
   journal() {
     hints.did('bag');

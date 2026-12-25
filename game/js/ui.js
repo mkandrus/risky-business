@@ -1,5 +1,6 @@
 // Interface: painted paper, brush slabs and capsules over the canvas. All plain DOM. Screens and parts are in ui/, looks in css/.
 // Rule for everything called every frame: compare first, touch the page only when something changed, never measure it.
+import { choosing } from './remap.js';
 import { sentence, risk, riskWord } from './shots.js';
 import { inked } from './pads.js';
 import { install, capsule, coin } from './ui/shapes.js';
@@ -52,7 +53,7 @@ export class UI {
   }
   /** arrows move about any open screen, Q and E turn its pages, Esc leaves it */
   steer(e) {
-    if (!this.open || e.metaKey || e.ctrlKey || e.altKey) return;
+    if (!this.open || choosing.on || e.metaKey || e.ctrlKey || e.altKey) return;
     const typing =
         /^(INPUT|TEXTAREA)$/.test(document.activeElement?.tagName) && document.activeElement.type !== 'range',
       d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.code];

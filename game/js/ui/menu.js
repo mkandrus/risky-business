@@ -86,7 +86,7 @@ function padsPage(M) {
   const e = page(
       M,
       '',
-      `<div><h2 class="top">Controller</h2><h3>Switch 2 Joy-Cons and Pro Controller</h3>${
+      `<div><h2 class="top">Controller</h2><div class="row"><button data-remap>Change the buttons</button></div><h3>Switch 2 Joy-Cons and Pro Controller</h3>${
         canConnect()
           ? `<p>Hold the small sync button until the lights run, press Connect, and pick it from the list.</p><div class="row"><button class="hot" data-pad>Connect</button></div><p class="padsay" role="status">${status()}</p>${remembers() ? '' : '<p>To remember it after a reload, enable <b>chrome://flags/#enable-web-bluetooth-new-permissions-backend</b></p>'}`
           : '<p>These need Chrome or Edge.</p>'
@@ -103,9 +103,10 @@ function padsPage(M) {
     clock = setInterval(look, 400);
   e.className = ''; // on paper, like the settings
   look();
+  e.querySelector('[data-remap]').onclick = () => settingsPage(M, 'controls');
   (e.querySelector('[data-pad]') || e.querySelector('[data-a="close"]')).focus({ preventScroll: true });
 }
-function settingsPage(M) {
+function settingsPage(M, first) {
   const g = M.game(),
     tab = (id, t) => `<button role="tab" data-tab="${id}">${t}</button>`,
     e = page(
@@ -115,7 +116,7 @@ function settingsPage(M) {
       () => openMenu(M, '[data-sets]'),
     );
   e.className = 'wide';
-  tabs(e, 'settings');
+  tabs(e, 'settings', first);
   g.bindSettings(e);
 }
 export { savesPage };

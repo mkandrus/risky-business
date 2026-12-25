@@ -1752,7 +1752,7 @@ part('names', () => {
 part('hints', () => {
   const h = ['Space', 'Shift', 'Sprint', 'Slide', 'Sig', 'F', 'X'].map((k) => `<kbd>${k}</kbd>`).join(' '),
     plain = (s) => s.replace(/<\/?kbd>/g, '');
-  ok('on keys', plain(keyed(h)) === 'Click Space Shift Q R F X', plain(keyed(h)));
+  ok('on keys', plain(keyed(h)) === 'Click Space Shift Z R F X', plain(keyed(h)));
   ok('on a controller', plain(inked(h)) === 'ZR A ZL B R L ◀', plain(inked(h)));
 });
 part('sticks', () => {

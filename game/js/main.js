@@ -1,4 +1,5 @@
 // Starts everything: loads the place, connects keys and mouse, handles travel, and calls the frame loop.
+import { meant } from './remap.js';
 import { Renderer, loadPlace, loadTextures, texturesReady } from './render.js';
 import { loadMap } from './map/build.js';
 import { unveil } from './veil.js';
@@ -236,7 +237,9 @@ try {
   const beat = { code: '', t: 0, n: 0, wait: 500, due: 0, gone: '', lies: 0 };
   const letGo = (code) => {
     down.delete(code);
+    code = meant(code);
     g.keys[code] = 0;
+    if (code === 'Act') return void ((g.keys.mouse = 0), g.unpress({ code }));
     if (code !== 'Space') return;
     g.unpress({ code: g.spaceActs ? 'Act' : 'Space' });
     if (g.spaceActs) g.keys.mouse = g.spaceActs = 0;
@@ -252,7 +255,7 @@ try {
     if (document.hidden) return;
     if (beat.due && now > beat.due) {
       // the others were down during the same click, and nothing more would be heard of them either
-      for (const c of [...down]) if (/^(Key[WASD]|Arrow)/.test(c) || c === beat.code) letGo(c);
+      for (const c of [...down]) if (/^(Key[WASD]|Arrow)/.test(meant(c)) || c === beat.code) letGo(c);
       beat.gone = beat.code;
       beat.due = beat.n = 0;
     } else if (beat.n > 2 && now - beat.t > 700) {
@@ -276,7 +279,7 @@ try {
     down.add(e.code);
     if (ui.open) {
       if (
-        (e.code === 'KeyJ' || e.code === 'Tab' || e.code === 'Escape') &&
+        (meant(e.code) === 'KeyJ' || e.code === 'Tab' || e.code === 'Escape') &&
         !e.repeat &&
         document.querySelector('.dares, .shelf, .pass')
       ) {
@@ -290,15 +293,20 @@ try {
     if (['Space', 'Tab', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Backspace'].includes(e.code))
       e.preventDefault();
     if (e.metaKey || e.ctrlKey) return;
-    const opp = { KeyW: 'KeyS', KeyS: 'KeyW', KeyA: 'KeyD', KeyD: 'KeyA' }[e.code];
+    const code = meant(e.code); // from here on: what this key stands for (remap.js)
+    if (!code) return;
+    const opp = { KeyW: 'KeyS', KeyS: 'KeyW', KeyA: 'KeyD', KeyD: 'KeyA' }[code];
     if (opp && !e.repeat) g.keys[opp] = 0;
-    g.keys[e.code] = 1;
+    g.keys[code] = 1;
     if (e.repeat) return;
     Snd.start();
-    if (e.code === 'Space' && !spaceJumps(g)) {
+    if (code === 'Space' && !spaceJumps(g)) {
       g.keys.mouse = g.spaceActs = 1;
       g.press({ code: 'Act' });
-    } else g.press(e.code.startsWith('Shift') ? { code: 'Sprint' } : e.code === 'KeyV' ? { code: 'Shoulder' } : e);
+    } else if (code === 'Act') {
+      g.keys.mouse = 1;
+      g.press({ code });
+    } else g.press({ code: code.startsWith('Shift') ? 'Sprint' : code === 'KeyV' ? 'Shoulder' : code });
     if (e.code !== 'Escape') lock();
   });
   /* any click or key in play captures the cursor; menus let it go */ addEventListener('click', () => setTimeout(lock));
@@ -313,11 +321,15 @@ try {
       g.keys = {};
       down.clear();
     }
-    g.keys[e.code] = 0;
-    if (e.code === 'Space' && g.spaceActs) {
+    const code = meant(e.code);
+    g.keys[code] = 0;
+    if (code === 'Act') {
+      g.keys.mouse = 0;
+      g.unpress({ code });
+    } else if (code === 'Space' && g.spaceActs) {
       g.keys.mouse = g.spaceActs = 0;
       g.unpress({ code: 'Act' });
-    } else if (e.code === 'Space') g.unpress(e);
+    } else if (code === 'Space') g.unpress({ code });
   });
   const drop = () => {
     g.keys = {};

@@ -3,12 +3,12 @@
 import { esc, level, LEVELS } from '../ui.js';
 import { brief } from './el.js';
 import { PLACES, TOWNS } from '../places.js';
-import { canConnect, remembers, status, inked } from '../pads.js';
+import { canConnect, remembers, status } from '../pads.js';
+import { ACTIONS, keyName, padName, setKey, setButton, reset, changed, ask, choosing } from '../remap.js';
 import { capsule, coin } from './shapes.js';
 import { draw } from './glyphs.js';
 import { POSTER } from './posters.js';
 import { hints, MODES } from './hints.js';
-import { keyed } from '../controls.js';
 import { dreamOf } from '../secrets.js';
 import { relation, sides, untold } from '../bond.js';
 import { isRelic, knows } from '../story.js';
@@ -37,32 +37,6 @@ export function about(g, b) {
     b.landed ? `<p class="tally"><b>${b.landed}</b> landed${b.bestT ? `<br>Best: ${esc(brief(b.bestT))}` : ''}</p>` : ''
   }`;
 }
-// Written with the old names, as everywhere: Space is the ball, Shift the jump. keyed() and inked() say what the hands do now
-const CONTROLS = [
-  ['Run', 'W A S D'],
-  ['Look', 'Mouse', 'Right stick'],
-  ['Throw', 'Space'],
-  ['Catch', 'Space'],
-  ['Behind the back', 'F'],
-  ['Ball trick', 'F'],
-  ['Arc, cancel throw', 'X'],
-  ['Jump', 'Shift'],
-  ['Sprint', 'Sprint'],
-  ['Slide', 'Slide'],
-  ['Bounce it as you walk', 'Bounce'],
-  ['Call shot', 'C'],
-  ['Dare', 'G'],
-  ['Use, talk, ask who saw my ball', 'E'],
-  ['Bug net', 'E'],
-  ['Switch ball', 'B'],
-  ['Replay', 'T'],
-  ['Scrotum', 'J'],
-  ['Hints', 'H', ''],
-  ['Mute', 'M', ''],
-];
-const cap = (k) => `<kbd>${k}</kbd>`,
-  onKeys = (k) => (k === 'Mouse' ? 'Mouse or arrows' : draw(keyed(cap(k)), 'keys')),
-  onPad = (k, p) => (p === '' ? '' : draw(p ? cap(p) : inked(cap(k)), 'pad'));
 export const SIZES = [
   [1, 'Normal'],
   [1.18, 'Large'],
@@ -81,14 +55,70 @@ export const settingsHtml = (g) => {
   const S = g.save;
   return `${g.match?.pl.set ? `<h3>${esc(g.match.pl.name)}</h3>` : ''}${g.setRows()}<ul class="sets"><li><div><b>Text size</b></div><button data-size aria-label="Text size">${(SIZES.find((q) => q[0] === S.text) || SIZES[0])[1]}</button></li><li><div><b>Key hints</b></div><button data-hints aria-label="Key hints">${MODES.find((q) => q[0] === hints.mode())[1]}</button></li></ul>`;
 };
+/** every action with its key and its button. A click on one waits for another. bindControls() makes it work */
 export const controlsHtml = () =>
-  `<table class="controls"><thead><tr><th></th><th>Keyboard</th><th>Controller</th></tr></thead><tbody>${CONTROLS.map(
-    ([t, k, p]) => `<tr><td>${t}</td><td>${onKeys(k)}</td><td>${onPad(k, p)}</td></tr>`,
-  ).join('')}</tbody></table><h3>Switch 2</h3>${
+  `<div class="remap"><p>Click a key or a button, then press the one you want.</p><table class="controls"><thead><tr><th></th><th>Keyboard</th><th>Controller</th></tr></thead><tbody><tr><td>Look</td><td>Mouse or arrows</td><td>Right stick</td></tr>${ACTIONS.map(
+    ([t, k, p], i) =>
+      `<tr><td>${t}</td><td>${k ? `<button data-key="${i}" aria-label="${t}, key">${draw(`<kbd>${esc(keyName(k))}</kbd>`, 'keys')}</button>` : ''}</td><td>${p ? `<button data-btn="${i}" aria-label="${t}, controller">${padName(p) ? draw(`<kbd>${padName(p)}</kbd>`, 'pad') : 'None'}</button>` : /^Run/.test(t) ? 'Left stick' : /^Bounce/.test(t) ? draw(`<kbd>${padName('KeyF')}</kbd>`, 'pad') : ''}</td></tr>`,
+  ).join(
+    '',
+  )}</tbody></table>${changed() ? '<button class="txt" data-usual>Put everything back</button>' : ''}</div><h3>Switch 2</h3>${
     canConnect()
       ? `<div class="row"><button data-pad>Connect controller</button></div><p class="padsay" role="status">${status()}</p>${remembers() ? '' : '<p>To remember it, enable <b>chrome://flags/#enable-web-bluetooth-new-permissions-backend</b></p>'}`
       : '<p>Needs Chrome or Edge</p>'
   }`;
+export function bindControls(e) {
+  const root = e.querySelector('.remap');
+  if (!root) return;
+  let stop = null; // what is being waited for
+  const again = (sel) => {
+      stop?.();
+      const at = root.closest('section')?.scrollTop;
+      const box = document.createElement('div');
+      box.innerHTML = controlsHtml();
+      root.replaceChildren(...box.firstChild.childNodes);
+      wire();
+      const s = root.closest('section');
+      if (s && at) s.scrollTop = at;
+      root.querySelector(sel)?.focus({ preventScroll: true });
+    },
+    wait = (b, text) => {
+      stop?.();
+      b.textContent = text;
+      b.classList.add('hot');
+      const key = (ev) => {
+        ev.preventDefault();
+        ev.stopImmediatePropagation();
+        const sel = b.dataset.key ? `[data-key="${b.dataset.key}"]` : `[data-btn="${b.dataset.btn}"]`;
+        if (ev.code !== 'Escape' && b.dataset.key && !setKey(ACTIONS[+b.dataset.key][1], ev.code))
+          return void (b.textContent = 'Not that one');
+        if (ev.code === 'Escape' || b.dataset.key) again(sel);
+      };
+      // before everybody else, or the key would also do what it did until now
+      addEventListener('keydown', key, true);
+      choosing.on = true;
+      if (b.dataset.btn)
+        ask((n) => {
+          setButton(ACTIONS[+b.dataset.btn][2], n);
+          again(`[data-btn="${b.dataset.btn}"]`);
+        });
+      const gone = setInterval(() => !b.isConnected && stop?.(), 300);
+      stop = () => {
+        stop = null;
+        clearInterval(gone);
+        ask(null);
+        removeEventListener('keydown', key, true);
+        choosing.on = false;
+      };
+    },
+    wire = () => {
+      root.querySelectorAll('[data-key]').forEach((b) => (b.onclick = () => wait(b, 'Press a key')));
+      root.querySelectorAll('[data-btn]').forEach((b) => (b.onclick = () => wait(b, 'Press a button')));
+      const u = root.querySelector('[data-usual]');
+      if (u) u.onclick = () => (reset(), again('[data-key]'));
+    };
+  wire();
+}
 
 export function bagHtml(g) {
   const S = g.save,
