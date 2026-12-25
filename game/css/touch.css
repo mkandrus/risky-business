@@ -23,3 +23,9 @@ body.touch #call.edit .keys{gap:.35rem}
   body.touch #say{top:auto;bottom:calc(env(safe-area-inset-bottom) + 300px)}
   body.touch:has(#call.on.edit) #hint{opacity:0;visibility:hidden}
 }
+/* a phone on its side has no height to spare: the hints make one row along the top, clear of the thumbs */
+@media(max-height:32rem) and (min-aspect-ratio:1/1){
+  body.touch #hint{top:calc(env(safe-area-inset-top) + .6rem);display:flex;flex-flow:row wrap;justify-content:flex-end;max-width:58vw}
+  body.touch #task,body.touch #stamp{top:calc(env(safe-area-inset-top) + 3.4rem)}
+  body.touch #say{top:calc(env(safe-area-inset-top) + 3.6rem);max-width:34vw}
+}
