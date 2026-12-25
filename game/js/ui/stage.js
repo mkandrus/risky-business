@@ -24,6 +24,7 @@ const FACE = -0.05, // how far they are turned on average: the poses turn them a
 export function become(g, p) {
   const u = g.you,
     rest = g.kids.filter((k) => k !== u);
+  g.scoutDrop?.(); // a shot somebody showed the person you were
   u.be(p);
   g.save.who = p.id;
   // whoever you are now cannot also be standing in the street

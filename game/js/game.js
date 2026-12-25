@@ -794,7 +794,7 @@ export class Game {
         return;
       }
       const r = this.near,
-        offer = r && this.found?.k === r && !this.taken; // a kid waiting with a shot comes before the ball machine
+        offer = r && this.found?.k === r && !this.taken && !this.nearDisp(); // at the machine E is for the machine
       if (this.nearDisp() && !m && !offer) return this.buy();
       if (this.dogs.hand) return; // held, not pressed: loop.js sends it on
       /* a ball that got away: who saw it? Or, when it counts, somebody throws it back */
