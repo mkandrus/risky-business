@@ -1,7 +1,7 @@
 // 2000 rides per city: is every goal possible, is any given twice, and how much variety is there? node check.mjs
-import { makeRide, words, print } from './ride.mjs';
-import { LEGS, FAIR } from './rules.mjs';
-import { CITIES } from './cities.mjs';
+import { makeRide, words, print } from '../../game/js/transit/ride.js';
+import { LEGS, FAIR } from '../../game/js/transit/rules.js';
+import { CITIES } from '../../game/js/transit/cities.js';
 const N = 2000;
 let bad = 0;
 const top = (m) => [...m].sort((a, b) => b[1] - a[1]), count = (m, k) => m.set(k, (m.get(k) || 0) + 1), pc = (n, d) => ((100 * n) / d).toFixed(1) + '%';

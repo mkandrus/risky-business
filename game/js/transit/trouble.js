@@ -1,6 +1,6 @@
 // What people do when they are bothered, how it spreads to whoever is next to them, and all the ways to lose the ball.
 // The same in every city. A city only says which ways are likely there (`luck`) and what holes its vehicle has (`holes`).
-import { fits } from './rules.mjs';
+import { fits } from './rules.js';
 
 /** what somebody does when bothered. A person has one temper for the whole ride: [words, how likely, tags that change that] */
 export const TEMPERS = {

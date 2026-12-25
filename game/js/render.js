@@ -1,5 +1,6 @@
 // Rendering: PBR street with baked sky light, live sun, a fisheye "filmer" lens and tape-style replays.
 import { filesOf } from './local.js';
+import { PLACES } from './places.js';
 import * as THREE from 'three';
 import { growTwigs } from './twigs.js';
 /* where pictures called own:<name> come from: the folder of the place that is being loaded */
@@ -738,13 +739,15 @@ export async function loadPlace(R, id, look = '', onProgress = () => {}) {
     return j;
   };
   ownDir = filesOf(id);
-  const d = await get(`${filesOf(id)}${file}.json`, 0.3);
+  /* a place made in code brings no files: see transit/box.js */
+  const made = PLACES[id]?.make?.();
+  const d = made || (await get(`${filesOf(id)}${file}.json`, 0.3));
   const g = new THREE.Group();
-  const lm = new THREE.Texture(await loadImage(`${filesOf(id)}lm_${file}.jpg`));
+  const lm = new THREE.Texture(made ? null : await loadImage(`${filesOf(id)}lm_${file}.jpg`));
   lm.colorSpace = THREE.SRGBColorSpace;
   lm.flipY = true;
   lm.anisotropy = 4;
-  lm.needsUpdate = true;
+  if (!made) lm.needsUpdate = true;
   onProgress(0.5);
   await R.sky(`${d.sky ? 'data/' : filesOf(id)}sky_${d.sky || id}.jpg`, d.skyRange || 8, d.sun, d.sunPower, d.sunColor);
   onProgress(0.65);

@@ -83,9 +83,8 @@ try {
     R.cubeInit = false;
     R.u.uTape.value = R.u.uSlow.value = 0;
     R.look(PLACES[id]);
-    if (id !== 'chapel') {
-      save.at = id;
-    }
+    /* on the way somewhere you are not anywhere yet */
+    if (id !== 'chapel' && !PLACES[id].through) save.at = id;
     Snd.scene(PLACES[id].night);
     const old = g;
     g = window.game = new Game(R, place, crewD, props, ui, save, saveSlot);

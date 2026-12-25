@@ -36,16 +36,16 @@ From Joice's design talk, 24 December 2026. Nothing is in the game yet. Read bef
 - Dreams about a thing in another city ("to bounce off a tuk-tuk", told in Valparaíso). Today `options` in `secrets.js` takes things only from the town you are in
 
 ## The generator (a sketch in words)
-`assets-src/transit/`: `rules.mjs` (20 kinds of goal, the same everywhere), `cities.mjs` (people, things, customs, guards), `ride.mjs` (makes one ride).
+`game/js/transit/`: `rules.js` (20 kinds of goal, the same everywhere), `cities.js` (people, things, customs, guards), `ride.js` (makes one ride). `box.js` makes grey-box places in code. The commands below print things.
 ```bash
 node assets-src/transit/ride.mjs perugia 4
 ```
 ```bash
 node assets-src/transit/check.mjs
 ```
-The check makes 2000 rides a city and looks for goals nobody aboard can fulfil, and for repeats. It says nothing about physics, difficulty or fun. Facts to look up are under `unsure` in `cities.mjs`.
+The check makes 2000 rides a city and looks for goals nobody aboard can fulfil, and for repeats. It says nothing about physics, difficulty or fun. Facts to look up are under `unsure` in `cities.js`.
 
-`trouble.mjs` has tempers, dominoes and ways to lose the ball; `plan.mjs` sizes and furniture; `bounce.mjs` tries throws in each vehicle with the game's own physics.
+`trouble.js` has tempers, dominoes and ways to lose the ball; `plan.js` sizes and furniture; `bounce.mjs` tries throws in each vehicle with the game's own physics.
 
 - **Tempers.** Everybody awake has one for the ride: still, annoyed, mad or joins. Tags push it (a kind person is never mad, a stern one never joins)
 - **Dominoes.** A fuss goes to the nearest person who hasn't reacted yet: a sleeper wakes, a stern one shushes, a nosy one asks everybody. It ends when somebody takes the ball, joins in, forgives you, stares or calls the guard. The first tags in `NEXT` that fit decide
@@ -68,7 +68,7 @@ Simulated throws that come back to the hand, from three places in the aisle: 45%
 Sizes are outside sizes of the real ones, made a little smaller for the walls. The bus is measured from a sister bus in the USA; how wide and high the Perugia cabin is, is a guess. Nobody rides along to guard the real Perugia cabins, hence The Voice in the ceiling: it has no hands and has to ask passengers to take your ball.
 
 ## Balls at the airport
-`assets-src/transit/baggage.mjs` decides on the way to a town what became of the balls you left there: 70% still in place, 20% missing this time ("Somebody moved it. Maybe next time"), 10% claimed by somebody else, for good. The 10% is a guess to try out. At most one claim a trip. Of balls lost for good you meet at most two a trip, and often none.
+`game/js/transit/baggage.js` decides on the way to a town what became of the balls you left there: 70% still in place, 20% missing this time ("Somebody moved it. Maybe next time"), 10% claimed by somebody else, for good. The 10% is a guess to try out. At most one claim a trip. Of balls lost for good you meet at most two a trip, and often none.
 
 **The match for a claimed ball.** Open: how long it lasts, and what your ball does in their hand. It makes the baggage hall a place you can play in, so it comes after the terminal that is only a loading screen. `docs/playtest/PROPOSALS.md` already says that playing for keeps needs a talk of its own: June wants it, Wren would hate it. So walking away must be possible too.
 
@@ -85,7 +85,7 @@ An idea for which stations to build, not decided: the ones where something **cha
 | Perugia | MiniMetrò, seven stations | Pian di Massiano: the big car park. Fontivegge: the railway station. Pincetto: escalators up to the old town | train from Fontivegge |
 | Valparaíso | 802, Aduana to Avenida Argentina and Barón | Aduana: the end of the line. Plaza Sotomayor: the port. Avenida Argentina: near the coach terminal | coach to Santiago and its airport |
 
-- What happens on board should fit the map: only Perugia's low end is on a viaduct, so only there can a ball fall off a platform (`at` in `cities.mjs`)
+- What happens on board should fit the map: only Perugia's low end is on a viaduct, so only there can a ball fall off a platform (`at` in `cities.js`)
 - The terminal has to load too. Today `enter()` in `main.js` clears a place before it fetches the next, so a terminal you can walk around in while a town loads is real work. First version: the loading screen drawn as a gate, with your ball to turn round
 
 ## What the code allows (read and measured in Node, never tried in a browser)

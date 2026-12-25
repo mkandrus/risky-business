@@ -2,9 +2,9 @@
 // Throws in random directions from three places in the aisle: how many come back to the hand. Longer cars are tried too, all by the same rule.
 import { Physics } from '../../game/js/physics.js';
 import { solve } from '../../game/js/shots.js';
-import { CITIES } from './cities.mjs';
-import { makeRide } from './ride.mjs';
-import { scale, furniture } from './plan.mjs';
+import { CITIES } from '../../game/js/transit/cities.js';
+import { makeRide } from '../../game/js/transit/ride.js';
+import { scale, furniture } from '../../game/js/transit/plan.js';
 const N = 500, wall = (s, c, h) => ({ t: 'box', s, c, h, r: [0, 0, 0] });
 function place(C, furnished, people) {
   const [W, L, H] = C.real.map((v, i) => v * scale[i]), kind = (label, mat, call = true) => ({ label, mat, call, risk: 1 });
