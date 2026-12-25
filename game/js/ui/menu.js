@@ -1,4 +1,4 @@
-// The opening menu, over the living town: Play, Local multiplayer, Online, Saves, Settings. Picks up a save's best loved ball and shows it everywhere.
+// The opening menu, over the living town: Play, Local multiplayer, Online, Controller, Saves, Settings. Picks up a save's best loved ball and shows it everywhere.
 //   openMenu(M)       M: { game(), saves, go(), local(), online(), swap(slot), erase(slot) }     draws the first page. main.js gives it these
 //   swap(slot)        play that save from now on: main.js builds the street again and comes back here
 import { logo } from './logo.js';
@@ -9,6 +9,7 @@ import { settingsHtml, controlsHtml } from './bag.js';
 import { tabs } from './nav.js';
 import { PLACES } from '../places.js';
 import { SLOTS, best, started } from '../saves.js';
+import { canConnect, remembers, status } from '../pads.js';
 /** the ball itself, in its half of the capsule. A shut capsule: nobody has turned the handle yet */
 const ballOf = (b) => (b ? pod(b, infoOf(b).rarity) : `<span class="pod shut">${capsule('hot')}</span>`);
 /** the people in the street step out of the picture, or are back as they were */
@@ -39,11 +40,12 @@ export function openMenu(M, at = 'go') {
     e = page(
       M,
       'front',
-      `<div>${logo()}<div class="menu"><button class="hot big" id="go">Play${b ? `<span class="yours">${ballOf(b)}<span class="nm slab">${esc(b.name)}</span></span>` : ''}</button><button data-local>Local multiplayer</button><button data-net>Online</button><button data-saves>Saves</button><button data-sets>Settings</button></div></div>`,
+      `<div>${logo()}<div class="menu"><button class="hot big" id="go">Play${b ? `<span class="yours">${ballOf(b)}<span class="nm slab">${esc(b.name)}</span></span>` : ''}</button><button data-local>Local multiplayer</button><button data-net>Online</button><button data-pads>Controller</button><button data-saves>Saves</button><button data-sets>Settings</button></div></div>`,
     );
   e.querySelector('#go').onclick = M.go;
   e.querySelector('[data-local]').onclick = M.local;
   e.querySelector('[data-net]').onclick = M.online;
+  e.querySelector('[data-pads]').onclick = () => padsPage(M);
   e.querySelector('[data-saves]').onclick = () => savesPage(M);
   e.querySelector('[data-sets]').onclick = () => settingsPage(M);
   e.querySelector(at === 'go' ? '#go' : at).focus({ preventScroll: true });
@@ -78,6 +80,30 @@ function savesPage(M, sure = -1, on = M.saves.active) {
   on1('gone', (i) => M.erase(i));
   // the safe one has the focus: pressing twice in a hurry erases nothing
   (e.querySelector(sure >= 0 ? `[data-keep="${sure}"]` : `[data-play="${on}"]`) || e.querySelector('[data-a]')).focus({ preventScroll: true }); // prettier-ignore
+}
+/** how to play with a controller. The button with data-pad is connected in main.js, wherever it is */
+function padsPage(M) {
+  const e = page(
+      M,
+      '',
+      `<div><h2 class="top">Controller</h2><h3>Switch 2 Joy-Cons and Pro Controller</h3>${
+        canConnect()
+          ? `<p>Hold the small sync button until the lights run, press Connect, and pick it from the list.</p><div class="row"><button class="hot" data-pad>Connect</button></div><p class="padsay" role="status">${status()}</p>${remembers() ? '' : '<p>To remember it after a reload, enable <b>chrome://flags/#enable-web-bluetooth-new-permissions-backend</b></p>'}`
+          : '<p>These need Chrome or Edge.</p>'
+      }<h3>Any other controller</h3><p>Plug it in, or pair it in your computer\'s Bluetooth settings. Then press any button on it.</p><p class="padseen" role="status"></p><button class="txt" data-a="close">Back</button></div>`,
+      () => openMenu(M, '[data-pads]'),
+    ),
+    seen = e.querySelector('.padseen'),
+    look = () => {
+      if (!seen.isConnected) return clearInterval(clock);
+      const l = [...(navigator.getGamepads?.() || [])].filter((p) => p?.connected),
+        t = l.length ? `Ready: ${l.map((p) => p.id.replace(/\s*\(.*$/, '')).join(', ')}` : 'None found yet';
+      if (seen.textContent !== t) seen.textContent = t;
+    },
+    clock = setInterval(look, 400);
+  e.className = ''; // on paper, like the settings
+  look();
+  (e.querySelector('[data-pad]') || e.querySelector('[data-a="close"]')).focus({ preventScroll: true });
 }
 function settingsPage(M) {
   const g = M.game(),
