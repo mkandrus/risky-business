@@ -167,7 +167,7 @@ export class UI {
     const code = (e) => {
         const d = e.target.closest?.('#hint > div'),
           k = d && this.hh?.split('<div>')[[...d.parentNode.children].indexOf(d) + 1]?.match(/<kbd>([^<]+)</)?.[1];
-        return k && ({ Space: 'Act', Shift: 'ShiftLeft', '⌫': 'Backspace' }[k] || (/^[A-Z]$/.test(k) ? 'Key' + k : k));
+        return k && ({ Space: 'Act', Shift: 'ShiftLeft', Tab: 'Tab', '⌫': 'Backspace' }[k] || (/^[A-Z]$/.test(k) ? 'Key' + k : k)); // prettier-ignore
       },
       g = () => window.game;
     let on = null;
@@ -444,8 +444,10 @@ export class UI {
       r = risk(c, surf);
     e.className = 'slab on' + (o.edit ? ' edit' : '') + (o.done ? ' ok' : '');
     const s = empty ? (o.edit ? 'Point at a target' : '') : brief(sentence(c, surf)),
-      key = (n, on, t) => `<span class="${on ? 'yes' : ''}"><kbd>${n}</kbd>${on ? '✓ ' : ''}${t}</span>`;
-    const html = `<p>${o.who ? `<em>${esc(o.who)}</em> ` : ''}${esc(s.charAt(0).toUpperCase() + s.slice(1))}${empty ? '' : ` <span class="risk">${riskWord(r)}</span>`}</p>${o.edit ? `<div class="keys"><span><kbd>Space</kbd>Add</span>${key(1, c.back, 'Behind the back')}${key(2, c.spin, 'Spin')}${key(3, c.air, 'Air catch')}${key(4, c.jump, 'Jump catch')}${key(5, c.sac, 'No catch')}${o.match ? key(6, c.free, 'Just me') : ''}<span><kbd>X</kbd>Exact part</span><span><kbd>⌫</kbd>Undo</span><span class="go"><kbd>C</kbd>Done</span></div>` : ''}`;
+      // data-c: on a touch screen each of these is also its button (touch.js)
+      key = (n, on, t) =>
+        `<span class="${on ? 'yes' : ''}" data-c="Digit${n}"><kbd>${n}</kbd>${on ? '✓ ' : ''}${t}</span>`;
+    const html = `<p>${o.who ? `<em>${esc(o.who)}</em> ` : ''}${esc(s.charAt(0).toUpperCase() + s.slice(1))}${empty ? '' : ` <span class="risk">${riskWord(r)}</span>`}</p>${o.edit ? `<div class="keys"><span data-c="Act"><kbd>Space</kbd>Add</span>${key(1, c.back, 'Behind the back')}${key(2, c.spin, 'Spin')}${key(3, c.air, 'Air catch')}${key(4, c.jump, 'Jump catch')}${key(5, c.sac, 'No catch')}${o.match ? key(6, c.free, 'Just me') : ''}<span data-c="KeyX"><kbd>X</kbd>Exact part</span><span data-c="Backspace"><kbd>⌫</kbd>Undo</span><span class="go" data-c="KeyC"><kbd>C</kbd>Done</span></div>` : ''}`;
     e.innerHTML = this.ink(html, true);
   }
   labels(l) {

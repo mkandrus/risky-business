@@ -50,7 +50,7 @@ const sr = (t) => `<span class="sr">${t}</span>`;
 export function key(k, device = 'keys', hold) {
   if (device === 'touch') {
     if (TOUCH[k] === 'stick') return `<kbd class="pic">${stick('')}${sr('Drag on the left')}</kbd>`;
-    return `<kbd class="pic">${finger(hold)}${sr(hold ? 'Hold' : 'Tap')}</kbd>`;
+    return `<kbd class="pic" data-key="${k}">${finger(hold)}${sr(hold ? 'Hold' : 'Tap')}</kbd>`; // the key it stands for
   }
   if (k === 'Click') return `<kbd class="pic">${mouse}${sr('Click')}</kbd>`;
   if (k in arm) return `<kbd class="pic">${cross(arm[k])}${sr(k)}</kbd>`;

@@ -3,7 +3,15 @@
 import { T } from './tuning.js';
 import { stick } from './controls.js';
 import { ABILITIES } from './sim/abilities.js';
-const CSS = `#touch{position:fixed;inset:0;touch-action:none;user-select:none;-webkit-user-select:none;z-index:1}
+// the screen stays awake where the browser lets a page ask. A plain http page on the home network may not: see the note in net/lobby.js
+let awake = null;
+const stayAwake = () =>
+  !awake &&
+  navigator.wakeLock?.request('screen').then(
+    (l) => ((awake = l), l.addEventListener('release', () => (awake = null))),
+    () => {},
+  );
+const CSS = `#touch{position:fixed;left:0;top:0;right:env(safe-area-inset-right);bottom:env(safe-area-inset-bottom);touch-action:none;user-select:none;-webkit-user-select:none;z-index:1}
 #touch i{position:absolute;border-radius:50%;pointer-events:none;box-sizing:border-box}
 #touch .base{border:3px solid #fff1d6aa;opacity:0;transition:opacity .15s}#touch .base.on{opacity:1}#touch .base.dash{border-color:#ffd56b}
 #touch .nub{background:#fff1d6;opacity:0;transition:opacity .15s}#touch .nub.on{opacity:.9}
@@ -18,8 +26,9 @@ const CSS = `#touch{position:fixed;inset:0;touch-action:none;user-select:none;-w
 #touch .trick{right:112px;bottom:112px;width:76px;height:76px;font-size:14px;background:#ffd56b;color:#1e1b45}#touch [hidden]{display:none}
 #touch .sig{right:26px;bottom:226px;width:76px;height:76px;font-size:34px;background:#ffd56b;color:#1e1b45}#touch .sig.lit{background:#f2552c;color:#fff1d6}
 #touch .side{right:112px;bottom:186px;width:52px;height:52px;font-size:14px}
-body.touch #hud{z-index:2}body.touch #hint{bottom:auto;top:20px}body.touch #hint div:has(kbd){pointer-events:auto;cursor:pointer}`;
-const KEYS = { Space: 'Act', Click: 'Act', Shift: 'Space', Sig: 'KeyR' };
+#touch .menu{left:calc(env(safe-area-inset-left) + 10px);top:calc(env(safe-area-inset-top) + 8px);width:48px;height:48px;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:5px}
+#touch .menu i{position:static;width:20px;height:3px;border-radius:2px;background:#fffaf0}
+body.touch #hud{z-index:2}`;
 /** g() is the game of this moment: travelling makes a new one */
 export function touchControls(g, ui, start) {
   const css = document.createElement('style');
@@ -28,7 +37,7 @@ export function touchControls(g, ui, start) {
   document.body.classList.add('touch');
   const el = document.createElement('div');
   el.id = 'touch';
-  el.innerHTML = `<i class="base"></i><i class="nub"></i><button class="act" aria-label="Throw or catch">Throw</button><button class="jump">Jump</button><button class="slide">Slide</button><button class="lob">Arc</button><button class="trick" hidden></button><button class="sig" aria-label="Signature move" hidden>★</button><button class="side" aria-label="Look over the other shoulder">Side</button>`;
+  el.innerHTML = `<i class="base"></i><i class="nub"></i><button class="act" aria-label="Throw or catch">Throw</button><button class="jump">Jump</button><button class="slide">Slide</button><button class="lob">Arc</button><button class="trick" hidden></button><button class="sig" aria-label="Signature move" hidden>★</button><button class="side" aria-label="Look over the other shoulder">Side</button><button class="menu" aria-label="Bag, or the room"><i></i><i></i><i></i></button>`;
   document.querySelector('#ui').before(el);
   const q = (s) => el.querySelector(s),
     base = q('.base'),
@@ -48,6 +57,12 @@ export function touchControls(g, ui, start) {
       G.keys.sprint = 0;
     }
   };
+  // sound is only allowed from a finger that lifts, on some phones. Menus count too
+  for (const n of ['pointerup', 'touchend', 'click']) addEventListener(n, () => (start(), stayAwake()), true);
+  document.addEventListener('visibilitychange', () => !document.hidden && stayAwake());
+  // no pinching the page bigger, and no menu from a long press
+  addEventListener('gesturestart', (e) => e.preventDefault());
+  addEventListener('contextmenu', (e) => e.target.tagName !== 'INPUT' && e.target.tagName !== 'TEXTAREA' && e.preventDefault()); // prettier-ignore
   el.addEventListener('pointerdown', (e) => {
     e.preventDefault(); // or the browser plays a mouse click afterwards
     start();
@@ -156,24 +171,21 @@ export function touchControls(g, ui, start) {
     (G) => G.press({ code: 'Shoulder' }),
     () => {},
   );
-  // the hints are buttons
-  const tap = (e) => {
-    const k = e.target.closest?.('div')?.querySelector('kbd')?.textContent,
-      G = g();
-    if (!k || !G) return;
-    e.preventDefault();
-    const code = KEYS[k] || (k.length === 1 ? 'Key' + k : k);
-    G.keys[code] = 1;
-    G.press({ code });
-    addEventListener('pointerup', () => ((G.keys[code] = 0), G.unpress({ code })), { once: true });
-  };
-  for (const s of ['#hint', '#chase', '#task']) {
-    const e = document.querySelector(s);
-    if (e) {
-      e.style.pointerEvents = 'auto';
-      e.addEventListener('pointerdown', tap);
-    }
+  // the lines in the street and the choices of a called shot are buttons too. The hints are already (ui.js)
+  for (const id of ['#chase', '#task', '#call']) {
+    const e = document.querySelector(id);
+    if (!e) continue;
+    if (id !== '#call') e.style.pointerEvents = 'auto';
+    e.addEventListener('pointerdown', (ev) => {
+      const key = id !== '#call' && ev.target.closest?.('div')?.querySelector('kbd[data-key]')?.dataset.key,
+        k = ev.target.closest?.('[data-c]')?.dataset.c || { Space: 'Act', Shift: 'ShiftLeft', Tab: 'Tab' }[key] || (/^[A-Z]$/.test(key) && 'Key' + key), // prettier-ignore
+        G = g();
+      if (!k || !G) return;
+      ev.preventDefault();
+      G.press({ code: k });
+    });
   }
+  q('.menu').addEventListener('click', () => g()?.journal());
   /** once a frame: only there while you play */
   return () => {
     const G = g(),

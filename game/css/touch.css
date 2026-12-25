@@ -1,0 +1,25 @@
+/* Phones and tablets. The first rules are for any screen somebody can touch, the body.touch ones only while a finger is what was used last */
+@media(pointer:coarse){
+  /* nothing zooms, bounces, pulls to reload or gets selected by a long press */
+  html,body{position:fixed;inset:0;width:100%;overscroll-behavior:none;touch-action:manipulation;-webkit-touch-callout:none}
+  #c{touch-action:none}
+  /* notches, rounded corners and the bar at the bottom */
+  #sheet{padding-top:max(1.6rem,env(safe-area-inset-top));padding-bottom:max(1.6rem,env(safe-area-inset-bottom));padding-right:env(safe-area-inset-right);padding-left:max(1.4rem,env(safe-area-inset-left))}
+  /* typing: smaller letters than 16px make an iPhone zoom in and stay there */
+  input,textarea,select{font-size:max(16px,1rem)}
+}
+/* while playing: what you look at goes to the top, the thumbs have the bottom */
+body.touch #ball{top:calc(env(safe-area-inset-top) + .6rem);bottom:auto;left:calc(env(safe-area-inset-left) + 4.6rem)}
+body.touch #ball b{max-width:8rem}
+body.touch #hint{top:calc(env(safe-area-inset-top) + 4rem);bottom:auto;right:calc(env(safe-area-inset-right) + .6rem);font-size:var(--t0)}
+body.touch #say{top:calc(env(safe-area-inset-top) + 4rem);bottom:auto;left:calc(env(safe-area-inset-left) + .6rem);max-width:min(20rem,52vw)}
+body.touch #task,body.touch #stamp{top:calc(env(safe-area-inset-top) + 3.6rem)}
+body.touch #call.on{pointer-events:none}
+body.touch #call.edit{top:calc(env(safe-area-inset-top) + 4.2rem);bottom:auto}
+body.touch:has(#call.on.edit) #ball{visibility:hidden}
+body.touch #call .keys [data-c]{pointer-events:auto;touch-action:none;padding:.45rem .3rem;background:#ffffff1f}
+body.touch #call.edit .keys{gap:.35rem}
+@media(max-aspect-ratio:1/1){
+  body.touch #say{top:auto;bottom:calc(env(safe-area-inset-bottom) + 300px)}
+  body.touch:has(#call.on.edit) #hint{opacity:0;visibility:hidden}
+}
