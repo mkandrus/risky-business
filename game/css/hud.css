@@ -97,6 +97,7 @@ body:has(#score>*) #stamp,body:has(#task.on) #stamp{top:4.6rem}
 #score i:not(.x) em{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 #score em{font-style:normal}
 #score i.new{color:var(--no)}
+#score strong{font:400 1.1rem/1.2 var(--show)}#score small{font-weight:700;letter-spacing:.06em}
 #score.many b{font-size:var(--t0);max-width:5.6rem}#score.many>div{padding:.18rem .85rem .22rem .55rem;gap:.45rem}#score.many i{width:.8rem;font-size:.875rem}
 
 /* ---- a dare run, top right ---- */

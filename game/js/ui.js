@@ -428,6 +428,18 @@ export class UI {
     if (m.clock) e.innerHTML += `<div class="clock"><b>Last call</b><span>${m.clock}</span></div>`;
     this.had = m.players.map((p) => p.letters);
   }
+  /** dare runs of several people at once, the best first: [{ name, score, lives, best, on, me }]. on: they are at it now */
+  board(l) {
+    const e = $('#score');
+    this.had = null;
+    e.className = l.length > 4 ? 'many' : '';
+    e.innerHTML = l
+      .map((r) => {
+        const lives = r.on ? Math.max(0, r.lives) : 0;
+        return `<div class="${r.me ? 'now' : ''}"><b>${esc(r.name)}</b><strong>${r.on ? r.score : r.best}</strong>${r.on ? `<small role="img" aria-label="${lives} of 3 misses left">${'●'.repeat(lives)}${'○'.repeat(3 - lives)}</small>` : '<small>best</small>'}</div>`;
+      })
+      .join('');
+  }
   call(c, surf, o = {}) {
     const e = $('#call');
     if (!c) {

@@ -49,6 +49,7 @@ export class Rules {
     // shot: the move and the trick the set shot was made with. Whoever copies it gets them for that turn. lent: they have (2: a move too)
     Object.assign(this.s, { shot: null, lent: 0 });
     Object.assign(this.s, { calls: {}, shots: {}, lost: {}, rally: 0, best: 0 });
+    this.s.runs = {}; // dare runs in free play: slot -> { on, score, lives, n, streak, best }
     this.judges = {};
   }
   save() {
@@ -101,7 +102,7 @@ export class Rules {
   order(c) {
     const s = this.s;
     if (c.type === 'start') {
-      const calls = s.calls,
+      const { calls, runs } = s,
         late = s.turn >= 0 && s.since >= this.t ? s.turn : -1; // a loan or a change of body for them is still on its way
       this.reset();
       const q = this.s;
@@ -117,7 +118,11 @@ export class Rules {
       // enact() made every body the first one with that slot
       for (const p of [...q.n].reverse()) q.as[p.slot] = p.person;
       this.say('start', 0, { mode: c.mode });
-      if (c.mode === 'free') q.calls = calls;
+      if (c.mode === 'free') {
+        q.calls = calls;
+        q.runs = runs; // the bests stay, whoever was at it begins again
+        for (const r of Object.values(runs)) (r.on = 0), (r.best = Math.max(r.best, r.score));
+      }
       if (c.mode === 'horse') {
         q.rest = this.t; // enact() has sent the dogs to lie down
         this.beginSet(0);
@@ -135,9 +140,11 @@ export class Rules {
         s.call = c.call;
       } else if (c.call) s.calls[c.slot] = c.call;
       else delete s.calls[c.slot];
+      if (s.mode === 'free') this.dared(c.slot, c.call);
       this.say('called', c.slot, { call: c.call });
     } else if (c.type === 'leave') {
       delete s.calls[c.slot];
+      delete s.runs[c.slot];
       delete s.shots[c.slot];
       delete s.lost[c.slot];
       delete s.as[c.slot];
@@ -258,6 +265,7 @@ export class Rules {
     }
     if (!c) return;
     this.say(ok ? 'made' : 'missed', k, { why, call: c, risk: risk(c, this.o.surf), person: s.as[k] || 0 });
+    if (s.mode === 'free' && c.dare) this.ran(k, ok, c);
     if (s.mode !== 'horse') return void delete s.calls[k];
     if (!q.due || k !== s.turn || s.wait) return;
     s.ok = ok;
@@ -265,6 +273,36 @@ export class Rules {
     if (s.phase === 'set') return void (s.spot = q.from);
     this.giveBack();
     if (!ok) this.letter();
+  }
+  /** somebody called something, or nothing any more. A dare begins their run or goes on with it. Anything else, and it is over */
+  dared(k, c) {
+    const r = this.s.runs[k];
+    if (c?.dare === 1) this.s.runs[k] = { on: 1, score: 0, lives: 3, n: 0, streak: 0, best: r?.best || 0 };
+    else if (r?.on && !c?.dare) this.runOver(k);
+  }
+  /** a dare is done, or missed. Points as in a run on your own: the risk, and a quarter more for every one in a row */
+  ran(k, ok, c) {
+    const r = this.s.runs[k];
+    if (!r?.on) return;
+    let pts = 0;
+    if (ok) {
+      r.streak++;
+      r.n++;
+      pts = Math.round((Math.round(risk(c, this.o.surf) * 10) * (3 + r.streak)) / 4);
+      r.score += pts;
+    } else {
+      r.streak = 0;
+      r.lives--;
+    }
+    this.say('dare', k, { ok, pts, call: c });
+    if (r.lives <= 0) this.runOver(k);
+  }
+  runOver(k) {
+    const r = this.s.runs[k],
+      best = r.score > r.best;
+    r.on = 0;
+    r.best = Math.max(r.best, r.score);
+    this.say('run', k, { score: r.score, n: r.n, best });
   }
   /** for whoever has the turn */
   letter() {

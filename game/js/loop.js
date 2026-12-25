@@ -416,6 +416,8 @@ export const Loop = {
       this.dare = null;
       this.call = k.call = c;
       this.spot = { x: p.x, y: D.home ? p.y : (k.a.gy ?? p.y), z: p.z, aim: best.hit }; // aim: where a throw was found that works
+      Snd.sfx.dare();
+      if (this.net) return; // nobody there who could say it
       const w = pick([this.juno, this.teo]).name;
       this.ui.chat(
         w,
@@ -430,7 +432,6 @@ export const Loop = {
         ]),
         2,
       );
-      Snd.sfx.dare();
       return;
     }
   },

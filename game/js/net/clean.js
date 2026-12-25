@@ -79,6 +79,8 @@ export function call(o, known = () => true) {
   if (o.into != null && !ok(o.into)) return null;
   const c = { hits: [...o.hits], into: o.into ?? null };
   for (const k of ['back', 'spin', 'air', 'jump', 'sac']) c[k] = o[k] === true;
+  // a dare the game thought up: 1 begins a run, 2 goes on with it (rules.js)
+  if (o.dare === 1 || o.dare === 2) c.dare = o.dare;
   return c.hits.length || c.into || c.back || c.spin || c.air || c.jump ? c : null;
 }
 /** how many people may share one computer, and how many turns there can be in a match */

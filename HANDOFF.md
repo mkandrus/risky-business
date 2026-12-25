@@ -301,5 +301,7 @@ The owner liked it, and it is now one of two looks: `perugia_stone.py` dresses t
 
 **Home and away in one room (25 December).** `Living room.command` hosts, `Invite far away.command` (`share.mjs`, Tailscale Funnel) opens the way in from the internet; the room page then shows "Copy link for far away" (`lookFar` in `net/lobby.js`). Only the hosting computer needs Tailscale. Tried on one Mac with a made-up entrance: host, a phone at home and a far player without any direct connection (all through `relay.mjs`) in one room, walking and changing balls. Not tried: the real Funnel, which the owner's Tailscale account has to allow first.
 
+**Dare runs in a room (25 December).** In free play everybody presses G for a run of their own, all at once. A dare travels as an ordinary called shot with `dare: 1` (begins a run) or `2` (goes on), thought up on the player's own computer (`dareStep`); points, misses and bests are in the shared rules (`s.runs` in `net/rules.js`), so all computers agree and latecomers have them. Board at the top (`ui.board`). PROTO is 5: everybody has to reload. Tried in two tabs: two runs at once, landed, missed, over. Test: `assets-src/dares-net.test.mjs`. Not in it: the extra for a perfect release or catch, which a run on your own has.
+
 **Next.** Read the panel from the phone. If the drawing is the limit: fewer shadow triangles (leaves), then a 9-tap shadow filter. If the program is: a time budget for the searches (`scan`, scouts, kids, risk). Loading: `slim()` in the Blender towns (0.25 s), plants and pieces of the built town.
 

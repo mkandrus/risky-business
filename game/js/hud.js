@@ -341,7 +341,7 @@ export const Hud = {
         : null,
     );
     if (this.flash && (this.flash.t -= dt) <= 0) this.flash = null;
-    ui.run(this.run, this.streak);
+    ui.run(this.net ? null : this.run, this.streak); // in a room the board at the top says it for everybody
     if (!m) {
       const sp = (this.run && this.call && this.spot) || this.found?.spot;
       w.x.visible = !!sp;

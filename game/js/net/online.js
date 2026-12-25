@@ -281,6 +281,7 @@ export class Online {
   /** everything as it was */
   detach() {
     const g = this.game;
+    if (g.run) g.run = g.dare = g.spot = null;
     this.tags?.remove();
     this.tags = null;
     this.beat?.();
@@ -355,6 +356,8 @@ export class Online {
     if (this.on_ !== (this.on_ = s.sim.players.reduce((a, p) => a * 2 + p.on, 1))) this.seats();
     const c = this.game.me.call;
     if (!this.game.editing && this.ready && c !== this.sent) {
+      const run = this.game.run;
+      if (run && c) (c.dare = run.begun ? 2 : 1), (run.begun = true);
       this.sent = c;
       if (this.rule.phase !== 'copy' || this.rule.turn !== this.room.slot) s.ask({ type: 'call', call: c });
     }
@@ -381,7 +384,79 @@ export class Online {
       return true;
     }
     if (c === 'KeyE' && g.nearDisp() && this.canSwap) this.swap();
+    if (c === 'KeyG') {
+      if (g.run) this.stopRun();
+      else this.startRun();
+    }
     return ['KeyG', 'KeyE', 'KeyB', 'KeyT'].includes(c);
+  }
+  // ---------- dare runs ----------
+  // Everybody has their own, all at the same time. The dares are thought up here, by the same sums as when you play alone; whether they
+  // were done, and what for, the rules say on every computer (net/rules.js)
+  startRun() {
+    const g = this.game,
+      k = g.me;
+    if (this.rule.mode !== 'free' || !this.ready || k.st !== 'hand' || k.b.own || k.p.wind || k.p.thr) return;
+    this.setCall(null);
+    g.streak = 0;
+    g.run = { score: 0, lives: 3, n: 0, begun: false };
+    g.ui.stamp('Dare run', 'Three misses', 'good', 1.5);
+    Snd.sfx.tape();
+    g.nextDare(0.7);
+  }
+  /** over for us. told: the rules know already */
+  stopRun(told) {
+    const g = this.game,
+      begun = g.run?.begun;
+    g.run = g.dare = g.spot = null;
+    g.streak = 0;
+    this.setCall(null);
+    if (begun && !told) this.session.ask({ type: 'call', call: null });
+  }
+  dared(e, me) {
+    const g = this.game,
+      k = this.kids[e.slot],
+      r = this.world.rules.s.runs[e.slot];
+    if (k && e.ok) {
+      g.fx.pop(V(k.a.pos.x, k.a.pos.y + 2.2, k.a.pos.z), `+${e.pts}`, me ? 'gold' : 'mint');
+      k.a.emote(e.pts >= 90 ? 'big' : 'pump', 1.05);
+    }
+    if (!me || !g.run) return;
+    Object.assign(g.run, { score: r.score, lives: r.lives, n: r.n });
+    g.streak = r.streak;
+    if (e.ok) {
+      Snd.sfx.land(e.pts / 10);
+      g.ui.stamp('Landed it', sentence(e.call, g.phys.surf), 'yes', 1);
+      this.setCall(null);
+      g.nextDare(0.75);
+    } else {
+      Snd.sfx.bail();
+      g.ui.stamp('Bail', r.lives > 0 ? 'Same one again' : '', 'bad', 1.3);
+      // a new one, or it would not be told to the others
+      const c = { ...newCall(), ...e.call };
+      this.setCall(null);
+      if (r.lives > 0) g.call = g.me.call = c;
+    }
+  }
+  ranOut(e, me) {
+    const g = this.game,
+      n = this.who(e.slot),
+      runs = Object.entries(this.world.rules.s.runs),
+      first = e.score > 0 && runs.every(([s, r]) => +s === e.slot || r.best < e.score);
+    if (!me) return e.score > 0 && g.ui.say(n, `${e.score} points in a dare run.${first ? ' Beat that.' : ''}`, 3);
+    if (!g.run) return;
+    this.stopRun(true);
+    g.ui.stamp(
+      first && runs.length > 1
+        ? `${e.score}. You lead!`
+        : e.best && e.score
+          ? `${e.score}. New best!`
+          : `${e.score} points`,
+      `${e.n} landed. Press G to go again`,
+      first || e.best ? 'yes' : 'good',
+      3,
+    );
+    Snd.sfx.land(first ? 14 : 4);
   }
   /** may we take another ball now? Not in the middle of a match for letters, nor when everybody plays with the same one */
   get canSwap() {
@@ -425,7 +500,7 @@ export class Online {
       wait = R.mode === 'horse' && R.turn >= 0 && (R.turn !== me || R.phase === 'copy');
     const l = h.filter(
       (x) =>
-        !/<kbd>(E<\/kbd>(?!Hold: pet |Ask for it|Pick a ball)|[GBJ]<\/kbd>)/.test(x) &&
+        !/<kbd>(E<\/kbd>(?!Hold: pet |Ask for it|Pick a ball)|G<\/kbd>(?!Dare|Stop)|[BJ]<\/kbd>)/.test(x) &&
         !(wait && x.includes('<kbd>C</kbd>')),
     );
     if (R.mode === 'horse' && R.turn >= 0 && R.turn !== me) l.unshift(`${esc(this.who(R.turn))}'s turn`);
@@ -613,6 +688,7 @@ export class Online {
       surf = g.phys.surf,
       mine = this.kids[this.room.slot];
     if (w === 'start') {
+      if (g.run) this.stopRun(true);
       Object.assign(R, { mode: e.mode, turn: -1, person: 0, phase: '' });
       this.seats();
       this.setCall(null);
@@ -645,6 +721,10 @@ export class Online {
           'good',
           2.2,
         );
+    } else if (w === 'dare') this.dared(e, me);
+    else if (w === 'run') this.ranOut(e, me);
+    else if (['called', 'made', 'missed'].includes(w) && e.call?.dare) {
+      // with everybody at it at once that would be a lot of shouting: see dared()
     } else if (w === 'called') {
       if (e.call && !me) ui.say(n, sentence(e.call, surf), 3);
     } else if (w === 'made') {
@@ -708,6 +788,12 @@ export class Online {
   /** letters on top of the screen */
   score() {
     const s = this.world.rules.s;
+    if (s.mode === 'free')
+      return this.game.ui.board(
+        Object.entries(s.runs)
+          .map(([slot, r]) => ({ ...r, name: this.who(+slot), me: +slot === this.room.slot }))
+          .sort((a, b) => Math.max(b.best, b.score) - Math.max(a.best, a.score)),
+      );
     if (s.mode !== 'horse' || !s.n.length) return this.game.ui.score(null);
     const l = s.n.map((q) => ({
       name: this.who(q.slot, q.person),
