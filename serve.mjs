@@ -5,13 +5,15 @@
 //   node serve.mjs --living the same, opens the room page in your browser and keeps a Mac awake. "Living room.command" does this
 //   node share.mjs          a link for friends far away. Ask before you use it: it opens this computer to the internet
 import http from 'node:http';
+import https from 'node:https';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import zlib from 'node:zlib';
 import { spawn } from 'node:child_process';
-import { addresses } from './lan.mjs';
+import { addresses, homely } from './lan.mjs';
+import { certificate, slowOnHttp } from './secure.mjs';
 import { rooms } from './rooms.mjs';
 import { relay } from './relay.mjs';
 const root = path.resolve(process.env.ROOT || 'game'),
@@ -77,7 +79,8 @@ const table = rooms({ lan: homes, open: lan, from }),
   bridge = relay(table);
 const DEV = /^\/(autoplay|review|review-boot|town-survey|town-shots|walk-page|moves-check|diary|colours)\.js$/;
 const LOG = path.join(import.meta.dirname, 'speed.log');
-const server = http.createServer((q, r) => {
+let safe = null; // the same again over https, one port up, once it runs. Only for the home network
+const answer = (q, r) => {
   const no = (n) => (r.writeHead(n), r.end());
   if (q.url.startsWith('/net/')) return void table.handle(q, r);
   const home = here(q),
@@ -126,6 +129,19 @@ const server = http.createServer((q, r) => {
     return;
   }
   if (q.method !== 'GET' && q.method !== 'HEAD') return no(405);
+  // an iPhone goes to the https door, with everything that was behind the address
+  const at = /^([\d.]+):\d+$/.exec(q.headers.host || '')?.[1];
+  if (
+    safe &&
+    !q.socket.encrypted &&
+    at &&
+    homely(at) &&
+    /^\/(index\.html)?(\?|$)/.test(q.url) &&
+    slowOnHttp(q.headers['user-agent'])
+  ) {
+    r.writeHead(302, { location: `https://${at}:${port + 1}${q.url}`, 'cache-control': 'no-store' });
+    return r.end();
+  }
   let u;
   try {
     u = decodeURIComponent(q.url.split('?')[0]);
@@ -178,11 +194,21 @@ const server = http.createServer((q, r) => {
     if (small) file.pipe(zlib.createGzip({ level: 5 })).pipe(r);
     else file.pipe(r);
   });
-});
-server.on('upgrade', (q, s) => {
+};
+const upgrade = (q, s) => {
   if (q.url.split('?')[0] === '/net/relay') bridge.upgrade(q, s, from(q));
   else s.destroy();
-});
+};
+const server = http.createServer(answer).on('upgrade', upgrade);
+/** see secure.mjs: without this an iPhone is far too slow */
+function secure() {
+  const ips = addresses(os.networkInterfaces()),
+    c = ips.length && certificate(path.join(import.meta.dirname, 'home-cert'), ips);
+  if (!c) return console.log('No https today (openssl is missing), so iPhones will be slow.\n');
+  const s = https.createServer(c, answer).on('upgrade', upgrade);
+  s.on('error', () => console.log(`Port ${port + 1} is taken, so there is no https and iPhones will be slow.\n`));
+  s.listen(port + 1, '0.0.0.0', () => (safe = s));
+}
 const addr = `http://localhost:${port}`;
 /** show the room page in the browser of this computer */
 function show() {
@@ -208,6 +234,7 @@ const running = () =>
 function listen() {
   server.listen(port, lan ? '0.0.0.0' : '127.0.0.1', () => {
     if (!lan) return;
+    secure();
     const l = homes();
     console.log(
       l.length
@@ -216,6 +243,8 @@ function listen() {
     );
     console.log('If the Mac asks whether "node" may accept incoming connections, say Allow.');
     console.log('Phones must be on the same Wi-Fi, not a guest network.');
+    console.log('An iPhone warns once that the page is not private: choose Show Details, then visit this website.');
+    console.log('It only means that this computer made its own certificate.');
     console.log('Leave this window open while you play. Close it to stop.\n');
     if (!living) return;
     // or the computer goes to sleep in the middle of a game. Ends with us

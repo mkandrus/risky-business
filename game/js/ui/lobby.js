@@ -242,6 +242,7 @@ export function rooms(o) {
         'div',
         {},
         el('p', {}, 'On the same Wi-Fi, point a phone’s camera at the square.'),
+        el('p', {}, 'If an iPhone warns you: Show Details, then “visit this website”.'),
         el('p', {}, 'Or open this on the phone, press Online and type the code:'),
         el('b.at', {}, at[0]),
         at.length > 1 && el('small', {}, 'If that doesn’t load: ' + at.slice(1).join(' or ')),
