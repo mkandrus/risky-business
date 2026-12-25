@@ -344,7 +344,7 @@ export const Catching = {
     const [title, story] = this.fate(how) || ['is gone', ''],
       p = (t) => (t ? `<p>${t}</p>` : '');
     this.openSheet(
-      `<div class="bye"><h2>${dream ? `${esc(d.name)} did it` : `${esc(d.name)} ${title}`}</h2><div class="row">${d.story?.pic ? `<img class="byepic" src="${d.story.pic}" width="150" height="150" alt="You and ${esc(d.name)}">` : ''}${d.thumb ? `<img src="${d.thumb}" width="150" height="150" alt="${esc(d.name)}">` : ''}</div>${dream ? p(`${esc(d.name)} wanted ${esc(dreamOf(d).t)}. That is where it went. You will find it again in Rome, among the relics. It left you a golden token for the ball machine.`) : p(story) + p(esc(bye.how))}${p(esc(bye.story))}${p(esc(bye.last))}${this.missed(d)}<div class="row"><button class="hot" data-a="close">Say goodbye</button></div></div>`,
+      `<div class="bye"><h2>${dream ? `${esc(d.name)} did it` : `${esc(d.name)} ${title}`}</h2><div class="row">${d.story?.pic ? `<img class="byepic" src="${d.story.pic}" width="150" height="150" alt="You and ${esc(d.name)}">` : ''}${d.thumb ? `<img src="${d.thumb}" width="150" height="150" alt="${esc(d.name)}">` : ''}</div>${dream ? p(`${esc(d.name)} wanted ${esc(dreamOf(d).t)}, and that is where it has gone. You can find it in Rome, among the relics. It left you a golden token for the ball machine, which is a funny thing to be holding instead of a ball.`) : p(story) + p(esc(bye.how))}${p(esc(bye.story))}${p(esc(bye.last))}${this.missed(d)}<div class="row"><button class="hot" data-a="close">Say goodbye</button></div></div>`,
       {
         close: () => {
           if (!this.save.balls.some((b) => b.state === 'pocket') && this.save.coins < 1) {

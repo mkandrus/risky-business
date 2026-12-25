@@ -298,7 +298,7 @@ export function options(d, c) {
         id,
         place: P,
         t: `to bounce off ${L(id)} in ${T} once more`,
-        why: `It happened ${n === 1 ? 'once' : 'twice'}. I want it to happen again before we go.`,
+        why: `It happened ${n === 1 ? 'once' : 'twice'}, and you were there, and it went by so fast. I want another one while we are still here.`,
         hints: ['It keeps turning towards something behind you.', `It keeps turning towards ${L(id)}.`],
       });
     add('back1', 0.35, {
@@ -307,7 +307,7 @@ export function options(d, c) {
       back: 1,
       place: P,
       t: `to go off ${L(id)} in ${T}, thrown behind your back`,
-      why: 'You would not be able to see me. We would both have to trust it.',
+      why: 'You would not be able to see where I went. I would have to come back to a hand that is not looking, and I think it would be there.',
       hints: ['It likes it behind your back.', `It asked if you could find ${L(id)} without looking.`],
     });
     add('air', 0.3, {
@@ -333,7 +333,7 @@ export function options(d, c) {
       id,
       place: P,
       t: `to find out what ${L(id)} in ${T} feels like`,
-      why: 'We walk past it every time.',
+      why: 'We walk past it every time, on our way to something else.',
       hints: ['It looks at something you always walk past.', `It asked what ${L(id)} feels like.`],
     });
   for (let i = 0; i < Math.min(4, known.length); i++) {
@@ -368,7 +368,7 @@ export function options(d, c) {
       deed: 'thing',
       ids: BELLS,
       t: 'to ring something so loud the whole street looks up',
-      why: 'I want them to look up and see the two of us.',
+      why: 'I am small and nobody looks. Just once I want them all to look up, and there we are, you and me.',
       hints: ['It goes very still when a bell rings.', 'It asked who the bells are for.'],
     });
   if (c.here.includes('boombox'))
@@ -441,7 +441,7 @@ export function options(d, c) {
       deed: 'steps',
       n: 12,
       t: 'to go down twelve steps in one throw, and still be caught',
-      why: 'You always carry me down. I want to go by myself, with you at the bottom.',
+      why: 'You always carry me down. I want to go by myself once, and find you waiting at the bottom.',
       hints: ['It keeps looking at the stairs.', 'It counted the steps while you walked up.'],
     });
   if (c.roofs)
@@ -449,7 +449,7 @@ export function options(d, c) {
       deed: 'high',
       y: 4,
       t: 'to be thrown from up on a roof, and caught',
-      why: 'I know this street from your hand. I want to see all of it at once.',
+      why: 'I know this street from as high as your hand. I want to see the whole of it, with you in the middle looking up.',
       hints: ['It looks up a lot.', 'It asked what you can see from the roofs.'],
     });
   /* quiet ones */
@@ -469,7 +469,7 @@ export function options(d, c) {
     deed: 'stroll',
     m: way,
     t: `to be walked ${way} metres without once getting away`,
-    why: 'No walls and nobody watching. Only going somewhere with you.',
+    why: 'No walls, no tricks, nobody clapping. You going somewhere, and me going too.',
     hints: ['It asked if the two of you could just walk.', 'It is calm when you have nowhere to be.'],
   });
   const born = d.born && PLACES[d.born]?.disp ? d.born : null;
@@ -478,7 +478,7 @@ export function options(d, c) {
       deed: 'home',
       place: born,
       t: `to go back to the machine in ${town(born)}, where it all began`,
-      why: 'The others are still in there. I want them to see that somebody came for me.',
+      why: 'There were so many of us in there, waiting. I want them to see that somebody took me out and kept me.',
       hints: ['It remembers being one of many.', 'It asked who has its place in the machine now.'],
     });
   const unseen = ['valparaiso', 'bangkok', 'perugia'].filter((p) => !s.places[p]);
@@ -524,8 +524,8 @@ export function options(d, c) {
     t: 'to be lost properly, and found by you',
     why:
       s.long > 10
-        ? `The last time, you looked for ${Math.round(s.long)} seconds. I could hear your feet.`
-        : 'I want to know if you would come.',
+        ? `The last time, you looked for ${Math.round(s.long)} seconds. I lay very still and heard your feet, and I was so glad.`
+        : 'When I roll off behind something, it is very quiet. I want to hear your feet coming.',
     hints: ['It likes to lie behind things.', 'It asked how long you would look.'],
   });
   const marks = (c.marks || []).filter((m) => m.kind === 'lost' && m.id !== d.id && m.name);
@@ -536,7 +536,7 @@ export function options(d, c) {
       mark: m.id,
       place: m.place,
       t: `to stand for a while where ${m.name} was lost, in ${town(m.place)}`,
-      why: `You never talk about ${m.name}. I would listen.`,
+      why: `Somebody was in that pocket before me. I want to stand where you lost ${m.name}, and stay while you remember.`,
       hints: ['It asked who was in your pocket before.', `It asked what ${m.name} was like.`],
     });
   }
@@ -576,7 +576,7 @@ export function options(d, c) {
       cost: 'sea',
       t: 'to float away and find out where the water goes',
       why: s.saved
-        ? `You pulled me out ${s.saved === 1 ? 'once' : `${s.saved} times`}. It was quiet in there, and I keep thinking about it.`
+        ? 'I have been as good as gone, and I came back to you. I keep wondering what is further on.'
         : 'I hear it all day long. I want to go where it goes.',
       hints: ['It listens to the water.', 'It asked where the water goes.'],
     });
@@ -586,7 +586,7 @@ export function options(d, c) {
       ride: r,
       place: P,
       t: `${RIDES[r][0]}, in ${T}`,
-      why: 'You would have to let me go. I know that.',
+      why: 'You would have to let me go. I know it is a lot to ask, and you are the one I can ask.',
       hints: RIDES[r].slice(1),
     });
   add('chapel', 0.08, {

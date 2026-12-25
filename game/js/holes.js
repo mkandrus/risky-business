@@ -35,11 +35,11 @@ const LINES = {
   ],
   bangkok: [
     'went down the gutter',
-    'You heard it drop into the water under the street. When you got to the edge it was already moving.',
+    'You heard it drop into the water under the street. By the time you reached the edge it was already going.',
   ],
   perugia: [
     'went down the gutter',
-    'You could hear it rolling for a long time. The channels under this hill are more than two thousand years old.',
+    'You could hear it rolling, and rolling, under your feet, in channels people cut more than two thousand years ago.',
   ],
 };
 /* going down a gutter is one more way to leave a town. It never starts by itself like a bus does: drains.js decides */

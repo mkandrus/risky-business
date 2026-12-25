@@ -75,7 +75,7 @@ export const Relics = {
     const s = storyOf(d);
     this.nextBall();
     this.openSheet(
-      `<div><h2>${esc(d.name)} ascended</h2><div class="row">${d.thumb ? `<img src="${d.thumb}" width="150" height="150" alt="${esc(d.name)}">` : ''}</div><p>It wanted ${esc(dreamOf(d)?.t || 'one thing')}, and you two did that. You could have kept it. You let it go up.</p><p>${esc(story({ ...d, dreamed: false }, { how: 'relic', place: d.lostAt }))}</p><p>It is on a cushion in the courtyard of the Sistine Chapel now, and you can visit. In your hand there is a golden token, still warm. It fits the ball machine.</p><div class="row"><button class="hot" data-a="on" autofocus>Look up a little longer</button></div></div>`,
+      `<div><h2>${esc(d.name)} ascended</h2><div class="row">${d.thumb ? `<img src="${d.thumb}" width="150" height="150" alt="${esc(d.name)}">` : ''}</div><p>It wanted ${esc(dreamOf(d)?.t || 'one thing')}, and you two did that. You could have held on to it after, safe in your pocket. You opened your hand.</p><p>${esc(story({ ...d, dreamed: false }, { how: 'relic', place: d.lostAt, heard: this.heard() }))}</p><p>It is on a cushion in the courtyard of the Sistine Chapel now, and you can visit. What's in your hand now is a golden token, still warm. It fits the ball machine.</p><div class="row"><button class="hot" data-a="on" autofocus>Look up a little longer</button></div></div>`,
       { on: null },
     );
   },

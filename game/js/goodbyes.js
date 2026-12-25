@@ -1,88 +1,147 @@
-// What is said when a ball is gone: how it happened, one or two things that only the two of you did, and a plain last line.
-// How to write these: docs/WRITING.md. In short: only facts the game really has, "you" does the throwing and the caring, no jokes to get past
-// the moment, no wisdom, no comfort, and nothing about what anybody feels.
+// What is said when a ball is gone. The words are in goodbye-lines.js: a good many for each kind of time the two of you had.
+// This picks one that is true of this ball. The same ball with the same history hears the same thing (no dice), and what was
+// said lately is left alone while there is anything else to say.
+// Watch out: story.saved counts every time it came back when it looked gone (somebody else may have done the saving), not only water,
+// and story.grate counts falling in. Getting it up again is story.quiet.grate.
 // No drawing in here. catching.js shows the page.
 import { storyOf } from './bond.js';
 import { level } from './ui.js';
 import { PLACES } from './places.js';
 import { dreamOf } from './secrets.js';
+import { STORY, EXTRA, HOW, LAST } from './goodbye-lines.js';
+
 const WORD = ['', 'once', 'twice', 'three times', 'four times', 'five times', 'six times', 'seven times', 'eight times', 'nine times'], // prettier-ignore
-  times = (n) => WORD[n] || `${n} times`,
-  town = (id) => PLACES[id]?.title || 'town',
-  list = (l) => (l.length < 2 ? l[0] : `${l.slice(0, -1).join(', ')} and ${l[l.length - 1]}`),
-  thing = (q) => q && q !== 'something';
-/** things you two did that can be said now, the ones that matter most first. Two if you were close, and never two of the same kind.
- *  c: { how, place, dream (told and not come true, or null), fav, parent: ball or null } */
+  SMALL = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve'],
+  KEPT = 60 /* lines remembered as heard */,
+  town = (id) => PLACES[id]?.title || 'town';
+const words = {
+  times: (n) => WORD[n] || `${n} times`,
+  num: (n) => SMALL[n] || String(n),
+  cap: (t) => t[0].toUpperCase() + t.slice(1),
+  list: (l) => (l.length < 2 ? l[0] : `${l.slice(0, -1).join(', ')} and ${l[l.length - 1]}`),
+};
+
+const hash = (t) => {
+  let h = 2166136261;
+  for (let i = 0; i < t.length; i++) h = Math.imul(h ^ t.charCodeAt(i), 16777619);
+  return h >>> 0;
+};
+/** one line out of a pool: true of this ball, not heard lately, and always the same one for the same ball.
+ *  heard: ids already used, oldest first. The one used is added to it */
+export function pick(pool, x, d, slot, heard) {
+  const fits = pool.filter((l) => !l[2] || l[2](x));
+  if (!fits.length) return '';
+  const fresh = heard ? fits.filter((l) => !heard.includes(l[0])) : fits,
+    line = fresh.length
+      ? fresh[hash(`${d.id ?? `${d.name}/${d.seed}`}/${slot}`) % fresh.length]
+      : /* all heard: the one heard longest ago */
+        fits.reduce((a, b) => (heard.lastIndexOf(b[0]) < heard.lastIndexOf(a[0]) ? b : a));
+  if (heard) {
+    heard.push(line[0]);
+    if (heard.length > KEPT) heard.splice(0, heard.length - KEPT);
+  }
+  return line[1](x);
+}
+
+/** what the lines may know. c: see story() */
+export function facts(d, c) {
+  const s = storyOf(d),
+    towns = Object.entries(s.places)
+      .sort((a, b) => (a[1].first || 0) - (b[1].first || 0))
+      .map(([id]) => town(id)),
+    best = s.shots.find((q) => q.danger >= 5),
+    x = {
+      ...words,
+      name: d.name,
+      n: s.bounces,
+      days: s.days || 0,
+      saved: s.saved || 0,
+      search: s.long > 25 ? Math.round(s.long) : 0,
+      grate: !!s.quiet?.grate,
+      waited: s.waited ? town(s.waited) : '',
+      walked: s.stroll > 60 ? Math.round(s.stroll) : 0,
+      row: s.rhythm || 0,
+      shot: best && { t: best.t, town: town(best.place) },
+      towns,
+      marks: !!d.scuffs?.length,
+      machine: !d.parent && !c.parent && !d.house,
+      /* not left somewhere, taken home by somebody, or gone up */
+      lost: !c.gift && !['abandoned', 'claimed', 'relic'].includes(c.how),
+      hint: s.hint || '',
+      wish: c.dream && !d.dreamed ? c.dream : d.dreamed ? dreamOf(d)?.t : '',
+      tries: s.tries || 0,
+      parent: c.parent?.name || '',
+    };
+  x.things = [
+    x.days > 1 && `${x.num(x.days)} different days`,
+    towns.length > 1 && `the streets of ${x.list(towns)}`,
+    x.walked && `${x.walked} metres of walking without letting it get away`,
+    x.shot && `“${x.shot.t}”, which you landed in ${x.shot.town}`,
+    x.saved && (x.saved === 1 ? 'the time it looked gone and came back' : `the ${x.num(x.saved)} times it looked gone and came back`), // prettier-ignore
+    x.waited && `the day you went back to ${x.waited} for it`,
+  ].filter(Boolean);
+  return x;
+}
+
+/** which kind of time it was. The same names as in STORY */
+export function kind(d, c) {
+  const x = facts(d, c),
+    like = storyOf(d).like;
+  if (level(d.bond) < 1) return like > 0.8 ? 'wanted' : x.n > 1 ? 'few' : 'hardly';
+  if (level(d.bond) >= 2 && x.things.length >= 4) return 'great';
+  if (x.saved || x.grate || x.search) return 'rescued';
+  if (x.walked) return 'walked';
+  if (x.shot) return 'dared';
+  if (x.towns.length > 1) return 'travelled';
+  return x.days > 1 ? 'days' : 'begun';
+}
+
+/** the passage about you two.
+ *  c: { how, place, dream (told and not come true, or null), fav, parent: ball or null, gift: it went where it wanted to, heard } */
 export function story(d, c) {
   const s = storyOf(d),
+    x = facts(d, c),
     close = level(d.bond),
-    L = [];
-  const say = (w, kind, t) => L.push({ w, kind, t });
-  if (c.parent && c.parent.lostAt === c.place && c.parent.state === c.how)
-    say(11, 'kin', `${c.parent.name} was lost here too. You had come back with its child.`);
-  else if (c.parent) say(5, 'kin', `You got it with the token ${c.parent.name} left you.`);
-  if (c.how === 'sea' && s.saved >= 2)
-    say(10, 'saved', `You had pulled it out of the water ${times(s.saved)}. This time it was too far out.`);
-  if (c.how === 'sea' && s.saved === 1) say(6, 'saved', 'Once before, you reached into the water and got it back.');
-  if (c.dream && !d.dreamed)
-    say(
-      9,
-      'dream',
-      `It had told you what it wanted: ${c.dream}.${s.tries ? ` You tried for it ${times(s.tries)}.` : ''}`,
-    );
-  if (d.dreamed && dreamOf(d)) say(8, 'dream', `It once told you it wanted ${dreamOf(d).t}. You two did that.`);
-  if (!d.dream && s.said && s.secret)
-    say(7.5, 'dream', `There was a dream it hadn't told you yet. ${s.hint || ''}`.trim());
-  if (c.fav) say(7, 'star', 'Of all your balls, this is the one you gave the star.');
-  const here = s.shots.find((q) => q.place === c.place && q.danger >= 5);
-  if (here) say(5.5, 'shot', `You once landed this in ${town(c.place)}, the two of you: ${here.t}.`);
-  if (s.grate) say(6.2, 'care', 'It lay under a grate once. You found a hook and came back for it.');
-  if (s.home) say(5.4, 'home', 'You took it back once, to see the machine it came from.');
-  if (s.quiet?.mark) say(5.3, 'mark', s.quiet.mark.t);
-  if (s.long > 25)
-    say(5.2, 'care', `One time it rolled off, and you looked for ${Math.round(s.long)} seconds until you had it.`);
-  if (s.waited) say(4.5, 'care', `You left it in ${town(s.waited)} once, and went back for it.`);
-  if (s.stroll > 60)
-    say(4 + Math.min(3, s.stroll / 100), 'walk', `You walked ${Math.round(s.stroll)} metres with it once, bouncing all the way.`); // prettier-ignore
-  if (s.like > 0.8)
-    say(4.4, 'met', "When it came out of the machine you couldn't stop pressing. It didn't have a name yet.");
-  if (s.like !== undefined && s.like < 0.1 && close >= 2)
-    say(6.5, 'met', `You shrugged when it came out of the machine. ${s.days > 1 ? `Then you played with it on ${s.days} different days.` : 'You took it along all the same.'}`); // prettier-ignore
-  if (s.days > 1) say(4 + Math.min(3, s.days / 4), 'time', `You had it with you on ${s.days} different days.`);
-  const been = Object.entries(s.places)
-    .sort((a, b) => (a[1].first || 0) - (b[1].first || 0))
-    .map(([id]) => town(id));
-  if (been.length > 1) say(4.2, 'towns', `It had been with you in ${list(been)}.`);
-  if (s.close?.length)
-    say(3.6, 'near', `You nearly lost it once before, in ${town(s.close[s.close.length - 1].place)}.`);
-  const marks = [...new Set((d.scuffs || []).map((q) => q.s))].filter(thing).slice(-2);
-  if (marks.length) say(3.2, 'marks', `It had marks on it from ${list(marks)}.`);
-  if (d.landed > 3) say(2.5, 'shot', `You landed ${d.landed} shots with it.`);
-  if (close < 1)
-    say(3.5, 'new', s.bounces > 20 ? `You had known it for ${s.bounces} bounces.` : 'You had only just got it.');
-  L.sort((a, b) => b.w - a.w);
-  const [a] = L,
-    b = close >= 2 && L.find((q) => q.kind !== a.kind && q.w >= 4);
-  return a ? [a.t, b?.t].filter(Boolean).join(' ') : `You had named it ${d.name}.`;
+    out = [],
+    say = (pool, slot) => out.push(pick(pool, x, d, slot, c.heard));
+  const again = !!c.parent && c.parent.lostAt === c.place && c.parent.state === c.how;
+  if (again) say(EXTRA.again, 'again');
+  else if (c.parent) say(EXTRA.child, 'child');
+  /* "lost here too" is the whole story for a ball that had one with you */
+  if (close < 1 || !again) say(STORY[kind(d, c)], 'story');
+  const dream =
+    c.dream && !d.dreamed
+      ? 'told'
+      : d.dreamed && dreamOf(d)
+        ? 'reached'
+        : !d.dream && s.said && s.secret
+          ? 'unsaid'
+          : null;
+  if (s.like !== undefined && s.like < 0.1 && close >= 2 && !dream && !again) say(EXTRA.shrug, 'shrug');
+  if (dream) say(EXTRA[dream], 'dream');
+  if (c.fav) say(EXTRA.fav, 'fav');
+  if (c.how === 'abandoned') say(EXTRA.gaveup, 'gaveup');
+  return out.filter(Boolean).join(' ');
 }
-/** what you were doing. k: { kind: 'stroll' | 'dare' | 'match' | 'throw', danger, shot, n, lay } */
+
+/** what you were doing. k: { kind: 'stroll' | 'dare' | 'match' | 'throw', danger, shot, n, lay, heard } */
 export function how(d, k = {}) {
-  if (k.lay) return 'It was lying in the road, and you were still looking for it.';
-  if (k.kind === 'stroll')
-    return `You were walking along together.${k.n > 5 ? ` ${k.n} bounces, and then the next one went wide.` : ''}`;
-  if (k.kind === 'dare') return 'You had taken a dare, and it was your throw.';
-  if (k.kind === 'match') return 'You were playing for letters, and it was your throw.';
-  if (k.shot) return `You said what you were going to do: ${k.shot}. Then you threw it.`;
-  return k.danger >= 3
-    ? 'It was a dangerous place to throw from, and you threw it.'
-    : 'You threw it, and it kept going.';
+  const which = k.lay
+    ? 'lay'
+    : ['stroll', 'dare', 'match'].includes(k.kind)
+      ? k.kind
+      : k.shot
+        ? 'called'
+        : k.danger >= 3
+          ? 'danger'
+          : 'plain';
+  return pick(HOW[which], { ...words, n: storyOf(d).bounces, k: k.n || 0, shot: k.shot || '' }, d, 'how', k.heard);
 }
-/** the last line: where it began if you were close, or else the last thing it touched. gift: it went where it had wanted to go */
+
+/** one more line, or none. A ball that knew you needs nothing after its story. gift: it went where it had wanted to go */
 export function last(d, k = {}, gift) {
-  if (gift) return level(d.bond) >= 3 ? 'You could have kept it. You took it there.' : 'You took it there yourself.';
-  const n = d.got ? Math.floor((Date.now() - d.got) / 864e5) : -1,
-    from = d.born ? `, out of the machine in ${town(d.born)}` : '',
-    met = n < 0 ? '' : `You got it ${n < 1 ? 'today' : n < 2 ? 'yesterday' : `${n} days ago`}${from}.`;
-  const touched = thing(k.touched) ? `The last thing it touched was ${k.touched}.` : '';
-  return level(d.bond) >= 2 ? met || touched : touched || met;
+  const close = level(d.bond);
+  if (gift) return pick(close >= 3 ? LAST.giftClose : LAST.gift, words, d, 'last', k.heard);
+  if (close >= 2 || !k.touched || k.touched === 'something') return '';
+  return pick(LAST.touched, { ...words, touched: k.touched }, d, 'last', k.heard);
 }

@@ -5,7 +5,8 @@ import fs from 'node:fs';
 const { options, dreamUp, met, wantsToGo, dreamOf, notYetDone, isRelic, ELSEWHERE, RIDE } = await import(
     '../game/js/secrets.js'
   ),
-  { story, how, last } = await import('../game/js/goodbyes.js'),
+  { story, how, last, facts, kind } = await import('../game/js/goodbyes.js'),
+  { STORY, EXTRA, HOW, LAST } = await import('../game/js/goodbye-lines.js'),
   { PLACES } = await import('../game/js/places.js');
 const world = (id, o = {}) => {
   const p = JSON.parse(fs.readFileSync(new URL(`../game/data/${id}.json`, import.meta.url))),
@@ -205,47 +206,139 @@ if (process.argv.includes('list'))
       const o = dreamUp({ ...lived(), name: n }, W[id]);
       console.log(`${n}: "I have a dream. It is ${o.t}. ${o.why}"\n     ${o.hints.join(' ')}`);
     }
-/* goodbyes */
-const say = (d, c, k) => [how(d, k), story(d, c), last(d, k)].join(' ');
-const stroll = say(lived(), { how: 'sea', place: 'valparaiso' }, { kind: 'stroll', n: 9, danger: 0 });
-assert(/walking along together/.test(stroll), stroll);
-assert(
-  /off the drum and catch it/.test(
-    say(lived(), { how: 'sea', place: 'bangkok' }, { kind: 'throw', danger: 6, shot: 'off the drum and catch it' }),
-  ),
+/* goodbyes: every line there is, said by a ball with a thin history and by one with a rich one */
+const ago = (i) => ({ first: i }),
+  thrown = (place = 'bangkok') => ({ t: 'off the drum and catch it', h: ['drum'], danger: 6, place }),
+  friend = (bond, st = {}, o = {}) =>
+    ball({
+      bond,
+      story: { bounces: 0, places: { valparaiso: ago(1) }, shots: [], close: [], recent: [], ...st },
+      ...o,
+    });
+const all3 = { valparaiso: ago(1), bangkok: ago(2), perugia: ago(3) },
+  rich = { bounces: 900, days: 41, stroll: 214, rhythm: 40, shots: [thrown()], places: all3 };
+/* for each kind of time: histories that have only what makes it that kind, and histories that have more */
+const KINDS_OF = {
+  great: [
+    friend(40, { bounces: 30, days: 3, places: all3, stroll: 90, shots: [thrown()] }),
+    friend(60, { ...rich, saved: 3, long: 40, waited: 'valparaiso', quiet: { grate: { t: 'x' } } }),
+    friend(60, { ...rich, bounces: 0, saved: 1, waited: 'perugia' }),
+  ],
+  rescued: [
+    friend(20, { saved: 1 }),
+    friend(20, { saved: 4 }),
+    friend(20, { long: 38 }),
+    friend(20, { quiet: { grate: { t: 'x' } } }),
+    friend(20, { saved: 2, long: 60, waited: 'bangkok', quiet: { grate: { t: 'x' } } }),
+  ],
+  walked: [friend(20, { stroll: 61 }), friend(20, { stroll: 300, rhythm: 56, bounces: 400 })],
+  dared: [friend(20, { shots: [thrown()] }), friend(20, { shots: [thrown('perugia')], bounces: 90 })],
+  travelled: [friend(20, { places: { valparaiso: ago(1), perugia: ago(2) } }), friend(20, { places: all3 })],
+  days: [friend(20, { days: 2 }), friend(20, { days: 30, bounces: 500 })],
+  begun: [friend(12), friend(12, { bounces: 70, days: 1 })],
+  wanted: [friend(0, { like: 0.95 }), friend(0, { like: 0.95, bounces: 40 })],
+  few: [friend(0, { bounces: 2 }), friend(2, { bounces: 29 }), friend(2, { bounces: 60 }, { scuffs: [{ s: 'x' }] })],
+  hardly: [friend(0), friend(0, { bounces: 1 }, { scuffs: [{ s: 'x' }] })],
+};
+const HOWS = ['sea', 'gutter', 'abandoned', 'claimed', 'relic'],
+  child = { id: 'pa', name: 'Pa' };
+const seen = new Set();
+/** nothing broken, and nothing named that didn't happen */
+const sound = (id, t, x) => {
+  seen.add(id);
+  const at = `${id}: ${t}`;
+  assert(t && !/undefined|NaN|null|\[object|  |\.\.|^ | $/.test(t), at);
+  const own = x.wish ? t.replace(x.wish, '') : t;
+  assert(x.sea || !/\b(water|sea|canal|river|wet|swim|puddle)\b/i.test(own), at);
+  assert(x.machine || !/\b(machine|coin|chute|button|glass|pressing|pressed)\b/i.test(own), at);
+  assert(x.parent || !/\btoken\b/i.test(own), at);
+  assert(x.grate || !/\b(hook|grate)\b/i.test(own), at);
+  assert(x.saved || !/looked gone/i.test(own), at);
+  assert(x.search || !/seconds you|seconds once/i.test(own), at);
+  assert(x.walked || !/metres/i.test(own), at);
+};
+const say1 = (l, x) => {
+  if (!l[2] || l[2](x)) sound(l[0], l[1](x), x);
+};
+const ids = [STORY, EXTRA, HOW, LAST].flatMap((g) => Object.values(g).flatMap((p) => p.map((l) => l[0])));
+assert.equal(new Set(ids).size, ids.length, 'every line has its own id');
+assert.deepEqual(Object.keys(KINDS_OF).sort(), Object.keys(STORY).sort());
+for (const [name, balls] of Object.entries(KINDS_OF)) {
+  assert(STORY[name].length >= 6, name);
+  for (const d of balls)
+    for (const how of HOWS)
+      for (const parent of [null, child])
+        for (const house of [false, true]) {
+          const q = { ...d, parent, house },
+            c = { how, place: 'bangkok', parent };
+          assert.equal(kind(q, c), name, `${name} is ${kind(q, c)}`);
+          for (const l of STORY[name]) say1(l, facts(q, c));
+        }
+}
+const heart = friend(40, { ...rich, like: 0.05, said: 2, hint: 'It keeps looking up.', secret: { t: 'x' }, tries: 3 });
+for (const [group, pool] of Object.entries(EXTRA)) {
+  assert(pool.length >= 4, group);
+  for (const l of pool)
+    for (const how of HOWS)
+      for (const hint of ['', 'It keeps looking up.'])
+        for (const tries of [0, 3]) {
+          const parent = group === 'again' || group === 'child' ? child : null,
+            d = { ...heart, parent, story: { ...heart.story, hint, tries }, dreamed: group === 'reached' };
+          if (group === 'reached') Object.assign(d, { dream: 'wish', wish: { t: 'to fly 20 metres and come home' } });
+          const c = { how, place: 'bangkok', parent, dream: group === 'told' ? 'to ride the 802 with you' : null };
+          say1(l, facts(d, c));
+        }
+}
+const base = facts(friend(20, { bounces: 9 }), { how: 'sea', place: 'bangkok' });
+for (const [which, pool] of Object.entries(HOW)) {
+  assert(pool.length >= 4, which);
+  for (const l of pool) for (const k of [0, 14]) say1(l, { ...base, k, shot: 'off the drum and catch it' });
+}
+for (const [which, pool] of Object.entries(LAST)) {
+  assert(pool.length >= 4, which);
+  for (const l of pool) say1(l, { ...base, touched: 'the mural' });
+}
+assert.deepEqual(
+  ids.filter((id) => !seen.has(id)),
+  [],
+  'every line can be said',
 );
-assert(/three times/.test(story(lived({ saved: 3 }), { how: 'sea', place: 'bangkok' })));
-assert(!/out of the water/.test(story(lived({ saved: 3 }), { how: 'bus', place: 'bangkok' })), 'only where it is true');
-assert(
-  /hadn't told you yet\. It keeps looking up\./.test(
-    story(lived({ secret: { t: 'x' }, said: 1, hint: 'It keeps looking up.' }), { how: 'bus', place: 'bangkok' }),
-  ),
-);
-assert(
-  /Pa was lost here too/.test(
-    story(lived(), { how: 'sea', place: 'bangkok', parent: { name: 'Pa', state: 'sea', lostAt: 'bangkok' } }),
-  ),
-);
-assert(/only just got it/.test(story(ball({ bond: 0 }), { how: 'sea', place: 'bangkok' })));
-/* what docs/WRITING.md asks for: nothing that could be said about any ball, no comfort, no verdict */
-for (const place of ['valparaiso', 'bangkok', 'perugia'])
-  for (const q of [
-    ball({ bond: 0 }),
-    ball({ bond: 12 }),
-    lived(),
-    lived({ saved: 2, days: 6, waited: 'perugia', long: 40 }),
-  ])
+/* the whole thing, joined up, and the same ball hears the same */
+const whole = (d, c, k, heard) =>
+  [how(d, { ...k, heard }), story(d, { ...c, heard }), last(d, { ...k, heard })].filter(Boolean).join(' ');
+for (const balls of Object.values(KINDS_OF))
+  for (const d of balls)
     for (const kind of ['stroll', 'dare', 'match', 'throw'])
-      for (const danger of [0, 6]) {
-        const t = say(q, { how: 'sea', place }, { kind, danger, n: 9, touched: 'the mural' });
-        assert(!/undefined|NaN|null|knew the risk|other balls|the point|Nobody|always|\.\./i.test(t), t);
-      }
-console.log(
-  say(
-    lived({ saved: 3 }),
-    { how: 'sea', place: 'bangkok' },
-    { kind: 'throw', danger: 6, shot: 'off the fruit boat and catch it' },
-  ),
-);
-console.log(stroll);
+      for (const danger of [0, 6])
+        for (const how of ['sea', 'abandoned']) {
+          const k = { kind, danger, n: 9, touched: 'the mural' },
+            c = { how, place: 'bangkok', fav: true },
+            t = whole(d, c, k, []);
+          assert(!/undefined|NaN|null|  |\.\./.test(t), t);
+          assert.equal(t, whole(d, c, k, []), 'no dice');
+          assert.equal(whole(d, c, k), whole(d, c, k), 'and none without a list of what was heard');
+        }
+/* what you were doing */
+const k9 = { kind: 'throw', danger: 6, shot: 'off the drum and catch it' };
+for (let i = 0; i < 20; i++) assert(/off the drum and catch it/i.test(how(friend(20, {}, { id: 'b' + i }), k9)));
+/* ten losses in a row: never the same passage, and no line twice where there are ten to choose from */
+for (const [name, balls] of Object.entries(KINDS_OF)) {
+  const heard = [],
+    told = [];
+  for (let i = 0; i < 10; i++) told.push(story({ ...balls[1], id: 'n' + i }, { how: 'sea', place: 'bangkok', heard }));
+  const n = STORY[name].filter((l) => !l[2] || l[2](facts(balls[1], { how: 'sea', place: 'bangkok' }))).length;
+  assert.equal(new Set(told).size, Math.min(10, n), `${name}: ${n} to choose from`);
+  if (['rescued', 'days', 'begun', 'few'].includes(name))
+    for (const d of balls) {
+      const h = [],
+        t = Array.from({ length: 10 }, (_, i) => story({ ...d, id: 'm' + i }, { how: 'sea', place: 'bangkok', heard: h }));
+      assert.equal(new Set(t).size, 10, `${name} repeats`);
+    }
+}
+const heard = [];
+for (let i = 0; i < 40; i++) whole({ ...KINDS_OF.days[1], id: 'z' + i }, { how: 'sea', place: 'bangkok' }, k9, heard);
+assert(heard.length === 60, 'the list of what was heard stays short');
+/* a sample to read */
+for (const [name, balls] of Object.entries(KINDS_OF))
+  console.log(`[${name}]`, whole(balls.at(-1), { how: 'sea', place: 'bangkok' }, k9, []));
 console.log('SECRETS OK');

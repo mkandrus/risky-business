@@ -207,7 +207,7 @@ export const Story = {
         seeing(d) > (s.see ?? 0)
           ? `You can tell sooner where ${d.name} is going to land`
           : luckOf(d) > (s.luck ?? 0)
-            ? `People know ${d.name} by now. They throw it back more often`
+            ? `${d.name} is a bit more likely to find its way back to you now`
             : [
                 '',
                 `You know the sound ${d.name} makes`,
@@ -242,7 +242,7 @@ export const Story = {
       this.markPlace('told', d);
       this.ui.stamp(d.name, 'is telling you something', 'good', 3);
       setTimeout(() => {
-        this.ui.say(d.name, `There is something I want. I want ${d.wish.t}.`, 7);
+        this.ui.say(d.name, `I've been wanting to tell you something. I want ${d.wish.t}.`, 7);
         this.ui.say(d.name, d.wish.why, 5);
       }, 900);
       Snd.sfx.land(9);
@@ -397,6 +397,10 @@ export const Story = {
     };
     this.markThrow();
   },
+  /** ids of the goodbye lines said lately, so they aren't said again soon: goodbyes.js */
+  heard() {
+    return (this.save.heard ||= []);
+  },
   /** gift: it went where it wanted to go, and the page says so already */
   lastStory(d, how, gift) {
     const w = !d.dreamed && dreamOf(d),
@@ -405,6 +409,8 @@ export const Story = {
       how,
       place: this.place.name,
       dream: w && !gift ? w.t : null,
+      gift,
+      heard: this.heard(),
       fav: this.save.fav === d.id,
       parent: p || d.parent || null,
     });
@@ -414,11 +420,13 @@ export const Story = {
     if (k.risk) h.danger = k.risk.finish();
     const q = k.last !== how && this.phys.surf[k.last];
     if (q?.call && !q.shy) h.touched = q.label;
-    const b = {
-      how: howLost(d, h),
-      story: gift ? this.lastStory({ ...d, dreamed: false }, how, true) : this.lastStory(d, how),
-      last: last(d, h, gift),
-    };
+    const heard = this.heard(),
+      b = {
+        /* not shown for a gift, so not counted as heard */
+        how: gift ? '' : howLost(d, { ...h, heard }),
+        story: gift ? this.lastStory({ ...d, dreamed: false }, how, true) : this.lastStory(d, how),
+        last: last(d, { ...h, heard }, gift),
+      };
     d.bye = `${gift ? 'It went where it had wanted to go.' : b.how} ${b.story}`;
     /* chalk goes where you stood, not where the water is */
     if (knows(d) || gift) this.markPlace(gift ? 'true' : 'lost', d, h.at);
@@ -531,7 +539,7 @@ export const Story = {
     if (knows(d)) {
       d.state = 'abandoned';
       d.lostAt = d.wait?.at;
-      d.bye = `You left it in ${placeName(d.lostAt)} and decided not to go back for it. ${this.lastStory(d, 'abandoned')}`;
+      d.bye = `You made up your mind: it stays in ${placeName(d.lostAt)}, and you go on. ${this.lastStory(d, 'abandoned')}`;
       delete d.wait;
     } else {
       /* no name left, but it still lies in the pile at the airport */
@@ -618,7 +626,7 @@ export const Story = {
       this.closeCall(d, 'You left it behind, came back, and it was still there');
       storyOf(d).waited = this.place.name;
       this.markPlace('left', d);
-      this.quiet(d, 'waited', `You went back for ${d.name}.`);
+      this.quiet(d, 'waited', `You came back for ${d.name}.`);
     }
     if (!this.you.data) {
       this.you.equip(d);
@@ -627,12 +635,7 @@ export const Story = {
     this.persist();
     Snd.sfx.land(8);
     this.you.a.emote('pump', 1.2);
-    this.ui.stamp(
-      d.name,
-      trip ? 'Still where you left it' : 'Back in your hand',
-      trip ? 'big' : 'good',
-      trip ? 3 : 1.6,
-    );
+    this.ui.stamp(d.name, trip ? 'You came back for it' : 'Back in your hand', trip ? 'big' : 'good', trip ? 3 : 1.6);
   },
   /** the nearest one you could walk to, for the label on screen */
   waitNear() {

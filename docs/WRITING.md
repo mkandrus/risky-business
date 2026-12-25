@@ -1,3 +1,5 @@
+**Read this second.** The goodbyes were written by an agent that read Le Guin's “The Carrier Bag Theory of Fiction” and the first chapter of bell hooks' “Teaching to Transgress” itself (25 December). A first try, written from the notes below, came out as a list of facts, and McKane sent it back: writing sense doesn't come out of rules. So before you write new lines, read them, read `game/js/goodbye-lines.js` aloud, and write whole pieces first.
+
 # Writing for you and your ball
 
 For the short texts about the two of them. Principles, not a style to copy.

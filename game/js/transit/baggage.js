@@ -63,6 +63,7 @@ export function claim(save, b, how = 'You had left it, and it went round on the 
   const w = !b.dreamed && dreamOf(b);
   b.bye = `${how} ${story(b, {
     how: 'claimed',
+    heard: (save.heard ||= []),
     place: b.lostAt,
     dream: w ? w.t : null,
     fav: save.fav === b.id,

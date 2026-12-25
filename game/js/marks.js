@@ -68,7 +68,7 @@ function drawing(m) {
   return t;
 }
 const SAYS = {
-  lost: (m) => [`You threw ${m.name} from here. The last time.`, `I drew that ring for ${m.name}.`],
+  lost: (m) => [`${m.name} left your hand here, that last time.`, `I drew that ring for ${m.name}.`],
   told: (m) => [`This is where ${m.name} told you, isn't it?`],
   true: (m) => [`${m.name} did it right here. I saw it.`],
   up: (m) => [`${m.name} went up from here. I still look.`],
@@ -193,7 +193,7 @@ export const Marks = {
       pick([this.juno, this.teo]).name,
       pick([
         `Here? After ${m.name}?`,
-        `This is where you threw ${m.name}.`,
+        `This is where ${m.name} got away from you.`,
         `You were standing right here with ${m.name}.`,
       ]),
       3.6,
