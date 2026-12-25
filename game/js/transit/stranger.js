@@ -328,7 +328,8 @@ export const Stranger = {
       lost: [
         `${c} and ${s} are gone`,
         face(claimed) + face(stake),
-        `<p>${esc(who.lost)}</p>${bye(stake)}${bye(claimed)}`,
+        /* two balls with the same history would say the same thing twice */
+        `<p>${esc(who.lost)}</p>${bye(stake)}${claimed.bye.split('lost. ')[1] === stake.bye.split('lost. ')[1] ? '' : bye(claimed)}`,
       ],
       even: ['Even', pic(claimed) + pic(stake), `<p>${esc(who.even)}</p><p>${s} stays with you.</p>${bye(claimed)}`],
       left: [`Goodbye, ${c}`, face(claimed), `<p>${esc(who.walk)}</p>${bye(claimed)}`],
