@@ -510,7 +510,7 @@ export const Hud = {
     const h = [],
       H = hints,
       list = H.list || ui.device === 'touch',
-      offer = this.near && this.near === this.found?.k && !this.taken;
+      offer = this.near && this.near === this.found?.k && !this.taken && !(this.nearDisp() && !m);
     H.near = !!(this.near || this.nearDisp());
     H.tick(dt, this, me, ui.device === 'pad');
     if (play && !this.editing && !(gd && !list)) {

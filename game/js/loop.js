@@ -562,8 +562,12 @@ export const Loop = {
       if (m?.wait > 0 || this.dare) return;
       if (m?.phase === 'copy' && Math.hypot(k.a.pos.x - m.spot.x, k.a.pos.z - m.spot.z) > 1.3)
         return this.ui.say(this.voices()[0].name, 'From the X.', 2.4);
-      if (!m && this.taken && Math.hypot(k.a.pos.x - this.found.spot.x, k.a.pos.z - this.found.spot.z) > 1.3)
-        return this.ui.say(this.found.k.name, 'From the X.', 2.6);
+      if (!m && this.taken) {
+        // a kid's shot is thrown from their X. Further away than a few steps you clearly want to do something else
+        const far = Math.hypot(k.a.pos.x - this.found.spot.x, k.a.pos.z - this.found.spot.z);
+        if (far > 4) this.scoutDrop();
+        else if (far > 1.3) return this.ui.say(this.found.k.name, 'From the X.', 2.6);
+      }
       this.hold = true;
     } else if ((k.st === 'fly' || k.st === 'loose') && !k.gift) {
       this.pulse |= BTN.CATCH;

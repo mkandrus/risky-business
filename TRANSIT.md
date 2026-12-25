@@ -1,6 +1,6 @@
 # Transit: the plan
 
-From Joice's design talk, 24 December 2026. **In the game now:** a ride out of each town, in painted vehicles and stations; lost property; a baggage hall you walk through between towns; and a match by the carousel for a ball you left. Nobody has played it yet. Read before working on travel.
+From Joice's design talk, 24 December 2026. **In the game now:** a ride out of each town, in painted vehicles and stations; lost property; a baggage hall you walk through between towns; and a match by the carousel for a ball you left. Joice has tried it once. Read before working on travel.
 
 ## Decided
 - A bus and a subway are the same game: mischief on board, in the spirit of Untitled Goose Game. Annoying people is the temptation, not simply a failure
@@ -123,8 +123,13 @@ An idea for which stations to build, not decided: the ones where something **cha
 - H is the game's own key for help. While it shows everything, it also says how each goal is done
 - **70% and `SHY`:** in `main` every ball travels with you for now. The 70% rule is still ours, see above
 
+## Next: Joice's ideas, nothing decided yet
+- Make the stations more interesting
+- Some kind of reward for finishing the to-dos on a ride. Now it is one or two coins each
+- More to do with people and things in the airport
+
 ## Still open
-- Nobody has played it. Difficulty, length and fun are guesses
+- Joice has tried the rides in the real game, 24 December. Difficulty, length and fun are still guesses, and nobody has reported on the hall or a match with a stranger
 - All looking so far was with a stand-in for three.js, so without real light, brush strokes or shadows
 - Every trip now loads twice: the hall, which is quick, and then the town. The town could load while you look round
 - The aiming ring doesn't know that the car brakes

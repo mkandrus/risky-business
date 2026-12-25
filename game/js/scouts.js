@@ -280,6 +280,12 @@ export const Scouts = {
     const S = this.found;
     return !!(S && this.you.call && same(this.you.call, S.call));
   },
+  /** never mind their shot. They keep it for a while, in case you come back */
+  scoutDrop() {
+    if (!this.taken) return;
+    this.call = this.you.call = null;
+    this.ui.bump?.();
+  },
   scoutTake() {
     const S = this.found;
     if (!S) return;

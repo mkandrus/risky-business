@@ -241,7 +241,7 @@ try {
   const down = new Set();
   // And sometimes the browser never says that a key was let go: a click while it is down can swallow everything that key still had to say,
   // and you walked on by yourself. But the key pressed last repeats itself for as long as it is held. When that does not come, it was let go.
-  const beat = { code: '', t: 0, n: 0, wait: 500, due: 0, gone: '', sure: true };
+  const beat = { code: '', t: 0, n: 0, wait: 500, due: 0, gone: '', lies: 0 };
   const letGo = (code) => {
     down.delete(code);
     g.keys[code] = 0;
@@ -251,7 +251,7 @@ try {
   };
   /** a click: from now on the key has to show that it is still there. Shift and the like never repeat, so they are not asked */
   const doubt = () => {
-    if (!beat.sure || !/^(Key|Arrow)/.test(beat.code) || !down.has(beat.code)) return;
+    if (beat.lies > 3 || !/^(Key|Arrow)/.test(beat.code) || !down.has(beat.code)) return;
     const now = performance.now();
     beat.due = Math.max(now + 200, beat.n ? 0 : beat.t + beat.wait + 150);
   };
@@ -275,6 +275,7 @@ try {
     const now = performance.now();
     if (e.repeat && beat.gone === e.code && !ui.open) down.add(e.code); // it was held after all: go on
     if (e.repeat && !down.has(e.code)) return e.preventDefault();
+    if (!e.repeat && beat.gone === e.code) beat.lies = 0; // pressed anew, and we never heard it go: so we were right
     if (!e.repeat) Object.assign(beat, { code: e.code, n: 0 });
     else if (beat.code === e.code && !beat.n++) beat.wait = Math.min(2000, Math.max(250, now - beat.t));
     beat.t = now;
@@ -313,8 +314,8 @@ try {
     down.delete(e.code);
     beat.n = 0; // letting go of one key can stop another from repeating
     if (e.code === beat.code) beat.due = 0;
-    // it was held all the time and only did not repeat: here silence means nothing, so never ask again
-    if (e.code === beat.gone) beat.sure = false;
+    // it was held all the time and only did not repeat. Now and then that happens too. Time after time: here silence means nothing
+    if (e.code === beat.gone) beat.lies++;
     beat.gone = '';
     if (e.key === 'Meta' || e.key === 'Control' || e.key === 'Alt') {
       g.keys = {};

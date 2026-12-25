@@ -26,6 +26,7 @@ export const Machine = {
   /** token: a golden one, from a ball that is a relic now. 'coin': asked already */
   buy(token) {
     if (!this.pull || this.pull.on) return;
+    this.scoutDrop();
     if (!token && !this.net && this.save.tokens?.length && !this.save.pending?.length) return this.tokenSheet();
     if (token === 'coin') token = null;
     if (token) {
