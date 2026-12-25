@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { growTwigs } from './twigs.js';
 import { T, define } from './tuning.js';
 import { filesOf } from './local.js';
-import { photo } from './paint.js';
+import { photo, writtenDown } from './paint.js';
 import { hex } from './paint/palette.js';
 import { L, refresh } from './paint/light.js';
 import { Shadows } from './paint/shadows.js';
@@ -522,23 +522,18 @@ export class Renderer {
     }
   }
 }
-const pack = new Map(); // small textures arrive together in one file
+/* every photograph only lends its average colour, and those are written down: the pictures (13 MB of them) are never fetched */
 export async function loadTextures() {
-  const r = await fetch('data/textures.json');
-  if (!r.ok) throw new Error('could not load textures');
-  for (const t of await r.json()) {
-    const s = atob(t.jpg),
-      u = new Uint8Array(s.length);
-    for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i);
-    pack.set(t.name, URL.createObjectURL(new Blob([u], { type: 'image/jpeg' })));
-  }
+  const r = await fetch('data/colours.json');
+  if (!r.ok) throw new Error('could not load colours');
+  writtenDown(await r.json());
 }
 export const loadImage = (url) =>
   new Promise((ok, no) => {
     const i = new Image();
     i.onload = () => ok(i);
     i.onerror = () => no(new Error('could not load ' + url));
-    i.src = pack.get(url) || url;
+    i.src = url;
   });
 const texCache = new Map(),
   DOT = document.createElement('canvas');
@@ -552,12 +547,16 @@ export function tex(url, srgb = false) {
   if (srgb) t.colorSpace = THREE.SRGBColorSpace;
   // every file is a photograph, and photographs only lend their average colour. The pictures themselves never reach the graphics card
   const flat = srgb && photo(t, url);
-  t.ready = !srgb
+  const dot = () => {
+    t.image = DOT;
+    t.needsUpdate = true;
+  };
+  if (srgb && !flat) dot();
+  t.ready = !flat
     ? Promise.resolve()
     : loadImage(url).then((i) => {
         flat(i);
-        t.image = DOT;
-        t.needsUpdate = true;
+        dot();
       });
   texCache.set(url, t);
   return t;

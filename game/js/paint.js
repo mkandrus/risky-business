@@ -221,24 +221,35 @@ for (const C of [
     },
   });
 }
-/** Mark a texture as a photograph: every material that uses it as its colour gets the average instead, as flat paint */
+/** the one colour of a photograph before it is made into paint: the average of the picture, in light. assets-src/colours.js writes these
+ *  down ahead of time (data/colours.json), so that nobody has to fetch and unpack the pictures themselves */
+export function average(img) {
+  const c = document.createElement('canvas');
+  c.width = c.height = 32;
+  const x = c.getContext('2d', { willReadFrequently: true });
+  x.drawImage(img, 0, 0, 32, 32);
+  const p = x.getImageData(0, 0, 32, 32).data,
+    s = [0, 0, 0];
+  for (let i = 0; i < p.length; i += 4) for (let k = 0; k < 3; k++) s[k] += (p[i + k] / 255) ** 2.2;
+  return s.map((q) => q / (p.length / 4));
+}
+let written = {};
+/** data/colours.json has arrived */
+export const writtenDown = (o) => (written = o);
+/** Mark a texture as a photograph: every material that uses it as its colour gets the average instead, as flat paint. Returns what to
+ *  do with the picture when it comes, or null when its colour is written down and the picture is not needed */
 export function photo(t, url) {
   t.userData.photo = url;
   if (!photos.has(url)) photos.set(url, { value: new THREE.Vector3(0.5, 0.5, 0.5) });
-  return (img) => {
-    const c = document.createElement('canvas');
-    c.width = c.height = 32;
-    const x = c.getContext('2d', { willReadFrequently: true });
-    x.drawImage(img, 0, 0, 32, 32);
-    const p = x.getImageData(0, 0, 32, 32).data,
-      s = [0, 0, 0];
-    for (let i = 0; i < p.length; i += 4) for (let k = 0; k < 3; k++) s[k] += (p[i + k] / 255) ** 2.2;
-    const v = s.map((q) => q / (p.length / 4)),
-      top = Math.max(...v, 1e-3),
+  const set = (v) => {
+    const top = Math.max(...v, 1e-3),
       l = (v[0] + v[1] + v[2]) / 3,
       gain = Math.min(2.4, 0.62 / top) ** 0.8; // photographs are darker and greyer than paint
     photos.get(url).value.set(...v.map((q) => Math.max(0, l + (q - l) * 1.35) * gain));
   };
+  if (!written[url]) return (img) => set(average(img));
+  set(written[url]);
+  return null;
 }
 export function paint(o = {}) {
   const {

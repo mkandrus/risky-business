@@ -75,7 +75,7 @@ const real = (f) => {
 const inside = (f, dir) => f === dir || f.startsWith(dir + path.sep);
 const table = rooms({ lan: homes, open: lan, from }),
   bridge = relay(table);
-const DEV = /^\/(autoplay|review|review-boot|town-survey|town-shots|walk-page|moves-check|diary)\.js$/;
+const DEV = /^\/(autoplay|review|review-boot|town-survey|town-shots|walk-page|moves-check|diary|colours)\.js$/;
 const server = http.createServer((q, r) => {
   const no = (n) => (r.writeHead(n), r.end());
   if (q.url.startsWith('/net/')) return void table.handle(q, r);
