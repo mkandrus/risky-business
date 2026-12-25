@@ -174,6 +174,7 @@ export default town({
         shutter: { house: 'rightwall', roof: 'rightroof' },
         shop: { metal: 'capsules', cloth: 'awning' },
         sento: { door: 'bath' },
+        'broth pot': { misc: 'broth' },
         post: { '*': 'post' },
         news: { wood: 'board' },
         'cakes crate': { wood: 'crate' },

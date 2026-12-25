@@ -131,9 +131,9 @@ export const items = () => [
   // ---------- the deck ----------
   piece('washtub', [7.25, 2.9, 5.55], 0, (out) => cup(out, 0.38, 0, 0.62, '#9fb8c8', 'washtub')),
   // a water tank on legs: the highest thing up here that goes bong
-  piece('tank', [7.3, 2.9, 3.0], 0, (out) => {
-    for (const x of [-0.26, 0.26])
-      for (const z of [-0.26, 0.26]) out.rod([x, 0, z], [x, 0.8, z], 0.03, WALL('#6d5a72', { s: 'metal' }));
+  piece('tank', [7.15, 2.9, 2.7], 0, (out) => {
+    for (const x of [-0.19, 0.19])
+      for (const z of [-0.19, 0.19]) out.rod([x, 0, z], [x, 1.3, z], 0.03, WALL('#6d5a72', { s: 'metal' }));
     out.lathe(
       [0, 0.8, 0],
       [
@@ -145,7 +145,7 @@ export const items = () => [
       ],
       WALL('#d9a05e', { seg: 16 }),
     );
-    out.hard({ t: 'cyl', c: out.P(0, 1.2, 0), r: 0.4, h: 0.4 }, { s: 'tank' });
+    out.hard({ t: 'cyl', c: out.P(0, 1.6, 0), r: 0.29, h: 0.3 }, { s: 'tank' });
   }),
   // the skylight of the store room, left open
   piece('hatch', [9.05, 2.9, 3.5], 0, (out) => {
@@ -156,7 +156,7 @@ export const items = () => [
     out.box([0, 0.42, 0.66], [0.95, 0.84, 0.05], WALL('#a9e0e6', { s: 'lid', pitch: -0.3 }));
   }),
   // the frame of the morning glories has a top, and nobody can reach it
-  piece('vine top', [11.05, 5.3, 5.4], 0, (out) => out.hardBox([0, 0, 0], [2.8, 0.1, 2.0], { s: 'vine' })),
+  piece('vine top', [11.05, 5.3, 5.4], 0, (out) => out.hardBox([0, 0, 0], [2.5, 0.1, 1.7], { s: 'vine' })),
 
   // ---------- the upper lane and the bath ----------
   piece('drain north', [4.75, 0, -14.3], 0, (out) => drain(out, 0.75, 1.1)),

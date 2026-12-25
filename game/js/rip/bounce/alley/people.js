@@ -201,8 +201,8 @@ export const PEOPLE = [
     id: 'hana',
     name: 'Hana',
     label: 'the bath attendant',
-    at: [1.75, 0, -19.3],
-    yaw: 0.5,
+    at: [2.55, 0, -19.55],
+    yaw: 0.35,
     returns: ['bath'],
     does: [
       ['peg', 6],
