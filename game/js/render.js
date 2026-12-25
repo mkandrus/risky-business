@@ -13,6 +13,7 @@ import { slim } from './paint/slim.js';
 import { OWN, drawn } from './paint/drawn.js';
 import { clearTracks } from './paint/snow.js';
 import { fsv, blurF, finalF, smoothF } from './paint/post.js';
+import { D } from './detail.js';
 export { THREE };
 const V3 = new THREE.Vector3(),
   srgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255);
@@ -38,7 +39,6 @@ function raw(b64, T) {
   for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i);
   return new T(u.buffer);
 }
-const LEAST = 0.75;
 export function decodeGeo(d) {
   const g = new THREE.BufferGeometry(),
     q = raw(d.p, Uint16Array),
@@ -177,7 +177,7 @@ export class Renderer {
     G.noise.value = noiseTex();
     const hf = THREE.HalfFloatType,
       opt = { type: hf, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter };
-    this.rt = new THREE.WebGLRenderTarget(4, 4, { ...opt, samples: 4, depthTexture: new THREE.DepthTexture(4, 4, THREE.UnsignedIntType) }); // prettier-ignore
+    this.rt = new THREE.WebGLRenderTarget(4, 4, { ...opt, samples: D.samples, depthTexture: new THREE.DepthTexture(4, 4, THREE.UnsignedIntType) }); // prettier-ignore
     this.b1 = new THREE.WebGLRenderTarget(4, 4, { ...opt, depthBuffer: false });
     this.b2 = this.b1.clone();
     this.last = new THREE.WebGLRenderTarget(4, 4, { minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, depthBuffer: false }); // prettier-ignore
@@ -266,8 +266,8 @@ export class Renderer {
   size() {
     const w = innerWidth || 1280,
       h = innerHeight || 720,
-      d = Math.min(devicePixelRatio || 1, this.full ? 3 : 2) * this.scale,
-      k = this.full ? (d > 1.4 ? 1 : 1.5) : T.grade.sharp * (d > 1.4 ? 0.8 : 1);
+      d = Math.min(devicePixelRatio || 1, this.full ? D.close : D.dpr) * this.scale,
+      k = D.light ? 1 : this.full ? (d > 1.4 ? 1 : 1.5) : T.grade.sharp * (d > 1.4 ? 0.8 : 1);
     this.r.setPixelRatio(1);
     this.W = Math.max(2, Math.round(w * d));
     this.H = Math.max(2, Math.round(h * d));
@@ -275,7 +275,7 @@ export class Renderer {
     this.sharp = T.grade.sharp;
     this.stale = false;
     this.rt.setSize(Math.round(this.W * k), Math.round(this.H * k));
-    this.last.setSize(this.W, this.H);
+    this.last.setSize(D.smooth ? this.W : 1, D.smooth ? this.H : 1);
     this.smooth.uniforms.uPx.value.set(1 / this.W, 1 / this.H);
     this.b1.setSize(this.W >> 3 || 1, this.H >> 3 || 1);
     this.b2.setSize(this.W >> 3 || 1, this.H >> 3 || 1);
@@ -429,7 +429,7 @@ export class Renderer {
   /** what the ball mirrors. The street stands still, so one picture is enough until you have gone somewhere else */
   mirror(ball) {
     const { r } = this;
-    if (!this.cubeAt || (this.cubeFace > 5 && this.cubeAt.distanceTo(ball.position) > 7)) {
+    if (!this.cubeAt || (this.cubeFace > 5 && this.cubeAt.distanceTo(ball.position) > D.mirror)) {
       this.cubeFace = this.cubeAt ? 0 : -1;
       (this.cubeAt ||= new THREE.Vector3()).copy(ball.position);
       this.cubeCam.position.copy(ball.position);
@@ -495,11 +495,13 @@ export class Renderer {
     r.setRenderTarget(this.b1);
     r.render(this.fsScene, this.fsCam);
     q.material = this.fin;
-    r.setRenderTarget(this.last);
+    r.setRenderTarget(D.smooth ? this.last : null);
     r.render(this.fsScene, this.fsCam);
-    q.material = this.smooth;
-    r.setRenderTarget(null);
-    r.render(this.fsScene, this.fsCam);
+    if (D.smooth) {
+      q.material = this.smooth;
+      r.setRenderTarget(null);
+      r.render(this.fsScene, this.fsCam);
+    }
     u.uSat.value = this.satWas;
     if (dt > 0 && dt < 0.2 && document.visibilityState === 'visible') {
       this.fps += (1 / dt - this.fps) * 0.04;
@@ -507,7 +509,7 @@ export class Renderer {
       if (this.adapt > 2.5) {
         this.adapt = 0;
         // never blockier than three quarters of the screen
-        const least = this.full ? Math.min(1, 2 / (devicePixelRatio || 1)) : LEAST;
+        const least = this.full ? Math.min(1, D.close / (devicePixelRatio || 1)) : D.least;
         if (this.fps < 42 && this.scale > least) {
           this.scale = Math.max(least, this.scale * 0.85);
           this.stale = true;
@@ -714,6 +716,8 @@ export async function loadPlace(R, id, look = '', onProgress = () => {}) {
     g.add(o);
   }
   if (d.cards) growTwigs(d.cards, g);
+  // the packed geometry has been unpacked: a phone needs the memory. Which kinds there were stays (world.js asks about snow)
+  if (D.light) for (const k of Object.keys(d.mesh)) d.mesh[k] = true;
   R.scene.add(g);
   d.group = g;
   return d;

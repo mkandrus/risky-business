@@ -1,5 +1,6 @@
 // What the screen tells you: hints, the reticle, sheets, and the scrotum (the pouch your balls travel in; its list is in passport.js).
 // Mixed into Game.prototype by game.js, so `this` is the game.
+import { D, choose } from './detail.js';
 import { THREE } from './render.js';
 import { traitOf, kindOf } from './ball.js';
 import { simulate, meet } from './shots.js';
@@ -90,6 +91,13 @@ export const Hud = {
       hints.mode(q[0]);
       hb.textContent = q[1];
       Snd.sfx.tick();
+    };
+    const pic = e.querySelector('[data-picture]');
+    pic.onclick = () => {
+      choose(D.light ? 'full' : 'light');
+      this.persist();
+      this.flush();
+      location.reload();
     };
     this.bindRows(e);
     bindControls(e);

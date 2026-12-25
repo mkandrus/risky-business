@@ -22,6 +22,7 @@ import { connect, recall, looking, status, held, poll } from './pads.js';
 import { spaceJumps } from './controls.js';
 import { KeyGuard } from './keyguard.js';
 import { touchControls } from './touch.js';
+import { D } from './detail.js';
 const ui = new UI(),
   R = new Renderer(document.getElementById('c'));
 R.u.uExpo.value = 1.75;
@@ -512,6 +513,8 @@ try {
   let last = performance.now();
   const loop = (t) => {
     requestAnimationFrame(loop);
+    // a phone whose screen shows 120 pictures a second need not draw them all: it gets hot, and the battery goes
+    if (D.fps && t - last < 1000 / D.fps - 3) return;
     const dt = Math.min(Math.max((t - last) / 1000, 0), 0.05);
     last = t;
     if (trip) return;
