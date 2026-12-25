@@ -67,11 +67,13 @@ try {
       }
     const [wear, place, pr, ...crew] = await Promise.all([
       wearD || json('data/garments.json'),
-      (PLACES[id].drawn
-        ? (R, id, _, on) => loadBuilt(R, id, on)
-        : PLACES[id].map && save.looks?.[id] !== 'first'
-          ? loadMap
-          : loadPlace)(
+      (PLACES[id].bring
+        ? PLACES[id].bring
+        : PLACES[id].drawn
+          ? (R, id, _, on) => loadBuilt(R, id, on)
+          : PLACES[id].map && save.looks?.[id] !== 'first'
+            ? loadMap
+            : loadPlace)(
         R,
         id,
         PLACES[id].looks?.some((q) => q[0] === save.looks?.[id]) ? save.looks[id].replace('first', '') : '',

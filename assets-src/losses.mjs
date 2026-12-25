@@ -8,7 +8,7 @@ import { town } from './parts.mjs';
 const { launch, aimAt, meet } = await import('../game/js/shots.js');
 const { DT } = await import('../game/js/physics.js');
 const [name = 'perugia', many = 120] = process.argv.slice(2),
-  t = town(name),
+  t = await town(name),
   { phys, cf, place } = t,
   R = Math.random,
   ball = { r: 0.033, e: 0.88, ex: 0.6 },

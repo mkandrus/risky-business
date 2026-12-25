@@ -9,7 +9,7 @@ const { newCall } = await import('../game/js/loop.js');
 const { Physics } = await import('../game/js/physics.js');
 const [name, rect, ...ids] = process.argv.slice(2),
   [x0, z0, x1, z1, y = 0] = rect.split(',').map(Number),
-  t = town(name);
+  t = await town(name);
 if (process.env.TOWN_FILE) {
   t.place = JSON.parse(fs.readFileSync(process.env.TOWN_FILE));
   t.phys = new Physics(t.place, t.cf);

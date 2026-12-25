@@ -3,9 +3,9 @@
 // Points are spread over the visible triangles a throw could reach, and measured against the real colliders; then the other way round.
 import fs from 'node:fs'; import { Physics, newBall, DT } from '../game/js/physics.js'; import { PLACES } from '../game/js/places.js'; import { readPlace } from './mapfile.mjs';
 const args = process.argv.slice(2), loud = args.includes('-v'), only = args.filter(a => a[0] !== '-' && !a.endsWith('.json')), TOP = 14, GAP = .04, AIR = .06;
-const LIMIT = { snowhouse: [.2, .5], valparaiso: [.1, .5], bangkok: [.1, .5], chapel: [.1, .2], perugia: [.2, .5], perugia_blocks: [.2, .5] }; /* per cent of the area allowed to be wrong: [not solid, invisible]. A second look of a place has its own file */
+const LIMIT = { snowhouse: [.2, .5], valparaiso: [.1, .5], bangkok: [.1, .5], chapel: [.1, .2], perugia: [.2, .5], perugia_blocks: [.2, .5], alley: [.2, .5], mexico: [.2, .5], orem: [.2, .5], malibu: [.2, .5], anatolia: [.2, .5] }; /* per cent of the area allowed to be wrong: [not solid, invisible]. A second look of a place has its own file */
 /* invisible on purpose. railing: a net between bars, so balls do not all slip through. window: the glass of the chapel */
-const NET = { railing: 1, window: 1, fence: 1 };
+const NET = { railing: 1, window: 1, fence: 1, sand: 1 /* Malibu's beach is drawn by a shader of its own, sea.js */ };
 const read = p => JSON.parse(fs.readFileSync(new URL(p, import.meta.url))), raw = (b, T) => { const u = Uint8Array.from(Buffer.from(b, 'base64')); return new T(u.buffer); };
 let seed = 7; const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
 const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], len = a => Math.hypot(...a);
@@ -33,7 +33,7 @@ export function audit(name, place, P = Physics, N = 90000) {
   for (const s of f.S) { const b = test(s.p, K[s.k]); if (b) miss.push(b); }
   const each = f.each, small = {}; for (const k of new Set(K)) { const s = sprinkle(T.filter((t, i) => K[i] === k), 2500, reach), bad = s.S.map(q => test(q.p, k)).filter(b => b); if (s.S.length) small[k] = { part: bad.length / s.S.length, bad, each: s.each }; }
   const C = [], O = []; for (const k of ph.cols) if (!NET[k.s]) for (const t of skin(k)) { C.push(t); O.push(k); }
-  const g = sprinkle(C, N * .6, reach), seen = new Physics({ surf: {}, col: [wrap(T)] }), ghost = []; let open = 0; const eyes = [], E = cf.playAt ? 1.5 : 4; /* a town of rooms: look only from inside them, not from the empty ground between the outer walls */ for (let x = cf.play[0] + 1; x < cf.play[1]; x += E) for (let z = cf.play[2] + 1; z < cf.play[3]; z += E) for (const y of cf.playAt ? [-2.4, 1.5, 5, 8.9] : [1.5, 5, 9]) if ((!cf.playAt || cf.playAt({ x, y, z })) && ph.near(x, y, z).d > .3) eyes.push([x, y, z]);
+  const g = sprinkle(C, N * .6, reach), seen = new Physics({ surf: {}, col: [wrap(T)] }), ghost = []; let open = 0; const eyes = [], E = cf.playAt ? 1.5 : 4; /* a town of rooms: look only from inside them, not from the empty ground between the outer walls */ for (let x = cf.play[0] + 1; x < cf.play[1]; x += E) for (let z = cf.play[2] + 1; z < cf.play[3]; z += E) for (const y of cf.eyes || cf.playAt ? cf.eyes || [-2.4, 1.5, 5, 8.9] : [1.5, 5, 9]) if ((!cf.playAt || cf.playAt({ x, y, z })) && ph.near(x, y, z).d > .3) eyes.push([x, y, z]);
   for (const s of g.S) {
     if (ph.near(...s.p).d < -.004) continue; open++; const d = seen.near(...s.p, 0, null, true).d; if (d <= AIR) continue; /* only if the ball could get there: someone in the play area can see the spot */
     const t = C[s.k], n = cross(sub(t[1], t[0]), sub(t[2], t[0])), l = len(n) || 1; let q = null; for (const e of [1, -1]) { const o = s.p.map((v, i) => v + n[i] / l * .05 * e); if (ph.near(...o).d > .04) { q = o; break; } } if (!q) continue;

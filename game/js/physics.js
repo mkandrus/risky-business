@@ -232,7 +232,8 @@ export class Physics {
   }
   add(c) {
     const l = Physics.split(c);
-    for (const k of l) this.put(k);
+    /* airy: drawn detail that only balls touch. People and cameras keep to the plain shapes (rip/bounce/whole.js) */
+    for (const k of l) (k.airy = !!c.airy), this.put(k);
     return l[0];
   }
   put(k) {
@@ -242,7 +243,7 @@ export class Physics {
         : k.t === 'box'
           ? [k.hx, k.hy, k.hz].sort((a, b) => a - b)[1] < 0.06
           : false;
-    k.airy = AIRY.has(k.s);
+    k.airy ||= AIRY.has(k.s);
     const i = this.cols.push(k) - 1;
     if (i * 4 + 4 > this.at.length) {
       const o = this.at;
@@ -528,7 +529,7 @@ export class Physics {
         const k = this.cols[n];
         if (k.thin && skip === 'view') continue;
         if (k.fades && skip === 'sight') continue;
-        if (k.airy && skip === 'feet') continue;
+        if (k.airy && (skip === 'feet' || skip === 'view')) continue;
         const d = this._d(k, px, py, pz);
         if (d < h.d) {
           h.d = d;

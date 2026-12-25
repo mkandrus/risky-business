@@ -6,7 +6,11 @@ import { filesOf } from '../game/js/local.js';
 import fs from 'node:fs';
 import { register } from 'node:module';
 const V3 = `class Vector3{constructor(x=0,y=0,z=0){this.x=x;this.y=y;this.z=z}length(){return Math.hypot(this.x,this.y,this.z)}normalize(){const l=this.length()||1;this.x/=l;this.y/=l;this.z/=l;return this}}`;
+/* three.js is not installed here: its classes as things that swallow every call. Enough for files that only make something with it when they load */
+const names = 'Vector2 Vector3 Vector4 Quaternion Euler Matrix3 Matrix4 Color Box3 Sphere Ray Raycaster Plane Object3D Group Mesh InstancedMesh SkinnedMesh Points Line LineSegments Sprite Scene BufferGeometry BufferAttribute Float32BufferAttribute InstancedBufferAttribute InstancedBufferGeometry PlaneGeometry BoxGeometry SphereGeometry CylinderGeometry RingGeometry TorusGeometry CircleGeometry Material MeshBasicMaterial MeshStandardMaterial MeshPhysicalMaterial MeshLambertMaterial MeshPhongMaterial MeshToonMaterial MeshDepthMaterial MeshMatcapMaterial ShaderMaterial RawShaderMaterial PointsMaterial LineBasicMaterial SpriteMaterial Texture CanvasTexture DataTexture WebGLRenderTarget DepthTexture PerspectiveCamera OrthographicCamera ShaderChunk ShaderLib UniformsUtils DoubleSide MathUtils'.split(' ');
+const three = `const f=function(){};const P=new Proxy(f,{get:(t,k)=>k===Symbol.toPrimitive?()=>0:k===Symbol.iterator?function*(){}:k==='prototype'?f.prototype:P,set:()=>true,apply:()=>P,construct:()=>P,defineProperty:()=>true});export default P;${names.map((n) => `export const ${n}=P;`).join('')}`;
 const stub = {
+  three,
   './render.js': `${V3} export const THREE={Vector3}`,
   './audio.js': 'export const sfx=new Proxy({},{get:()=>()=>{}}),heat=0,tension=0,bounce=0',
   './ui.js': 'export const esc=0,level=0,LEVELS=[]',
@@ -14,7 +18,7 @@ const stub = {
 register(
   'data:text/javascript,' +
     encodeURIComponent(
-      `const S=${JSON.stringify(stub)};export async function resolve(s,c,n){return S[s]?{url:'data:text/javascript,'+encodeURIComponent(S[s]),shortCircuit:true}:n(s,c)}`,
+      `const S=${JSON.stringify(stub)};export async function resolve(s,c,n){const k=s==='three'?s:'./'+s.split('/').pop();return S[k]&&(k===s||/^\\.\\.?\\//.test(s)&&!/map|rip/.test(s))?{url:'data:text/javascript,'+encodeURIComponent(S[k]),shortCircuit:true}:n(s,c)}`,
     ),
 );
 const { Loop, newCall } = await import('../game/js/loop.js');
@@ -29,9 +33,9 @@ const ball = { r: 0.033, e: 0.88, ex: 0.6 },
     while (!r.done);
     return r.value;
   };
-export function town(name) {
+export async function town(name) {
   const place =
-      PLACES[name].make?.() ||
+      (await PLACES[name].make?.()) ||
       JSON.parse(fs.readFileSync(new URL(`../game/${filesOf(name)}${name}.json`, import.meta.url))),
     phys = new Physics(place, PLACES[name]);
   phys.now = 0;
@@ -51,7 +55,7 @@ export function stands({ phys, cf }) {
   return out;
 }
 export function measure(t, id, S, tries = 500) {
-  const g = Object.assign(Object.defineProperties({}, Object.getOwnPropertyDescriptors(Loop)), { me: { spec: () => ball, a: { pos: S[0] } }, phys: t.phys, place: t.place, spin: 0, surf: (s) => t.phys.surf[s] || {} }),
+  const g = Object.assign(Object.defineProperties({}, Object.getOwnPropertyDescriptors(Loop)), { me: { spec: () => ball, a: { pos: S[0] }, p: { tall: 1.7 } }, phys: t.phys, place: t.place, spin: 0, surf: (s) => t.phys.surf[s] || {} }),
     call = { ...newCall(), hits: [id] },
     open = [];
   let n = 0;
@@ -67,7 +71,7 @@ export function measure(t, id, S, tries = 500) {
 if (process.argv[1]?.endsWith('parts.mjs')) {
   const [only, part] = process.argv.slice(2);
   for (const name of only ? [only] : ['valparaiso', 'bangkok', 'perugia', 'chapel']) {
-    const t = town(name),
+    const t = await town(name),
       S = stands(t);
     console.log(`${name}: ${S.length} places to stand.  hit and caught from | meter green from | usual green, best green | size, risk`);
     for (const [id, f] of Object.entries(t.phys.surf)) {

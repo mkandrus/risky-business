@@ -17,7 +17,7 @@ if (process.argv[2] === 'serve') {
   const { town } = await import('./parts.mjs');
   const name = process.argv[2] || 'valparaiso',
     STEP = 0.5,
-    t = town(name),
+    t = await town(name),
     { phys, cf } = t,
     // the same two rules as Game.walk in game.js: pushed out of steep things at two heights, then clamped by the town
     move = (p) => {

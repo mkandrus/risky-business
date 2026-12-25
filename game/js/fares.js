@@ -5,7 +5,7 @@
 //   within(save, was)    a town the coins have just become enough for, or undefined
 import { PLACES, TOWNS } from './places.js';
 export const HOME = 'valparaiso',
-  FARE = { bangkok: 20, perugia: 35, snowhouse: 50 };
+  FARE = { bangkok: 20, alley: 25, mexico: 30, perugia: 35, malibu: 40, orem: 45, snowhouse: 50, anatolia: 55 };
 /** saves from before this: wherever you have been stays open */
 const been = (s) =>
   TOWNS.filter(
