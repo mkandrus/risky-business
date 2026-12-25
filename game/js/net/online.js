@@ -12,11 +12,12 @@ import { ABILITIES } from '../sim/abilities.js';
 import { newActor } from '../anim/pick.js';
 import { standIn } from '../cast/index.js';
 import { find } from './cast.js';
-import { BallMesh, kindOf, traitOf } from '../ball.js';
+import { BallMesh, kindOf, traitOf, specOf } from '../ball.js';
 import { Judge, sentence, risk } from '../shots.js';
 import { newCall } from '../loop.js';
 import { catchDist } from '../sim/throw.js';
 import { esc } from '../ui.js';
+import { T } from '../tuning.js';
 import * as Snd from '../audio.js';
 import { clamp, damp } from '../util.js';
 import { Rules } from './rules.js';
@@ -396,7 +397,43 @@ export class Online {
       g.pulse |= away ? BTN.RECALL : BTN.SIG;
       return true;
     }
+    if (c === 'KeyE' && g.nearDisp() && this.canSwap) this.swap();
     return ['KeyG', 'KeyE', 'KeyB', 'KeyT'].includes(c);
+  }
+  /** may we take another ball now? Not in the middle of a match for letters, nor when everybody plays with the same one */
+  get canSwap() {
+    const k = this.game.me,
+      R = this.rule;
+    return (
+      this.ready &&
+      R.mode !== 'catch' &&
+      !(R.mode === 'horse' && R.turn >= 0) &&
+      k.st === 'hand' &&
+      !k.b.own &&
+      !k.p.wind &&
+      !k.p.thr
+    );
+  }
+  /** the ball machine: every ball of the family, and your own. The simulation hands it over, so everybody sees the same one */
+  swap() {
+    const g = this.game;
+    g.pickBall({
+      title: 'Pick a ball',
+      now: this.ball,
+      back: (b) => {
+        g.closeSheet();
+        if (!b || b === this.ball || !this.canSwap) return;
+        const { r, e, ex, lop, curve, grav, drag, kind, lvl } = specOf(b);
+        this.ball = b;
+        g.save.netBall = b.house ? b.id : null;
+        g.zone = null;
+        this.room.set({
+          ball: { kind: b.kind, col: b.col, trait: b.trait, seed: b.seed, name: b.name },
+          spec: { r: r * T.ball.size, e, ex, lop, curve, grav, drag, kind, lvl },
+        });
+        g.persist();
+      },
+    });
   }
   /** the hints on screen, without those for things that only exist when you play alone */
   hints(h, list) {
@@ -404,7 +441,9 @@ export class Online {
       me = this.room.slot,
       wait = R.mode === 'horse' && R.turn >= 0 && (R.turn !== me || R.phase === 'copy');
     const l = h.filter(
-      (x) => !/<kbd>(E<\/kbd>(?!Hold: pet |Ask for it)|[GBJ]<\/kbd>)/.test(x) && !(wait && x.includes('<kbd>C</kbd>')),
+      (x) =>
+        !/<kbd>(E<\/kbd>(?!Hold: pet |Ask for it|Pick a ball)|[GBJ]<\/kbd>)/.test(x) &&
+        !(wait && x.includes('<kbd>C</kbd>')),
     );
     if (R.mode === 'horse' && R.turn >= 0 && R.turn !== me) l.unshift(`${esc(this.who(R.turn))}'s turn`);
     if (this.mate()) l.push('<kbd>Space</kbd>Catch');
@@ -553,7 +592,9 @@ export class Online {
       k.done = false;
       k.from = { x: at.x, y: at.y, z: at.z, sim: { ...k.b } };
       k.steps.clear();
-      Snd.sfx.throw(clamp(Math.hypot(k.b.vx, k.b.vy, k.b.vz) / 17) * (me ? 1 : 0.5));
+      const hard = clamp(Math.hypot(k.b.vx, k.b.vy, k.b.vz) / 17);
+      if (me) Snd.sfx.throw(hard);
+      else Snd.from(...g.earshot(k.b), () => Snd.sfx.throw(hard));
       if (me) g.thrown(k);
     } else if (t === 'catch') this.grabbed(k, e, me, e.loose);
     else if (t === 'steal') {
@@ -574,7 +615,8 @@ export class Online {
       g = this.game;
     k.a.catchNow(v);
     k.a.reach = null;
-    Snd.sfx.catch();
+    if (me) Snd.sfx.catch();
+    else Snd.from(...g.earshot(e), () => Snd.sfx.catch());
     if (me && !loose) g.juiceCatch(k, e.d, v, V(e.x, e.y, e.z));
   }
   /** the rules said something. It is final, and everybody hears the same */

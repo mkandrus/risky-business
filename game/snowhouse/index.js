@@ -1,4 +1,5 @@
 import { dogs, dogDares } from './dogs-config.js';
+import * as exact from '../js/sim/dmath.js'; // the same to the last bit in every browser
 // The snow house. How it was made: docs/levels/from-photos.md. See ../js/local.js. Nothing here may be imported from the game (it loads this file first)
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)),
   H = Math.PI / 2;
@@ -20,7 +21,7 @@ const ROUND = [
   ...[7.0, 7.8, 8.6, 9.4, 10.2, 11.0, 11.8].map((z) => [30.68, z, 0.55]),
   [14.2, 1.7, 0.55], [14.4, -2.3, 0.55], [13.4, 2.6, 0.45], [13.2, -3.4, 0.45], [14.3, -3.6, 0.45], [15.6, 2.6, 0.5], [6.02, 12.75, 0.55], [22.5, -0.75, 0.35], [26.2, 1.55, 0.35], [11.25, -5.12, 0.55], [-1.9, -9.72, 0.55],
 ];
-const slow = (s) => Math.hypot(s.vx, s.vy, s.vz) < 1.7;
+const slow = (s) => exact.hypot(s.vx, s.vy, s.vz) < 1.7;
 const rnd = (seed) => () => ((seed = (seed * 16807) % 2147483647), seed / 2147483647);
 
 const snow = {
@@ -98,7 +99,7 @@ const snow = {
     for (const [a, b, c, d] of WALK) {
       const x = clamp(p.x, a, b),
         z = clamp(p.z, c, d),
-        l = (x - p.x) ** 2 + (z - p.z) ** 2;
+        l = exact.sq(x - p.x) + exact.sq(z - p.z);
       if (l < best) [best, bx, bz] = [l, x, z];
     }
     /* up on a roof you may stand anywhere on it */
@@ -112,7 +113,7 @@ const snow = {
     else if (p.x > 15.7 && p.z < -3) wall(15.5, -7.9, -0.716, 0.699);
     if (p.y < 4)
       for (const [x, z, q] of ROUND) {
-        const l = Math.hypot(p.x - x, p.z - z);
+        const l = exact.hypot(p.x - x, p.z - z);
         if (l < q) (p.x = x + ((l > 0.01 ? p.x - x : 0) / (l || 1)) * q), (p.z = z + ((l > 0.01 ? p.z - z : 1) / (l > 0.01 ? l : 1)) * q);
       }
   },
@@ -230,6 +231,8 @@ snow.locals = [
   },
   {
     id: 'marge',
+    wear: 'jeanette', // ../js/cast/locals.js
+    mood: 'happy',
     name: 'Jeanette',
     at: [11.4, 0, 8.5],
     yaw: -2.39,
@@ -302,6 +305,7 @@ snow.locals = [
   },
   {
     id: 'otis',
+    wear: 'gooch',
     name: 'Gooch',
     at: [-5.6, LOW, 11.9],
     yaw: 0.2,
@@ -386,11 +390,11 @@ snow.dress = (w, THREE, { Tracks, glitter }) => {
     const a = r() * 6.283,
       q = 4 + r() * 8.6,
       far = r() < 0.4,
-      x = far ? -31 + r() * 14 : -10.5 + Math.cos(a) * q,
-      z = far ? -28.4 + (r() - 0.5) * 9 : -28 + Math.sin(a) * q,
+      x = far ? -31 + r() * 14 : -10.5 + exact.cos(a) * q,
+      z = far ? -28.4 + (r() - 0.5) * 9 : -28 + exact.sin(a) * q,
       t = far ? 0.04 : a + 1.57,
       l = 0.4 + r() * 1.8;
-    f.ridge([[x - Math.cos(t) * l, z - Math.sin(t) * l], [x + Math.cos(t) * l, z + Math.sin(t) * l]], 0.05 + r() * 0.12, r() < 0.5 ? 0.5 : -0.5);
+    f.ridge([[x - exact.cos(t) * l, z - exact.sin(t) * l], [x + exact.cos(t) * l, z + exact.sin(t) * l]], 0.05 + r() * 0.12, r() < 0.5 ? 0.5 : -0.5);
   }
   f.bare(-5.6, -26.3, 4.8, 2.6, 0.75, 1.45, 3);
   f.bare(-9.6, -25.4, 2.8, 1.6, 0.9, 1.4);

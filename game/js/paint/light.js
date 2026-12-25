@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { T, define, onTune } from '../tuning.js';
 import { strokeTexture, dabTexture } from './brush.js';
 import { hex, table, repair } from './palette.js';
+import { D } from '../detail.js';
 
 define(
   'light',
@@ -58,9 +59,9 @@ define(
   { note: 'Pushes the background back.' },
 );
 
-export const NEAR_N = 1536,
-  FAR_N = 3072,
-  OVER_N = 1024,
+export const NEAR_N = D.near,
+  FAR_N = D.far,
+  OVER_N = D.over,
   LUT_N = 20,
   OVER_FAR = 60;
 const c3 = (h) => new THREE.Vector3(...hex(h)),

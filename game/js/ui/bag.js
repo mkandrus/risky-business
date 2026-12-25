@@ -1,5 +1,6 @@
 // The bag: balls, places, dares, settings and controls, one page each. hud.js opens it and connects the buttons.
 // Same words and the same data-* hooks as before (data-b play with a ball, data-t travel, data-r Rome, data-look art style).
+import { D } from '../detail.js';
 import { esc, level, LEVELS } from '../ui.js';
 import { brief } from './el.js';
 import { PLACES, TOWNS } from '../places.js';
@@ -54,7 +55,7 @@ export const doors = (where) =>
 /** what you can set. hud.js: bindSettings(e) makes the buttons work */
 export const settingsHtml = (g) => {
   const S = g.save;
-  return `${g.match?.pl.set ? `<h3>${esc(g.match.pl.name)}</h3>` : ''}${g.setRows()}<ul class="sets"><li><div><b>Text size</b></div><button data-size aria-label="Text size">${(SIZES.find((q) => q[0] === S.text) || SIZES[0])[1]}</button></li><li><div><b>Key hints</b></div><button data-hints aria-label="Key hints">${MODES.find((q) => q[0] === hints.mode())[1]}</button></li></ul>`;
+  return `${g.match?.pl.set ? `<h3>${esc(g.match.pl.name)}</h3>` : ''}${g.setRows()}<ul class="sets"><li><div><b>Text size</b></div><button data-size aria-label="Text size">${(SIZES.find((q) => q[0] === S.text) || SIZES[0])[1]}</button></li><li><div><b>Key hints</b></div><button data-hints aria-label="Key hints">${MODES.find((q) => q[0] === hints.mode())[1]}</button></li><li><div><b>Picture</b></div><button data-picture aria-label="Picture: ${D.light ? 'light' : 'full'}. Changing it loads the game again">${D.light ? 'Light' : 'Full'}</button></li></ul>`;
 };
 /** every action with its key and its button. A click on one waits for another. bindControls() makes it work */
 export const controlsHtml = () =>

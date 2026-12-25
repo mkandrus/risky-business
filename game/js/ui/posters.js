@@ -1,4 +1,5 @@
 // A travel poster for each place: two to four flat planes, one light, and a ball on its way through. Drawn here, not photographed.
+import { CARDS, CW, CH } from '../rip/tour/cards.js';
 const P = (d, f, o = '') => `<path d="${d}" fill="${f}" ${o}/>`,
   R = (x, y, w, h, f) => `<path d="M${x} ${y}h${w}v${h}h${-w}z" fill="${f}"/>`,
   ball = (x, y, r = 9) =>
@@ -130,3 +131,13 @@ export const POSTER = {
       ball(92, 158, 7),
   ),
 };
+// the towns that came from Lil Rippers bring their postcards along
+for (const [id, k] of Object.entries({
+  mexico: 'mexico',
+  orem: 'orem',
+  malibu: 'malibu',
+  anatolia: 'anatolia',
+  alley: 'home',
+}))
+  POSTER[id] =
+    `<svg viewBox="0 0 ${CW} ${CH}" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${[CARDS[k]()].flat(9).join('')}</svg>`;

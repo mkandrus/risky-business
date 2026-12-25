@@ -11,14 +11,16 @@ import { T } from '../tuning.js';
 import { PLACES, TOWNS } from '../places.js';
 import { behind } from '../gates.js';
 import { isOpen, HOME } from '../fares.js';
+import { restartIn, arrived } from '../restart.js';
 import { Room, SIZES } from './room.js';
 import { RtcLink, Mail, hasRooms, canConnect, toInvite, fromInvite, worsen } from './transport.js';
 import { Relay } from './relay.js';
 import { Online, looks, COLORS } from './online.js';
 import { MODES, HERE, text } from './clean.js';
-import { all, known, carry } from './cast.js';
+import { all, known, carry, find } from './cast.js';
 import { family, familyBall } from '../balls/family.js';
 export const MODE_NAMES = { free: 'Free play', catch: 'Catch', horse: 'R-I-S-K-Y' };
+const homely = (h) => /^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(h);
 const CODE = /^[A-Z]{4,5}$/, // four letters. Five: from an older server
   DIRECT = 12000; // ms to try without a detour through the server
 /** where a new room plays: here, or the last town if you are on board, in the baggage hall or in Rome */
@@ -47,7 +49,13 @@ export class Lobby {
     };
     this.name = text(this.save.netName, 16);
     this.look = looks.includes(this.save.netLook) ? this.save.netLook : ''; // '': whatever the seat gives, so that people differ
-    addEventListener('pagehide', () => this.room?.leave());
+    /* on the way to another town the page only loads again: our seat waits (restart.js) */
+    addEventListener('pagehide', () => {
+      if (this.moving) return;
+      this.closing = true;
+      this.room?.leave();
+      this.closing = false;
+    });
     this.act = {
       close: () => this.close(),
       name: (v) => this.setMe({ name: v }),
@@ -83,16 +91,28 @@ export class Lobby {
   }
   // ---------- opening and closing the screen ----------
   async open() {
-    const g = this.game();
     this.shown = true;
     if (this.s.server === null) {
       this.s.server = false;
-      hasRooms().then((j) => {
-        this.s.server = !!j;
-        this.s.lan = j ? j.lan || [] : [];
-        this.redraw();
-      });
+      this.asking = this.ask();
     }
+    this.redraw();
+    return this.asking;
+  }
+  /** what the server says: does it know rooms, and at which addresses can the home network reach it? */
+  async ask() {
+    const j = await hasRooms();
+    this.s.server = !!j;
+    this.s.lan = j ? j.lan || [] : [];
+    this.s.open = !!j?.open;
+    this.redraw();
+  }
+  /** this computer hosts for the living room: straight to the page with the code to point a phone at */
+  async livingRoom() {
+    this.living = true;
+    await this.open();
+    if (!this.room) await this.host();
+    this.desk = true;
     this.redraw();
   }
   close() {
@@ -169,7 +189,7 @@ export class Lobby {
         ...this.here,
       ].map((p, i) => ({
         i,
-        name: p.name || (i ? `Player ${i + 1}` : 'Somebody'),
+        name: p.name || (i ? `Player ${i + 1}` : ''),
         pick: p.pick || all()[0]?.id || '',
         ball: p.ball || '',
         ballName: this.pocket(p.ball)?.name || 'a loaner',
@@ -197,7 +217,7 @@ export class Lobby {
       own = b?.house ? { ...specOf(b), r: specOf(b).r * T.ball.size } : b && g.you.spec ? g.you.spec() : {},
       { r, e, ex, lop, curve, grav, drag, kind, lvl } = own;
     return {
-      name: this.name || 'Somebody',
+      name: this.called(),
       look: { crew: this.look },
       pick: this.sent(this.save.who),
       ball: b ? { kind: b.kind, col: b.col, trait: b.trait, seed: b.seed, name: b.name } : null,
@@ -210,8 +230,12 @@ export class Lobby {
     if (looks.includes(o.look)) this.look = this.save.netLook = o.look;
     if (this.kept(o.pick)) this.save.who = o.pick;
     this.game().persist();
-    this.room?.set({ name: this.name || 'Somebody', look: { crew: this.look }, pick: this.sent(this.save.who) });
+    this.room?.set({ name: this.called(), look: { crew: this.look }, pick: this.sent(this.save.who) });
     if (o.look || o.pick) this.redraw();
+  }
+  /** what the others call me: my name, or else the name of who I play, so that a sofa full of phones can be told apart */
+  called() {
+    return this.name || find(this.save.who === 'me' ? this.sent('me') : this.save.who)?.name || 'Somebody';
   }
   // ---------- the others at this computer ----------
   /** [{ name, pick, ball }], kept in the saved game. ball: the id of a ball in the pocket */
@@ -288,7 +312,7 @@ export class Lobby {
     if (!p || (i === 0 && this.net?.session)) return;
     this.picking = true;
     g.pickBall({
-      name: p.name,
+      name: p.name || this.called(),
       now: this.pocket(p.ball),
       has: (b) => here.flatMap((q) => (q !== p && q.ball === b.id ? [q.name] : [])),
       back: (b) => {
@@ -333,6 +357,7 @@ export class Lobby {
   async openCode() {
     const R = this.room;
     try {
+      await this.ask(); // the computer may have changed networks since
       const mail = (this.mail = await Mail.host()),
         doors = new Map();
       this.s.code = mail.code;
@@ -374,11 +399,11 @@ export class Lobby {
   async linkTo(code) {
     const h = location.hostname,
       own = /^(localhost|127\.0\.0\.1|\[::1\])$/.test(h),
-      q = own ? await fetch('/invite').then((r) => (r.ok ? r.json() : null), () => null) : null; // prettier-ignore
+      q = own && !this.living ? await fetch('/invite').then((r) => (r.ok ? r.json() : null), () => null) : null; // prettier-ignore
     if (/^https:\/\/[\w.-]+$/.test(q?.url || '') && /^[\w-]+$/.test(q.key || ''))
       return { url: `${q.url}/?room=${code}&key=${q.key}`, reach: 'away' };
     if (own && this.s.lan?.length) return { url: `${this.s.lan[0]}/?room=${code}`, reach: 'home' };
-    const near = /^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(h);
+    const near = homely(h);
     return { url: `${location.origin}/?room=${code}`, reach: own ? 'here' : near ? 'home' : 'away' };
   }
   async copy() {
@@ -467,7 +492,8 @@ export class Lobby {
           mail.close();
           f(v);
         },
-        t = setTimeout(() => (end(no, new Error('No answer.')), l.close()), DIRECT); // in this order: closing it says 'left'
+        // at home a direct connection is there at once or not at all
+        t = setTimeout(() => (end(no, new Error('No answer.')), l.close()), homely(location.hostname) ? 4000 : DIRECT); // in this order: closing it says 'left'
       mail.on = (_, m) => l.hear(m).catch((e) => console.warn('net:', e.message));
       mail.onend = (w) => ((mail.gone = true), l.open || end(no, new Error(w)));
       l.onclose = (w) => end(no, new Error(w === 'could not connect' ? 'Your networks block a direct connection.' : w));
@@ -491,9 +517,19 @@ export class Lobby {
       } catch {}
       this.sit(l, { again: () => this.dial(code), token: kept?.code === code ? kept.token : null });
       this.s.code = code;
+      this.address(code); // a phone that throws the page away while locked opens it again, and is back in the room
     } catch (e) {
       this.fail(e.message);
     }
+  }
+  /** the room I am a guest in stands in the address, and leaves it with me */
+  address(code) {
+    const u = new URL(location.href);
+    if (!code && !u.searchParams.has('room')) return;
+    if (code) u.searchParams.set('room', code);
+    else u.searchParams.delete('room');
+    u.searchParams.delete('table');
+    history.replaceState(history.state, '', u);
   }
   sit(l, o) {
     this.newRoom({ host: false, ...o });
@@ -537,10 +573,19 @@ export class Lobby {
     let g = this.game();
     if (g.place.name !== id) {
       if (!PLACES[id]) throw new Error('A private place. Ask the host for the whole invite link.');
+      /* whoever hosts can't leave for a moment: the room would be gone */
+      if (
+        !this.room?.hosting &&
+        this.s.code &&
+        new URL(location.href).searchParams.get('room') === this.s.code &&
+        (this.moving = restartIn(id))
+      )
+        return new Promise(() => {});
       await g.travel(id, { direct: true }); // not by way of the airport: the others are waiting
       g = this.game();
       if (g.place.name !== id) throw new Error('could not get there');
     } else if (g.sneak) throw new Error('Leave the chapel first.');
+    arrived();
     if (g.match) g.dropMatch();
     if (g.run) g.run = g.dare = null;
     this.net = new Online(g, this.room);
@@ -617,13 +662,17 @@ export class Lobby {
     this.far = false;
     this.waiting?.close();
     this.waiting = null;
+    this.address('');
     Object.assign(this.s, { screen: 'home', busy: '', code: '', links: [], link: null, invite: '', error: why || '' });
     if (why) this.shown = true;
     if (this.shown) this.redraw();
     /* friends took you to a town you haven't opened yet: the visit is over */
     const g = this.game();
-    if (g.mode === 'play' && g.rules.fares && !isOpen(g.save, g.place.name) && !PLACES[g.place.name].through)
-      g.travel(TOWNS.includes(g.save.at) ? g.save.at : HOME, { direct: true });
+    if (this.closing) return;
+    if (g.mode === 'play' && g.rules.fares && !isOpen(g.save, g.place.name) && !PLACES[g.place.name].through) {
+      const to = TOWNS.includes(g.save.at) ? g.save.at : HOME;
+      restartIn(to) || g.travel(to, { direct: true });
+    }
   }
   // ---------- a plain screen ----------
   draw(s, act) {

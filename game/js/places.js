@@ -2,6 +2,7 @@
 import { damp, clamp } from './util.js';
 import { LOCAL } from './local.js';
 import { AIRPORT } from './transit/hall.js';
+import * as exact from './sim/dmath.js'; // the same to the last bit in every browser
 export const PLACES = {
   valparaiso: {
     title: 'Valparaíso',
@@ -270,7 +271,7 @@ export const PLACES = {
         'It sank between the lily pads. A turtle swam over and lay down on top of it, and stayed.',
         'x',
         14,
-        (s) => Math.hypot(s.vx, s.vy, s.vz) < 1.2,
+        (s) => exact.hypot(s.vx, s.vy, s.vz) < 1.2,
       ],
       soup: [
         'is in the noodle soup',
@@ -447,7 +448,7 @@ export const PLACES = {
         'It rolled up against the cat’s paw, and the cat put the paw on it. The cat looked at you the whole time.',
         'x',
         2.6,
-        (s) => Math.hypot(s.vx, s.vy, s.vz) < 1.6,
+        (s) => exact.hypot(s.vx, s.vy, s.vz) < 1.6,
       ],
       fumo: [
         'is in the soup',
@@ -607,7 +608,7 @@ function stay(p, L) {
   for (const [x0, x1, z0, z1] of L) {
     const a = clamp(p.x, x0, x1),
       b = clamp(p.z, z0, z1),
-      d = (a - p.x) ** 2 + (b - p.z) ** 2;
+      d = exact.sq(a - p.x) + exact.sq(b - p.z);
     if (d >= best) continue;
     best = d;
     x = a;
@@ -674,14 +675,14 @@ const UMBRIA = { rooms: ROOMS, doors: DOORS },
 function path(p, to, T = UMBRIA) {
   const goal = roomOf(to, T),
     walk = (at, x, z, been) => {
-      if (at === goal) return { l: Math.hypot(to.x - x, to.z - z), next: to };
+      if (at === goal) return { l: exact.hypot(to.x - x, to.z - z), next: to };
       let best = null;
       for (const [a, pa, b, pb] of T.doors) {
         const on = at === a ? b : at === b ? a : null,
           q = at === a ? pb : pa;
         if (!on || been.includes(on)) continue;
         const w = walk(on, ...q, [...been, on]),
-          l = Math.hypot(q[0] - x, q[1] - z) + (w?.l ?? 1e9);
+          l = exact.hypot(q[0] - x, q[1] - z) + (w?.l ?? 1e9);
         if (w && !(best?.l <= l)) best = { l, next: { x: q[0], z: q[1] } };
       }
       return best;

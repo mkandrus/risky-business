@@ -2,6 +2,15 @@
 
 Written 22 December 2026. Everything here is on this computer, in this folder. **Read `CLOTHES.md` as well**: it holds the research and reasoning behind the clothes.
 
+## Five towns and a house from Lil Rippers (25 December 2026, branch `lil-maps`)
+The maps of LUNCHBOY/lil-rippers as ball towns: the alley, Mexico City, Orem, Malibu, Cappadocia. And his house as the inside of the snow house. **Read `docs/levels/rippers.md`**; each town has its own notes beside it, the house `house.md`.
+- His files (`game/js/rip/`, except `bounce/`) stay as they came. Everything of ours is an overlay in `bounce/`. Whatever is drawn is solid by itself (`bounce/whole.js`)
+- **Doors** (`game/js/gates.js`): E at a door goes to another place. Online everybody has to agree (`ask` and `answer` in `net/room.js`). Test: `gates.test.mjs`
+- New prices in `fares.js` are a first guess: alley 25, Mexico City 30, Malibu 40, Orem 45, Cappadocia 55
+- Mended on the way: an online room could not move to another place; a place with its own folder never gave lost balls back (`said`); `toys`, `losses` and `survey` did not start. New: `tools/level.mjs`, `assets-src/ghosts.mjs`
+- **Not checked:** nobody has played the five towns by hand. No controller, no touch, no two real computers. No scouts, no matches there. His sounds and music are off
+- **Known:** `solid.test.mjs` still says too much "invisible wall" for Orem, Malibu and Cappadocia (plain boxes behind shop fronts and rocks); in real throws 1 to 3% of bounces are more than 20 cm from anything drawn. Burying a ball (`dig.js`) is called by nobody since the overhaul, also in the snow garden
+
 ## The overhaul (24 December 2026)
 Branch `swarm/both`: everything of `main` at `9ad840c`, with our versions leading. **Read this first; the table below is older and kept for its details.** How each part is built, checked and weak: `docs/overhaul/notes/`.
 
@@ -237,6 +246,9 @@ The owner liked it, and it is now one of two looks: `perugia_stone.py` dresses t
 
 ## Rules learned the hard way
 - **Towns cost coins, once (25 December).** `game/js/fares.js` has the prices. Saves from before keep every town they have been to. Not balanced by playing yet
+- **An iPhone couldn't join a laptop's room (fixed, 25 December).** Safari and Chrome round `Math.sin`, `Math.hypot` and `x ** 1.5` differently in the last digit, and the walls were built with them. In everything that is solid, moves or decides (`sim/`, `map/`, `physics.js`, `parts.js`, `places.js`, a place's own `index.js`) use `sim/dmath.js`. `assets-src/engines.test.mjs` finds slips and plays a long game in both engines (needs a Mac for Safari's)
+- **Thumbs, after the first real iPhone (25 December).** iOS took a resting finger away: a held throw ended by itself and nobody could aim. `touch.js` claims `touchstart` and `touchmove` now, and a touch the phone takes away cancels instead of throwing (not confirmed on the phone yet). Calling a shot: tap on the thing (`pickAt` in `loop.js`, `through` in `render.js`), a small panel at the top, twists behind a button, the whole screen turns the view. The camera follows the ball by itself on a phone (`isOn` in `players.js`), and the button at the top left has the settings, in a room too
+- **Full screen on phones.** `fullscreen.js`: Android with the first tap, an iPhone from the Home Screen (`game/ui/app.webmanifest`)
 - **The ball says its own goodbye (25 December, McKane: "these goodbyes are solid!").** Six voices, from its name first and then its body: grand, quick, heavy, old, light, plain (`voiceOf` in `goodbyes.js`, the words in `goodbye-lines.js`). A page is where it finds itself, something it remembers, its dream; `save.heard` keeps lines from coming back soon. Whimsical and not romantic. It may imagine things after it is gone, and is never wrong about what the player did. Before writing more: `docs/WRITING.md`. Still in the old voice: the strangers, the loudspeaker, passengers and kids' chatter
 - **Walking on by yourself after a click (again, 25 December).** In McKane's browser a click swallows the release of every key that is down. The guard in `main.js` only watched the key pressed last, so Shift, a jump or any key right after the click switched it off. Now `game/js/keyguard.js`, with a pretend keyboard in `assets-src/keyguard.test.mjs`. The price: in such a browser whoever really goes on holding W through a click may have to press it again. If it comes back: `copy(keylog())` in the console, right after it happened
 - **Missed balls thrown back at random (fixed, 25 December).** The lesson for new players (`tut`) threw every miss back until a *called* shot was landed, began again with every Play and every new ball, and was forgotten when you travelled. Now only before the first landed shot (`game.learning`); five landed shots end the lessons (`lesson` in `saves.js`)
@@ -260,3 +272,41 @@ The owner liked it, and it is now one of two looks: `perugia_stone.py` dresses t
 - Small hooks in `game.js`, `main.js` and `hud.js`, sounds in `audio.js` (`Snd.dog`). A ball in a dog's mouth has `st === 'mouth'`; it always comes back, and R calls it back at once
 - Checked: ten simulated minutes without leaving the yard, fetch, digging, petting, tug, a match, the other towns
 - Next: a look on a slower computer, and tuning how often they do things after somebody has played with them
+
+## Phones and the living room (25 December, branch `phones`)
+
+**Done.** `Living room.command` (`serve.mjs --living`, port 5218) opens a room page with a QR code (`game/js/qr.js`), the address (`lan.mjs` chooses it) and the code, or says why phones can't come. Phones: a lighter picture (`game/js/detail.js`, also in Settings as Picture), a menu button, tappable shot calls, layouts for upright and sideways, no zoom or pull to reload, a locked phone gets back into its room. Phones may cache what they fetched and revalidate it (private things never).
+
+**Checked.** In the desktop browser at phone size with made-up touches: joining by link, picking a ball, a two-device R-I-S-K-Y start without desync, running, looking, throwing, calling a shot. Tests: `qr`, `lan`, `detail`, `rejoin`, `server`, and net, sim, lend, leave, saves, names, modes, freeplay, room. The QR code was read back by Chrome's own reader.
+
+**Not checked.** Any real phone. Starting with `--living` for real (opening to the network, the firewall question, `caffeinate`, opening the browser).
+
+**Open.** A plain http page may not keep a phone's screen awake (no wake lock). The first load is about 31 MB. Phone memory is the main risk on older iPhones: the game holds a few hundred MB. The Controller button does nothing useful on a phone. Three.js and two fonts still come from the internet.
+
+## Speed (25 December, branch `perf`, cut from `phones`)
+**Seeing it.** `?speed=1` after the address (remembered; the panel's "off" forgets it): frame time, where the program's time goes, the size the scene and canvas are drawn at, and "test drawing", which times the picture with one part left out at a time. `game/js/speed.js`.
+
+**Done.** The 13 MB of photographs are no longer fetched: `data/colours.json` holds the one colour each becomes (run `assets-src/colours.js` again after `bundle.py`). Valparaíso no longer lists every triangle to ask about snow. Phones only: scene at 1.5x into a 2x canvas with sharpening, shrinking no further than 1.125x; the near shadow picture every other frame.
+
+**Measured on the Mac (M4 Pro), Valparaíso, 844x390 phone setting.** Program 2 to 5 ms a frame (green meter, risk, the kids' searches and their rays; spikes to 6). Simulation 0.05 ms offline, under 0.4 ms a frame with 8 people at 60 ms ping. About 1 to 1.4M triangles a frame, half of them for shadows. Loading: town build 0.5 s warm (plants 0.28, pieces 0.16), far more the first time.
+
+**Not checked.** Any iPhone: all of the above is this Mac.
+
+**First real iPhone (25 December, Chrome on iOS 27, `speed.log`).** 16 to 24 pictures a second, 3 to 12 at the worst. Every part of the program ran 8 to 12 times slower than on the Mac (simulation 0.6 ms, drawing calls 10 to 16 ms for about 210), which is more than the chip explains: Low Power Mode, heat or a browser without its compiler. The panel now times the device itself and says how often the screen asks. The green was the worst: 4 to 15 ms, up to 180 with an exact part called. It has a time limit now (`scan` in `loop.js`, `landing` in `dares.js`). Drawing test at 1x: 32 ms, of which town and people 28, shadows 6, last pass 4, half as sharp saves 5. Ready after 32 s.
+
+**Lighter on phones (25 December).** Nearly half of all drawing was shadows. The one from above is taken every sixth frame, plants are built from lumps with fewer corners (`D.plain`), townspeople are drawn up to 38 m. In Valparaíso: 1.03M triangles down to 0.79M, 260 draw calls down to 223. The owner compared the pictures: fine. The owner's phone (an iPhone 12, hot, no Low Power Mode) had not loaded this or the green's time limit yet: look for a `device` line in `speed.log`.
+
+**Why iPhones are so slow: http (25 December).** The panel's device test took 19.6 ms on an iPhone 12 and 17.2 ms on a newer one, 0.2 ms on the laptop: no compiler. WebKit turns it off for plain http pages that aren't localhost (Enhanced Security; WebKit bug 324968, `EnhancedSecurityTracking.cpp`). `serve.mjs --lan` and `--living` now also serve https one port up with a certificate they make themselves (`secure.mjs`, `home-cert/`, never in git), and send iPhones, iPads and Safari there. The phone warns once. Not yet confirmed on a phone: the `device` line should fall below 1 ms. https is another origin, so what a phone saved under http stays behind there. The numbers above were all taken without a compiler: judge the drawing again before making anything plainer.
+
+**https works; an iPhone 12 dies (25 December).** On a newer iPhone the device test fell from 17.2 to 0.30 ms and loading from 31 to 6.6 s. The owner: a lot cleaner, but just off smooth. Only one measurement, right after loading (21 a second, drawing 4.7 ms, already shrunk to 0.75), so what limits it is not known. An iPhone 12 (Chrome) crashed several times before its first measurement; the cause is not known, memory is the suspect. Phones on the home network now report every loading step and their speed by themselves (`trace.js` to `speed.log`, no panel needed): the last line of a `page` shows where it died. Memory in Valparaíso, measured in Chrome: 390 MB while loading (was 480), a trip 625 (was 800 and more, both towns at once: `forget` in `main.js`). About 70 MB of it are the 138,000 bounce shapes as separate objects (`phys.cols`), 28 MB the fine grid.
+
+**The iPhone 12's crash found (25 December).** It played Valparaíso at 40 to 57 a second and died each time a room took it to the snow house: two towns on top of each other. A guest's phone now loads the page again and starts in the room's town (`restart.js`, its seat waits). Not confirmed on the phone. Not covered: a phone that hosts, and trips in Adventure (only `forget` helps there). Newer phones start near 60 and sink to 30 to 40 in the snow house after a minute or two while the program takes 5 ms: the drawing or the heat, that is the next thing to look at.
+
+**Also (25 December).** Ball machines open the ball menu online too (`swap` in `net/online.js`; not in a match for letters or in Catch). Jeanette and Gooch are back at the snow house: since the overhaul only people with `wear` appear. Gus and Pip are still written down there without one.
+
+**The iPhone 12 plays the snow house (25 December).** The restart works: no crash. 35 to 48 pictures a second there with 4 to 6 ms of program, so the graphics chip is the limit. Half the sharpness saves next to nothing (measured on the Mac), triangles do: `lod.js` gives shadows and people and dogs further away rougher shapes, winter twigs have half their strokes, far and soft shadows take four samples instead of sixteen. Triangles a picture: Valparaíso 0.79M to 0.67M, snow house about 0.95M to 0.70M. Not measured on a phone yet. One newer phone (10.0.0.3) runs programs at 5.9 ms where others need 0.3 and sinks to 25 a second: its compiler seems half off (Lockdown Mode or something like it?), ask the owner. If it still drops: the snow (54k), brick lines (39k), clothes close by.
+
+**Also.** What others do in a room fades with distance (`from`, `faint` in `audio.js`). The selection page has its own layout on phones, upright and sideways (end of `select.css`); making your own person sideways was not looked at. Jeanette is about 70 now, with `set` hair (the short waves with more air, made in `body/store.js`). Mercury (painted from the owner's photos of the real one) and Callisto are family balls 25 and 26 (`joined` in the catalogue keeps the others' looks as they were).
+
+**Next.** Read the panel from the phone. If the drawing is the limit: fewer shadow triangles (leaves), then a 9-tap shadow filter. If the program is: a time budget for the searches (`scan`, scouts, kids, risk). Loading: `slim()` in the Blender towns (0.25 s), plants and pieces of the built town.
+

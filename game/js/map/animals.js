@@ -6,7 +6,9 @@
 import { tone, lin } from './shape.js';
 import { clamp, smooth, damp, angleDiff, TAU } from '../util.js';
 import { sfx } from '../audio.js';
-const { PI, sin, cos, atan2, hypot, max, min, abs, floor } = Math,
+import * as exact from '../sim/dmath.js'; // the same to the last bit in every browser
+const { PI, max, min, abs, floor } = Math,
+  { sin, cos, atan2, hypot } = exact,
   INK = '#2b2547',
   AHEAD = [0, PI / 2, 0]; // a lathe that lies along +z
 const P = (c, o) => ({ m: 'prop', c, s: null, ...o });
@@ -40,7 +42,7 @@ const skin = (out, f, nu, nv, c, o = {}) => {
 };
 /** a rounded lump: an egg with half sizes r and a squareness k. dir(t, e): the point at the angle t round it and e down from its top */
 const lump = ([x, y, z], [rx, ry, rz], k = 1) => {
-  const p = (v) => Math.sign(v) * abs(v) ** k;
+  const p = (v) => Math.sign(v) * exact.pow(abs(v), k);
   return (t, e, up = 0) => {
     const m = [p(sin(e)) * p(sin(t)), p(cos(e)), p(sin(e)) * p(cos(t))];
     return [x + m[0] * (rx + up), y + m[1] * (ry + up), z + m[2] * (rz + up)];
@@ -69,7 +71,7 @@ const stripe = (out, S, a, b, w, c, up = 0.002) => {
   skin(
     out,
     (u, v) => {
-      const k = (v - 0.5) * 2 * w * sin(PI * min(1, 0.12 + u * 0.88)) ** 0.7;
+      const k = (v - 0.5) * 2 * w * exact.pow(sin(PI * min(1, 0.12 + u * 0.88)), 0.7);
       return S(a[0] + dt * u + (de / l) * k, a[1] + de * u - (dt / l) * k, up);
     },
     10,
@@ -99,7 +101,7 @@ const soft = (out, pts, r, c, tip, nu = 12) => {
         m = hypot(...s) || 1,
         a = s.map((k) => k / m),
         b = [a[1] * d[2] - a[2] * d[1], a[2] * d[0] - a[0] * d[2], a[0] * d[1] - a[1] * d[0]],
-        w = r * Math.sqrt(max(0, 1 - max(0, (v - 0.93) / 0.07) ** 2)),
+        w = r * Math.sqrt(max(0, 1 - exact.sq(max(0, (v - 0.93) / 0.07)))),
         n = u * TAU;
       return p.map((k, i) => k + (a[i] * cos(n) + b[i] * sin(n)) * w);
     },
@@ -111,10 +113,14 @@ const soft = (out, pts, r, c, tip, nu = 12) => {
 const sitting = (t, e, up = 0) => {
   const y = (1 - cos(e)) / 2, // 0 at the top, 1 at the floor
     k = 1 - y,
-    r = sin(e) ** 0.62,
+    r = exact.pow(sin(e), 0.62),
     X = 0.082 + 0.066 * smooth(0, 0.75, y),
     Z = 0.075 + 0.082 * smooth(0, 0.8, y);
-  return [sin(t) * r * (X + up), max(0, 0.36 * k + (e < 1 ? up : 0)), 0.055 - 0.085 * y ** 0.8 + cos(t) * r * (Z + up)];
+  return [
+    sin(t) * r * (X + up),
+    max(0, 0.36 * k + (e < 1 ? up : 0)),
+    0.055 - 0.085 * exact.pow(y, 0.8) + cos(t) * r * (Z + up),
+  ];
 };
 const lying = lump([0, 0.088, -0.02], [0.142, 0.092, 0.215], 0.82);
 /** a stripe over the back of a cat that lies: from one side, over the top, to the other. z: how far along the back */
@@ -124,8 +130,12 @@ const band = (out, z, c) =>
     (u, v) => {
       const a = (u - 0.5) * 2.1,
         k = z + (v - 0.5) * 0.17 * cos(a * 1.35),
-        t = Math.sqrt(max(0, 1 - abs(k) ** 2.4)) ** 0.85;
-      return [sin(a) * 0.1445 * t, 0.088 + Math.sign(cos(a)) * abs(cos(a)) ** 0.82 * 0.0945 * t, -0.02 + k * 0.215];
+        t = exact.pow(Math.sqrt(max(0, 1 - exact.pow(abs(k), 2.4))), 0.85);
+      return [
+        sin(a) * 0.1445 * t,
+        0.088 + Math.sign(cos(a)) * exact.pow(abs(cos(a)), 0.82) * 0.0945 * t,
+        -0.02 + k * 0.215,
+      ];
     },
     18,
     2,
@@ -198,7 +208,7 @@ export const ANIMALS = {
         // ears: short, wide at the foot, as far apart as the head allows
         const ear = (u, v, k = 1, z = 0) => {
           const n = u * TAU,
-            r = (1 - v ** 1.5) ** 0.75 * k;
+            r = exact.pow(1 - exact.pow(v, 1.5), 0.75) * k;
           return [
             q * (0.094 + 0.03 * v) + sin(n) * 0.052 * r,
             0.158 + v * 0.088 * k + (1 - k) * 0.03,

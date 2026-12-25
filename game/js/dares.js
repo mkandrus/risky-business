@@ -8,16 +8,21 @@ import { handOf, throwAt } from './sim/throw.js';
  * o: { phys, place, ball, who: where the catcher stands, hand, aim, lob, t: when it leaves the hand }
  */
 export function lands(o, call, power) {
+  const w = landing(o, call, power);
+  let r = w.next();
+  while (!r.done) r = w.next();
+  return r.value;
+}
+/** the same a piece at a time, so a slow phone can spread one throw over several pictures: runs until done, and stops for breath every PIECE steps */
+const PIECE = 24;
+export function* landing(o, call, power) {
   const { phys, place, who: p } = o,
     j = new Judge(call),
     b = throwAt(phys, o.ball, o.hand, o.aim, power, o.lob, o.t);
-  let ok = false;
-  const bin = call.into && place.col.find((x) => x.t === 'cup' && x.s === call.into);
-  simulate(
-    phys,
-    b,
-    bin ? 4 : 3.3,
-    (e) => {
+  let ok = false,
+    from = 0;
+  const bin = call.into && place.col.find((x) => x.t === 'cup' && x.s === call.into),
+    hit = (e) => {
       j.feed(e);
       if (call.sac && j.ready) {
         ok = true;
@@ -25,7 +30,8 @@ export function lands(o, call, power) {
       }
       if (j.fail && !bin) return false;
     },
-    (s, i) => {
+    step = (s, n) => {
+      const i = from + n;
       if (i % 2 || call.sac) return;
       const t = i * DT;
       if (bin) {
@@ -48,8 +54,21 @@ export function lands(o, call, power) {
         ok = true;
         return false;
       }
-    },
-  );
+    };
+  /* anything that says stop, stops all of it, not just this piece */
+  let over = false;
+  const stops = (f) => (a, b) => {
+    const r = f(a, b);
+    if (r === false) over = true;
+    return r;
+  };
+  const onHit = stops(hit),
+    onStep = stops(step),
+    all = Math.round((bin ? 4 : 3.3) / DT);
+  for (; from < all && !over && !b.wet; from += PIECE) {
+    if (from) yield;
+    simulate(phys, b, Math.min(PIECE, all - from) * DT, onHit, onStep);
+  }
   return ok;
 }
 const STEPS = 20;

@@ -2,7 +2,7 @@
 import { sweet } from './throwfx/gauge.js';
 import { THREE } from './render.js';
 import { meet, solve, sentence } from './shots.js';
-import { lands, rating, shortlist, twist, whole } from './dares.js';
+import { landing, lands, rating, shortlist, twist, whole } from './dares.js';
 import { counts, nameAt, shout } from './parts.js';
 import { speedOf, leaveHand, handHigh } from './sim/throw.js';
 import { BTN, pack } from './sim/input.js';
@@ -72,26 +72,42 @@ export const Loop = {
       }
     return h;
   },
+  /** a finger on the picture while a shot is being called: add what is there. x and y from 0 to 1, from the top left */
+  pickAt(x, y) {
+    const at = (a, b) => {
+      const q = this.pointed(this.look(this.R.through(a, b)));
+      return q?.id && this.surf(q.id).call ? q.id : null;
+    };
+    /* a finger is thick: right under it first, then close around it */
+    let id = at(x, y);
+    for (let i = 0; i < 8 && !id; i++)
+      id = at(x + (Math.cos(i * 0.785) * 20) / innerWidth, y + (Math.sin(i * 0.785) * 20) / innerHeight);
+    if (!id) return Snd.sfx.tick();
+    this.hover = id;
+    this.addTarget();
+  },
   /** would a throw at this power, with this aim, do the job and come back to somewhere you can reach? */
   works(pw, h, q, call, who) {
-    const k = this.me,
-      c = call || k.call || newCall();
-    return lands(
-      {
-        phys: this.phys,
-        place: this.place,
-        ball: k.spec(),
-        who: who || k.a.pos,
-        hand: h,
-        aim: q.p,
-        lob: call ? !!call.back : this.lob || this.back,
-        t: this.phys.now + 0.06,
-      },
-      c,
-      pw,
-    )
-      ? 1
-      : 0;
+    return lands(this.throwing(h, q, call, who), call || this.me.call || newCall(), pw) ? 1 : 0;
+  },
+  /** everything a throw from here starts with */
+  throwing(h, q, call, who) {
+    return {
+      phys: this.phys,
+      place: this.place,
+      ball: this.me.spec(),
+      who: who || this.me.a.pos.clone(), // a check can take a few pictures, and you may walk on
+      hand: h,
+      aim: q.p,
+      lob: call ? !!call.back : this.lob || this.back,
+      t: this.phys.now + 0.06,
+    };
+  },
+  /** does this notch of the meter work? Small parts are only green if all of the notch does, not just its middle */
+  *tryNotch(i, fine, h, q) {
+    for (const f of fine ? [0.5, 0.15, 0.85] : [0.5])
+      if (!(yield* landing(this.throwing(h, q), this.me.call || newCall(), (i + f) / N))) return 0;
+    return 1;
   },
   /** where the ball will leave from once you have finished turning to face your aim. Without this the green is wrong for the first quarter second */
   aimHand() {
@@ -101,25 +117,37 @@ export const Loop = {
   get fine() {
     return !!this.me.call?.hits.some((s) => s.includes('.'));
   },
-  /** work out some more of the green on the meter: n notches, or all those close to power `by` */
-  scan(n, by = -1) {
+  /**
+   * Work out some more of the green on the meter: at most n notches, and no longer than ms. One throw takes a fast laptop 0.3 ms and a slow
+   * phone 5 to 20, so what doesn't fit goes on in the next picture, where it stopped.
+   */
+  scan(n, ms = 2) {
     const k = this.me;
     if (!k.data || k.st !== 'hand' || k.pend) {
-      this.zone = null;
+      this.zone = this.notch = null;
       return;
     }
     const h = this.aimHand(),
-      q = this.aimPoint();
+      q = this.aimPoint(),
+      fine = this.fine,
+      end = performance.now() + ms;
     this.aim = q;
     this.zone ||= new Uint8Array(N);
-    const fine = this.fine;
-    if (fine) n = by < 0 ? Math.max(1, Math.round(Math.min(n, 9) / 3)) : 11;
-    this.zi = this.zi || 0;
-    for (let i = 0; i < n; i++) {
-      this.zi = fine && by >= 0 ? clamp(Math.floor(by * N) - 5 + i, 0, N - 1) : (this.zi + 7) % N;
-      const at = (f) => this.works((this.zi + f) / N, h, q);
-      /* small parts: only green if the whole notch works, not just its middle */
-      this.zone[this.zi] = fine ? at(0.5) && at(0.15) && at(0.85) : at(0.5);
+    if (fine) n = Math.max(1, Math.round(Math.min(n, 9) / 3));
+    /* another call or another ball: what was begun answers an old question */
+    if (this.notch && (this.notch.call !== k.call || this.notch.ball !== k.data)) this.notch = null;
+    while (n > 0) {
+      if (!this.notch) {
+        this.zi = ((this.zi || 0) + 7) % N;
+        this.notch = { i: this.zi, call: k.call, ball: k.data, run: this.tryNotch(this.zi, fine, h, q) };
+      }
+      const r = this.notch.run.next();
+      if (r.done) {
+        this.zone[this.notch.i] = r.value;
+        this.notch = null;
+        n--;
+      }
+      if (performance.now() >= end) break;
     }
     const any = this.zone.some((z) => z);
     if (any && !this.hadLine) {
@@ -148,8 +176,8 @@ export const Loop = {
   },
   windUp() {
     this.back = !!this.me.call?.back;
-    if (this.fine) this.zone = null; /* fills in within a few frames. Better empty than out of date */
-    this.scan(N);
+    if (this.fine) this.zone = this.notch = null; /* fills in within a few frames. Better empty than out of date */
+    this.scan(N, 12);
     Snd.tension(0);
     this.fx.kick(0, 0, 0, -14, 0);
   },

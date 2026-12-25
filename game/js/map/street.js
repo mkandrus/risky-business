@@ -1,7 +1,9 @@
 // The street: floors, steps, walls that hold the hill up, railings, lamps, cables and everything people leave outside.
 import { TAU, dice, tone, mix } from './shape.js';
 import { arc, pickets, wall } from './houses.js';
-const { PI, sin, cos, min, max, hypot, floor, round } = Math;
+import * as exact from '../sim/dmath.js'; // the same to the last bit in every browser
+const { PI, min, max, floor, round } = Math,
+  { sin, cos, hypot } = exact;
 const near = (v, a) => v.map((q, i) => q + a[i]);
 /** an outline in the y-z plane, pulled sideways: [[z, y], ...] between x0 and x1 */
 export const slab = (out, x0, x1, pts, o) => out.in(x1, 0, 0, -PI / 2, (q) => q.prism(pts, 0, x1 - x0, o));
@@ -1059,7 +1061,7 @@ export const STREET = {
         C = it.cols || ['#fff1d6', '#f2552c', '#6fc4d8', '#ffc24a', '#e8447a', '#3f4bd1'];
       L.forEach((k, i) => {
         const [x, y, z] = at((i + 0.5) / L.length);
-        out.in(x, y, z, Math.atan2(-dz, dx), (q) => hang(q, 0, 0, 0, k, C[(i * 2 + (it.seed || 0)) % C.length], 0.05));
+        out.in(x, y, z, exact.atan2(-dz, dx), (q) => hang(q, 0, 0, 0, k, C[(i * 2 + (it.seed || 0)) % C.length], 0.05));
       });
     },
   },
@@ -1567,7 +1569,11 @@ export const STREET = {
         out.box(
           [(A[i][0] + A[i + 1][0]) / 2, (A[i][1] + A[i + 1][1]) / 2, 0.02],
           [hypot(A[i][0] - A[i + 1][0], A[i][1] - A[i + 1][1]) + 0.03, 0.44, 0.16],
-          { c: i % 2 ? tone(c, 0.3) : '#d9603c', roll: Math.atan2(A[i + 1][1] - A[i][1], A[i + 1][0] - A[i][0]), d: 1 },
+          {
+            c: i % 2 ? tone(c, 0.3) : '#d9603c',
+            roll: exact.atan2(A[i + 1][1] - A[i][1], A[i + 1][0] - A[i][0]),
+            d: 1,
+          },
         );
       // its flanks, for whoever sees it from the side
       out.span([a / 2 + 0.01, -0.4, -d], [w / 2 + off, h - 0.3, -0.05], { c, d: 1, skip: 'xy' });

@@ -2,6 +2,7 @@
 // Rules it keeps: a colour is a flat patch, never a gradient; every border between two patches is cut by the same brush strokes;
 // strokes live on the object (in metres, in its rest pose), so they never slide; all borders are antialiased against the pixel.
 
+import { D } from '../detail.js';
 export const VERT_PARS = /* glsl */ `
 attribute float ao;
 varying vec3 rbVp, rbVn, rbVw; varying float rbVo;
@@ -59,6 +60,15 @@ float rbPcf(sampler2DShadow t, vec3 c, float n) {
   for (int y = 0; y < 4; y++) for (int x = 0; x < 4; x++) o += wx[x] * wy[y] * texture(t, vec3(b + vec2(ox[x], oy[y]), c.z));
   return o / 2704.;
 }
+// the same idea with four taps, for what is far away or soft anyway. Only a phone uses it
+float rbPcf4(sampler2DShadow t, vec3 c, float n) {
+  float h = .9 / n; return .25 * (texture(t, vec3(c.xy + vec2(-h, -h), c.z)) + texture(t, vec3(c.xy + vec2(h, -h), c.z)) + texture(t, vec3(c.xy + vec2(-h, h), c.z)) + texture(t, vec3(c.xy + vec2(h, h), c.z)));
+}
+#if ${D.light ? 1 : 0}
+  #define rbPcfSoft rbPcf4
+#else
+  #define rbPcfSoft rbPcf
+#endif
 // 0 in shadow .. 1 in the sun. Near you the outline is precise; further off it comes from a coarser picture, so it gets simpler, not finer
 float rbSun(vec3 p, vec3 n) {
   float s = sqrt(max(0., 1. - pow(dot(n, uSunDir), 2.))), d = length(p - cameraPosition);
@@ -66,7 +76,7 @@ float rbSun(vec3 p, vec3 n) {
   float k = (1. - smoothstep(.86, .97, max(e.x, e.y))) * (1. - smoothstep(11., 17., d)), v = 1.;
   if (k < 1.) {
     vec3 f = (uFarM * vec4(p + n * (.02 + uShBox.y * 4.2 * s), 1.)).xyz, g = abs(f - .5) * 2.; float m = max(max(g.x, g.y), g.z);
-    if (m < .99) v = mix(rbPcf(uFar, vec3(f.xy, f.z - .1 / 420.), float(FAR_N)), 1., smoothstep(.9, .99, m));
+    if (m < .99) v = mix(rbPcfSoft(uFar, vec3(f.xy, f.z - .1 / 420.), float(FAR_N)), 1., smoothstep(.9, .99, m));
   }
   if (k > 0. && e.z < 1.) v = mix(v, rbPcf(uNear, vec3(c.xy, c.z - .03 / 120.), float(NEAR_N)), k);
   return v;
@@ -75,7 +85,7 @@ float rbSun(vec3 p, vec3 n) {
 float rbOver(vec3 p, vec3 n) {
   vec4 c = uOverM * vec4(p, 1.); vec2 e = abs(c.xy - .5) * 2.; float m = max(e.x, e.y);
   if (m > .96 || c.z > 1. || c.z < 0.) return 0.;
-  float o = rbPcf(uOver, vec3(c.xy, c.z - .9 / OVER_FAR), float(OVER_N)) - rbPcf(uOver, vec3(c.xy, c.z - .07 / OVER_FAR), float(OVER_N));
+  float o = rbPcfSoft(uOver, vec3(c.xy, c.z - .9 / OVER_FAR), float(OVER_N)) - rbPcfSoft(uOver, vec3(c.xy, c.z - .07 / OVER_FAR), float(OVER_N));
   return clamp(o, 0., 1.) * (1. - smoothstep(.8, .96, m));
 }
 // distance: first a colour loses its voice, then it becomes air

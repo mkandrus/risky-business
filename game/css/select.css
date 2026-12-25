@@ -5,7 +5,7 @@
 #sheet>.pick{position:absolute;inset:0;width:auto;max-width:none;margin:0;padding:0;animation-name:none}
 .pick .stage{position:absolute;inset:0;cursor:grab;touch-action:none}.pick .stage:active{cursor:grabbing}
 /* everybody at once, 16 at most, in two columns (on a phone in two rows): a portrait and a name. --half: how many in one. The one you are on lifts off in butter */
-.pick .names{position:absolute;z-index:2;left:clamp(1rem,2.4vw,3.4rem);top:2.4vh;display:grid;grid-template-columns:repeat(2,9.9rem);grid-auto-rows:clamp(3.2rem,calc(78vh/var(--half) - 1.5vh),6rem);gap:1.5vh 1.2rem;margin:0;padding:.6rem;list-style:none;overflow:visible}
+.pick .names{position:absolute;z-index:2;left:clamp(1rem,2.4vw,3.4rem);top:2.4dvh;display:grid;grid-template-columns:repeat(2,9.9rem);grid-auto-rows:clamp(3.2rem,calc(78dvh/var(--half) - 1.5dvh),6rem);gap:1.5dvh 1.2rem;margin:0;padding:.6rem;list-style:none;overflow:visible}
 .pick .names button{--s:var(--slab-ink);display:grid;grid-template-columns:3.4rem minmax(0,1fr);align-items:center;gap:.15rem;width:100%;min-height:0;height:100%;padding:0 .2rem;font-size:1.05rem;color:var(--cream)}
 .pick .names button::before{inset:.35rem -.9rem .35rem -.1rem}.pick .names button::after{inset:.75rem -1.1rem 0 .2rem}
 .pick .face{position:relative;display:grid;place-items:center;width:3.3rem;height:3.3rem;--cs:3.3rem}.pick img.face{object-fit:contain}
@@ -17,19 +17,19 @@
 .pick .seen{position:absolute;z-index:2;right:-.7rem;top:-.3rem;display:flex;gap:.2rem}
 .pick .seen b{max-width:5.6rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:.12rem .5rem .16rem;font-size:.85rem;font-weight:700;line-height:1.15;color:#1e1b45;background:var(--q);transform:rotate(-3deg);clip-path:polygon(0 8%,98% 0,100% 90%,3% 100%)}
 .pick .seen b.on::before{content:'✓ '}
-.pick .crowd{position:absolute;z-index:2;left:calc(clamp(1rem,2.4vw,3.4rem) + 22.8rem);top:3.4vh;width:9.6rem;display:grid;gap:.7rem;justify-items:start}
+.pick .crowd{position:absolute;z-index:2;left:calc(clamp(1rem,2.4vw,3.4rem) + 22.8rem);top:3.4dvh;width:9.6rem;display:grid;gap:.7rem;justify-items:start}
 .pick .crowd .key{--s:var(--slab-butter);min-height:0;padding:.3rem .9rem .4rem .8rem;font:400 1.45rem/1.1 var(--show);letter-spacing:.08em}
 .pick .crowd ul{display:grid;gap:.5rem;margin:0;padding:0;list-style:none}
 .pick .crowd li{display:grid;grid-template-columns:2rem minmax(0,1fr);column-gap:.5rem;align-items:center;--cs:2rem;color:var(--cream);line-height:1.1;text-shadow:0 0 .5rem #120f2e,0 0 .2rem #120f2e}
 .pick .crowd li>svg{grid-row:1/3;width:2rem;height:2rem}
 .pick .crowd li b,.pick .crowd li small{max-width:7rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .pick .crowd li small{font-size:.9rem;font-weight:700}.pick .crowd li.away{opacity:.5}
-.pick .said{position:absolute;z-index:2;left:clamp(1rem,2.4vw,3.4rem);bottom:calc(2.6vh + 4.4rem);max-width:22rem;margin:0!important;font-weight:700;color:var(--cream);text-shadow:0 0 .4rem #120f2e}
+.pick .said{position:absolute;z-index:2;left:clamp(1rem,2.4vw,3.4rem);bottom:calc(2.6dvh + 4.4rem);max-width:22rem;margin:0!important;font-weight:700;color:var(--cream);text-shadow:0 0 .4rem #120f2e}
 .pick .go [hidden],.pick .crowd [hidden]{display:none}
 .pick.locked .names li button:not([aria-current=true]){opacity:.6}
 /* the name heads the numbers and breaks out over the edge of the paper */
 .pick .big:not(button){--f:4.6rem;margin:0 0 0 -4.6rem;height:5.6rem;display:flex;align-items:center;white-space:nowrap}.pick .big .shout{font-size:min(var(--f),calc(25rem/var(--n)))}
-.pick .go{position:absolute;z-index:2;left:clamp(1rem,2.4vw,3.4rem);bottom:2.6vh;display:flex;align-items:center;gap:1.6rem}
+.pick .go{position:absolute;z-index:2;left:clamp(1rem,2.4vw,3.4rem);bottom:2.6dvh;display:flex;align-items:center;gap:1.6rem}
 .pick .go .txt{--s:var(--slab-ink);color:var(--cream);padding:.5rem 1.05rem .5rem .55rem}
 /* the numbers: ten strokes, as many painted as there are points */
 .pick .side{position:absolute;z-index:1;right:0;top:0;bottom:0;width:min(32rem,40vw);display:flex;flex-direction:column;justify-content:space-between;gap:.35rem;padding:1.7rem clamp(1.2rem,2.4vw,3rem) 2rem 8.6rem;pointer-events:none}
@@ -45,18 +45,18 @@
 .pick .mv canvas{display:block;width:100%;aspect-ratio:16/10}
 .pick.done .big:not(button),.pick.done .crowd,.pick.done .said,.pick.done .names,.pick.done .side,.pick.done .go{opacity:0;transition:opacity .15s}#sheet:has(.pick.done)::after{transform:translateX(110%);transition:transform .22s ease-in}
 @media(max-aspect-ratio:1/1){
-  #sheet:has(.pick)::after{left:-1rem;right:-1rem;width:auto;top:var(--cut,47.5vh);background:linear-gradient(177deg,transparent 0 1.4rem,var(--hot) 1.5rem 2.3rem,var(--cream) 2.4rem)}
+  #sheet:has(.pick)::after{left:-1rem;right:-1rem;width:auto;top:var(--cut,47.5dvh);background:linear-gradient(177deg,transparent 0 1.4rem,var(--hot) 1.5rem 2.3rem,var(--cream) 2.4rem)}
   /* the name on top, then the person, then faces alone: the name of the one you are on is big enough */
   .pick .big:not(button){position:fixed;left:50%;top:.7rem;margin:0;transform:translateX(-50%);height:auto}.pick .big .shout{font-size:min(3.3rem,calc(19rem/var(--n)))}
-  .pick .names{left:0;right:0;top:53.5vh;grid-template-columns:repeat(var(--half),max-content);--fs:min(2.9rem,calc((100vw - 2.4rem)/var(--half) - .4rem));justify-content:space-between;grid-auto-rows:max-content;gap:.7rem 0;padding:0 1.2rem}
+  .pick .names{left:0;right:0;top:53.5dvh;grid-template-columns:repeat(var(--half),max-content);--fs:min(2.9rem,calc((100vw - 2.4rem)/var(--half) - .4rem));justify-content:space-between;grid-auto-rows:max-content;gap:.7rem 0;padding:0 1.2rem}
   .pick .names button{display:block;width:max-content;min-height:0;height:auto;padding:0;font-size:0}.pick .names button::before,.pick .names button::after{display:none}
   .pick .face{width:var(--fs);height:var(--fs);--cs:var(--fs)}.pick .face b{font-size:1.1rem;top:.5rem}
   .pick .names button[aria-current=true] .face{box-shadow:0 0 0 .22rem var(--cream),0 0 0 .5rem var(--hot)}
-  .pick .side{left:0;width:auto;top:69vh;bottom:1.3rem;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:repeat(3,max-content) max-content 1fr;align-content:start;gap:.55rem 1.4rem;padding:0 1.2rem}
+  .pick .side{left:0;width:auto;top:69dvh;bottom:1.3rem;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:repeat(3,max-content) max-content 1fr;align-content:start;gap:.55rem 1.4rem;padding:0 1.2rem}
   .pick .st{grid-template-columns:3.4rem minmax(0,1fr) 1.5rem;gap:.4rem}.pick .ten{-webkit-mask:none;mask:none;height:1rem}
   .pick .hand{grid-column:1;margin:.2rem 0 0!important;gap:.4rem;white-space:nowrap;align-self:start}.pick .hand svg{width:1.4rem;height:1.4rem}
   .pick .mv{grid-column:2;grid-row:4/span 2;align-self:end;margin:0;padding-left:1.3rem}.pick .side h3{font-size:1.7rem;margin-bottom:-.6rem!important}
-  .pick .go{left:1.2rem;bottom:1.3rem;gap:.4rem .9rem;flex-wrap:wrap;max-width:50vw}.pick .go .txt{padding-right:.85rem}.pick .said{left:1.2rem;bottom:auto;top:calc(47.5vh - 2.4rem);max-width:60vw}
+  .pick .go{left:1.2rem;bottom:1.3rem;gap:.4rem .9rem;flex-wrap:wrap;max-width:50vw}.pick .go .txt{padding-right:.85rem}.pick .said{left:1.2rem;bottom:auto;top:calc(47.5dvh - 2.4rem);max-width:60vw}
   .pick.locked .hand{visibility:hidden}
   .pick .crowd{left:1.2rem;top:4.4rem;width:7.4rem;gap:.5rem}.pick .crowd .key{font-size:1.1rem}
   .pick .crowd ul{gap:.35rem}.pick .crowd li{--cs:1.5rem;grid-template-columns:1.5rem minmax(0,1fr);font-size:.9rem}.pick .crowd li>svg{width:1.5rem;height:1.5rem}.pick .crowd li small{font-size:.75rem}
@@ -66,7 +66,7 @@
 
 /* ---- make your own person (js/ui/maker.js): the same place. Left: parts, what there is of it, colours. Right: name, points, move ---- */
 .pick .new .face svg{width:3rem;height:3rem;overflow:visible}
-.maker .make{position:absolute;z-index:2;left:clamp(1rem,2.4vw,3.4rem);top:2.6vh;bottom:calc(2.6vh + 5rem);width:25.5rem;display:flex;flex-direction:column;gap:1.1rem}
+.maker .make{position:absolute;z-index:2;left:clamp(1rem,2.4vw,3.4rem);top:2.6dvh;bottom:calc(2.6dvh + 5rem);width:25.5rem;display:flex;flex-direction:column;gap:1.1rem}
 .maker .tabs{display:flex;gap:.1rem;margin-left:-.5rem}
 .maker .tabs button{--s:none;min-height:2.6rem;padding:.4rem .8rem .5rem .7rem;font-size:1.15rem;color:var(--cream);text-shadow:0 0 .5rem #120f2e}
 .maker .tabs button:is([aria-selected=true],:hover,:focus-visible){--s:var(--slab-butter);color:var(--ink);text-shadow:none}
@@ -107,7 +107,7 @@
 @media(max-aspect-ratio:1/1){
   /* the person on top with the name, below on paper one thing at a time. The last page has the points and the move */
   .maker .side{position:static}
-  #sheet:has(.maker){--cut:47.5vh;--cut:47.5dvh}
+  #sheet:has(.maker){--cut:47.5dvh;--cut:47.5dvh}
   /* tabs, what there is, colours. If the screen is too low for all of it, what there is scrolls */
   .maker .make{left:0;right:0;width:auto;top:calc(var(--cut) + 2.2rem);bottom:4.7rem;gap:.4rem}
   .maker .tabs{margin:0;padding:0 .7rem;justify-content:space-between;gap:0}
@@ -132,10 +132,52 @@
 }
 /* a phone with the browser's own bars on it: less street, so that the rest still fits (stageCam in js/ui/stage.js steps back as well) */
 @media(max-aspect-ratio:1/1) and (max-height:740px){
-  #sheet:has(.maker){--cut:36vh;--cut:36dvh}
+  #sheet:has(.maker){--cut:36dvh;--cut:36dvh}
   .maker.you .side>.mv{--mw:.62}.maker.you .side h3{font-size:1.2rem}.maker.you .side>.count{margin:0!important;line-height:1.2}
   .maker.you .step,.maker.you .step:has(+.step){bottom:-.5rem}
   .maker .pegs{--of:6}.maker .pegs[data-part=shape]{--ps:5rem}
 }
 /* a low, wide window: five in a row, so that the last row is not behind the colours */
 @media(min-aspect-ratio:1001/1000) and (max-height:690px){.maker .pegs:not([data-part=shape]){grid-template-columns:repeat(5,4.4rem);gap:.6rem .8rem}.maker .pegs:not([data-part=shape]) .peg{width:4.4rem;height:4.4rem}.maker .mv{width:80%}}
+
+/* ---- a phone upright with the browser's bars on it: no room for the little film. The name of the move stands beside the buttons ---- */
+@media(max-aspect-ratio:1/1) and (max-height:740px){
+  .pick:not(.maker) :is(.mv canvas,.hand){display:none}
+  .pick:not(.maker) .names{top:52dvh}
+  .pick:not(.maker) .side{top:68dvh;gap:.5rem 1.4rem}
+  .pick:not(.maker) .mv{grid-column:1/-1;grid-row:4;align-self:start;margin:.1rem 0 0;padding:0}
+  .pick:not(.maker) .names button[aria-current=true] .face{box-shadow:0 0 0 .16rem var(--cream),0 0 0 .36rem var(--hot)}
+}
+/* the move as a line like the others: painted on ink it would look like one more button */
+@media(max-aspect-ratio:1/1) and (max-height:740px),(min-aspect-ratio:1001/1000) and (max-height:480px){
+  .pick:not(.maker) .side h3{display:flex;align-items:baseline;gap:.7rem;margin:0!important;padding:0;font-size:1.3rem;color:var(--ink);transform:none}
+  .pick:not(.maker) .side h3::before{content:'Move';position:static;border:0;border-image:none;font:700 1rem/1.2 var(--text);text-transform:none;letter-spacing:0}
+}
+/* ---- a phone on its side: faces on the left, the person in the middle, their numbers on a narrow sheet. Nothing on top of anything ---- */
+@media(min-aspect-ratio:1001/1000) and (max-height:480px){
+  #sheet:has(.pick:not(.maker)){--sw:calc(16rem + env(safe-area-inset-right))}
+  #sheet:has(.pick:not(.maker))::after{width:calc(var(--sw) + 1rem)}
+  .pick:not(.maker){--in:calc(.9rem + env(safe-area-inset-left));--fs:min(2.9rem,calc((100dvh - 6.4rem)/4 - .55rem))}
+  .pick:not(.maker) .names{left:var(--in);top:.7rem;grid-template-columns:repeat(4,var(--fs));grid-auto-rows:var(--fs);gap:.55rem;padding:0}
+  .pick:not(.maker) .names button{display:block;width:var(--fs);height:var(--fs);min-height:0;padding:0;font-size:0}
+  .pick:not(.maker) .names button::before,.pick:not(.maker) .names button::after{display:none}
+  .pick:not(.maker) .face{width:var(--fs);height:var(--fs);--cs:var(--fs)}
+  .pick:not(.maker) .names button[aria-current=true]{transform:none}
+  .pick:not(.maker) .names button[aria-current=true] .face{box-shadow:0 0 0 .16rem var(--cream),0 0 0 .36rem var(--hot)}
+  .pick:not(.maker) .new .face svg{width:var(--fs);height:var(--fs)}
+  .pick:not(.maker) .seen{right:-.3rem;top:-.4rem}.pick:not(.maker) .seen b{max-width:3.2rem;padding:.05rem .3rem .1rem;font-size:.7rem}
+  .pick:not(.maker) .crowd{left:auto;right:calc(var(--sw) + .1rem);top:.7rem;width:5.3rem;gap:.4rem}
+  .pick:not(.maker) .crowd .key{font-size:1rem;padding:.25rem .5rem .3rem .4rem}
+  .pick:not(.maker) .crowd li b{max-width:3.8rem}
+  .pick:not(.maker) .crowd ul{gap:.3rem}.pick:not(.maker) .crowd li{--cs:1.3rem;grid-template-columns:1.3rem minmax(0,1fr);font-size:.85rem}
+  .pick:not(.maker) .crowd li>svg{width:1.3rem;height:1.3rem}.pick:not(.maker) .crowd li small{display:none}.pick:not(.maker) .crowd li>svg{grid-row:1}
+  .pick:not(.maker) .side{width:var(--sw);justify-content:flex-start;gap:.3rem;padding:.6rem calc(1rem + env(safe-area-inset-right)) .7rem 4.1rem}
+  .pick:not(.maker) .big:not(button){margin:0 0 .2rem -1.6rem;height:3rem}.pick:not(.maker) .big:not(button) .shout{font-size:min(2.3rem,calc(11.5rem/var(--n)))}
+  .pick:not(.maker) .st{grid-template-columns:3.5rem minmax(0,1fr) 1.3rem;gap:.5rem;line-height:1.15}.pick:not(.maker) .st b{font-size:1.15rem}
+  .pick:not(.maker) .ten{-webkit-mask:none;mask:none;height:.8rem}
+  .pick:not(.maker) :is(.mv canvas,.hand){display:none}
+  .pick:not(.maker) .mv{margin-top:.35rem}
+  .pick:not(.maker) .go{left:var(--in);bottom:.7rem;gap:.9rem}
+  .pick:not(.maker) .go .big{font-size:1.4rem;min-height:2.9rem}
+  .pick:not(.maker) .said{left:calc(var(--in) + 15rem);bottom:.8rem;max-width:12rem;font-size:.9rem}
+}

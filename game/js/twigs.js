@@ -6,6 +6,7 @@ import * as THREE from 'three';
 import { paint } from './paint.js';
 import { plant } from './paint/foliage.js';
 import { hex } from './paint/palette.js';
+import { D } from './detail.js';
 const dice = (s) => () => ((s = (s * 16807) % 2147483647), s / 2147483647),
   /** bare wood: colour, strokes a card, how far they spread, how thick at the foot */
   WOOD = {
@@ -62,8 +63,8 @@ class Pile {
     const P = [[x, y + h, z]],
       N = [[0, 1, 0]],
       I = [],
-      n = 26,
-      J = 7,
+      n = D.plain ? 14 : 26,
+      J = D.plain ? 4 : 7,
       q = r() * 6;
     for (let j = 1; j <= J; j++)
       for (let i = 0; i < n; i++) {
@@ -228,7 +229,10 @@ export function growTwigs(cards, scene) {
       });
       continue;
     }
-    const [col, n, wide, thick] = WOOD[kind] || WOOD.twig,
+    /* a phone: half the strokes, each a little broader */
+    const [col, all_, wide, thick_] = WOOD[kind] || WOOD.twig,
+      n = D.plain ? 2 : all_,
+      thick = D.plain ? thick_ * 1.3 : thick_,
       base = hex(col);
     for (const q of list) {
       const [X, Y, Z] = frame(q.slice(3, 6)),

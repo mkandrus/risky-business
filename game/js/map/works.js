@@ -3,6 +3,7 @@
 import { tone } from './shape.js';
 import { arc, awning } from './houses.js';
 import { slab } from './street.js';
+import * as exact from '../sim/dmath.js'; // the same to the last bit in every browser
 const { PI } = Math,
   INK = '#2b2547',
   CREAM = '#fff1d6',
@@ -366,7 +367,7 @@ export const WORKS = {
         for (let i = 0; i < nx; i++)
           for (let j = 0; j < nz; j++) {
             const z = (j / (nz - 1) - 0.5) * (D - 2 * r - 0.06);
-            out.ball([x + (i / (nx - 1) - 0.5) * (t - 0.12 - 2 * r), top + 0.21 + r - z * Math.tan(a), 0.02 + z], r, {
+            out.ball([x + (i / (nx - 1) - 0.5) * (t - 0.12 - 2 * r), top + 0.21 + r - z * exact.tan(a), 0.02 + z], r, {
               m: 'prop',
               c,
               seg: 10,

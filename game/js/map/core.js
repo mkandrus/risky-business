@@ -2,6 +2,7 @@
 import { KIT } from './kit.js';
 import { Out } from './shape.js';
 import { limbsOf, lumpMesh } from './plants.js';
+import * as exact from '../sim/dmath.js'; // the same to the last bit in every browser
 /** the camera goes through these and they fade in front of it (loose.js), as does everything made of leaves or cloth (shape.js) */
 const LOOSE = new Set([
   'tree',
@@ -61,8 +62,8 @@ export class Shade {
             vx = P[C] - P[A],
             vy = P[C + 1] - P[A + 1],
             vz = P[C + 2] - P[A + 2],
-            s = Math.min(40, Math.ceil(Math.hypot(ux, uy, uz) / 0.4)),
-            t = Math.min(40, Math.ceil(Math.hypot(vx, vy, vz) / 0.4));
+            s = Math.min(40, Math.ceil(exact.hypot(ux, uy, uz) / 0.4)),
+            t = Math.min(40, Math.ceil(exact.hypot(vx, vy, vz) / 0.4));
           if (s * t < 2 && (i / 3) % 3) continue;
           for (let q = 0; q <= s; q++)
             for (let r = 0; r <= t * (1 - q / s) + 1e-6; r++) {
@@ -105,7 +106,7 @@ const DIRS = Array.from({ length: 10 }, (_, i) => {
   const y = 1 - (i + 0.5) / 10,
     r = Math.sqrt(1 - y * y),
     a = i * 2.39996;
-  return [Math.cos(a) * r, y, Math.sin(a) * r];
+  return [exact.cos(a) * r, y, exact.sin(a) * r];
 });
 export const shadeFor = (doc) =>
   new Shade(
@@ -148,9 +149,9 @@ export function placeOf(doc, outs) {
           for (const [a, b, r0, r1] of limbs)
             for (let k = 0; k < 6; k++) {
               const P = (e, r, j) => [
-                  e[0] + Math.sin((j * Math.PI) / 3) * r,
+                  e[0] + exact.sin((j * Math.PI) / 3) * r,
                   e[1],
-                  e[2] + Math.cos((j * Math.PI) / 3) * r,
+                  e[2] + exact.cos((j * Math.PI) / 3) * r,
                 ],
                 r = (r0 + r1) / 2;
               T.push([P(a, r, k), P(a, r, k + 1), P(b, r, k + 1)], [P(a, r, k), P(b, r, k + 1), P(b, r, k)]);

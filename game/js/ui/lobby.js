@@ -9,6 +9,7 @@ import { el, from } from './el.js';
 import { capsule } from './shapes.js';
 import { deep } from './shout.js';
 import { find } from '../net/cast.js';
+import { qrSvg } from '../qr.js';
 /** bars, and the number only when it is bad: a colour alone would not say it */
 export const pingBars = (ms, gone) => {
   if (gone || ms === undefined || ms === null) return from('<span class="ping"></span>');
@@ -223,6 +224,31 @@ export function rooms(o) {
       byHand && S.link && el('input.url', { readOnly: true, value: S.link.url, 'aria-label': 'Invite link', data: { k: 'url' }, onfocus: (e) => e.target.select() }), // prettier-ignore
     );
   };
+  /** the host's screen in a living room: a square to point a phone at, or why phones can't come */
+  const sofa = () => {
+    if (!S.hosting || !S.code) return null;
+    const own = /^(localhost|127\.0\.0\.1|\[::1\])$/.test(globalThis.location?.hostname || ''); // prettier-ignore
+    if (S.link?.reach !== 'home') {
+      if (!own || S.link?.reach === 'away') return null;
+      return el('p.why', {}, S.open ? 'This computer is on no Wi-Fi network, so phones can’t join.' : 'Phones can’t reach this computer yet. Stop the game’s server, then double-click “Living room” in the game folder.'); // prettier-ignore
+    }
+    const short = (a) => a.replace(/^https?:\/\//, ''),
+      at = S.lan?.length ? S.lan.map(short) : [short(new URL(S.link.url).origin)];
+    return el(
+      'div.sofa',
+      {},
+      from(`<div class="qr">${qrSvg(S.link.url, 'Point a phone camera here to join')}</div>`),
+      el(
+        'div',
+        {},
+        el('p', {}, 'On the same Wi-Fi, point a phone’s camera at the square.'),
+        el('p', {}, 'If an iPhone warns you: Show Details, then “visit this website”.'),
+        el('p', {}, 'Or open this on the phone, press Online and type the code:'),
+        el('b.at', {}, at[0]),
+        at.length > 1 && el('small', {}, 'If that doesn’t load: ' + at.slice(1).join(' or ')),
+      ),
+    );
+  };
   const room = () => {
     const playing = S.phase === 'play',
       late = S.seats.filter((p) => !p.ready && !p.host && p.here).length,
@@ -237,6 +263,7 @@ export function rooms(o) {
           {},
           el('h2', {}, playing ? 'Playing' : 'Room'),
           S.code && share(),
+          sofa(),
           why(),
           el(
             'ul.slots',

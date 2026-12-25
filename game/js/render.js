@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { growTwigs } from './twigs.js';
 import { T, define } from './tuning.js';
 import { filesOf } from './local.js';
-import { photo } from './paint.js';
+import { photo, writtenDown } from './paint.js';
 import { hex } from './paint/palette.js';
 import { L, refresh } from './paint/light.js';
 import { Shadows } from './paint/shadows.js';
@@ -13,6 +13,8 @@ import { slim } from './paint/slim.js';
 import { OWN, drawn } from './paint/drawn.js';
 import { clearTracks } from './paint/snow.js';
 import { fsv, blurF, finalF, smoothF } from './paint/post.js';
+import { D } from './detail.js';
+import { lighten } from './lod.js';
 export { THREE };
 const V3 = new THREE.Vector3(),
   srgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255);
@@ -38,7 +40,6 @@ function raw(b64, T) {
   for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i);
   return new T(u.buffer);
 }
-const LEAST = 0.75;
 export function decodeGeo(d) {
   const g = new THREE.BufferGeometry(),
     q = raw(d.p, Uint16Array),
@@ -172,12 +173,13 @@ export class Renderer {
     this.scene = new THREE.Scene();
     this.cam = new THREE.PerspectiveCamera(60, 1, 0.05, 1200);
     this.scale = 1;
+    this.look_ = 0;
     this.fps = 60;
     this.lens = { fov: 62, fish: 0.35 };
     G.noise.value = noiseTex();
     const hf = THREE.HalfFloatType,
       opt = { type: hf, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter };
-    this.rt = new THREE.WebGLRenderTarget(4, 4, { ...opt, samples: 4, depthTexture: new THREE.DepthTexture(4, 4, THREE.UnsignedIntType) }); // prettier-ignore
+    this.rt = new THREE.WebGLRenderTarget(4, 4, { ...opt, samples: D.samples, depthTexture: new THREE.DepthTexture(4, 4, THREE.UnsignedIntType) }); // prettier-ignore
     this.b1 = new THREE.WebGLRenderTarget(4, 4, { ...opt, depthBuffer: false });
     this.b2 = this.b1.clone();
     this.last = new THREE.WebGLRenderTarget(4, 4, { minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, depthBuffer: false }); // prettier-ignore
@@ -240,6 +242,7 @@ export class Renderer {
       uMid: f(new THREE.Vector2()),
     });
     this.u = this.fin.uniforms;
+    if (D.crisp) this.fin.defines = { CRISP: D.crisp.toFixed(2) };
     this.smooth = m(smoothF, { tA: f(this.last.texture), uPx: f(new THREE.Vector2()) });
     this.shadows = new Shadows(this.scene);
     this.sun = this.shadows.sun;
@@ -266,20 +269,27 @@ export class Renderer {
   size() {
     const w = innerWidth || 1280,
       h = innerHeight || 720,
-      d = Math.min(devicePixelRatio || 1, this.full ? 3 : 2) * this.scale,
-      k = this.full ? (d > 1.4 ? 1 : 1.5) : T.grade.sharp * (d > 1.4 ? 0.8 : 1);
+      d = Math.min(devicePixelRatio || 1, this.full ? D.close : D.dpr) * this.scale,
+      k = D.light ? 1 : this.full ? (d > 1.4 ? 1 : 1.5) : T.grade.sharp * (d > 1.4 ? 0.8 : 1);
+    /* a phone: the last pass fills more of the screen's own pixels than the scene is drawn with, and sharpens on the way. It stays
+       that size when the scene shrinks on a slow one */
+    const o = D.out ? Math.max(d, Math.min(devicePixelRatio || 1, this.full ? D.close : D.out)) : d,
+      sw = Math.max(2, Math.round(w * d * k)),
+      sh = Math.max(2, Math.round(h * d * k));
     this.r.setPixelRatio(1);
-    this.W = Math.max(2, Math.round(w * d));
-    this.H = Math.max(2, Math.round(h * d));
+    this.W = Math.max(2, Math.round(w * o));
+    this.H = Math.max(2, Math.round(h * o));
     this.r.setSize(this.W, this.H, false);
     this.sharp = T.grade.sharp;
     this.stale = false;
-    this.rt.setSize(Math.round(this.W * k), Math.round(this.H * k));
-    this.last.setSize(this.W, this.H);
+    this.rt.setSize(sw, sh);
+    this.last.setSize(D.smooth ? this.W : 1, D.smooth ? this.H : 1);
     this.smooth.uniforms.uPx.value.set(1 / this.W, 1 / this.H);
-    this.b1.setSize(this.W >> 3 || 1, this.H >> 3 || 1);
-    this.b2.setSize(this.W >> 3 || 1, this.H >> 3 || 1);
-    this.u.uRes.value.set(this.W, this.H);
+    /* the glow is as wide as it was: an eighth of what the scene is drawn with */
+    const g = D.out ? d / o : 1;
+    this.b1.setSize(Math.round(this.W * g) >> 3 || 1, Math.round(this.H * g) >> 3 || 1);
+    this.b2.setSize(this.b1.width, this.b1.height);
+    this.u.uRes.value.set(D.out ? sw : this.W, D.out ? sh : this.H); // how far the last pass looks is counted in these
     this.asp = w / h;
     this.u.uAsp.value = this.asp;
   }
@@ -401,6 +411,22 @@ export class Renderer {
       up = m > 0.92 ? Math.min(1.3, 0.92 - Math.log(Math.max(1e-3, 1 - (m - 0.92) / 0.08)) / 2.2) / m : 1;
     return c.setRGB(...p.map((v) => v * up));
   }
+  /** the other way round: the direction in the world of a point on the screen (0..1), fisheye and all */
+  through(x, y, out = new THREE.Vector3()) {
+    const f = this.u.uFish.value,
+      m = Math.hypot(this.asp, 1);
+    let a = ((x * 2 - 1) * this.asp) / m,
+      b = (1 - y * 2) / m;
+    if (f > 0.01) {
+      const r = Math.hypot(a, b) || 1e-5,
+        s = Math.tan(r * f) / Math.tan(f) / r;
+      a *= s;
+      b *= s;
+    }
+    this.cam.updateMatrixWorld();
+    out.set((a * m) / this.asp, b * m, 0.5).unproject(this.cam);
+    return out.sub(new THREE.Vector3().setFromMatrixPosition(this.cam.matrixWorld)).normalize();
+  }
   /** Screen position (0..1) of a world point, accounting for the fisheye. z<0 when behind. */
   project(p, out = new THREE.Vector3()) {
     out.copy(p).project(this.cam);
@@ -429,7 +455,7 @@ export class Renderer {
   /** what the ball mirrors. The street stands still, so one picture is enough until you have gone somewhere else */
   mirror(ball) {
     const { r } = this;
-    if (!this.cubeAt || (this.cubeFace > 5 && this.cubeAt.distanceTo(ball.position) > 7)) {
+    if (!this.cubeAt || (this.cubeFace > 5 && this.cubeAt.distanceTo(ball.position) > D.mirror)) {
       this.cubeFace = this.cubeAt ? 0 : -1;
       (this.cubeAt ||= new THREE.Vector3()).copy(ball.position);
       this.cubeCam.position.copy(ball.position);
@@ -470,11 +496,12 @@ export class Renderer {
     cam.updateProjectionMatrix();
     cam.updateMatrixWorld();
     u.uFish.value = this.lens.fish;
-    L.uPix.value = (2 * half) / this.H;
+    L.uPix.value = (2 * half) / (D.out ? this.rt.height : this.H); // a pixel of the scene: thin things are widened to it
     G.time.value += dt;
     refresh(G.time.value, G.sun.value);
     this.grade(dt);
     u.uCam.value.set(1 / cam.near, 1 / cam.near - 1 / cam.far, Math.tan((cam.fov * Math.PI) / 360), T.grade.touch);
+    if (D.light && this.look_++ % 90 === 0) lighten(this.scene); // also whoever came in since
     this.shadows.update(this.at.copy(ball ? ball.position : cam.position), cam);
     r.shadowMap.needsUpdate = true;
     r.setRenderTarget(this.rt);
@@ -495,11 +522,13 @@ export class Renderer {
     r.setRenderTarget(this.b1);
     r.render(this.fsScene, this.fsCam);
     q.material = this.fin;
-    r.setRenderTarget(this.last);
+    r.setRenderTarget(D.smooth ? this.last : null);
     r.render(this.fsScene, this.fsCam);
-    q.material = this.smooth;
-    r.setRenderTarget(null);
-    r.render(this.fsScene, this.fsCam);
+    if (D.smooth) {
+      q.material = this.smooth;
+      r.setRenderTarget(null);
+      r.render(this.fsScene, this.fsCam);
+    }
     u.uSat.value = this.satWas;
     if (dt > 0 && dt < 0.2 && document.visibilityState === 'visible') {
       this.fps += (1 / dt - this.fps) * 0.04;
@@ -507,7 +536,7 @@ export class Renderer {
       if (this.adapt > 2.5) {
         this.adapt = 0;
         // never blockier than three quarters of the screen
-        const least = this.full ? Math.min(1, 2 / (devicePixelRatio || 1)) : LEAST;
+        const least = this.full ? Math.min(1, D.close / (devicePixelRatio || 1)) : D.least;
         if (this.fps < 42 && this.scale > least) {
           this.scale = Math.max(least, this.scale * 0.85);
           this.stale = true;
@@ -520,23 +549,18 @@ export class Renderer {
     }
   }
 }
-const pack = new Map(); // small textures arrive together in one file
+/* every photograph only lends its average colour, and those are written down: the pictures (13 MB of them) are never fetched */
 export async function loadTextures() {
-  const r = await fetch('data/textures.json');
-  if (!r.ok) throw new Error('could not load textures');
-  for (const t of await r.json()) {
-    const s = atob(t.jpg),
-      u = new Uint8Array(s.length);
-    for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i);
-    pack.set(t.name, URL.createObjectURL(new Blob([u], { type: 'image/jpeg' })));
-  }
+  const r = await fetch('data/colours.json');
+  if (!r.ok) throw new Error('could not load colours');
+  writtenDown(await r.json());
 }
 export const loadImage = (url) =>
   new Promise((ok, no) => {
     const i = new Image();
     i.onload = () => ok(i);
     i.onerror = () => no(new Error('could not load ' + url));
-    i.src = pack.get(url) || url;
+    i.src = url;
   });
 const texCache = new Map(),
   DOT = document.createElement('canvas');
@@ -550,12 +574,16 @@ export function tex(url, srgb = false) {
   if (srgb) t.colorSpace = THREE.SRGBColorSpace;
   // every file is a photograph, and photographs only lend their average colour. The pictures themselves never reach the graphics card
   const flat = srgb && photo(t, url);
-  t.ready = !srgb
+  const dot = () => {
+    t.image = DOT;
+    t.needsUpdate = true;
+  };
+  if (srgb && !flat) dot();
+  t.ready = !flat
     ? Promise.resolve()
     : loadImage(url).then((i) => {
         flat(i);
-        t.image = DOT;
-        t.needsUpdate = true;
+        dot();
       });
   texCache.set(url, t);
   return t;
@@ -714,6 +742,8 @@ export async function loadPlace(R, id, look = '', onProgress = () => {}) {
     g.add(o);
   }
   if (d.cards) growTwigs(d.cards, g);
+  // the packed geometry has been unpacked: a phone needs the memory. Which kinds there were stays (world.js asks about snow)
+  if (D.light) for (const k of Object.keys(d.mesh)) d.mesh[k] = true;
   R.scene.add(g);
   d.group = g;
   return d;

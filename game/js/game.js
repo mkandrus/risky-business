@@ -412,13 +412,17 @@ export class Game {
       this.recK = k;
     }
   }
+  /** how far something is from your ears, and on which side: [metres, -1 left .. 1 right] */
+  earshot(p) {
+    const cam = this.R.cam,
+      d = V(p.x, p.y, p.z).sub(cam.position),
+      dist = d.length();
+    return [dist, d.normalize().dot(V(1, 0, 0).applyQuaternion(cam.quaternion))];
+  }
   onHit(k, e) {
     this.locals.hit(k, e);
-    const cam = this.R.cam,
-      d = V(e.x, e.y, e.z).sub(cam.position),
-      dist = d.length(),
-      pan = d.normalize().dot(V(1, 0, 0).applyQuaternion(cam.quaternion));
-    Snd.bounce(e.tone, e.v, k.sim.r, dist, pan);
+    const [dist, pan] = this.earshot(e);
+    Snd.bounce(e.tone, e.v, k.sim.r, dist, pan, !!this.net && k !== this.me);
     if (e.v > 0.8) k.ball.squash(e.n, clamp(e.v * 0.022, 0, 0.34));
     if (e.v > 1.6 && !e.m) this.world.mark(e, k.data.col[0], k.sim.r);
     if (e.s === 'bell' && e.v > 1) {
@@ -981,7 +985,7 @@ export class Game {
       }
     }
     if (this.mode === 'play' && !this.editing) {
-      this.scan(this.charge >= 0 ? 9 : 3);
+      this.scan(this.charge >= 0 ? 9 : 3, this.charge >= 0 ? 6 : 2);
       this.dareStep(rdt);
     }
     if (this.mode === 'play' && !this.ui.open && !this.net) this.luckStep(rdt);

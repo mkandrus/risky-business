@@ -8,7 +8,9 @@
 //   p     exact part of it ('mural.sill')      d: 1  a detail: solid, but nobody aims at it
 // Space: x right, y up, z towards you when you look at the front of a piece. Angles inside pieces are radians, about y.
 import { limbsOf, lumpMesh } from './plants.js';
-const { PI, sin, cos, sqrt, abs, min, max, hypot, floor } = Math;
+import * as exact from '../sim/dmath.js'; // the same to the last bit in every browser
+const { PI, sqrt, abs, min, max, floor } = Math,
+  { sin, cos, hypot } = exact;
 export const TAU = PI * 2;
 /** the same dice every time, so a map looks the same on every visit and in every test */
 export const dice = (seed) => {
@@ -20,7 +22,7 @@ export const dice = (seed) => {
   return r;
 };
 // ---- colour ----
-const LIN = Array.from({ length: 256 }, (_, i) => (i <= 10 ? i / 3294.6 : ((i / 255 + 0.055) / 1.055) ** 2.4)),
+const LIN = Array.from({ length: 256 }, (_, i) => (i <= 10 ? i / 3294.6 : exact.pow((i / 255 + 0.055) / 1.055, 2.4))),
   seen = new Map(),
   parts = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
 /** '#rrggbb' -> linear r, g, b */
@@ -603,7 +605,7 @@ export class Out {
     // strokes of a dry brush, lying on the mass: warm where the sun comes from, cool in the shade
     for (let i = 0; i < (o.dabs || 0); i++) {
       const t = R() * TAU,
-        e = Math.acos(R.in(-0.75, 1)),
+        e = exact.acos(R.in(-0.75, 1)),
         m = [sin(e) * sin(t), cos(e), sin(e) * cos(t)],
         W = this.N(...m),
         sun = W[0] * -0.62 + W[1] * 0.55 + W[2] * 0.56 + R.in(-0.3, 0.3),

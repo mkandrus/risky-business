@@ -6,7 +6,7 @@
 //   join { code }                   -> { code, id: 'g1', key }
 //   send { code, id, key, to, m }   -> {}            guests can only write to the host
 //   poll { code, id, key }          -> { mail: [{ from, m }] }    waits up to 20 s for something to arrive
-//   close { code, id, key }         -> {}            hello {} -> { rooms: true, lan: [addresses] }
+//   close { code, id, key }         -> {}            hello {} -> { rooms: true, lan: [addresses], open: to the home network? }
 import { randomBytes, randomInt, timingSafeEqual } from 'node:crypto';
 const LETTERS = 'BCDFGHJKLMNPQRSTVWXZ'; // no vowels: no accidental words, and nothing that looks like a number
 export function rooms(o = {}) {
@@ -67,7 +67,7 @@ export function rooms(o = {}) {
     return [r, x];
   };
   const does = {
-    hello: () => ({ rooms: true, lan: L.lan?.() || [] }),
+    hello: () => ({ rooms: true, lan: L.lan?.() || [], open: !!L.open }),
     host() {
       if (all.size >= L.rooms) throw err(503, 'Too many tables are open here.');
       let code;

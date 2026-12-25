@@ -1,6 +1,8 @@
 // Where the lumps and boughs of a painted plant are, so that a ball can hit them. paint/foliage.js draws the plant; this repeats its first
 // few throws of the dice, in the same order. If GROW.bush or GROW.tree changes there, change it here.
-const { sin, cos, min, max, sqrt, round, imul } = Math;
+import * as exact from '../sim/dmath.js'; // the same to the last bit in every browser
+const { min, max, sqrt, round, imul } = Math,
+  { sin, cos } = exact;
 /** the same dice as paint/brush.js, which the tests cannot load because it needs a browser */
 const dice = (seed) => {
   let a = seed >>> 0 || 1;
@@ -19,7 +21,7 @@ export function limbsOf(o) {
     limbs = [];
   if (o.kind === 'bush') {
     const [w, h, d] = o.size,
-      n = max(3, min(9, round((w * d) ** 0.5 * 2.6)));
+      n = max(3, min(9, round(exact.pow(w * d, 0.5) * 2.6)));
     for (let i = 0; i < n; i++) {
       const a = i * 2.39996 + r(),
         q = sqrt(i / n) * 0.62,
@@ -55,7 +57,7 @@ export function limbsOf(o) {
     limbs.push([[x, y - 0.1, z], [x, y + H * 0.8, z], H * 0.024, H * 0.006]);
     for (let i = 0; i < n; i++) {
       const v = i / n,
-        k = (1 - v) ** 0.9 * (0.92 + 0.16 * ((i * 0.618) % 1)) + 0.06;
+        k = exact.pow(1 - v, 0.9) * (0.92 + 0.16 * ((i * 0.618) % 1)) + 0.06;
       lumps.push([
         [x, y + H * (0.16 + v * 0.8), z],
         [w * 0.5 * k, (H / n) * 0.78, d * 0.5 * k],

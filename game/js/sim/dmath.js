@@ -14,6 +14,9 @@ export const abs = Math.abs,
   max = Math.max,
   sign = Math.sign;
 export const hypot2 = (x, y) => Math.sqrt(x * x + y * y);
+/** two or three numbers. Math.hypot is not exact, and neither is x ** 2 */
+export const hypot = (x, y = 0, z = 0) => Math.sqrt(x * x + y * y + z * z);
+export const sq = (x) => x * x;
 export const hypot3 = (x, y, z) => Math.sqrt(x * x + y * y + z * z);
 export const clamp = (x, a = 0, b = 1) => (x < a ? a : x > b ? b : x);
 export const lerp = (a, b, t) => a + (b - a) * t;
@@ -121,6 +124,7 @@ export function log(x) {
   for (let i = 23; i >= 1; i -= 2) r = 1 / i + z * r;
   return 2 * t * r + k * LN2;
 }
+export const log2 = (x) => log(x) / LN2;
 export const pow = (a, b) => (a <= 0 ? 0 : exp(b * log(a)));
 /** move a towards b, the same amount per second whatever the step */
 export const damp = (a, b, k, dt) => b + (a - b) * exp(-k * dt);

@@ -2,6 +2,7 @@
 import { make } from './core.js';
 import { Waits } from '../sim/waits.js';
 import { solidCats, dressAnimals } from './animals.js';
+import * as exact from '../sim/dmath.js'; // the same to the last bit in every browser
 const smooth = (e) => e * e * (3 - 2 * e),
   clamp = (v) => Math.max(0, Math.min(1, v));
 const WHEELS = [
@@ -194,7 +195,7 @@ function coins(world, doc, model) {
   const L = (doc.coins || []).map((at, i) => {
     const m = model({ kind: 'coin' });
     m.pose = (t) =>
-      m.gone ? null : { x: at[0], y: at[1] + 0.75 + Math.sin(t * 2.2 + i) * 0.06, z: at[2], yaw: t * 2.6 + i };
+      m.gone ? null : { x: at[0], y: at[1] + 0.75 + exact.sin(t * 2.2 + i) * 0.06, z: at[2], yaw: t * 2.6 + i };
     m.at = at;
     world.g.add(m);
     world.riders.push(m);
@@ -209,7 +210,7 @@ function coins(world, doc, model) {
     let n = 0;
     L.forEach((m, i) => {
       if (had.includes(i)) return void (m.gone = true);
-      if (Math.hypot(p.x - m.at[0], p.z - m.at[2]) > NEAR || Math.abs(p.y - m.at[1]) > 1.3) return;
+      if (exact.hypot(p.x - m.at[0], p.z - m.at[2]) > NEAR || Math.abs(p.y - m.at[1]) > 1.3) return;
       had.push(i);
       m.gone = true;
       n++;

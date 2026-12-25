@@ -81,8 +81,8 @@ export const Gates = {
         n = `<b>${v.yes.length} of ${v.of}</b>`,
         what = v.say.toLowerCase();
       h = v.mine
-        ? `<p>${v.by === this.net.room.slot ? `You asked everybody to ${esc(what)}` : `You said yes`}. ${n} ready</p><div><kbd>X</kbd>${v.by === this.net.room.slot ? 'Never mind' : 'Stay here'}</div>`
-        : `<p>${esc(who)} wants everybody to ${esc(what)}. ${n} ready</p><div><kbd>E</kbd>${esc(v.say)}</div><div><kbd>X</kbd>Stay here</div>`;
+        ? `<p>${v.by === this.net.room.slot ? `You asked everybody to ${esc(what)}` : `You said yes`}. ${n} ready</p><div data-k="KeyX"><kbd>X</kbd>${v.by === this.net.room.slot ? 'Never mind' : 'Stay here'}</div>`
+        : `<p>${esc(who)} wants everybody to ${esc(what)}. ${n} ready</p><div data-k="KeyE"><kbd>E</kbd>${esc(v.say)}</div><div data-k="KeyX"><kbd>X</kbd>Stay here</div>`;
     }
     this.ui.ask(h);
   },

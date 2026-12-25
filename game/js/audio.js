@@ -51,12 +51,35 @@ export const setMute = (m) => {
 export const isMuted = () => muted;
 /** true while the browser is holding the sound back */
 export const waiting = () => A?.state === 'suspended';
+/** how much is left of something somebody else does, so many metres away: all of it beside you, nothing beyond the end of the street */
+export const faint = (dist) => {
+  const t = clamp((dist - 8) / 27, 0, 1);
+  return (1 - t * t * (3 - 2 * t)) / (1 + dist * 0.22);
+};
+let there = null; // while from() runs: where all of it comes from
+/** make these sounds over there. dist: metres from the ears. pan: -1 left, 1 right. Far away they are quiet and dull, and then gone */
+export function from(dist, pan, f) {
+  const v = faint(dist);
+  if (!A || v < 0.01) return;
+  const was = there;
+  there = { v, pan, dull: 9000 / (1 + dist * 0.25) };
+  try {
+    f();
+  } finally {
+    there = was;
+  }
+}
 const place = (vol, pan) => {
   const g = A.createGain(),
     p = A.createStereoPanner();
-  g.gain.value = vol;
-  p.pan.value = clamp(pan, -1, 1);
-  g.connect(p);
+  g.gain.value = vol * (there?.v ?? 1);
+  p.pan.value = clamp(pan + (there?.pan ?? 0) * 0.8, -1, 1);
+  if (there) {
+    const l = A.createBiquadFilter();
+    l.type = 'lowpass';
+    l.frequency.value = there.dull;
+    g.connect(l).connect(p);
+  } else g.connect(p);
   p.connect(out);
   p.connect(wet);
   return g;
@@ -90,10 +113,11 @@ const hiss = (d, f, q, a, t, type = 'bandpass', at = 0) => {
   n.start(s, Math.random());
   n.stop(s + t + 0.02);
 };
-export function bounce(tone, v, r, dist, pan) {
+/** theirs: the ball of somebody else in the room. It is only heard near where it bounces; your own you hear all the way */
+export function bounce(tone, v, r, dist, pan, theirs = false) {
   if (!A) return;
   const k = clamp(v / 14, 0.02, 1),
-    vol = (Math.pow(k, 0.8) * 1.5) / (1 + dist * 0.14);
+    vol = Math.pow(k, 0.8) * 1.5 * (theirs ? faint(dist) : 1 / (1 + dist * 0.14));
   if (vol < 0.004) return;
   const d = place(vol, pan),
     p = BALL_R / r,

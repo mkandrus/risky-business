@@ -3,6 +3,7 @@
 // somebody: docs/levels/README.md. Their bodies are sewn in sew.js, their movements come from data/moves_locals.json and data/moves.json.
 import { LOCAL } from './local.js';
 import { PLACES } from './places.js';
+import { D } from './detail.js';
 import { THREE } from './render.js';
 import { Clips } from './moves.js';
 import { B } from './sew.js';
@@ -609,7 +610,7 @@ export class Locals {
       /* somebody the camera has backed into would fill the whole picture */
       p.root.visible =
         !p.away &&
-        d < 95 &&
+        d < D.people &&
         (!p.ride || p.ride.visible) &&
         !(p.ride ? 0 : Math.hypot(x, z) < 0.62 && y > -1.6 && y < 1.1);
       /* passengers hold still. The others move every frame close by, and less often further away or behind you */

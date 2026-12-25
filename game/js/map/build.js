@@ -9,7 +9,9 @@ import { dress } from './life.js';
 import { drawn } from './pictures.js';
 import { plant } from '../paint/foliage.js';
 import { limbsOf, lumpMesh } from './plants.js';
+import { D } from '../detail.js';
 import { SKIES } from '../paint/sky.js';
+import * as exact from '../sim/dmath.js'; // the same to the last bit in every browser
 const MARK = { polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 },
   // no shadow. thin: wires, flags, rails and poles, whose shadows would only be scribbles
   QUIET = { leaf: 1, water: 0.5, glow: 0, mark: 1, thin: 1 };
@@ -20,10 +22,23 @@ const lightly = (mesh, big) => {
   mesh.onBeforeShadow = (r, o, c, cam, g) => cam.right > 50 && g.setDrawRange(0, big);
   mesh.onAfterShadow = (r, o, c, cam, g) => g.setDrawRange(0, Infinity);
 };
+/** the numbers of every piece are kept, so that one can be changed and its batch put together again. In packed arrays they take half
+ *  the room, and a phone has little. p, n, c are only ever copied into packed arrays anyway */
+const compact = (outs) => {
+  for (const o of outs)
+    for (const g of Object.values(o.geo)) {
+      if (!g.p) continue;
+      for (const k of ['p', 'n', 'c']) if (Array.isArray(g[k])) g[k] = new Float32Array(g[k]);
+    }
+};
 const SPLIT = /^near.(wall|metal|prop|leaf)$/;
 export function buildMap(doc) {
   const t0 = performance.now(),
-    outs = doc.items.map(make),
+    outs = doc.items.map((d) => {
+      const o = make(d);
+      compact([o]); // one by one: all of them as plain lists is more than an old phone can hold
+      return o;
+    }),
     visual = new THREE.Group(),
     shade = shadeFor(doc),
     batch = new Map(),
@@ -73,7 +88,7 @@ export function buildMap(doc) {
         vx = p[c] - p[a],
         vy = p[c + 1] - p[a + 1],
         vz = p[c + 2] - p[a + 2],
-        A = Math.hypot(uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx) / 2;
+        A = exact.hypot(uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx) / 2;
       (A > SPECK ? big : small).push(i[k], i[k + 1], i[k + 2]);
     }
     g.big = big.length;
@@ -163,7 +178,7 @@ export function buildMap(doc) {
           for (const c of i) b.i.push(c + n);
         };
       for (const l of lumps) {
-        const { v, i } = lumpMesh(l, q.far);
+        const { v, i } = lumpMesh(l, q.far || D.plain);
         add(v, i);
       }
       for (const [a, c, r0, r1] of limbs) {
@@ -282,6 +297,7 @@ export function buildMap(doc) {
       if (doc.ends) dress(world, doc, model); // what moves in Valparaíso. A place of its own has its own (transit/stage.js)
     },
   };
+  compact(outs);
   map.stats = {
     ms: performance.now() - t0,
     triangles: [...batch.values()].reduce((a, m) => a + m.geometry.index.count / 3, 0),

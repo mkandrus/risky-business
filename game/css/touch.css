@@ -1,0 +1,62 @@
+/* Phones and tablets. The first rules are for any screen somebody can touch, the body.touch ones only while a finger is what was used last */
+@media(pointer:coarse){
+  /* nothing zooms, bounces, pulls to reload or gets selected by a long press */
+  html,body{position:fixed;inset:0;width:100%;overscroll-behavior:none;touch-action:manipulation;-webkit-touch-callout:none}
+  #c{touch-action:none}
+  /* notches, rounded corners and the bar at the bottom */
+  #sheet{padding-top:max(1.6rem,env(safe-area-inset-top));padding-bottom:max(1.6rem,env(safe-area-inset-bottom));padding-right:env(safe-area-inset-right);padding-left:max(1.4rem,env(safe-area-inset-left))}
+  /* typing: smaller letters than 16px make an iPhone zoom in and stay there */
+  input,textarea,select{font-size:max(16px,1rem)}
+}
+/* while playing: what you look at goes to the top, the thumbs have the bottom */
+body.touch #ball{top:calc(env(safe-area-inset-top) + .6rem);bottom:auto;left:calc(env(safe-area-inset-left) + 4.6rem)}
+body.touch #ball b{max-width:8rem}
+body.touch #hint{top:calc(env(safe-area-inset-top) + 4rem);bottom:auto;right:calc(env(safe-area-inset-right) + .6rem);font-size:var(--t0)}
+body.touch #say{top:calc(env(safe-area-inset-top) + 4rem);bottom:auto;left:calc(env(safe-area-inset-left) + .6rem);max-width:min(20rem,52vw)}
+body.touch #task,body.touch #stamp{top:calc(env(safe-area-inset-top) + 3.6rem)}
+body.touch #call.on{pointer-events:none}
+body.touch #call.edit{top:calc(env(safe-area-inset-top) + 4.2rem);bottom:auto}
+body.touch:has(#call.on.edit) #ball{visibility:hidden}
+body.touch #call .keys [data-c]{pointer-events:auto;touch-action:none;padding:.45rem .3rem;background:#ffffff1f}
+/* calling a shot: one line at the top, and a row of three. The five twists wait behind a button. You tap on what you want to hit */
+body.touch #call.edit{left:calc(env(safe-area-inset-left) + 4.4rem);right:calc(env(safe-area-inset-right) + .6rem);top:calc(env(safe-area-inset-top) + .5rem);bottom:auto!important;max-width:none!important;width:auto;transform:none;padding:.4rem .8rem .5rem}
+body.touch #call.edit p{font-size:1rem}
+body.touch #call.edit .keys{display:flex;flex-wrap:wrap;gap:.35rem;margin-top:.35rem}
+body.touch #call.edit .keys span{display:inline-flex;align-items:center;min-height:2.4rem;padding:.2rem .8rem}
+body.touch #call.edit .keys kbd{display:none}
+body.touch #call.edit .keys :is(.add,[data-c=KeyX]),body.touch:not(.twists) #call.edit .keys [data-c^=Digit]:not(.yes){display:none}
+body.touch #call.edit .keys{justify-content:flex-start}body.touch #call.edit .go{margin-left:auto;background:var(--hot)!important;color:#fff}
+body.touch.calling :is(#hint,#say,#task){opacity:0;visibility:hidden}
+body:not(.touch) #call .twist{display:none}
+/* the settings while you play with others */
+.quick .row{margin:.2rem 0 1rem}
+@media(max-aspect-ratio:1/1){
+  body.touch #say{top:auto;bottom:calc(env(safe-area-inset-bottom) + 300px)}
+  body.touch:has(#call.on.edit) #hint{opacity:0;visibility:hidden}
+}
+/* a phone on its side has no height to spare: the hints make one row along the top, clear of the thumbs */
+@media(max-height:32rem) and (min-aspect-ratio:1/1){
+  body.touch #hint{top:calc(env(safe-area-inset-top) + .6rem);display:flex;flex-flow:row wrap;justify-content:flex-end;max-width:58vw}
+  body.touch #task,body.touch #stamp{top:calc(env(safe-area-inset-top) + 3.4rem)}
+  body.touch #say{top:calc(env(safe-area-inset-top) + 3.6rem);max-width:34vw}
+}
+/* the opening menu on a phone on its side: the buttons beside the name, all of them in sight */
+@media(pointer:coarse) and (max-height:32rem) and (min-aspect-ratio:1/1){
+  #sheet.title>div{display:grid;grid-template-columns:minmax(0,1fr) max-content;align-content:center;align-items:center;column-gap:1rem;padding-block:.5rem}
+  #sheet.title .logo{width:100%;max-width:44vw}
+  #sheet.title>div>.menu{grid-area:1/2/span 4/3;grid-template-columns:auto auto;gap:.5rem 1.6rem;margin:0;justify-content:end}
+  #sheet.title .menu button{font-size:1.1rem;min-height:2.8rem;margin-left:0!important}
+  #sheet.title .menu .big{grid-column:1/-1;font-size:2rem;min-height:4rem}
+  #sheet.title .yours .pod{width:5.6rem;height:5.6rem}
+}
+/* letters and names: under your ball on the left, the hints stay on the right */
+body.touch #score{top:calc(env(safe-area-inset-top) + 3.7rem);left:calc(env(safe-area-inset-left) + .6rem);transform:none;flex-direction:column;align-items:flex-start;max-width:60vw;gap:.2rem}
+@media(max-aspect-ratio:1/1){
+  body.touch:has(#score>*) #stamp,body.touch:has(#score>*) #task{top:calc(env(safe-area-inset-top) + 12rem)}
+}
+@media(max-height:32rem) and (min-aspect-ratio:1/1){
+  body.touch:has(#score>*) #say{top:auto;bottom:calc(env(safe-area-inset-bottom) + .6rem)}
+}
+
+/* how to get rid of an iPhone's bars */
+.steps{margin:.4rem 0 1.4rem;padding-left:1.6rem;display:grid;gap:.7rem;font-size:1.25rem}.steps li::marker{font-weight:700}

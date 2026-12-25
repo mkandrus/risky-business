@@ -22,6 +22,10 @@ import { connect, recall, looking, status, held, poll } from './pads.js';
 import { spaceJumps } from './controls.js';
 import { KeyGuard } from './keyguard.js';
 import { touchControls } from './touch.js';
+import { firstTap } from './fullscreen.js';
+import { D } from './detail.js';
+import { trace, reports } from './trace.js';
+import { startIn, arrived } from './restart.js';
 const ui = new UI(),
   R = new Renderer(document.getElementById('c'));
 R.u.uExpo.value = 1.75;
@@ -41,16 +45,30 @@ try {
     crewD,
     wearD,
     trip = 0;
+  /** the town we leave: its walls and shapes go before the next one is built. A phone has no room for two */
+  const forget = (g) => {
+    if (!g) return;
+    const { phys, place } = g;
+    phys.grid.clear();
+    phys.fine.clear();
+    phys.cols = [];
+    phys.movers = [];
+    place.col = [];
+    place.more = [];
+    if (place.map?.outs) place.map.outs.length = 0;
+  };
   /** Load a place and start a fresh Game in it. The save carries over. */
   async function enter(id) {
     let done = 0;
     const step = (t) => (p) => {
       ui.progress(++done / 10, t);
+      trace('loaded ' + t);
       return p;
     };
     const L = document.querySelector('#load');
     L.classList.remove('gone');
     ui.progress(0.03, PLACES[id].trip);
+    trace('to ' + id);
     ui.tape(false);
     unveil();
     for (const c of [...R.scene.children])
@@ -65,6 +83,7 @@ try {
           }
         });
       }
+    forget(g);
     const [wear, place, pr, ...crew] = await Promise.all([
       wearD || json('data/garments.json'),
       (PLACES[id].bring
@@ -169,6 +188,7 @@ try {
     }
     // (the block above puts neon light on faces, so people read at night)
     ui.progress(0.94, 'Music');
+    trace('built, now the shaders');
     R.r.setRenderTarget(R.rt);
     await Promise.race([R.r.compileAsync(R.scene, R.cam).catch(() => {}), new Promise((r) => setTimeout(r, 8000))]);
     R.r.setRenderTarget(null);
@@ -178,6 +198,7 @@ try {
       R.render(0.016, g.focusBall);
     }
     R.fps = 60;
+    trace('ready');
     ui.progress(1);
   }
   textSize(save);
@@ -186,7 +207,9 @@ try {
   ui.progress(0.02, 'Concrete');
   await loadTextures();
   const home = () => (TOWNS.includes(save.at) ? save.at : 'valparaiso');
-  await enter(home());
+  const told = startIn(); // a phone on its way to friends in another town
+  await enter(PLACES[told] ? told : home());
+  if (told) arrived();
   const cv = document.getElementById('c');
   let locked = false,
     lx = null,
@@ -194,7 +217,7 @@ try {
   const MAC = /Mac/.test(navigator.platform);
   const lock = () => {
     /* a controller doesn't need the cursor, and a refused capture would open the bag */
-    if (locked || ui.pad || ui.open || g.mode !== 'play') return;
+    if (locked || ui.pad || ui.device === 'touch' || ui.open || g.mode !== 'play') return;
     try {
       // the raw hand movement, without the speeding up that the system adds for its own cursor. Not on a Mac: there people walked on by
       // themselves after a click, as if the key was never let go
@@ -480,6 +503,13 @@ try {
     openMenu(menu, from || 'go');
   };
   openMenu(menu);
+  // ?speed=1 after the address: a panel that says how fast this machine is going (speed.js). Remembered until it is switched off
+  try {
+    const asked = new URLSearchParams(location.search).get('speed');
+    if (asked !== null) localStorage.setItem('risky-speed', asked === '0' ? '' : '1');
+    const seen = localStorage.getItem('risky-speed');
+    if (seen || reports) import('./speed.js').then((m) => m.speed(() => g, R, !seen));
+  } catch {}
   const here = new URL(location.href),
     asked = here.searchParams.get('room') || here.searchParams.get('table');
   // the key to private places has done its work (serve.mjs keeps it in a cookie). It should not stay in the address, where people see and copy it
@@ -487,7 +517,14 @@ try {
     here.searchParams.delete('key');
     history.replaceState(history.state, '', here);
   }
+  firstTap();
   if (asked) table(asked);
+  else if (here.searchParams.has('living')) {
+    // "Living room.command" opens this. Gone from the address at once, so a reload doesn't host a second time
+    here.searchParams.delete('living');
+    history.replaceState(history.state, '', here);
+    import('./net/lobby.js').then((m) => m.lobby().livingRoom());
+  }
   recall({
     lost: (k) => {
       say(status());
@@ -509,6 +546,8 @@ try {
   let last = performance.now();
   const loop = (t) => {
     requestAnimationFrame(loop);
+    // a phone whose screen shows 120 pictures a second need not draw them all: it gets hot, and the battery goes
+    if (D.fps && t - last < 1000 / D.fps - 3) return;
     const dt = Math.min(Math.max((t - last) / 1000, 0), 0.05);
     last = t;
     if (trip) return;

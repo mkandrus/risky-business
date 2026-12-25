@@ -29,7 +29,7 @@ assert.deepEqual(
   ['a', 'b'],
   'only balls you have with you',
 );
-assert(s.balls.every((b) => b.house && b.state === 'pocket') && s.balls.length === 26);
+assert(s.balls.every((b) => b.house && b.state === 'pocket') && s.balls.length === family().length + 2);
 /* wreck everything */
 for (const b of s.balls.filter((b) => b.copy)) Object.assign(b, { bond: 0, state: 'sea' }), (b.story.bounces = 99);
 Object.assign(s, { coins: 99, dares: { x: 1 }, tokens: [1] });

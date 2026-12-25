@@ -485,6 +485,28 @@ const list = {
       cols: [['#9fc8f5', '#e8503f', '#ffffff', '#3a4fa8']],
     },
     {
+      // the real one, from a photo: copper and umber, a seam round the middle, and its name printed on
+      id: 'mercury',
+      name: 'Planet Mercury',
+      names: ['Mercury'],
+      joined: 2026, // to the family, after the 24 of 2015 (family.js)
+      stats: S(64, 46, 60, 50, 74, 78),
+      ability: 'comet',
+      level: 0.65,
+      cols: [['#c86f42', '#6e3a2e', '#fbc797', '#3d1e20']],
+    },
+    {
+      // small, heavy, and hit by everything that ever came past
+      id: 'callisto',
+      name: 'Cratered Moon',
+      names: ['Callisto'],
+      joined: 2026.1,
+      stats: S(64, 84, 46, 50, 88, 18),
+      ability: 'slam',
+      level: 0.65,
+      cols: [['#b5a89e', '#84788a', '#f6eedd', '#463b56']],
+    },
+    {
       id: 'moon',
       name: 'Moon',
       stats: S(78, 12, 50, 58, 62, 58),
@@ -725,6 +747,8 @@ const TRAIL = {
   glowstar: 'stars',
   galaxy: 'stars',
   moon: 'stars',
+  mercury: 'embers',
+  callisto: 'stars',
   summer: 'stars',
   cactus: 'petals',
   terrarium: 'petals',

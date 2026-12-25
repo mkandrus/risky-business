@@ -2,7 +2,9 @@
 // Things here are far away or huge: big shapes, few edges, colours that cool with distance.
 import { dice, tone, mix } from './shape.js';
 import { arc } from './houses.js';
-const { PI, sin, cos, min, max, hypot, floor, round } = Math;
+import * as exact from '../sim/dmath.js'; // the same to the last bit in every browser
+const { PI, min, max, floor, round } = Math,
+  { sin, cos, hypot } = exact;
 const ramp = (a, b, v) => {
   const t = min(1, max(0, (v - a) / (b - a)));
   return t * t * (3 - 2 * t);
@@ -411,7 +413,7 @@ export const LAND = {
     build(it, out) {
       const [w, H, L] = it.size,
         at = (x, t, up = 0) => [x, H * t + up, -L * t],
-        a = Math.atan2(H, L),
+        a = exact.atan2(H, L),
         len = hypot(H, L),
         n = round(L / 6),
         c = it.color;
@@ -504,7 +506,7 @@ export const LAND = {
             { m: 'mark', c, s: null },
           );
       for (let i = 0; i < 520; i++) {
-        const z = 3 + r() ** 2.1 * 330,
+        const z = 3 + exact.pow(r(), 2.1) * 330,
           x = r.in(-1, 1) * (46 + z * 0.75);
         dab(
           x,
@@ -515,7 +517,7 @@ export const LAND = {
         );
       }
       for (let i = 0; i < 260; i++) {
-        const z = 6 + r() ** 1.6 * 330,
+        const z = 6 + exact.pow(r(), 1.6) * 330,
           x = (sx[0] / sx[1]) * z + r.in(-1, 1) * r() * (7 + z * 0.24);
         dab(x, z, r.in(0.4, 1.9) * (1 + z / 50), r.in(0.04, 0.12) * (1 + z / 34), r() < 0.6 ? '#ffe9b8' : '#ffc58a');
       }
@@ -840,7 +842,7 @@ export const LAND = {
         out.box(
           [(Q[i][0] + Q[i + 1][0]) / 2, (Q[i][1] + Q[i + 1][1]) / 2, 0.05],
           [hypot(Q[i][0] - Q[i + 1][0], Q[i][1] - Q[i + 1][1]) + 0.04, 0.2, 0.14],
-          { c: T, roll: Math.atan2(Q[i + 1][1] - Q[i][1], Q[i + 1][0] - Q[i][0]), d: 1 },
+          { c: T, roll: exact.atan2(Q[i + 1][1] - Q[i][1], Q[i + 1][0] - Q[i][0]), d: 1 },
         );
       }
       out.span([-D / 2, 0, -0.1], [D / 2, dh, 0.03], { m: 'wall', c: '#d8432f', s: 'door' });

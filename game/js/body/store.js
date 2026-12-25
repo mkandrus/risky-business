@@ -55,9 +55,27 @@ export function open(raw) {
     noses: r.noses && Object.fromEntries(Object.entries(r.noses).map(([k, t]) => [k, table(t)])),
   });
   for (const n of ['hand', 'hand~']) if (pieces[n]) twin(pieces[n]);
+  if (pieces.waves) pieces.set = airy(pieces.waves);
   return { pieces, relief: new Relief(table(head.relief)) };
 }
 
+/** short waves, blow-dried and set: the same cut with more air in it, at the sides, on top and behind. The hairline stays where it was */
+function airy(p) {
+  const P = p.P.slice(),
+    ease = (a, b, v) => {
+      const t = Math.max(0, Math.min(1, (v - a) / (b - a)));
+      return t * t * (3 - 2 * t);
+    };
+  for (let i = 0; i < P.length; i += 3) {
+    const [x, y, z] = [P[i], P[i + 1], P[i + 2]],
+      // nothing at the nape and at the very front, where hair lies on skin
+      k = ease(1.42, 1.53, y) * (1 - 0.75 * ease(0.07, 0.12, z));
+    P[i] = x * (1 + 0.15 * k);
+    P[i + 1] = y + 0.028 * ease(1.55, 1.63, y) * (1 - 0.4 * ease(0.08, 0.12, z));
+    if (z < 0.02) P[i + 2] = 0.02 + (z - 0.02) * (1 + 0.13 * k);
+  }
+  return { ...p, name: 'set', P };
+}
 /** a piece sculpted for one side: add its mirror image */
 export function twin(p) {
   const n = p.n,

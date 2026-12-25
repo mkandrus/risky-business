@@ -13,7 +13,23 @@
 import { BALL, DF, DK, DOG, MAXD } from './state.js';
 import { BTN } from './input.js';
 import { tossTo } from './share.js';
-import { abs, angleDiff, atan2, clamp, cos, floor, hash, hypot2, hypot3, lerp, max, min, round, sin } from './dmath.js';
+import {
+  abs,
+  angleDiff,
+  atan2,
+  clamp,
+  cos,
+  floor,
+  hash,
+  hypot2,
+  hypot3,
+  lerp,
+  max,
+  min,
+  round,
+  sin,
+  sq,
+} from './dmath.js';
 const CELL = 0.36, // metres between two places a dog can stand
   STEP = 0.31, // the highest step it takes
   DX = [1, 0, -1, 0, 1, -1, -1, 1],
@@ -103,13 +119,13 @@ export class Yard {
         for (let i = -n; i <= n; i++) {
           const k = this.at(x + i * CELL, z + j * CELL);
           if (k < 0) continue;
-          const l = (this.x[k] - x) ** 2 + (this.z[k] - z) ** 2;
+          const l = sq(this.x[k] - x) + sq(this.z[k] - z);
           if (l < m) (m = l), (b = k);
         }
       return b;
     }
     for (let k = 0; k < this.n; k++) {
-      const l = (this.x[k] - x) ** 2 + (this.z[k] - z) ** 2;
+      const l = sq(this.x[k] - x) + sq(this.z[k] - z);
       if (l < m) (m = l), (b = k);
     }
     return b;

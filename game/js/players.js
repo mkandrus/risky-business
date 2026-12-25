@@ -32,7 +32,11 @@ export const Players = {
     return (p?.human && p.set) || (this.save.auto ||= {});
   },
   auto(k) {
-    return !!this.prefs()[k];
+    return this.isOn(this.prefs(), k);
+  },
+  /** is a helper on? None is until somebody asks, except the camera that follows the ball on a phone: the thumb that would turn it is catching */
+  isOn(s, k) {
+    return s[k] ?? (k === 'cam' && this.ui.device === 'touch');
   },
   aimSpeed() {
     return AIMS[this.prefs().aim ?? 1];
@@ -41,7 +45,7 @@ export const Players = {
     const s = this.prefs();
     return `<ul class="sets">${SETS.map(
       ([k, t, d]) =>
-        `<li><div><b>${t}</b>${d ? `<p>${d}</p>` : ''}</div><button data-s="${k}" role="switch" aria-checked="${!!s[k]}" aria-label="${t}">${s[k] ? 'On' : 'Off'}</button></li>`,
+        `<li><div><b>${t}</b>${d ? `<p>${d}</p>` : ''}</div><button data-s="${k}" role="switch" aria-checked="${!!this.isOn(s, k)}" aria-label="${t}">${this.isOn(s, k) ? 'On' : 'Off'}</button></li>`,
     ).join(
       '',
     )}<li><div><b>Aim speed</b></div><button data-aim aria-label="Aim speed">${AIM[s.aim ?? 1]}</button></li></ul>`;
@@ -52,7 +56,7 @@ export const Players = {
     e.querySelectorAll('[data-s]').forEach(
       (b) =>
         (b.onclick = () => {
-          const on = (s[b.dataset.s] = !s[b.dataset.s]);
+          const on = (s[b.dataset.s] = !this.isOn(s, b.dataset.s));
           b.textContent = on ? 'On' : 'Off';
           b.setAttribute('aria-checked', on);
           done();

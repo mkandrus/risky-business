@@ -1,5 +1,6 @@
 // The painted things of Valparaíso: murals, signs, sprayed names, and the sky. Flat shapes and few colours, like a sign painter with four tins.
 // The parts a player can call (the cat's eye, the O in REBOTE, the fish's eye) take their places from parts.js, so what you see is what counts.
+import { D } from '../detail.js';
 import { CAT, PEZ, WHALE } from '../parts.js';
 import { dice, tone } from './shape.js';
 const TAU = Math.PI * 2,
@@ -1751,9 +1752,9 @@ export const ART = {
 };
 /** a canvas with a picture on it, w x h metres */
 export function drawn(name, w, h) {
-  const k = min(name === 'mural' ? 260 : 220, 1500 / max(w, h)),
+  const k = min(name === 'mural' ? 260 : 220, 1500 / max(w, h)) * D.pictures,
     c = document.createElement('canvas');
-  c.width = Math.round(max(w * k, w > 1.2 ? 256 : 128));
+  c.width = Math.round(max(w * k, (w > 1.2 ? 256 : 128) * D.pictures));
   c.height = Math.round((c.width * h) / w);
   const x = c.getContext('2d');
   ART[name]?.(tins(x, c.width, c.height));

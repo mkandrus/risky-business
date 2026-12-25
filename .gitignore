@@ -10,3 +10,9 @@ game/local/
 game/local/
 private
 private.zip
+
+# what the speed panel of a phone sent (serve.mjs)
+speed.log
+
+# the certificate this computer made for itself (secure.mjs)
+home-cert/

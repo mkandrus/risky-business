@@ -1,5 +1,6 @@
 // What the screen tells you: hints, the reticle, sheets, and the scrotum (the pouch your balls travel in; its list is in passport.js).
 // Mixed into Game.prototype by game.js, so `this` is the game.
+import { D, choose } from './detail.js';
 import { THREE } from './render.js';
 import { traitOf, kindOf } from './ball.js';
 import { simulate, meet } from './shots.js';
@@ -90,6 +91,13 @@ export const Hud = {
       hints.mode(q[0]);
       hb.textContent = q[1];
       Snd.sfx.tick();
+    };
+    const pic = e.querySelector('[data-picture]');
+    pic.onclick = () => {
+      choose(D.light ? 'full' : 'light');
+      this.persist();
+      this.flush();
+      location.reload();
     };
     this.bindRows(e);
     bindControls(e);
@@ -385,12 +393,15 @@ export const Hud = {
       });
       if (c.into) hl[c.into] = CREAM;
     }
-    if (this.hover) {
+    if (this.hover && ui.device !== 'touch') {
       hl[this.hover] = MINT;
     }
     if (this.flash) hl[this.flash.s] = '#ffffff';
     w.highlight(hl);
-    if (q) lab.push({ t: this.hover ? this.surf(this.hover).label : 'nothing here', x: 0.5, y: 0.5 + 0.045 });
+    // with a finger you tap on it instead (pickAt), so the middle of the screen means nothing
+    const tapped = ui.device === 'touch' && this.editing;
+    if (q && !tapped)
+      lab.push({ t: this.hover ? this.surf(this.hover).label : 'nothing here', x: 0.5, y: 0.5 + 0.045 });
     if (me.st === 'fly' && me.call?.spin && !me.did.spin) {
       const u = P.project(V(me.a.pos.x, me.a.pos.y + 2.05, me.a.pos.z)),
         n = Math.min(99, Math.round((Math.abs(this.turned || 0) / 5.6) * 100));
@@ -539,7 +550,8 @@ export const Hud = {
       if (m && m.cur !== me) {
         if (list) h.push(`${esc(m.cur.name)}'s turn`);
       } else if (this.nearDisp() && !m && me.st !== 'fly' && !offer) {
-        if (this.save.free) H.want('use') && h.push('<kbd>E</kbd>Pick a ball');
+        if (this.net) this.net.canSwap && h.push('<kbd>E</kbd>Pick a ball');
+        else if (this.save.free) H.want('use') && h.push('<kbd>E</kbd>Pick a ball');
         else if (H.want('use') || this.save.tokens?.length)
           h.push(
             `<kbd>E</kbd>${this.save.tokens?.length ? 'Golden token' : this.save.coins > 0 ? 'Ball: 1 coin' : 'Ball: no coin'}`,
@@ -568,7 +580,7 @@ export const Hud = {
                 ? ['<kbd>X</kbd>No line. Cancel']
                 : []),
             ...(H.want('back') ? ['<kbd>F</kbd>Behind the back'] : []),
-            ...(this.hadLine && H.want('cancel') ? ['<kbd>X</kbd>Cancel'] : []),
+            ...(this.hadLine && ui.device !== 'touch' && H.want('cancel') ? ['<kbd>X</kbd>Cancel'] : []),
           );
         else {
           const pocket = this.save.balls.filter((b) => b.state === 'pocket').length,
