@@ -12,6 +12,7 @@ import { size, furniture } from './plan.js';
 import { makeRide, words } from './ride.js';
 import { chain } from './trouble.js';
 import { LINES, LINE_PLACES, lineId, cityOf, doorsOf, reachOf, openWindow, custom, DOOR_H, DEEP, GAP } from './lines.js';
+import { Crowd } from './people.js';
 import { wearOf, moodOf, doesOf, GUARD } from './folk.js';
 import { ART, drawn as picture } from '../map/pictures.js';
 Object.assign(PLACES, LINE_PLACES);
@@ -27,7 +28,7 @@ const LOUD = { cloth: 0, plastic: 0.5, wood: 0.7, plaster: 0.7, tin: 1.2, glass:
 let next = null; /* the trip that is being taken: { city, to, seed } */
 
 /** goals the game itself can recognise, out of those in rules.js, and how many it takes */
-export const PLAYED = { fullstop: 5, drummer: 8, holdon: 6, lull: 8, hat: 1, wake: 1, blame: 1, between: 4, oops: 3, applause: 1, doors: 1, service: 1, custom: 0 };
+export const PLAYED = { annoy: 1, play: 1, wake: 1, lull: 5, oops: 1, hat: 1, service: 1, crowd: 1, custom: 0 };
 
 export class Onboard {
   constructor(g) {
@@ -102,7 +103,7 @@ export class Onboard {
           does: doesOf(p, sits && !child),
           mood: moodOf(p),
           wear: wearOf(p, this.city),
-          says: { hit: [p.line], keep: ['No. Mine, until you have calmed down.'], back: ['Here. Now sit.'], near: ['Hm.'] },
+          says: { keep: ['No. Mine, until you have calmed down.'], back: ['Here. Now sit.'], near: ['Hm.'] },
         };
       }),
       G = this.ride.guard;
@@ -127,16 +128,11 @@ export class Onboard {
   }
   /** once everybody is there */
   begin() {
-    const g = this.g,
-      result = g.result;
-    g.result = (k, ok, ...a) => {
-      const was = k.done;
-      result.call(g, k, ok, ...a);
-      if (!was) this.threw(k, ok);
-    };
+    const g = this.g;
     g.juno.leave();
     g.teo.leave();
     this.stage();
+    this.crowd = new Crowd(this);
     this.panel();
   }
   now() {
@@ -320,7 +316,7 @@ export class Onboard {
       if (l.away) return;
       const again = this.t - (l.hitAt ?? -9) < 0.35;
       hit(e, k);
-      if (!again) (l.hitAt = this.t), this.bother(l, true, k);
+      if (!again && k === this.g.you) (l.hitAt = this.t), this.crowd.hit(l);
     };
     /* the third time in a minute it goes in their pocket, and here they mean it */
     l.keep = (k) => this.pocket(l, k);
@@ -330,6 +326,7 @@ export class Onboard {
     l.p.tags = l.p.tags.filter((q) => q !== 'asleep');
     /* and that is the end of not waking them */
     for (const o of this.goals.flat()) if (!o.done && o.q.rule.id === 'lull' && o.q.a === l.p) o.lost = 1;
+    this.reached('wake', l);
     l.face.set('shock');
     l.moodT = 1.2;
     l.act(l.d.sits ? 'l_head' : 'l_arms', { t: 1, in: 0.1 });
@@ -351,7 +348,7 @@ export class Onboard {
   }
   tell(t) {
     this.log.push({ t: t.replace(/^the /, 'The '), at: this.t });
-    if (this.log.length > 3) this.log.shift();
+    if (this.log.length > 2) this.log.shift();
     this.drawPanel();
   }
   /** the dominoes: one person has had enough, and then the one next to them, and so on */
@@ -364,11 +361,14 @@ export class Onboard {
     c.who.forEach((p, i) => {
       const q = this.folk.find((f) => f.p === p);
       this.g.locals.later(T, () => {
+        /* a fuss next door doesn't cost you the sleeper you are being so careful with */
+        if (q.p.tags.includes('asleep') && this.live().some((o) => o.q.rule.id === 'lull' && o.q.a === q.p)) return;
         this.tell(c.steps[i]);
         this.wake(q);
         if (!q.over) q.act(q.d.sits ? 'l_no' : { mad: 'l_arms', joins: 'w_clap' }[p.temper] || 'l_no', { t: 1.4, in: 0.2 });
         q.mood({ mad: 'stern', annoyed: 'stern', joins: 'joy', still: 'calm' }[p.temper] || 'calm', 2.5);
         q.notice(this.g.you.a, 0.1);
+        this.crowd.stir(q);
       });
       T += 0.95;
     });
@@ -465,8 +465,8 @@ export class Onboard {
       s = k ? k.sim : q,
       l = Math.hypot(s.x - p.x, s.z - p.z);
     if (!this.inside(q, 0.3) || !k || k.rest || this.held) return false;
-    /* bouncing it quietly beside you is nothing, unless they are close or know about you */
-    if (k.st === 'dribble' && l > 2.8 && this.ride.guard.level < 4) return false;
+    /* bouncing it quietly beside you is nothing, unless they are close. It is what you do here, so nobody sees that from the other end */
+    if (k.st === 'dribble' && l > (this.ride.guard.level < 4 ? 2.4 : 3.5)) return false;
     if (k.st === 'loose' && Math.hypot(k.sim.vx, k.sim.vy, k.sim.vz) < 1) return false;
     if (l > 11) return false;
     const y = p.y + 1.6,
@@ -585,46 +585,25 @@ export class Onboard {
     this.drawPanel();
     if (this.goals.every((s) => s.some((q) => q.done))) this.tell('That is the whole list. Nobody will ever believe you');
   }
+  /** somebody did what a goal was about */
+  reached(id, l) {
+    for (const o of this.live()) if (o.q.rule.id === id && (!o.q.a || o.q.a === l?.p)) this.score(o);
+  }
   /** every time your ball touches something */
   touched(k, e) {
     if (k !== this.g.you || !k.data) return;
-    const tone = LOUD[e.tone] ?? 0.8,
-      loud = tone * e.v * (this.noisy ? 0.4 : 1),
+    const loud = (LOUD[e.tone] ?? 0.8) * e.v * (this.noisy ? 0.4 : 1),
       by = this.inside(e, 0.2) ? this.beside(e.x, e.z) : [],
-      is = (r, l) => r && l?.p === r;
-    const f = (this.fly ||= { hits: new Set(), out: 0 });
-    f.hits.add(e.s);
-    if (e.s === 'platform' && this.state === 'stop') f.out = 1;
-    /* the floor, a seat, the wall behind you: anything but a person. Not faster than anybody can count */
-    const tapped = k.st === 'dribble' && !e.s.startsWith('lo_') && e.s !== k.id && !(this.t - (this.tapAt ?? -9) < 0.3);
-    if (tapped) this.tapAt = this.t;
-    for (const o of this.live()) {
-      const { rule, a, b } = o.q,
-        id = rule.id;
-      if (['fullstop', 'drummer', 'holdon', 'lull'].includes(id) && tapped && by.some((l) => is(a, l))) {
-        if (id === 'lull' && !a.tags.includes('asleep')) continue;
-        this.score(o);
-        if (id === 'holdon' && o.n % 2 === 0 && !o.done) this.tell(`${a.name}: “Hold on.”`);
-      }
-      if (id === 'hat' && e.p === `lo_${this.of(a)?.d.id}.hat`) this.score(o);
-      if (id === 'wake' && a.tags.includes('asleep') && by.some((l) => is(a, l)) && e.v > 4 && loud > 4 && e.s !== `lo_${this.of(a)?.d.id}`) {
-        this.wake(this.of(a));
-        this.tell(`${a.name} wakes up and looks at ${b.name}`);
-        this.score(o);
-      }
-      if (id === 'blame' && this.guard && (e.s === this.guard.id || e.p === this.guard.id + '.hat')) o.lit = this.t + 7;
-      if (id === 'between' && e.v > 1.5) {
-        const w = by.some((l) => is(a, l)) ? 0 : by.some((l) => is(b, l)) ? 1 : -1;
-        if (w >= 0 && w !== o.side) (o.side = w), this.score(o);
-      }
-      if (id === 'custom' && e.s === custom(this.city).s && !(this.t - (o.hitAt ?? -9) < 0.25)) (o.hitAt = this.t), this.score(o);
+      person = e.s.startsWith('lo_');
+    if (k.st === 'dribble') {
+      /* the floor, a seat, the wall behind you. Not faster than anybody can count */
+      if (person || e.s === k.id || this.t - (this.tapAt ?? -9) < 0.3) return;
+      this.tapAt = this.t;
+      by.filter((l) => l.p.tags.includes('asleep')).forEach((l) => this.reached('lull', l));
+      return this.crowd.near(by, 0.5);
     }
-    /* a bang next to somebody is a fuss, and so is one the guard can hear */
-    if (k.st === 'dribble') return;
-    if (loud > 7 && by.length && !by.some((l) => e.s === l.id) && !(this.t - (this.fuss ?? -9) < 6)) {
-      this.fuss = this.t;
-      this.bother(by[0], true, k);
-    }
+    if (e.s === custom(this.city).s && !(this.t - (this.toyAt ?? -9) < 0.25)) (this.toyAt = this.t), this.reached('custom');
+    if (!person && e.v > 1.5 && !(this.t - (this.fuss ?? -9) < 0.4)) (this.fuss = this.t), this.crowd.near(by, 1, true);
     const p = this.seat();
     if (this.state === 'go' && loud * this.A.hears > 6 + Math.hypot(e.x - p.x, e.z - p.z) * 1.1 && !this.look && !(this.t - (this.heard ?? -9) < 5)) {
       this.heard = this.t;
@@ -634,48 +613,25 @@ export class Onboard {
   of(p) {
     return this.folk.find((l) => l.p === p);
   }
-  /** a throw came back to the hand, or didn't */
-  threw(k, ok) {
-    const f = this.fly;
-    this.fly = null;
-    if (k !== this.g.you || !f) return;
-    const q = k.a.pos;
-    for (const o of this.live()) {
-      const { rule, a } = o.q;
-      if (rule.id === 'applause' && ok && f.hits.size >= 4 && Math.hypot(a.at[0] - q.x, a.at[1] - q.z) < 6) {
-        this.of(a).clap(false);
-        this.score(o);
-      }
-      if (rule.id === 'doors' && ok && f.out && this.inside(q, 0.2) && this.station() === o.q.stop) this.score(o);
-    }
-  }
-  goalStep() {
+  /** a ball that comes to rest at somebody's feet is handed back. Anybody does that, and so does the guard */
+  handBack() {
     const g = this.g,
       k = g.you,
-      p = k.a.pos;
-    for (const o of this.live()) {
-      const { rule, a } = o.q;
-      if (rule.id === 'blame' && o.lit > this.t && k.st === 'hand' && Math.hypot(a.at[0] - p.x, a.at[1] - p.z) < 1.5) {
-        this.tell(`${this.ride.guard.name} has a word with ${a.name.replace(/^The /, 'the ')}`);
-        this.guard.notice(this.of(a), 0);
-        this.strikes = 0;
-        this.look = null;
-        this.score(o);
-      }
-      /* it rolls to their feet and they hand it back */
-      const s = k.st === 'loose' && !this.held && k.sim;
-      if (!s || Math.hypot(s.vx, s.vy, s.vz) > 2.2 || s.y > 0.5 || this.t - (o.gave ?? -9) < 3) continue;
-      const near = (q, r) => Math.hypot(q.x - s.x, q.z - s.z) < r;
-      if (rule.id === 'oops' && near(this.of(a).pos, 1.15) && !near(p, 0.9)) {
-        o.gave = this.t;
-        this.hold(this.of(a), k, 0.6);
-        this.score(o);
-      } else if (rule.id === 'service' && this.guard && near(this.guard.pos, 1.2) && !near(p, 1.5)) {
-        o.gave = this.t;
-        this.hold(this.guard, k, 1.2);
-        g.ui.say(this.ride.guard.name, 'Yours, I think. Have a nice day.', 3);
-        this.score(o);
-      }
+      s = k.st === 'loose' && !this.held && k.data && k.sim;
+    if (!s || Math.hypot(s.vx, s.vy, s.vz) > 2.2 || s.y > 0.5 || Math.hypot(k.a.pos.x - s.x, k.a.pos.z - s.z) < 1 || this.t - (this.gave ?? -9) < 3) return void (this.lies = this.t);
+    if (this.t - (this.lies ?? this.t) < 0.5) return;
+    const G = this.guard,
+      near = (l) => Math.hypot(l.pos.x - s.x, l.pos.z - s.z),
+      l = [...this.aboard().filter((q) => !q.p.tags.includes('asleep')), ...(G ? [G] : [])].map((q) => [near(q), q]).filter((q) => q[0] < 1.5).sort((a, b) => a[0] - b[0])[0]?.[1];
+    if (!l) return;
+    this.gave = this.t;
+    this.hold(l, k, 1);
+    if (l === G) {
+      this.crowd.speak(l, 'Yours, I think. Have a nice day.');
+      this.reached('service');
+    } else {
+      this.crowd.gives(l);
+      this.reached('oops', l);
     }
   }
   // ---------- what is on screen ----------
@@ -696,9 +652,11 @@ export class Onboard {
         const o = s.find((q) => q.done) || s.find((q) => q.q.from <= this.leg && this.leg <= q.q.to) || s.at(-1),
           off = !o.done && !open.includes(o),
           bye = !o.done && !off && o.q.a && this.leg === o.q.to && o.q.to < L.length - 1;
-        return `<li class="${o.done ? 'done' : off ? 'off' : ''}">${esc(o.w.title)}${o.lost ? ' <i>awake now</i>' : !o.done && o.n && o.of > 1 ? ` <i>${o.n} of ${o.of}</i>` : ''}${bye ? ` <i>gets off at ${esc(L[this.leg].to)}, pays double</i>` : ''}${this.how && !o.done && !off ? `<small>${esc(o.w.how)}</small>` : ''}</li>`;
-      };
-    this.el.innerHTML = `<div class="todo"><b>To do, on board</b><ul>${this.goals.map(row).join('')}</ul></div><div class="eye${this.look ? (this.look.t > 0 ? ' on' : ' soon') : ''}"><b>${esc(G.name)}</b><span>${this.look ? (G.remote ? 'is listening' : 'is looking') : esc(A.word)}</span><em>${'●'.repeat(this.strikes)}${'○'.repeat(Math.max(0, A.strikes - this.strikes))}</em></div><p class="log" role="status">${this.log.map((q) => esc(q.t) + '.').join('<br>')}</p>`;
+        return `<li class="${o.done ? 'done' : off ? 'off' : ''}">${esc(o.w.title)}${o.lost ? ' <i>awake now</i>' : !o.done && o.n && o.of > 1 ? ` <i>${o.n} of ${o.of}</i>` : ''}${bye ? ` <i>gets off at ${esc(L[this.leg].to)}</i>` : ''}${this.how && !o.done && !off ? `<small>${esc(o.w.how)}</small>` : ''}</li>`;
+      },
+      /* one tip: for whoever you stand next to, or else the first thing on the list */
+      tip = this.how ? null : open.find((o) => o.q.a && o.q.a === this.crowd.next?.p) || open[0];
+    this.el.innerHTML = `<div class="todo"><b>To do</b><ul>${this.goals.map(row).join('')}</ul>${tip ? `<p class="tip">${esc(tip.w.how)}</p>` : ''}</div><div class="eye${this.look ? (this.look.t > 0 ? ' on' : ' soon') : ''}"><b>${this.look ? (G.remote ? 'Guard is listening' : 'Guard is looking!') : 'Guard'}</b><span>${this.look ? '' : this.strikes ? 'has seen you' : 'hasn’t noticed'}</span><em>${'●'.repeat(this.strikes)}${'○'.repeat(Math.max(0, A.strikes - this.strikes))}</em></div><p class="log" role="status">${this.log.map((q) => esc(q.t) + '.').join('<br>')}</p>`;
   }
   hints() {
     const h = [];
@@ -723,7 +681,7 @@ export class Onboard {
     const to = this.trip.to || Object.keys(LINES).find((c) => c !== this.city);
     this.g.setOff(to, () => {
       next = null;
-      document.querySelector('#ride')?.remove();
+      document.querySelectorAll('#ride, #heads').forEach((e) => e.remove());
       return this.g.travel(to);
     });
   }
@@ -789,7 +747,8 @@ export class Onboard {
     g.R.u.uExpo.value = g.cf.expo * (1 - 0.72 * this.dark);
     this.heldStep();
     this.fell();
-    this.goalStep();
+    this.handBack();
+    this.crowd.frame(dt);
     this.guardStep(dt);
     if (this.log[0] && this.t - this.log[0].at > 9) this.log.shift(), this.drawPanel();
     const key = `${this.look ? (this.look.t > 0 ? 2 : 1) : 0}`;

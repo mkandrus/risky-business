@@ -15,3 +15,14 @@
 #sheet ul.balls li>div{grid-column:2}
 #sheet ul.balls p{margin:0}
 #sheet ul.balls .row{margin:6px 0 2px}
+/* over people's heads: who they are, how much more they will take, what they say. See js/transit/people.js */
+#heads{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.head{position:absolute;display:grid;justify-items:center;gap:3px;transform:translate(-50%,-100%);font-size:13px;line-height:1.2;color:var(--paper);transition:opacity .2s}
+.head.l{transform:translate(0,-50%);justify-items:start}.head.r{transform:translate(-100%,-50%);justify-items:end}
+.head b{display:flex;align-items:center;gap:5px;padding:3px 8px;border-radius:4px;background:#1e1b45d9;font-weight:600;white-space:nowrap}.head small{font-size:11px;font-weight:500;opacity:.85}
+.head.star b{background:var(--gold);color:var(--ink);font-size:14.5px}
+.head svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round}
+.head i{display:flex;gap:3px}.head s{width:13px;height:5px;border-radius:3px;background:#1e1b4599}.head s.x{background:var(--gold)}.head.hot s.x{background:var(--hot)}
+.head q{quotes:none;max-width:230px;padding:6px 11px;border-radius:12px 12px 12px 3px;background:#fffaf0;color:var(--ink);font-size:15px;font-weight:600;text-align:center}
+.head.soon b{background:var(--gold);color:var(--ink)}.head.on b{background:var(--hot);color:#fff}
+#ride .tip{margin:6px 0 0;padding-top:5px;border-top:1px solid #1e1b4526;font-size:13px;opacity:.85}

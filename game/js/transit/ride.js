@@ -65,7 +65,7 @@ function castings(ride, rule, leg, busy) {
   if (rule.guard && (ride.guard.level < rule.guard[0] || ride.guard.level > rule.guard[1])) return [];
   if ((rule.staffed && ride.guard.remote) || (ride.o.only && !ride.o.only.includes(rule.id))) return [];
   const LEGS = ride.legs.length;
-  const who = (needs) => ride.people.filter((p) => p.on <= leg && p.off >= leg + FAIR - 1 && !busy.has(p) && fits(p.tags, needs.replace('@stirs', ride.custom.stirs)));
+  const who = (needs) => ride.people.filter((p) => p.on <= leg && p.off >= leg + FAIR - 1 && !busy.has(p) && fits(p.tags, needs.replace('@stirs', ride.custom.stirs)) && (!rule.temper || needs !== rule.a || rule.temper.split('|').includes(p.temper)));
   let l = rule.a ? who(rule.a).map((a) => ({ a })) : [{}];
   if (rule.b) l = l.flatMap((c) => who(rule.b).filter((b) => b !== c.a).map((b) => ({ ...c, b })));
   return l
@@ -88,7 +88,7 @@ function pickGoals(ride, D) {
   const fresh = (leg, lasting) => {
     /* often what this city is like comes first. Goals that need no passenger come last or not at all: the people are the point */
     const alone = D.rnd() < 0.25, city = D.rnd() < 0.25;
-    const rank = (r) => (r.id === 'custom' && city ? -1 : r.a || alone ? 0 : 1);
+    const rank = (r) => (lasting && r.first ? -2 : r.id === 'custom' && city ? -1 : r.a || alone ? 0 : 1);
     const order = D.mix(RULES).sort((x, y) => rank(x) - rank(y));
     for (const rule of order) {
       const g = !used.has(rule.id) && (rule.a || !all().some((x) => !x.rule.a)) && cast(rule, leg);

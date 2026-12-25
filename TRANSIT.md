@@ -4,6 +4,7 @@ From Joice's design talk, 24 December 2026. **In the game now:** a ride out of e
 
 ## Decided
 - A bus and a subway are the same game: mischief on board, in the spirit of Untitled Goose Game. Annoying people is the temptation, not simply a failure
+- **Keep it simple** (Joice's first try, 24 December: the list was too complex, she couldn't tell who was who or how to get a reaction). One rule for everybody: bounce near somebody and they look, then speak up, then crack, each in their own way (`people.js`). A to-do is a person and one thing to do to them, in about five words. Names, moods and speech are over people's heads, gold for whoever is on the list, with an arrow at the edge of the screen when they are out of sight
 - A short to-do list of petty goals. Passengers, guard and goals are different every ride, and come from who is aboard, the city's silly customs, and how attentive the guard is that day and in that city
 - Rules are the same in every city. People, sounds, layout, obstacles and the rhythm of stops are not
 - Stereotypes only of the silly, affectionate kind
@@ -43,7 +44,7 @@ Leave a town (the scrotum, "Set off") and you get the choice: take the line, or 
 | Perugia, MiniMetrò | Pincetto, Fontivegge | both ends |
 
 - `onboard.js` runs it: doors, braking, the guard, the to-do list, tempers, dominoes, losses. `lines.js` builds the places, `folk.js` dresses the people, `game/css/ride.css` is the panel
-- 13 of the 20 kinds of goal can be played (`PLAYED` in `onboard.js`); the others exist only in words
+- Nine kinds of goal are played (`PLAYED` in `onboard.js`), and each has been done in each city by a test. The longer ones further down `rules.js` are ideas for later
 - The guard looks up now and then, with a warning. Too many strikes and the ball is in lost property. A ball down the gap or out of the window is gone for good
 - H says how each goal is done, G skips to the airport, E at the way out leaves the station
 - The end of the line sends `wishEvent(ball, { type: 'rode', place: town })`, which is what dreams about riding wait for
@@ -51,7 +52,7 @@ Leave a town (the scrotum, "Set off") and you get the choice: take the line, or 
 **Grey on purpose:** the vehicles and stations are boxes with a sign, a map, a bench, a counter and a machine. No recorded sounds of their own, no real textures.
 
 ## The generator (a sketch in words)
-`game/js/transit/`: `rules.js` (20 kinds of goal, the same everywhere), `cities.js` (people, things, customs, guards), `ride.js` (makes one ride). `lines.js` and `hall.js` say what a ball touches, `clay.js` and `hallclay.js` draw it with the map kit (`map/shape.js`), `art.js` has every sign and poster, `stage.js` puts it on the screen. Change a shape in the first two and the drawing has to follow by hand: it may stand out no more than a finger from what is solid. The commands below print things.
+`game/js/transit/`: `rules.js` (the kinds of goal, the same everywhere), `people.js` (how people react, and what floats over their heads), `cities.js` (people, things, customs, guards), `ride.js` (makes one ride). `lines.js` and `hall.js` say what a ball touches, `clay.js` and `hallclay.js` draw it with the map kit (`map/shape.js`), `art.js` has every sign and poster, `stage.js` puts it on the screen. Change a shape in the first two and the drawing has to follow by hand: it may stand out no more than a finger from what is solid. The commands below print things.
 ```bash
 node assets-src/transit/ride.mjs perugia 4
 ```
