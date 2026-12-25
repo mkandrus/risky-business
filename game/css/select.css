@@ -139,3 +139,45 @@
 }
 /* a low, wide window: five in a row, so that the last row is not behind the colours */
 @media(min-aspect-ratio:1001/1000) and (max-height:690px){.maker .pegs:not([data-part=shape]){grid-template-columns:repeat(5,4.4rem);gap:.6rem .8rem}.maker .pegs:not([data-part=shape]) .peg{width:4.4rem;height:4.4rem}.maker .mv{width:80%}}
+
+/* ---- a phone upright with the browser's bars on it: no room for the little film. The name of the move stands beside the buttons ---- */
+@media(max-aspect-ratio:1/1) and (max-height:740px){
+  .pick:not(.maker) :is(.mv canvas,.hand){display:none}
+  .pick:not(.maker) .names{top:52dvh}
+  .pick:not(.maker) .side{top:68dvh;gap:.5rem 1.4rem}
+  .pick:not(.maker) .mv{grid-column:1/-1;grid-row:4;align-self:start;margin:.1rem 0 0;padding:0}
+  .pick:not(.maker) .names button[aria-current=true] .face{box-shadow:0 0 0 .16rem var(--cream),0 0 0 .36rem var(--hot)}
+}
+/* the move as a line like the others: painted on ink it would look like one more button */
+@media(max-aspect-ratio:1/1) and (max-height:740px),(min-aspect-ratio:1001/1000) and (max-height:480px){
+  .pick:not(.maker) .side h3{display:flex;align-items:baseline;gap:.7rem;margin:0!important;padding:0;font-size:1.3rem;color:var(--ink);transform:none}
+  .pick:not(.maker) .side h3::before{content:'Move';position:static;border:0;border-image:none;font:700 1rem/1.2 var(--text);text-transform:none;letter-spacing:0}
+}
+/* ---- a phone on its side: faces on the left, the person in the middle, their numbers on a narrow sheet. Nothing on top of anything ---- */
+@media(min-aspect-ratio:1001/1000) and (max-height:480px){
+  #sheet:has(.pick:not(.maker)){--sw:calc(16rem + env(safe-area-inset-right))}
+  #sheet:has(.pick:not(.maker))::after{width:calc(var(--sw) + 1rem)}
+  .pick:not(.maker){--in:calc(.9rem + env(safe-area-inset-left));--fs:min(2.9rem,calc((100dvh - 6.4rem)/4 - .55rem))}
+  .pick:not(.maker) .names{left:var(--in);top:.7rem;grid-template-columns:repeat(4,var(--fs));grid-auto-rows:var(--fs);gap:.55rem;padding:0}
+  .pick:not(.maker) .names button{display:block;width:var(--fs);height:var(--fs);min-height:0;padding:0;font-size:0}
+  .pick:not(.maker) .names button::before,.pick:not(.maker) .names button::after{display:none}
+  .pick:not(.maker) .face{width:var(--fs);height:var(--fs);--cs:var(--fs)}
+  .pick:not(.maker) .names button[aria-current=true]{transform:none}
+  .pick:not(.maker) .names button[aria-current=true] .face{box-shadow:0 0 0 .16rem var(--cream),0 0 0 .36rem var(--hot)}
+  .pick:not(.maker) .new .face svg{width:var(--fs);height:var(--fs)}
+  .pick:not(.maker) .seen{right:-.3rem;top:-.4rem}.pick:not(.maker) .seen b{max-width:3.2rem;padding:.05rem .3rem .1rem;font-size:.7rem}
+  .pick:not(.maker) .crowd{left:auto;right:calc(var(--sw) + .1rem);top:.7rem;width:5.3rem;gap:.4rem}
+  .pick:not(.maker) .crowd .key{font-size:1rem;padding:.25rem .5rem .3rem .4rem}
+  .pick:not(.maker) .crowd li b{max-width:3.8rem}
+  .pick:not(.maker) .crowd ul{gap:.3rem}.pick:not(.maker) .crowd li{--cs:1.3rem;grid-template-columns:1.3rem minmax(0,1fr);font-size:.85rem}
+  .pick:not(.maker) .crowd li>svg{width:1.3rem;height:1.3rem}.pick:not(.maker) .crowd li small{display:none}.pick:not(.maker) .crowd li>svg{grid-row:1}
+  .pick:not(.maker) .side{width:var(--sw);justify-content:flex-start;gap:.3rem;padding:.6rem calc(1rem + env(safe-area-inset-right)) .7rem 4.1rem}
+  .pick:not(.maker) .big:not(button){margin:0 0 .2rem -1.6rem;height:3rem}.pick:not(.maker) .big:not(button) .shout{font-size:min(2.3rem,calc(11.5rem/var(--n)))}
+  .pick:not(.maker) .st{grid-template-columns:3.5rem minmax(0,1fr) 1.3rem;gap:.5rem;line-height:1.15}.pick:not(.maker) .st b{font-size:1.15rem}
+  .pick:not(.maker) .ten{-webkit-mask:none;mask:none;height:.8rem}
+  .pick:not(.maker) :is(.mv canvas,.hand){display:none}
+  .pick:not(.maker) .mv{margin-top:.35rem}
+  .pick:not(.maker) .go{left:var(--in);bottom:.7rem;gap:.9rem}
+  .pick:not(.maker) .go .big{font-size:1.4rem;min-height:2.9rem}
+  .pick:not(.maker) .said{left:calc(var(--in) + 15rem);bottom:.8rem;max-width:12rem;font-size:.9rem}
+}

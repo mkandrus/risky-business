@@ -14,6 +14,7 @@ import { OWN, drawn } from './paint/drawn.js';
 import { clearTracks } from './paint/snow.js';
 import { fsv, blurF, finalF, smoothF } from './paint/post.js';
 import { D } from './detail.js';
+import { lighten } from './lod.js';
 export { THREE };
 const V3 = new THREE.Vector3(),
   srgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255);
@@ -172,6 +173,7 @@ export class Renderer {
     this.scene = new THREE.Scene();
     this.cam = new THREE.PerspectiveCamera(60, 1, 0.05, 1200);
     this.scale = 1;
+    this.look_ = 0;
     this.fps = 60;
     this.lens = { fov: 62, fish: 0.35 };
     G.noise.value = noiseTex();
@@ -499,6 +501,7 @@ export class Renderer {
     refresh(G.time.value, G.sun.value);
     this.grade(dt);
     u.uCam.value.set(1 / cam.near, 1 / cam.near - 1 / cam.far, Math.tan((cam.fov * Math.PI) / 360), T.grade.touch);
+    if (D.light && this.look_++ % 90 === 0) lighten(this.scene); // also whoever came in since
     this.shadows.update(this.at.copy(ball ? ball.position : cam.position), cam);
     r.shadowMap.needsUpdate = true;
     r.setRenderTarget(this.rt);

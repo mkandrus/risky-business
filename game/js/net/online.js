@@ -575,7 +575,9 @@ export class Online {
       k.done = false;
       k.from = { x: at.x, y: at.y, z: at.z, sim: { ...k.b } };
       k.steps.clear();
-      Snd.sfx.throw(clamp(Math.hypot(k.b.vx, k.b.vy, k.b.vz) / 17) * (me ? 1 : 0.5));
+      const hard = clamp(Math.hypot(k.b.vx, k.b.vy, k.b.vz) / 17);
+      if (me) Snd.sfx.throw(hard);
+      else Snd.from(...g.earshot(k.b), () => Snd.sfx.throw(hard));
       if (me) g.thrown(k);
     } else if (t === 'catch') this.grabbed(k, e, me, e.loose);
     else if (t === 'steal') {
@@ -596,7 +598,8 @@ export class Online {
       g = this.game;
     k.a.catchNow(v);
     k.a.reach = null;
-    Snd.sfx.catch();
+    if (me) Snd.sfx.catch();
+    else Snd.from(...g.earshot(e), () => Snd.sfx.catch());
     if (me && !loose) g.juiceCatch(k, e.d, v, V(e.x, e.y, e.z));
   }
   /** the rules said something. It is final, and everybody hears the same */

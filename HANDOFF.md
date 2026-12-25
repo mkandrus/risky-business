@@ -293,5 +293,9 @@ The owner liked it, and it is now one of two looks: `perugia_stone.py` dresses t
 
 **Also (25 December).** Ball machines open the ball menu online too (`swap` in `net/online.js`; not in a match for letters or in Catch). Jeanette and Gooch are back at the snow house: since the overhaul only people with `wear` appear. Gus and Pip are still written down there without one.
 
+**The iPhone 12 plays the snow house (25 December).** The restart works: no crash. 35 to 48 pictures a second there with 4 to 6 ms of program, so the graphics chip is the limit. Half the sharpness saves next to nothing (measured on the Mac), triangles do: `lod.js` gives shadows and people and dogs further away rougher shapes, winter twigs have half their strokes, far and soft shadows take four samples instead of sixteen. Triangles a picture: Valparaíso 0.79M to 0.67M, snow house about 0.95M to 0.70M. Not measured on a phone yet. One newer phone (10.0.0.3) runs programs at 5.9 ms where others need 0.3 and sinks to 25 a second: its compiler seems half off (Lockdown Mode or something like it?), ask the owner. If it still drops: the snow (54k), brick lines (39k), clothes close by.
+
+**Also.** What others do in a room fades with distance (`from`, `faint` in `audio.js`). The selection page has its own layout on phones, upright and sideways (end of `select.css`); making your own person sideways was not looked at. Jeanette is about 70 now, with `set` hair (the short waves with more air, made in `body/store.js`). Mercury (painted from the owner's photos of the real one) and Callisto are family balls 25 and 26 (`joined` in the catalogue keeps the others' looks as they were).
+
 **Next.** Read the panel from the phone. If the drawing is the limit: fewer shadow triangles (leaves), then a 9-tap shadow filter. If the program is: a time budget for the searches (`scan`, scouts, kids, risk). Loading: `slim()` in the Blender towns (0.25 s), plants and pieces of the built town.
 
