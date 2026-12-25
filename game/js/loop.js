@@ -225,7 +225,8 @@ export const Loop = {
     for (const c of ['KeyW', 'KeyA', 'KeyS', 'KeyD']) this.keys[c] = 0;
     const v = vel(this.pw),
       d = aimAt(h, q.p, v, this.lob || this.back);
-    if (this.match?.phase === 'set' && !k.call) this.ui.say('Juno', 'Warm-up. Press C to call one for real.', 2.4);
+    if (this.match?.phase === 'set' && !k.call)
+      this.ui.say(this.voices()[0].name, 'Warm-up. Press C to call one for real.', 2.4);
     const b = launch(h, d, v, k.spec(), 0, this.spin * 55),
       back = this.back;
     this.charge = -1;
@@ -735,7 +736,7 @@ export const Loop = {
       if (m && m.cur !== k) return;
       if (m?.wait > 0 || this.dare) return;
       if (m?.phase === 'copy' && Math.hypot(k.a.pos.x - m.spot.x, k.a.pos.z - m.spot.z) > 1.3)
-        return this.ui.say('Juno', 'From the X. Those are the rules.', 2.4);
+        return this.ui.say(this.voices()[0].name, 'From the X. Those are the rules.', 2.4);
       if (!m && this.taken && Math.hypot(k.a.pos.x - this.found.spot.x, k.a.pos.z - this.found.spot.z) > 1.3)
         return this.ui.say(this.found.k.name, 'From the X. Or press C and call your own.', 2.6);
       this.windUp();

@@ -109,13 +109,13 @@ try {
         g.teo.home = { x: g.cf.homes[1][0], z: g.cf.homes[1][1] };
         g.you.a.look = null;
         g.yaw = g.cf.look ?? Math.PI;
-        if (to !== 'chapel') {
+        if (to !== 'chapel' && !PLACES[to].through) {
           const q = g.you.a.pos;
           g.teo.a.pos.set(q.x - 1.4, 0, q.z - 0.15);
           g.teo.a.yaw = g.teo.a.face = 0.3;
         }
         g.persist();
-        if (to !== 'chapel')
+        if (to !== 'chapel' && !PLACES[to].through)
           setTimeout(
             () =>
               ui.say(
@@ -376,6 +376,7 @@ try {
       );
       return;
     }
+    if (g.strangerResume()) return;
     if (!save.balls.some((b) => b.state === 'pocket')) {
       if (save.coins < 1) g.coins(1);
       setTimeout(() => ui.say('Juno', "You can't play without a ball. Here, take my last coin.", 6), 700);

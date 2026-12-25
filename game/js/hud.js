@@ -50,6 +50,7 @@ export const Hud = {
     );
   },
   swapBall() {
+    if (this.match?.stranger) return; /* the ball at stake is the ball you play with */
     const k = this.you,
       bag = this.save.balls.filter((b) => b.state === 'pocket');
     if (bag.length < 2 || k.st !== 'hand' || k.pend || this.charge >= 0 || this.editing) return;
@@ -100,7 +101,7 @@ export const Hud = {
         )}</ul><h3>Credits</h3><p>Walking, jogging and standing adapted from <a href="https://zenodo.org/records/8127870" target="_blank" rel="noopener">The 100STYLE Dataset - Ian Mason</a>, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>, trimmed and fitted to our people. Runs, throws and cheers adapted from <a href="https://github.com/Mesh2Motion/mesh2motion-app" target="_blank" rel="noopener">Mesh2Motion</a>, CC0.</p></div>`,
       {
         home: () => this.travel(this.save.at || 'valparaiso'),
-        quit: () => this.dropMatch(),
+        quit: () => (this.match?.stranger ? this.strangerQuit() : this.dropMatch()),
         leaveRoom: () => this.leaveOnlineRoom?.(true),
         studio: () => this.openStudio('bag'),
         tapes: () => this.shelf(),
