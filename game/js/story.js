@@ -29,6 +29,8 @@ import {
 import * as Snd from './audio.js';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const MOST = 5; /* risky shots remembered */
+/* does a ball that hardly knows you stay behind when you travel? Off for now: the owner's choice, 24 December */
+export const SHY = false;
 
 export const knows = (d) => level(d.bond) >= 1;
 export const inBag = (save) => save.balls.filter((b) => b.state === 'pocket');
@@ -465,7 +467,7 @@ export const Story = {
   // ---------- balls that wait in a town ----------
   /** balls that don't know you yet stay behind when you go somewhere else */
   strangers(to) {
-    return to === 'chapel' || to === this.save.at ? [] : inBag(this.save).filter((b) => !knows(b));
+    return !SHY || to === 'chapel' || to === this.save.at ? [] : inBag(this.save).filter((b) => !knows(b));
   },
   /** nobody leaves a ball in the road: it waits at the nearest curb instead */
   offRoad(p) {

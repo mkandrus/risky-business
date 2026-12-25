@@ -9,7 +9,7 @@ import { dangerWord, dangerStep } from './danger.js';
 import { PLACES } from './places.js';
 import { canAscend } from './relics.js';
 import { feeling } from './machine.js';
-import { knows, inBag, isRelic, placeName } from './story.js';
+import { knows, inBag, isRelic, placeName, SHY } from './story.js';
 import * as Snd from './audio.js';
 const day = (t) => new Date(t).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }),
   n1 = (n, w, many = w + 's') => `${n} ${n === 1 ? w : many}`,
@@ -174,7 +174,7 @@ export const Passport = {
         this.ui.sheet('');
         return f();
       };
-    if (to === 'chapel' && this.you.data && !knows(this.you.data))
+    if (SHY && to === 'chapel' && this.you.data && !knows(this.you.data))
       return this.openSheet(
         `<div><h2>${esc(this.you.data.name)} hardly knows you</h2><p>Nobody goes to Rome with a stranger. Bounce it around first, or do one really risky thing together.</p><div class="row"><button class="hot" data-a="close" autofocus>Back to the street</button></div></div>`,
       );

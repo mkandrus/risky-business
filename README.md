@@ -41,7 +41,7 @@ Pick who you are: fourteen people, or one you make yourself. Each has their own 
 - **Bounce as you walk.** Tap Q each time the ball comes up. Stop tapping to hold it. It is the easy way to get to know a ball
 - **Mash for a ball you like** when the machine gives it to you
 - **Balls can ascend.** When its dream has come true and you are best friends, let it go up. You can visit it in Rome, and it leaves you a golden token for a junior
-- **Every ball has a passport.** Where it has bounced, your riskiest shots, close calls and a photo of you two. A ball that hardly knows you won't travel: it waits where you left it
+- **Every ball has a passport.** Where it has bounced, your riskiest shots, close calls and a photo of you two.
 - **Be exact.** While calling, point at the bulb, a window sill or the cat's eye to call just that. X switches to the whole thing. Smaller pays more, and hitting the cheek doesn't count
 - **Loss is real.** A ball that goes into the water has a few seconds. After that it's gone.
 - **Luck grows with love.** The closer you are to a ball, the more often the world gives it back: a bird, a fisherman, a driver, or a puddle in an alley days later. Odds are at the top of `game/js/luck.js`
