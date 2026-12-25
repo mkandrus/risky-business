@@ -21,6 +21,7 @@ export const NATURES = [
 ];
 export const natureOf = (d) => NATURES[Math.abs(Math.floor(d.seed || 0)) % NATURES.length];
 export function grow(d, { risk = 0, known = 0 }) {
+  if (d.house) return; // borrowed from the family: the same for everybody, always
   const n = natureOf(d);
   sides(d);
   d.story.risk += risk * n.risk;

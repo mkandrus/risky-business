@@ -290,7 +290,7 @@ export const Catching = {
   },
   gone(k, how) {
     if (k.st === 'fly' && k.judge && !k.done) this.result(k, false, 'dropped');
-    if (this.relicHome(k)) return;
+    if (this.relicHome(k) || this.familyHome(k)) return;
     const d = k.data;
     if (k.human && how !== 'sea') {
       const t = this.roll(k, how);

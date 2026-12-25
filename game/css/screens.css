@@ -136,6 +136,7 @@ button[role=switch]:focus-visible::before,.pad #sheet button[role=switch]:focus:
 .lineup .more li{counter-increment:none;display:flex;padding:.45rem 0}.lineup .more li::before{display:none}.lineup .more li:last-child{box-shadow:none}
 .lineup .more b{font-size:1.1rem}.lineup .more p{margin:0!important;font-size:1rem!important}
 .lineup .more button{min-width:6.4rem;min-height:2.8rem;font-size:1.05rem}
+.pickball .tray h3{margin:.2rem 0 .1rem}.pickball .tray ul+h3{margin-top:1.4rem}
 #sheet:has(.pickball){--paper:var(--paper-pink);--pw:min(64rem,100vw + 6rem)}
 [aria-pressed=true]{--s:var(--slab-mint)}
 

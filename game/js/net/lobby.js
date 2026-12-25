@@ -15,6 +15,7 @@ import { Relay } from './relay.js';
 import { Online, looks, COLORS } from './online.js';
 import { MODES, HERE, text } from './clean.js';
 import { all, known, carry } from './cast.js';
+import { family, familyBall } from '../balls/family.js';
 export const MODE_NAMES = { free: 'Free play', catch: 'Catch', horse: 'R-I-S-K-Y' };
 const CODE = /^[A-Z]{4,5}$/, // four letters. Five: from an older server
   DIRECT = 12000; // ms to try without a detour through the server
@@ -45,6 +46,7 @@ export class Lobby {
       name: (v) => this.setMe({ name: v }),
       look: (v) => this.setMe({ look: v }),
       ball: (id) => this.setBall(id),
+      pickBall: (i) => this.pickBall(i),
       pick: (id) => this.setMe({ pick: id }), // everybody sees it at once: call it for every character somebody looks at
       host: () => this.host(),
       join: (code) => this.join(code),
@@ -87,7 +89,7 @@ export class Lobby {
     this.redraw();
   }
   close() {
-    this.shown = false;
+    this.shown = this.picking = false;
     this.table.close();
     const g = this.game();
     if (!g.net) g.youAre(); // whoever you picked in here
@@ -99,7 +101,7 @@ export class Lobby {
     else this.open();
   }
   redraw() {
-    if (this.shown) this.draw(this.state(), this.act);
+    if (this.shown && !this.picking) this.draw(this.state(), this.act);
   }
   note(t) {
     this.s.notes = [...this.s.notes, t].slice(-3);
@@ -122,7 +124,7 @@ export class Lobby {
       look: this.look,
       looks,
       balls: this.save.balls.filter((b) => b.state === 'pocket').map((b) => ({ id: b.id, name: b.name })),
-      ball: this.game().you.data?.name || 'a loaner',
+      ball: this.mine?.name || 'a loaner',
       me: R?.slot ?? -1,
       hosting: !!R?.hosting,
       ready: !!R?.me.ready,
@@ -156,7 +158,7 @@ export class Lobby {
         grade: p.grade || 'good', // good, fair, bad, gone
       })),
       here: [
-        { name: this.name, pick: this.kept(this.save.who), ball: (this.net?.ball || this.game().you.data)?.id },
+        { name: this.name, pick: this.kept(this.save.who), ball: (this.net?.ball || this.mine)?.id },
         ...this.here,
       ].map((p, i) => ({
         i,
@@ -178,10 +180,15 @@ export class Lobby {
   sent(id) {
     return id === 'me' ? carry(this.save.me) : known(id);
   }
+  /** what I play with: a ball borrowed from the family, or the one in my hand */
+  get mine() {
+    return familyBall(this.save.netBall) || this.game().you.data;
+  }
   me() {
     const g = this.game(),
-      b = g.you.data;
-    const { r, e, ex, lop, curve, grav, drag, kind, lvl } = b && g.you.spec ? g.you.spec() : {};
+      b = this.mine,
+      own = b?.house ? { ...specOf(b), r: specOf(b).r * T.ball.size } : b && g.you.spec ? g.you.spec() : {},
+      { r, e, ex, lop, curve, grav, drag, kind, lvl } = own;
     return {
       name: this.name || 'Somebody',
       look: { crew: this.look },
@@ -206,7 +213,7 @@ export class Lobby {
     return Array.isArray(l) ? l.slice(0, HERE - 1) : [];
   }
   pocket(id) {
-    return this.save.balls.find((b) => b.id === id && b.state === 'pocket');
+    return this.save.balls.find((b) => b.id === id && b.state === 'pocket') || familyBall(id);
   }
   setHere(l) {
     this.save.netHere = l;
@@ -217,8 +224,8 @@ export class Lobby {
   addPerson() {
     if (!this.state().canAdd) return;
     const used = [this.save.who, ...this.here.map((p) => p.pick)],
-      mine = [this.game().you.data?.id, ...this.here.map((p) => p.ball)],
-      balls = this.save.balls.filter((b) => b.state === 'pocket');
+      mine = [this.mine?.id, ...this.here.map((p) => p.ball)],
+      balls = [...this.save.balls.filter((b) => b.state === 'pocket'), ...family()];
     this.setHere([
       ...this.here,
       {
@@ -257,13 +264,33 @@ export class Lobby {
   }
   setBall(id) {
     const g = this.game(),
-      b = this.save.balls.find((q) => q.id === id && q.state === 'pocket');
+      b = this.pocket(id);
     if (!b || this.net?.session) return;
-    g.you.equip(b);
+    this.save.netBall = b.house ? b.id : null;
+    if (!b.house) g.you.equip(b);
     g.persist();
     const m = this.me();
     this.room?.set({ ball: m.ball, spec: m.spec });
     this.redraw();
+  }
+  /** the page with every ball. The room waits behind it: it isn't drawn again until somebody has picked */
+  pickBall(i) {
+    const g = this.game(),
+      here = this.state().here,
+      p = here[i];
+    if (!p || (i === 0 && this.net?.session)) return;
+    this.picking = true;
+    g.pickBall({
+      name: p.name,
+      now: this.pocket(p.ball),
+      has: (b) => here.flatMap((q) => (q !== p && q.ball === b.id ? [q.name] : [])),
+      back: (b) => {
+        this.picking = false;
+        if (b) this.setPerson(i, { ball: b.id });
+        this.table.close();
+        this.redraw();
+      },
+    });
   }
   // ---------- hosting ----------
   newRoom(o) {
@@ -509,11 +536,13 @@ export class Lobby {
     if (g.match) g.dropMatch();
     if (g.run) g.run = g.dare = null;
     this.net = new Online(g, this.room);
+    if (this.mine?.house) this.net.ball = this.mine;
     this.net.onmenu = () => this.open();
     this.net.onwin = () => this.redraw();
     return this.net.world;
   }
   begin(session) {
+    this.picking = false;
     const g = this.game();
     g.ui.sheet('');
     g.mode = 'play';

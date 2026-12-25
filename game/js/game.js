@@ -281,7 +281,7 @@ export class Game {
     return this.save.coins;
   }
   persist() {
-    this.save.cur = this.you.data?.id ?? null;
+    if (!this.you.data?.house) this.save.cur = this.you.data?.id ?? null;
     // writing every ball and its picture takes a moment, so wait until the catch is over (see flush in main.js)
     clearTimeout(this.saveT);
     this.saveT = setTimeout(() => this.flush(), 900);

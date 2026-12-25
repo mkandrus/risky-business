@@ -201,16 +201,8 @@ export function rooms(o) {
         face(p.pick, S.seats.find((q) => q.me)?.color || '#f2552c'),
       ),
       nameBox('mate' + p.i, p.name, 'Name', (v) => act.person(p.i, { name: v })),
-      S.balls.length > 1
-        ? el(
-            'select',
-            {
-              'aria-label': 'Ball',
-              data: { k: 'ball' + p.i },
-              onchange: (e) => act.person(p.i, { ball: e.target.value }),
-            },
-            S.balls.map((b) => el('option', { value: b.id, selected: b.id === p.ball }, b.name)),
-          )
+      p.i || S.phase !== 'play'
+        ? el('button.ballof', { type: 'button', data: { k: 'ball' + p.i }, 'aria-label': `Change ball: ${p.ballName}`, onclick: () => act.pickBall(p.i) }, p.ballName) // prettier-ignore
         : el('span.ballof', {}, p.ballName),
       p.i ? el('button.x', { type: 'button', 'aria-label': `Remove ${p.name}`, data: { k: 'drop' + p.i }, onclick: () => act.drop(p.i) }, '×') : el('span'), // prettier-ignore
     );

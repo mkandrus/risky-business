@@ -123,6 +123,7 @@ export const Match = {
   // ---------- matches ----------
   /** who: the kids who play. people: [{name, set, ball}] when several people share the controls */
   startMatch(who, people = [{ name: 'You' }]) {
+    if (this.you.data && !this.you.data.house) this.ownBall = this.you.data;
     this.closeSheet();
     if (people[0].who)
       this.youAre(
@@ -271,7 +272,7 @@ export const Match = {
         this.ui.stamp('You win', '+3 coins', 'win', 3);
         this.ui.say(this.teo.name, `${this.you.data?.name || 'That ball'} carried you.`, 5);
       } else {
-        if (w.ball) w.ball.bond += 8;
+        if (w.ball && !w.ball.house) w.ball.bond += 8;
         this.ui.stamp(w.name + ' wins', w.ball ? w.ball.name : '', 'win', 3);
       }
     } else {
