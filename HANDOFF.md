@@ -2,6 +2,15 @@
 
 Written 22 December 2026. Everything here is on this computer, in this folder. **Read `CLOTHES.md` as well**: it holds the research and reasoning behind the clothes.
 
+## Five towns and a house from Lil Rippers (25 December 2026, branch `lil-maps`)
+The maps of LUNCHBOY/lil-rippers as ball towns: the alley, Mexico City, Orem, Malibu, Cappadocia. And his house as the inside of the snow house. **Read `docs/levels/rippers.md`**; each town has its own notes beside it, the house `house.md`.
+- His files (`game/js/rip/`, except `bounce/`) stay as they came. Everything of ours is an overlay in `bounce/`. Whatever is drawn is solid by itself (`bounce/whole.js`)
+- **Doors** (`game/js/gates.js`): E at a door goes to another place. Online everybody has to agree (`ask` and `answer` in `net/room.js`). Test: `gates.test.mjs`
+- New prices in `fares.js` are a first guess: alley 25, Mexico City 30, Malibu 40, Orem 45, Cappadocia 55
+- Mended on the way: an online room could not move to another place; a place with its own folder never gave lost balls back (`said`); `toys`, `losses` and `survey` did not start. New: `tools/level.mjs`, `assets-src/ghosts.mjs`
+- **Not checked:** nobody has played the five towns by hand. No controller, no touch, no two real computers. No scouts, no matches there. His sounds and music are off
+- **Known:** `solid.test.mjs` still says too much "invisible wall" for Orem, Malibu and Cappadocia (plain boxes behind shop fronts and rocks); in real throws 1 to 3% of bounces are more than 20 cm from anything drawn. Burying a ball (`dig.js`) is called by nobody since the overhaul, also in the snow garden
+
 ## The overhaul (24 December 2026)
 Branch `swarm/both`: everything of `main` at `9ad840c`, with our versions leading. **Read this first; the table below is older and kept for its details.** How each part is built, checked and weak: `docs/overhaul/notes/`.
 

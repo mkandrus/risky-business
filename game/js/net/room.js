@@ -5,6 +5,7 @@
 //   room.on((what, data) => {})      what: change, load, session, notice, end, host
 //   room.link(link)                  a new connection. Host: a guest arrives. Guest: the way to the host
 //   room.set({ ready, name, ball, spec, look })   room.start(place, mode)   room.kick(slot)   room.leave()
+//   room.ask(gate)  room.answer(yes)   go through a door together, see `doors` below. room.door: what is being asked now
 //   room.tick()                      a few times a second, also when the page is hidden
 //
 // load(place) -> Promise of { sim, rules, digest, spawn(slot), safe, callable }: get the place ready. The session is made here.
@@ -18,6 +19,7 @@ import { OnlineSession } from './rollback.js';
 import * as clean from './clean.js';
 import { known } from './cast.js';
 const AWAY = 45000, // a seat is kept this long for somebody who dropped out
+  ASKED = 30000, // a question at a door waits this long for everybody
   SILENT = 4000; // no word from the host for this long: they are gone
 const one = (o) => ({
   name: clean.name(o?.name),
@@ -143,7 +145,9 @@ export class Room {
     if (m.t === 'me') {
       this.change(s, { ...person(m.me), ready: m.me?.ready === true });
       this.tellAll();
-    } else if (m.t === 'loaded' && m.game === this.game) {
+    } else if (m.t === 'knock' && m.game === this.game) this.askFor(g.slot, clean.text(m.gate, 20));
+    else if (m.t === 'open' && m.game === this.game) this.answerOf(g.slot, m.n, m.yes === true);
+    else if (m.t === 'loaded' && m.game === this.game) {
       s.digest = clean.text(m.digest, 40);
       s.loaded = true;
       this.seatIn(s);
@@ -182,7 +186,7 @@ export class Room {
     } else g.l.tell(this.beginMsg());
   }
   beginMsg() {
-    return { t: 'begin', game: this.game, place: this.place, mode: this.mode };
+    return { t: 'begin', game: this.game, place: this.place, gate: this.gate || '', mode: this.mode };
   }
   /** what everybody may know about everybody */
   roster() {
@@ -199,6 +203,8 @@ export class Room {
       t: 'room',
       seats: this.roster(),
       place: this.place,
+      gate: this.gate || '',
+      door: this.asked(),
       mode: this.mode,
       size: this.size,
       phase: this.phase,
@@ -220,6 +226,7 @@ export class Room {
     this.session?.peers.delete(g.slot);
     this.say('notice', { what: 'away', slot: g.slot, name: s.name });
     this.tellAll();
+    this.askAgain();
   }
   remove(slot, what = 'left') {
     const s = this.seats[slot],
@@ -232,6 +239,7 @@ export class Room {
     g?.l.close(what);
     this.say('notice', { what, slot, name: s.name });
     this.tellAll();
+    this.askAgain();
   }
   kick(slot) {
     if (!this.hosting) return;
@@ -242,7 +250,7 @@ export class Room {
     if (!this.hosting) return;
     if (SIZES.includes(o.size)) this.size = o.size; // who sits already may stay. Also while playing
     if (this.phase !== 'lobby') return this.tellAll();
-    if (o.place) this.place = place(o.place);
+    if (o.place) (this.place = place(o.place)), (this.gate = '');
     if (clean.MODES.includes(o.mode)) this.mode = o.mode;
     this.tellAll();
   }
@@ -285,8 +293,86 @@ export class Room {
       return this.remove(s.slot, 'different');
     }
     s.inside = true;
+    this.askAgain();
     this.session.addPeer(s.slot, { ...this.world.spawn(s.slot), spec: s.spec, pick: s.pick });
     this.say('notice', { what: 'inside', slot: s.slot });
+  }
+  // ---------- doors: everybody or nobody ----------
+  // Somebody stands at a door (gates.js) and asks. The host keeps the list of who said yes. One no, or half a minute, and it is off.
+  // When everybody who is inside has said yes, the whole room begins again in the other place, by the door that was asked for.
+  /** the people who have to agree: whoever is here and playing. Somebody who is still loading is asked when they arrive */
+  get voters() {
+    return this.people.filter((s) => s.here && s.inside).map((s) => s.slot);
+  }
+  ask(gate) {
+    if (this.hosting) this.askFor(this.slot, gate);
+    else this.up?.tell({ t: 'knock', game: this.game, gate });
+  }
+  answer(yes) {
+    if (!this.door) return;
+    if (this.hosting) this.answerOf(this.slot, this.door.n, yes);
+    else this.up?.tell({ t: 'open', game: this.game, n: this.door.n, yes });
+  }
+  askFor(slot, gate) {
+    if (this.door || this.phase !== 'play' || !this.session || this.mode !== 'free' || !this.voters.includes(slot))
+      return;
+    if (!this.o.behind?.(this.place, gate)) return;
+    this.door = {
+      n: (this.doors = ((this.doors || 0) + 1) & 65535),
+      from: gate,
+      by: slot,
+      yes: [slot],
+      until: this.clock() + ASKED,
+    };
+    this.askAgain();
+  }
+  answerOf(slot, n, yes) {
+    const d = this.door;
+    if (!d || n !== d.n || !this.voters.includes(slot)) return;
+    if (!yes) return this.shut('no', slot);
+    if (!d.yes.includes(slot)) d.yes.push(slot);
+    this.askAgain();
+  }
+  /** somebody answered, came or went: is that everybody now? */
+  askAgain() {
+    const d = this.hosting && this.door;
+    if (!d) return;
+    const l = this.voters;
+    if (!l.includes(d.by)) return this.shut('gone');
+    d.yes = d.yes.filter((s) => l.includes(s));
+    if (d.yes.length < l.length) return this.tellAll();
+    const g = this.o.behind(this.place, d.from);
+    this.door = null;
+    if (!g) return this.tellAll();
+    this.place = place(g.to);
+    this.gate = g.gate;
+    this.closeSession();
+    this.phase = 'lobby'; // for start(), which begins again with everybody
+    return this.start();
+  }
+  /** it is off. why: no, late, gone */
+  shut(why, slot = this.door?.by) {
+    this.door = null;
+    for (const g of this.links.values()) g.l.tell({ t: 'shut', why, slot });
+    this.say('notice', { what: 'shut-' + why, slot });
+    this.tellAll();
+  }
+  /** the question as everybody may see it */
+  asked() {
+    const d = this.door;
+    if (d) d.of = this.voters.length;
+    return d && { n: d.n, from: d.from, by: d.by, yes: d.yes, of: this.voters.length };
+  }
+  /** a guest: the question as the host tells it, checked */
+  heardDoor(d) {
+    if (!d || typeof d !== 'object' || !clean.isSlot(d.by) || !Array.isArray(d.yes)) return null;
+    return {
+      n: d.n | 0,
+      from: clean.text(d.from, 20) || '',
+      by: d.by,
+      yes: d.yes.filter(clean.isSlot).slice(0, MAXP),
+      of: Math.max(1, Math.min(MAXP, d.of | 0)),
+    };
   }
   /** how many could take turns in a match for letters now, everybody at a shared computer counted */
   get players() {
@@ -335,6 +421,7 @@ export class Room {
     if (!this.hosting) return;
     this.phase = 'lobby';
     for (const s of this.people) s.ready = s.inside = s.loaded = false;
+    this.door = null;
     this.me.ready = false;
     for (const g of this.links.values()) g.l.tell({ t: 'stop' });
     this.closeSession();
@@ -401,6 +488,10 @@ export class Room {
       this.me.ready = false;
       this.closeSession();
       this.say('change');
+    } else if (m.t === 'shut') {
+      this.door = null;
+      if (['no', 'late', 'gone'].includes(m.why))
+        this.say('notice', { what: 'shut-' + m.why, slot: clean.isSlot(m.slot) ? m.slot : this.boss });
     } else if (m.t === 'p') this.up.tell({ t: 'q', a: +m.a || 0 });
     else if (m.t === 'sig' && clean.isSlot(m.from)) this.signal(m.from, m.m, m.n | 0);
     else if (m.t === 'no') this.finish(clean.text(m.why, 160) || 'The host said no.');
@@ -421,6 +512,8 @@ export class Room {
         : null,
     );
     this.place = place(m.place);
+    this.gate = clean.text(m.gate, 20) || '';
+    this.door = this.heardDoor(m.door);
     this.mode = clean.MODES.includes(m.mode) ? m.mode : 'free';
     this.size = SIZES.includes(m.size) ? m.size : MAXP;
     this.phase = m.phase === 'play' ? 'play' : 'lobby';
@@ -431,6 +524,8 @@ export class Room {
     if (!Number.isInteger(m.game)) return;
     this.game = m.game;
     this.place = place(m.place);
+    this.gate = clean.text(m.gate, 20) || '';
+    this.door = null;
     this.phase = 'play';
     this.closeSession();
     const w = await this.loadPlace();
@@ -544,6 +639,7 @@ export class Room {
         loaded: true,
       });
     }
+    this.door = null;
     this.spares.clear();
     Object.assign(this.seats[this.slot], { token: null, here: true, inside: true, ping: 0 });
     this.change(this.seats[this.slot], this.mine());
@@ -576,6 +672,7 @@ export class Room {
     if (this.over) return;
     if (froze > 1000) this.excuse(now, froze);
     if (this.hosting) {
+      if (this.door && now > this.door.until) this.shut('late');
       for (const g of this.new || []) if (now - g.at > 15000 && g.slot < 0) this.new.delete(g), g.l.close('silent');
       if (now - this.lastPing > 1500) {
         this.lastPing = now;

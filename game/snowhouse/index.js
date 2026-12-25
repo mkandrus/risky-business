@@ -495,4 +495,10 @@ snow.dares.push(dogDares[0]);
   for (const k of ['yard', 'seed', 'barks', 'perches', 'hides']) d[k] = all(d[k]);
   d.list = d.list.map((q) => ({ ...q, at: all(q.at) }));
 }
+// the two doors into the house (js/gates.js, js/rip/bounce/house.js), and the van beside the driveway. Already in the size of the game
+snow.gates = {
+  front: { at: [0.5, 1.46, -7.85], yaw: Math.PI, r: 1.2, to: 'house', gate: 'front', say: 'Go inside' },
+  back: { at: [5.37, 1.47, 7.15], yaw: 0, r: 1.15, to: 'house', gate: 'back', say: 'Go inside' },
+  car: { at: [-17.1, 0, -16], yaw: Math.PI / 2, r: 1.7, to: 'orem', gate: 'doors', say: 'Drive to the mall' },
+};
 export default [snow];

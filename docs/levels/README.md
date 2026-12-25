@@ -66,6 +66,8 @@ Five to nine people are enough: one or two in every part of a town, each busy wi
 - Cats and gulls: `ANIMALS` in `animals.js`. Washing, ships and boats: `lifekit.py`. Set `P.panes = 1` in the town's script and every window gets a room of its own; `P.night = 1` too for a town after dark
 - **Look and test:** `await import('/town-shots.js'); await boot(); await shots('x', game.locals.list.map((p) => at(p, 2.4)))` for portraits, `peltAll()` to hit everybody once, `game.locals.ms` for the cost of a frame
 
+**The maps of Lil Rippers** (alley, Mexico City, Orem, Malibu, Cappadocia): `rippers.md`
+
 **A place from photos,** or one that must stay private: `from-photos.md`. It also explains packed snow, digging, and dares from a certain spot
 
 ## Traps

@@ -74,6 +74,34 @@ const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a
     return [v[0] / l, v[1] / l, v[2] / l];
   },
   sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+/** the triangles of a flat shape, and its normal when they are not simply a fan. A corner that goes inward would be covered by a fan */
+const cutUp = (p) => {
+  const n = p.length,
+    fan = [];
+  for (let i = 1; i < n - 1; i++) fan.push(0, i, i + 1);
+  if (n < 4) return { tri: fan };
+  const at = (a, b, c) => cross(sub(p[b], p[a]), sub(p[c], p[a])),
+    all = [0, 0, 0];
+  for (let i = 1; i < n - 1; i++) at(0, i, i + 1).forEach((v, k) => (all[k] += v));
+  const m = unit(all),
+    way = (a, b, c) => at(a, b, c).reduce((s, v, k) => s + v * m[k], 0);
+  let ok = true;
+  for (let i = 1; i < n - 1; i++) if (way(0, i, i + 1) < -1e-3) ok = false;
+  if (ok) return { tri: fan };
+  const left = p.map((_, i) => i),
+    tri = [];
+  while (left.length > 3) {
+    const k = left.findIndex((b, i) => {
+      const a = left.at(i - 1),
+        c = left[(i + 1) % left.length];
+      return way(a, b, c) > 1e-9 && left.every((q) => q === a || q === b || q === c || way(a, b, q) < 0 || way(b, c, q) < 0 || way(c, a, q) < 0); // prettier-ignore
+    });
+    if (k < 0) return { tri: fan };
+    tri.push(left.at(k - 1), left[k], left[(k + 1) % left.length]);
+    left.splice(k, 1);
+  }
+  return { tri: [...tri, ...left], m };
+};
 
 export class Out {
   constructor(item) {
@@ -161,12 +189,13 @@ export class Out {
   /** a flat shape in world space, corners turning left as you look at it. n: its normal, if you know better */
   face(pts, o, nn = null) {
     const g = this.mesh(o),
-      m = nn || unit(cross(sub(pts[1], pts[0]), sub(pts[pts.length - 1], pts[0]))),
+      cut = cutUp(pts),
+      m = nn || cut.m || unit(cross(sub(pts[1], pts[0]), sub(pts[pts.length - 1], pts[0]))),
       c = lin(o.c),
       a = g.p.length / 3,
       n = pts.length;
     for (let i = 0; i < n; i++) this.vert(g, pts[i], m, o.cs ? lin(o.cs[i]) : c);
-    for (let i = 1; i < n - 1; i++) g.i.push(a, a + i, a + i + 1);
+    for (const i of cut.tri) g.i.push(a + i);
   }
   /** a flat shape: drawn on its front, solid as a thin skin. two: drawn on both sides. lit: the back gets the light of the front */
   poly(pts, o = {}) {
@@ -180,12 +209,7 @@ export class Out {
         { ...o, c: o.back || o.c, cs: o.cs && [o.cs[0], ...o.cs.slice(1).reverse()] },
         o.lit && unit(cross(sub(w[1], w[0]), sub(w.at(-1), w[0]))),
       );
-    if (o.s !== null)
-      this.skin(
-        pts,
-        pts.slice(2).flatMap((_, i) => [0, i + 1, i + 2]),
-        o,
-      );
+    if (o.s !== null) this.skin(pts, cutUp(pts).tri, o);
     return this;
   }
   /** skip: faces not to draw, by letter: X right, x left, Y top, y bottom, Z front, z back. cap: another colour for the top */

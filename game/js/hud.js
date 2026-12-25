@@ -630,7 +630,10 @@ export const Hud = {
       }
       if (this.transit || this.terminal) h.unshift(...(this.transit || this.terminal).hints());
     }
-    const say = this.net ? this.net.hints(h, list) : h;
+    const say = this.net ? this.net.hints(h, list) : h,
+      gate = this.gateHint();
+    if (gate) say.unshift(gate);
+    this.gateShow();
     ui.hint(
       (list ? say : say.slice(0, 1)).map((x) => `<div>${x}</div>`).join(''),
       this.charge >= 0 || me.a.speed > 0.6,

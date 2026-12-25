@@ -8,6 +8,7 @@ import { combine } from './sim/stats.js';
 import { catchBall, handOf } from './sim/throw.js';
 import { holding } from './sim/mover.js';
 import { HANG } from './sim/holds.js';
+import { Gates } from './gates.js';
 import { LocalSession } from './session.js';
 import { T } from './tuning.js';
 import { stepAside } from './camrig.js';
@@ -763,6 +764,7 @@ export class Game {
       m = this.match,
       c = e.code;
     if (this.mode !== 'play' || this.cine) return;
+    if (!this.editing && this.gatePress(c)) return;
     if (this.net?.press(c)) return;
     if (c === 'KeyE') {
       const R = this.rules;
@@ -1038,6 +1040,6 @@ export class Game {
 // Each of these holds one part of Game. The later one wins if two share a name.
 for (const o of [
   ...[Catching, Machine, Match, Lending, Camera, Hud, Loop, Luck, Scouts, Players, Tapes],
-  ...[Story, Bouncing, Relics, Search, Marks, NetTool, Drains, Traffic, Passport, Transit, Stranger],
+  ...[Story, Bouncing, Relics, Search, Marks, NetTool, Drains, Traffic, Passport, Transit, Stranger, Gates],
 ])
   Object.defineProperties(Game.prototype, Object.getOwnPropertyDescriptors(o));

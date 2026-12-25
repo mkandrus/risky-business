@@ -28,6 +28,7 @@ const add = async (dir) => {
   }
 };
 await add('snowhouse/');
+await add('js/rip/'); // the maps of Lil Rippers
 if (await there()) await add('local/');
 /** the folder a place's files are in */
 export const filesOf = (id) => DIR[id] || 'data/';

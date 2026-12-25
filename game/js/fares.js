@@ -5,7 +5,7 @@
 //   within(save, was)    a town the coins have just become enough for, or undefined
 import { PLACES, TOWNS } from './places.js';
 export const HOME = 'valparaiso',
-  FARE = { bangkok: 20, perugia: 35, snowhouse: 50 };
+  FARE = { bangkok: 20, alley: 25, mexico: 30, perugia: 35, malibu: 40, orem: 45, snowhouse: 50, anatolia: 55 };
 /** saves from before this: wherever you have been stays open */
 const been = (s) =>
   TOWNS.filter(
@@ -18,7 +18,10 @@ const been = (s) =>
   );
 export const opened = (s) => (s.open ||= been(s));
 export const fareOf = (id) => (TOWNS.includes(id) ? (FARE[id] ?? 0) : 0);
-export const isOpen = (s, id) => s.free || !fareOf(id) || opened(s).includes(id);
+export const isOpen = (s, id) => {
+  id = PLACES[id]?.inside || id; // whoever may be in the garden may go into the house
+  return s.free || !fareOf(id) || opened(s).includes(id);
+};
 export function openTown(s, id) {
   if (isOpen(s, id)) return true;
   if (s.coins < fareOf(id)) return false;

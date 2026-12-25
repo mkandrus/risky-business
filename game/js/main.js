@@ -86,11 +86,13 @@ try {
     forget(g);
     const [wear, place, pr, ...crew] = await Promise.all([
       wearD || json('data/garments.json'),
-      (PLACES[id].drawn
-        ? (R, id, _, on) => loadBuilt(R, id, on)
-        : PLACES[id].map && save.looks?.[id] !== 'first'
-          ? loadMap
-          : loadPlace)(
+      (PLACES[id].bring
+        ? PLACES[id].bring
+        : PLACES[id].drawn
+          ? (R, id, _, on) => loadBuilt(R, id, on)
+          : PLACES[id].map && save.looks?.[id] !== 'first'
+            ? loadMap
+            : loadPlace)(
         R,
         id,
         PLACES[id].looks?.some((q) => q[0] === save.looks?.[id]) ? save.looks[id].replace('first', '') : '',
@@ -115,7 +117,7 @@ try {
     /* on the way somewhere you are not anywhere yet */
     /* nor in a town you haven't paid for, where friends online took you */
     opened(save);
-    if (id !== 'chapel' && !PLACES[id].through && isOpen(save, id)) save.at = id;
+    if (id !== 'chapel' && !PLACES[id].through && isOpen(save, id)) save.at = PLACES[id].inside || id;
     Snd.scene(PLACES[id].night);
     const old = g;
     ownPerson(save);
@@ -144,6 +146,7 @@ try {
           g.teo.a.pos.set(q.x - 1.4, 0, q.z - 0.15);
           g.teo.a.yaw = g.teo.a.face = 0.3;
         }
+        if (o?.gate) g.gateArrive(o.gate);
         g.persist();
         if (to !== 'chapel' && !PLACES[to].through)
           setTimeout(

@@ -1,0 +1,72 @@
+// The colours of the beach, and its light: bright midday with a breeze off the sea. The sand is the paper everything else is painted on.
+export const C = {
+  sand: '#f4e6cd',
+  sand2: '#ecd8b8',
+  sand3: '#dcc0a0',
+  wet: '#c4aa98',
+  // the rock of the point: pale buff, cracked from top to foot, no two sides the same
+  rock: '#e0ccb0',
+  rock2: '#cdb498',
+  rock3: '#b39885',
+  rock4: '#ecdfca',
+  moss: '#7c8a4e',
+  // painted wood
+  blue: '#b9dcdc',
+  blue2: '#93c3c8',
+  blue3: '#5f97a6',
+  white: '#fff6e4',
+  teal: '#1f8f9f',
+  teal2: '#176d80',
+  coral: '#ff7a59',
+  red: '#e8452c',
+  butter: '#ffd56b',
+  lemon: '#ffd23e',
+  mint: '#8fe3cf',
+  pink: '#f0608f',
+  navy: '#1e2b5e',
+  tile: '#b5604a', // the low roofs of the beach's own buildings
+  deck: '#d9b795',
+  deck2: '#bd9675',
+  deck3: '#e9cdab',
+  wood: '#b5764c',
+  wood2: '#8f5a44',
+  grey: '#cbb6a8',
+  // the road
+  road: '#7f7f9e',
+  road2: '#73728f',
+  lot: '#8f8ba0',
+  wall: '#e6dac8',
+  wall2: '#c9b6a8',
+  // plants
+  leaf: '#72874a',
+  leaf2: '#98a45c',
+  dry: '#e0c06c',
+  dry2: '#c9a358',
+  hill: '#a39c66',
+  hill2: '#8a8c58',
+  hill3: '#c4a872',
+  // water, from the edge out to the horizon
+  sea: ['#c5e2d6', '#86c9c8', '#3f9fc0', '#2380b8', '#1c68a6', '#1b5694'],
+};
+/** the sun stands in the south east, high: the cliff, the tower and the sea are lit from behind you when you arrive. The hut and the shed look away from it */
+export const SKY = {
+  sun: [58, 53],
+  bands: [
+    [-4, '#cfe9ee'],
+    [2, '#d8f0f0'],
+    [9, '#b4e2ef'],
+    [22, '#83cbec'],
+    [46, '#4ea9e0'],
+    [90, '#2f86cc'],
+  ],
+  glow: '#fff6d8',
+  clouds: { n: 6, low: 7, high: 26, size: 0.95, seed: 21, lit: '#ffffff', mid: '#f0f4fa', shade: '#c6d8ee', deep: '#a9c2e2' },
+  lit: '#fffaf0',
+  hazeNear: '#46606c',
+  hazeFar: '#a8d4e8',
+  hazeSun: '#fdf0d0',
+  haze: 0.6,
+  depth: 0.5,
+  hue: 0.4,
+  rich: 0.6,
+}; // prettier-ignore

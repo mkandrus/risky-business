@@ -8,7 +8,7 @@ import { solve, sturdiness } from '../game/js/shots.js';
 import { newBall, DT } from '../game/js/physics.js';
 const { newCall } = await import('../game/js/loop.js'); /* after parts.mjs, which leaves the drawing out */
 const [name, box, ids] = process.argv.slice(2),
-  t = town(name),
+  t = await town(name),
   cf = PLACES[name],
   r = box && box !== '-' ? box.split(',').map(Number) : cf.play,
   mid = [(r[0] + r[1]) / 2, (r[2] + r[3]) / 2],

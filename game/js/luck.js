@@ -3,6 +3,7 @@ import { THREE } from './render.js';
 import { BallMesh, traitOf } from './ball.js';
 import * as Snd from './audio.js';
 import { esc } from './ui.js';
+import { LOCAL } from './local.js';
 import { luckOf } from './bond.js';
 import { wantsToGo } from './secrets.js';
 import { clamp, lerp, damp, smooth, pick, TAU } from './util.js';
@@ -114,6 +115,8 @@ function bird(kind) {
   g.scale.setScalar(peli ? 1.35 : 1.05);
   return g;
 }
+/** what a town says when a ball comes back. Places with a folder of their own bring theirs (`said`, see local.js) */
+const saidIn = (id) => (SAID[id] ||= LOCAL[id]?.said);
 export const Luck = {
   seaWindow(d) {
     return WINDOW[luckOf(d)];
@@ -122,14 +125,15 @@ export const Luck = {
   roll(k, how) {
     const d = k.data,
       L = luckOf(d);
-    if (!this.rules.luck || !SAID[this.place.name]) return null;
+    if (!this.rules.luck || !saidIn(this.place.name)) return null;
     if (how === 'gutter' || how === 'crushed' || wantsToGo(d, how)) return null; // its dream: let it go
-    if (/lil['’]?\s*wayne|weezy/i.test(d.name) && !d.found) return 'puddle';
+    if (/lil['’]?\s*wayne|weezy/i.test(d.name) && !d.found && PUDDLES[this.place.name]) return 'puddle';
     if (Math.random() > ODDS[L]) return null;
-    const r = Math.random();
-    if (L >= 2 && !d.found && r < 0.12) return 'puddle';
+    const r = Math.random(),
+      W = saidIn(this.place.name);
+    if (L >= 2 && !d.found && r < 0.12 && PUDDLES[this.place.name]) return 'puddle';
     if (how !== 'sea') return 'driver';
-    return r < 0.42 ? 'odd' : r < 0.72 ? 'fisher' : 'bird';
+    return r < 0.42 && W.odd ? 'odd' : r < 0.72 && W.boats && W.fisher ? 'fisher' : 'bird';
   },
   thank(k, word, line) {
     const d = k.data;
@@ -195,7 +199,7 @@ export const Luck = {
   water(k) {
     // called when the player's ball goes in
     const d = k.data,
-      W = SAID[this.place.name],
+      W = saidIn(this.place.name),
       type = this.roll(k, 'sea');
     this.seaT = this.seaWindow(d);
     this.seaL = luckOf(d);
@@ -218,7 +222,7 @@ export const Luck = {
   luckStep(dt) {
     const k = this.me,
       L = this.luck,
-      W = SAID[this.place.name];
+      W = saidIn(this.place.name);
     if (L && k.st === 'sea') {
       L.t += dt;
       const near = this.seaT < 1.3;
@@ -321,7 +325,7 @@ export const Luck = {
   },
   /** whoever found it says something. Gives back how it happened */
   driverSays(how) {
-    const q = SAID[this.place.name],
+    const q = saidIn(this.place.name),
       b = q.back?.[how] || q.driver || ['Somebody', 'Yours?'];
     this.ui.say(b[0], b[1], 4);
     return b[2] || 'The driver threw it back.';

@@ -710,5 +710,5 @@ for (const [id, d] of Object.entries(LOCAL)) {
     }),
   );
 }
-/** every street people can play in: the towns, and places that live only on this computer */
-export const TOWNS = ['valparaiso', 'bangkok', 'perugia', ...Object.keys(LOCAL)];
+/** every street people can play in, but not the inside of a house (`inside`): the towns, and places that live only on this computer */
+export const TOWNS = ['valparaiso', 'bangkok', 'perugia', ...Object.keys(LOCAL).filter((id) => !LOCAL[id].inside)];

@@ -60,7 +60,7 @@ export function openMenu(M, at = 'go') {
   (e.querySelector(at === 'go' ? '#go' : at) || e.querySelector('#go')).focus({ preventScroll: true });
 }
 /** Freeplay: where, who, with which ball. It remembers what you picked last, and none of it changes your own story */
-function freePage(M, at = '.hot') {
+function freePage(M, at = '.hot', down = null) {
   const g = M.game(),
     S = M.saves.save,
     F = (S.freeplay ||= {}),
@@ -81,14 +81,20 @@ function freePage(M, at = '.hot') {
         )
         .join(
           '',
-        )}</ul><div class="chips"><button data-who>Character: ${esc(who.name)}</button><button data-ball>Ball: ${esc(own.name)}</button></div><div class="row"><button class="hot" data-play>Play</button></div><button class="txt" data-a="close">Back</button></div>`,
+        )}</ul><div class="foot"><div class="chips"><button data-who>Character: ${esc(who.name)}</button><button data-ball>Ball: ${esc(own.name)}</button></div><div class="row"><button class="hot" data-play>Play</button></div><button class="txt" data-a="close">Back</button></div></div>`,
       back,
     );
   e.className = 'wide';
+  // the list stays where it was, and opens at the town picked last
+  const list = e.querySelector('.trips'),
+    mine = list.querySelector('[aria-pressed=true]')?.closest('li');
+  if (down === null)
+    list.scrollTop = mine ? mine.offsetTop - list.offsetTop - list.clientHeight / 2 + mine.offsetHeight / 2 : 0;
+  else list.scrollTop = down;
   F.ball = own.id;
   F.who = who.id;
   for (const b of e.querySelectorAll('[data-town]'))
-    b.onclick = () => ((F.at = b.dataset.town), g.persist(), freePage(M, `[data-town="${F.at}"]`));
+    b.onclick = () => ((F.at = b.dataset.town), g.persist(), freePage(M, `[data-town="${F.at}"]`, list.scrollTop));
   e.querySelector('[data-who]').onclick = () => {
     /* the page of characters changes who you are. In your own story you stay who you were */
     const was = S.who;

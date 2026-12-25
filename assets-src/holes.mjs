@@ -28,7 +28,7 @@ const OPEN_SEA = { valparaiso: { sky: [-35, 62], water: (x, z) => z > 35 || (x >
 const args = process.argv.slice(2),
   loud = args.includes('-v'),
   name = args.find((a) => a[0] !== '-') || 'valparaiso',
-  t = town(name.split('_')[0]),
+  t = await town(name.split('_')[0]),
   { cf } = t;
 if (process.env.TOWN_FILE || name.includes('_')) {
   t.place = JSON.parse(
