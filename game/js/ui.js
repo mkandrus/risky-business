@@ -422,9 +422,10 @@ export class UI {
     e.innerHTML = m.players
       .map(
         (p, n) =>
-          `<div class="${m.cur === p ? 'now' : ''} ${p.letters >= 5 ? 'out' : ''}"><b>${esc(p.name)}</b><span>${[...'RISKY'].map((c, i) => `<i class="${i < p.letters ? 'x' : ''}${i < p.letters && i >= (had[n] ?? p.letters) ? ' new' : ''}"><em>${c}</em></i>`).join('')}</span></div>`,
+          `<div class="${m.cur === p ? 'now' : ''} ${p.letters >= (m.word || 'RISKY').length ? 'out' : ''}"><b>${esc(p.name)}</b><span>${[...(m.word || 'RISKY')].map((c, i) => `<i class="${i < p.letters ? 'x' : ''}${i < p.letters && i >= (had[n] ?? p.letters) ? ' new' : ''}"><em>${c}</em></i>`).join('')}</span></div>`,
       )
       .join('');
+    if (m.clock) e.innerHTML += `<div class="clock"><b>Last call</b><span>${m.clock}</span></div>`;
     this.had = m.players.map((p) => p.letters);
   }
   call(c, surf, o = {}) {

@@ -1,0 +1,800 @@
+// On board: a ride between two stations, played. People get on and off, a guard looks up now and then, the floor pulls at the ball, and there is a
+// short list of petty things to do. Who and what: makeRide in ride.js. The vehicle: lines.js. Made by Game when the place is a line, as `transit`.
+import { THREE } from '../render.js';
+import { PLACES } from '../places.js';
+import * as Snd from '../audio.js';
+import { T } from '../tuning.js';
+import { esc } from '../ui.js';
+import { hints } from '../ui/hints.js';
+import { clamp, smooth, damp } from '../util.js';
+import { CITIES } from './cities.js';
+import { ATTENTION } from './rules.js';
+import { size, furniture } from './plan.js';
+import { makeRide, words } from './ride.js';
+import { chain } from './trouble.js';
+import { LINES, LINE_PLACES, lineId, cityOf, doorsOf, reachOf, openWindow, custom, DOOR_H, DEEP, GAP } from './lines.js';
+import { Crowd } from './people.js';
+import { Guard, SAY, VOICE } from './guard.js';
+import { wearOf, moodOf, doesOf, GUARD } from './folk.js';
+import { ART, drawn as picture } from '../map/pictures.js';
+Object.assign(PLACES, LINE_PLACES);
+const SPEED = 1.1, /* m/s2, setting off */
+  STOP = 1.25, /* and braking */
+  RAMP = 4, /* seconds of setting off */
+  WAIT = 9, /* seconds the doors stay open where you can get out, 5 elsewhere */
+  NEAR = 1.6; /* metres from somebody that is beside them */
+/* how far a bounce carries, by what it is on */
+const LOUD = { cloth: 0, plastic: 0.5, wood: 0.7, plaster: 0.7, tin: 1.2, glass: 1.2, metal: 1.4, bell: 2.5 };
+let next = null; /* the trip that is being taken: { city, to, seed } */
+
+/** goals the game itself can recognise, out of those in rules.js, and how many it takes */
+export const PLAYED = { annoy: 1, play: 1, wake: 1, lull: 5, oops: 1, hat: 1, service: 1, crowd: 1, custom: 0 };
+
+export class Onboard {
+  constructor(g) {
+    const city = cityOf(g.place.name),
+      N = LINES[city];
+    if (next?.city !== city) next = { city, to: null, seed: 1 + Math.floor(Math.random() * 1e6) };
+    Object.assign(this, { g, city, N, C: CITIES[city], trip: next, t: 0, km: 0, v: 0, strikes: 0, log: [], lookT: 6, went: 0, dark: 0, done: 0 });
+    this.S = size(this.C);
+    this.ride = makeRide(city, this.trip.seed, { from: N.from, to: N.to, only: Object.keys(PLAYED), custom: custom(city).i, animals: false });
+    this.A = ATTENTION[this.ride.guard.level];
+    this.goals = this.ride.slots.map((s) => s.map((q) => ({ q, w: words(this.ride, q), n: 0, of: PLAYED[q.rule.id] || custom(city).n })));
+    this.leg = 0;
+    this.state = 'stop'; /* 'stop' or 'go' */
+    this.at = 0; /* which station: legs[at].from, or the last one */
+    this.t0 = -9;
+    this.openAt = -9;
+    this.shutAt = 1e9;
+    g.phys.push = (b) => this.pull(b);
+    PLACES[g.place.name].from = `${N.from}, ${this.C.title}`;
+  }
+  /** everybody on this trip, as locals.js wants them. Seats are where the furniture is */
+  people() {
+    const [W, L] = this.S,
+      C = this.C,
+      X = W / 2,
+      things = furniture(C),
+      /* every seat there is, and every patch of floor with nothing on it: [x, z, facing] */
+      seats = [],
+      floor = [];
+    const across = (z, yaw) => {
+      for (let x = -X + 0.62; x <= X - 0.6; x += 0.58) seats.push([x, z, yaw]);
+    };
+    if (C.fixed === 'rows') {
+      across(L / 2 - 0.42, Math.PI);
+      for (const s of [-1, 1])
+        /* on the right the first row is a door, and so is one further back */
+        for (let n = s > 0 ? 1 : 0, z; (z = -L / 2 + 2.06 + n * 1.15) < L / 2 - 1.3; n++) if (s < 0 || Math.abs(z - L * 0.26) >= 0.85) seats.push([s * (X - 0.5), z, Math.PI]);
+    } else if (C.fixed === 'benches') {
+      const h = L / 8 - 1.1,
+        n = Math.floor((2 * h) / 0.58);
+      for (const s of [-1, 1]) for (const m of [-1, 0, 1]) for (let k = 0; k <= n; k++) seats.push([s * (X - 0.24), (m * L) / 4 - h + (k * 2 * h) / n, s > 0 ? -Math.PI / 2 : Math.PI / 2]);
+    } else for (const s of [-1, 1]) across(s * (L / 2 - 0.24), s > 0 ? Math.PI : 0);
+    for (let x = -X + 0.45; x <= X - 0.44; x += 0.2)
+      for (let z = -L / 2 + 0.6; z <= L / 2 - 0.59; z += 0.2) if (things.every((b) => Math.hypot(Math.max(0, Math.abs(b.c[0] - x) - b.h[0]), Math.max(0, Math.abs(b.c[2] - z) - b.h[2])) > 0.3)) floor.push([x, z]);
+    /* the nearest free one to where the ride wanted them: nobody on anybody's lap */
+    const spot = (p, i, s, sits) => {
+        const [px, pz] = p.at,
+          by = this.ride.people.slice(0, i).filter((q) => q.on <= p.off && p.on <= q.off),
+          near = (l) => l.map((c) => [Math.hypot(c[0] - px, c[1] - pz), c]).sort((a, b) => a[0] - b[0]);
+        const l = near(sits ? seats : floor);
+        let best;
+        for (const room of sits ? [0.55] : [0.85, 0.6, 0.45]) if ((best = l.find(([, c]) => by.every((q) => Math.hypot(q.at[0] - c[0], q.at[1] - c[1]) >= room)))) break;
+        const [x, z, yaw] = (best || l[0])[1];
+        return [x, z, yaw ?? (s > 0 ? -Math.PI / 2 : Math.PI / 2)];
+      },
+      out = this.ride.people.map((p, i) => {
+        const sits = !p.tags.includes('standing'),
+          s = Math.sign(p.at[0]) || 1;
+        const [x, z, yaw] = spot(p, i, s, sits);
+        p.at = [x, z];
+        const child = p.tags.includes('child');
+        return {
+          id: 'r' + i,
+          who: p,
+          name: p.name,
+          at: [x, 0, z],
+          yaw,
+          sits: sits && !child ? 1 : 0,
+          greets: 0,
+          risk: 3.5,
+          hat: p.tags.includes('hat') ? `${p.name.replace(/^The /, 'the ')}’s ${p.thing[1]}` : undefined,
+          does: doesOf(p, sits && !child),
+          mood: moodOf(p),
+          wear: wearOf(p, this.city),
+          says: { keep: ['No. Mine, until you have calmed down.'], back: ['Here. Now sit.'], near: ['Hm.'] },
+        };
+      }),
+      G = this.ride.guard;
+    if (!G.remote) {
+      const z = L / 2 - (C.fixed === 'cabin' ? 0.9 : 1.6),
+        a = -L / 2 + 1;
+      out.push({
+        id: 'guard',
+        guard: 1,
+        name: G.name,
+        at: [0.12, 0, C.fixed === 'cabin' ? z : a],
+        yaw: C.fixed === 'cabin' ? 0 : Math.PI,
+        greets: 0,
+        risk: 3.5,
+        hat: `${G.name}’s ${G.hat}`,
+        does: C.fixed === 'cabin' ? [['idle_guard', 20]] : [[/driver/.test(G.role) ? 'idle_guard' : '', 0, /driver/.test(G.role) ? {} : { to: [0.12, z], face: 0 }], ['idle_guard', 7], ...(/driver/.test(G.role) ? [] : [['', 0, { to: [0.12, a], face: Math.PI }], ['idle_guard', 7]])].map((q) => (q[0] === 'idle_guard' && !q[1] ? ['idle_guard', 20] : q)),
+        wear: GUARD,
+        says: { hit: ['That is my hat.', 'You. Yes, you.', 'I am writing this down.'], near: ['I felt that go by.'] },
+      });
+    }
+    return out;
+  }
+  /** once everybody is there */
+  begin() {
+    const g = this.g;
+    g.juno.leave();
+    g.teo.leave();
+    this.stage();
+    this.crowd = new Crowd(this);
+    this.watch = new Guard(this);
+    this.panel();
+  }
+  now() {
+    return this.g.phys.now;
+  }
+  station(i = this.at) {
+    const L = this.ride.legs;
+    return i < L.length ? L[i].from : L[L.length - 1].to;
+  }
+  get last() {
+    return this.at >= this.ride.legs.length;
+  }
+  // ---------- moving ----------
+  /** how hard the floor pulls at a ball at time t: [across, along]. The car sets off towards -z, so everything loose goes to +z */
+  forces(t) {
+    if (this.state !== 'go') return [0, 0];
+    const L = this.ride.legs[this.leg],
+      u = t - this.t0,
+      T = L.secs;
+    let x = 0,
+      z = 0;
+    if (u < RAMP) z = SPEED * smooth(0, 0.5, u);
+    else if (u > T - RAMP * (SPEED / STOP)) z = -STOP;
+    const m = u - T * 0.45;
+    if (m > 0 && m < 7) {
+      const w = smooth(0, 1, m) * smooth(7, 6, m);
+      if (L.tag === 'slope') this.city === 'bangkok' ? (x = 1.1 * w) : (z += 1.2 * w);
+      if (L.tag === 'jolt' && m < 0.6) z -= 4;
+    }
+    return [x, z];
+  }
+  inside(p, m = 0) {
+    return Math.abs(p.x) < this.S[0] / 2 + m && Math.abs(p.z) < this.S[1] / 2 + m;
+  }
+  pull(b) {
+    return this.inside(b, 0.05) && b.y > -0.1 ? this.forces(b.t ?? this.now()) : null;
+  }
+  open(t) {
+    return smooth(this.openAt, this.openAt + 0.7, t) - smooth(this.shutAt, this.shutAt + 0.7, t);
+  }
+  // ---------- things to look at ----------
+  stage() {
+    const g = this.g,
+      [W, , H] = this.S,
+      X = W / 2,
+      D = doorsOf(this.C),
+      place = g.place;
+    this.halves = [];
+    for (const s of [-1, 1]) {
+      const h = D.w / 2,
+        list = D.z.map((z) => ({ s: 'door', c: [X + 0.045, DOOR_H / 2, z + s * h], h: [0.035, DOOR_H / 2, h] })),
+        o = place.model({ kind: 't_doors', city: this.city, half: s });
+      g.R.scene.add(o);
+      const at = { x: 0, y: 0, z: 0, yaw: 0, vx: 0, vy: 0, vz: 0 };
+      g.phys.addMover({
+        id: 'door' + s,
+        pose: (t) => {
+          at.z = s * D.w * 0.96 * this.open(t);
+          return at;
+        },
+        col: list.map((b) => ({ t: 'box', s: 'door', c: b.c, h: b.h, r: [0, 0, 0] })),
+      });
+      this.halves.push([o, s]);
+    }
+    /* the station isn't there between stops, and what goes by outside begins again every 60 m */
+    this.paint = [place.parts[1]];
+    this.outside = place.parts[2];
+    /* the name of the station, on the wall and over the doors */
+    this.sign = this.board(3.6, 0.7);
+    this.sign.position.set(X + 0.09 + GAP + DEEP - 0.09, 3.2, 1.2);
+    this.sign.rotation.y = -Math.PI / 2;
+    this.map = this.board(Math.min(3.4, this.S[1] * 0.5), 0.34);
+    this.map.position.set(X - 0.02, DOOR_H + 0.3, D.z.length > 2 ? 0 : D.z[0]);
+    this.map.rotation.y = -Math.PI / 2;
+    /* what this station has on its end wall */
+    this.mural = this.board(2.08, 1.5);
+    this.mural.position.set(X + 0.09 + GAP + DEEP / 2, 2.05, -reachOf(this.C) + 0.06);
+    this.dress();
+    this.signs();
+  }
+  board(w, h) {
+    const c = document.createElement('canvas');
+    c.width = Math.round(w * 220);
+    c.height = Math.round(h * 220);
+    const t = new THREE.CanvasTexture(c);
+    t.colorSpace = THREE.SRGBColorSpace;
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: t }));
+    m.cv = c;
+    m.tx = t;
+    this.g.R.scene.add(m);
+    return m;
+  }
+  signs() {
+    const q = this.sign,
+      c = q.cv,
+      x = c.getContext('2d'),
+      n = this.station(),
+      b = this.N.built[n];
+    x.fillStyle = b ? b[0] : '#5a6066';
+    x.fillRect(0, 0, c.width, c.height);
+    x.fillStyle = '#fffdf6';
+    x.font = `700 ${c.height * 0.5}px Bahnschrift, "DIN Alternate", "Avenir Next", Roboto, system-ui, sans-serif`;
+    x.textAlign = 'center';
+    x.textBaseline = 'middle';
+    x.fillText(n, c.width / 2, c.height / 2, c.width * 0.92);
+    q.tx.needsUpdate = true;
+    this.mapped = null;
+    const art = ART['st_' + n] ? 'st_' + n : { valparaiso: 't_boat', bangkok: 't_ad0', perugia: 't_choc' }[this.city],
+      w = this.mural,
+      p = w.cv.getContext('2d');
+    p.drawImage(picture(art, 2.08, 1.5), 0, 0, w.cv.width, w.cv.height);
+    w.tx.needsUpdate = true;
+  }
+  /** the line, a dot for every stop, and a light where you are. Only for looking at */
+  drawMap(k) {
+    const key = Math.round(k * 24);
+    if (this.mapped === key) return;
+    this.mapped = key;
+    const { cv: c, tx } = this.map,
+      x = c.getContext('2d'),
+      L = [...this.ride.legs.map((l) => l.from), this.ride.legs.at(-1).to],
+      n = L.length - 1,
+      at = (i) => c.width * (0.9 - (0.8 * i) / n), /* the car runs the other way seen from inside */
+      y = c.height * 0.72;
+    x.fillStyle = '#fffdf6';
+    x.fillRect(0, 0, c.width, c.height);
+    x.strokeStyle = this.N.paint.low;
+    x.lineWidth = c.height * 0.1;
+    x.beginPath();
+    x.moveTo(at(0), y);
+    x.lineTo(at(n), y);
+    x.stroke();
+    x.textAlign = 'center';
+    L.forEach((s, i) => {
+      x.fillStyle = this.N.built[s] ? '#16151b' : '#fffdf6';
+      x.beginPath();
+      x.arc(at(i), y, c.height * (this.N.built[s] ? 0.12 : 0.07), 0, 7);
+      x.fill();
+      x.stroke();
+      x.fillStyle = '#16151b';
+      x.font = `600 ${c.height * 0.2}px Bahnschrift, "DIN Alternate", "Avenir Next", Roboto, system-ui, sans-serif`;
+      x.fillText(s, at(i), c.height * 0.32, (c.width * 0.8) / n - 4);
+    });
+    x.fillStyle = '#ff5a1f';
+    x.beginPath();
+    x.arc(at(clamp(k, 0, n)), y, c.height * 0.09, 0, 7);
+    x.fill();
+    tx.needsUpdate = true;
+  }
+  // ---------- people ----------
+  dress() {
+    const L = this.g.locals;
+    this.folk = this.ride.people.map((p) => {
+      const l = L.list.find((q) => q.d.who === p);
+      l.p = p;
+      this.wire(l);
+      return l;
+    });
+    this.guard = L.list.find((q) => q.d.guard) || null;
+    this.who();
+  }
+  /** a passenger answers to the ride, not to the street */
+  wire(l) {
+    const p = l.p,
+      think = l.think.bind(l),
+      hit = l.hit.bind(l),
+      face = l.drawFace.bind(l);
+    l.drawFace = (dt) => {
+      face(dt);
+      if (p.tags.includes('asleep')) l.face.shut();
+    };
+    l.think = (dt) => {
+      l.t += dt;
+      if (l.away) return;
+      if (p.tags.includes('asleep')) {
+        return;
+      }
+      think(dt);
+    };
+    l.hit = (e, k) => {
+      if (l.away) return;
+      const again = this.t - (l.hitAt ?? -9) < 0.35;
+      hit(e, k);
+      if (!again && k === this.g.you) (l.hitAt = this.t), this.crowd.hit(l);
+    };
+    /* the third time in a minute it goes in their pocket, and here they mean it */
+    l.keep = (k) => this.pocket(l, k);
+  }
+  wake(l) {
+    if (!l.p.tags.includes('asleep')) return false;
+    l.p.tags = l.p.tags.filter((q) => q !== 'asleep');
+    /* and that is the end of not waking them */
+    for (const o of this.goals.flat()) if (!o.done && o.q.rule.id === 'lull' && o.q.a === l.p) o.lost = 1;
+    this.reached('wake', l);
+    l.face.set('shock');
+    l.moodT = 1.2;
+    l.act(l.d.sits ? 'l_head' : 'l_arms', { t: 1, in: 0.1 });
+    return true;
+  }
+  /** who is aboard now. They change over while the doors are shut */
+  who() {
+    for (const l of this.folk) l.away = !(l.p.on <= this.leg && this.leg <= l.p.off);
+  }
+  aboard() {
+    return this.folk.filter((l) => !l.away);
+  }
+  beside(x, z, r = NEAR) {
+    return this.aboard()
+      .map((l) => [Math.hypot(l.pos.x - x, l.pos.z - z), l])
+      .filter((q) => q[0] < r)
+      .sort((a, b) => a[0] - b[0])
+      .map((q) => q[1]);
+  }
+  tell(t) {
+    this.log.push({ t: t.replace(/^the /, 'The '), at: this.t });
+    if (this.log.length > 2) this.log.shift();
+    this.drawPanel();
+  }
+  /** the dominoes: one person has had enough, and then the one next to them, and so on */
+  bother(l, loud, k) {
+    if (this.falling) return;
+    const c = chain(this.ride, this.leg, l.p, loud);
+    this.falling = 1;
+    let T = 0.7;
+    this.wake(l);
+    c.who.forEach((p, i) => {
+      const q = this.folk.find((f) => f.p === p);
+      this.g.locals.later(T, () => {
+        /* a fuss next door doesn't cost you the sleeper you are being so careful with */
+        if (q.p.tags.includes('asleep') && this.live().some((o) => o.q.rule.id === 'lull' && o.q.a === q.p)) return;
+        this.tell(c.steps[i]);
+        this.wake(q);
+        if (!q.over) q.act(q.d.sits ? 'l_no' : { mad: 'l_arms', joins: 'w_clap' }[p.temper] || 'l_no', { t: 1.4, in: 0.2 });
+        q.mood({ mad: 'stern', annoyed: 'stern', joins: 'joy', still: 'calm' }[p.temper] || 'calm', 2.5);
+        q.notice(this.g.you.a, 0.1);
+        this.crowd.stir(q);
+      });
+      T += 0.95;
+    });
+    this.g.locals.later(T, () => {
+      this.falling = 0;
+      const f = this.folk.find((q) => q.p === c.who.at(-1));
+      if (c.end === 'guard') this.glance(true, f || l);
+      if (c.end === 'taken' && f) this.snatch(f);
+      if (c.end === 'joined' && f) this.join(f);
+      if (c.end === 'forgiven' && this.strikes > 0) {
+        this.strikes--;
+        this.tell(`${this.ride.guard.name} lets one go`);
+      }
+    });
+  }
+  // ---------- hands that take your ball ----------
+  loose() {
+    const k = this.g.you;
+    return k.data && k.sim && (k.st === 'loose' || k.st === 'fly' || k.st === 'dribble') && !k.gift && !k.join ? k : null;
+  }
+  /** it is in somebody's hand now. until: when they give it back (seconds), or null for the next time the doors open */
+  hold(l, k, until) {
+    if (k.st === 'fly') this.g.result(k, false, 'dropped');
+    k.dr = k.a.job = null;
+    k.look = k.rest = null;
+    k.lay(); /* out of the simulation, or your own hands would close on it */
+    this.held = { l, k, d: k.data, until: until === null ? null : this.t + until, leg: this.leg };
+    l.holds = null;
+  }
+  snatch(l) {
+    const k = this.loose();
+    if (!k || this.held || Math.hypot(k.sim.x - l.pos.x, k.sim.z - l.pos.z) > 4.5) return;
+    this.hold(l, k, 9);
+    this.tell(`${l.p.name} has your ball. ${l.p.name} has never been so happy`);
+    l.mood('joy', 8);
+  }
+  join(l) {
+    const k = this.loose();
+    if (!k || this.held || Math.hypot(k.sim.x - l.pos.x, k.sim.z - l.pos.z) > 3.5) return l.clap(true);
+    this.hold(l, k, 1.1);
+    this.tell(`${l.p.name} joins in`);
+  }
+  pocket(l, k) {
+    l.hits = 0;
+    if (this.held || !k.data || !k.sim) return;
+    this.hold(l, k, null);
+    l.say('keep', 0.3);
+    this.tell(`${l.p.name} puts ${k.data.name} in a pocket and does up the button. Be good until the doors open`);
+  }
+  heldStep() {
+    const h = this.held;
+    if (!h) return;
+    const { l, k } = h,
+      s = k.sim,
+      g = this.g;
+    if (k.data !== h.d || !s) return void (this.held = null);
+    const p = l.palm(new THREE.Vector3());
+    Object.assign(s, { x: p.x, y: p.y, z: p.z, vx: 0, vy: 0, vz: 0 });
+    k.lay();
+    k.stuck = 0;
+    k.rest = null;
+    k.ball.position.copy(p);
+    if (l.away) {
+      /* off with it, by mistake. They hand it in */
+      this.held = null;
+      return this.office(`${l.p.name} still had it in one hand when the doors opened, and off they went. They will hand it in.`);
+    }
+    const back = h.until === null ? this.state === 'stop' && this.leg > h.leg : this.t > h.until;
+    if (!back) return;
+    this.held = null;
+    l.fling();
+    k.lay(false);
+    g.hurl(k, { x: p.x, y: p.y + 0.35, z: p.z }, 0.9);
+    l.say('back');
+  }
+  // ---------- the guard ----------
+  seat() {
+    return this.guard ? this.guard.pos : { x: 0, y: this.S[2] - 1.6, z: 0 };
+  }
+  /** the guard looks up. at: somebody who called, or the place of a noise */
+  glance(now, at) {
+    this.watch?.turn(now, at?.pos || at);
+  }
+  /** now and then by themselves */
+  guardStep(dt) {
+    const W = this.watch;
+    if (this.state === 'go' && !W.turned && W.eye !== 'on' && (this.lookT -= dt) <= 0) {
+      this.lookT = this.A.looks * (0.75 + Math.random() * 0.5) * (W.walks ? 1.6 : 1);
+      this.glance();
+    }
+    W.frame(dt);
+  }
+  strike() {
+    const G = this.ride.guard;
+    this.strikes++;
+    Snd.sfx.miss?.();
+    this.g.fx.shake(0.15);
+    const left = this.A.strikes - this.strikes;
+    if (left <= 0) return this.caught();
+    this.g.ui.say(G.name, left === 1 ? 'I saw that. I will see the next one too.' : G.remote ? 'We can see you.' : 'Not on here.', 3);
+    this.guard?.act('l_no', { t: 1.6, in: 0.2 });
+    this.drawPanel();
+  }
+  caught() {
+    this.strikes = 0;
+    if (!this.g.you.data) return;
+    const by = this.ride.guard.remote ? this.aboard().find((l) => !l.p.tags.includes('child')) : null;
+    this.office(
+      by
+        ? `${this.ride.guard.name}: “Would ${by.p.name.replace(/^The /, 'the ')} kindly hold that ball, and hand it in?” ${by.p.name} would.`
+        : `${this.ride.guard.name} holds out a glove. It goes to ${this.C.lost}.`,
+    );
+  }
+  /** to lost property. It waits there for you, in this city */
+  office(why) {
+    const g = this.g,
+      k = g.you,
+      d = k.data;
+    if (!d) return;
+    if (k.st === 'fly' && k.judge && !k.done) g.result(k, false, 'dropped');
+    this.held = null;
+    k.look = k.rest = k.dr = k.a.job = null;
+    if (g.familyHome(k)) return; /* borrowed: nobody keeps it */
+    k.st = 'none';
+    g.leaveBall(d);
+    d.wait = { at: this.city, p: null, office: 1 };
+    g.persist();
+    this.tell(`${d.name} is in lost property`);
+    g.openSheet(
+      `<div><h2>${esc(d.name)} is in lost property</h2><div class="row">${d.thumb ? `<img src="${d.thumb}" width="150" height="150" alt="${esc(d.name)}">` : ''}</div><p>${esc(why)}</p><p>You can fetch it at the counter of any station on this line.</p><div class="row"><button class="hot" data-a="close" autofocus>Look innocent</button></div></div>`,
+    );
+  }
+  /** what is on the shelf in this city */
+  shelf() {
+    return this.g.save.balls.filter((b) => b.state === 'left' && b.wait?.office && b.wait.at === this.city);
+  }
+  atCounter() {
+    const p = this.g.you.a.pos,
+      R = reachOf(this.C),
+      x = this.S[0] / 2 + 0.09 + GAP + DEEP - 0.75;
+    return this.state === 'stop' && p.x > x - 1.1 && p.z < -R + 3.1;
+  }
+  atExit() {
+    const p = this.g.you.a.pos,
+      R = reachOf(this.C);
+    return this.last && this.state === 'stop' && p.x > this.S[0] / 2 + DEEP - 2.4 && p.z > R - 1.7;
+  }
+  counter() {
+    const g = this.g,
+      L = this.shelf(),
+      e = g.openSheet(
+        `<div><h2>Lost property</h2><p>${L.length ? 'A shelf, a lamp, and somebody who has seen everything.' : 'Umbrellas. Forty of them, and one shoe. No balls today.'}</p>${L.length ? `<ul class="balls">${L.map((b) => `<li>${b.thumb ? `<img src="${b.thumb}" alt="">` : ''}<div><b>${esc(b.name)}</b><p>Handed in. It has been very quiet.</p><div class="row"><button data-f="${b.id}">That one is mine</button></div></div></li>`).join('')}</ul>` : ''}<div class="row"><button class="hot" data-a="close" autofocus>Thank you</button></div></div>`,
+      );
+    e.querySelectorAll('[data-f]').forEach(
+      (b) =>
+        (b.onclick = () => {
+          const d = g.save.balls.find((q) => q.id === b.dataset.f);
+          if (g.save.balls.filter((q) => q.state === 'pocket').length >= T.odds.bag) return void (b.textContent = 'Your scrotum is full');
+          d.state = 'pocket';
+          delete d.wait;
+          if (!g.you.data) g.you.equip(d), (g.you.a.hold = 1);
+          g.persist();
+          Snd.sfx.land(8);
+          g.closeSheet();
+          g.ui.stamp(d.name, 'It knew you would come', 'good', 2.4);
+        }),
+    );
+  }
+  // ---------- goals ----------
+  /** the ones that can be done now */
+  live() {
+    return this.goals.map((s) => s.find((o) => o.q.from <= this.leg && this.leg <= o.q.to)).filter((o) => o && !o.done && !o.lost);
+  }
+  score(o, n = 1) {
+    o.n += n;
+    if (o.n < o.of) return this.drawPanel();
+    o.done = 1;
+    this.done++;
+    const late = o.q.a && this.leg === o.q.to && o.q.to < this.ride.legs.length - 1,
+      pay = Math.max(1, Math.round(o.w.cheek / 2)) * (late ? 2 : 1);
+    this.g.coins(pay);
+    this.g.ui.stamp('Got away with it', `${o.w.title} +${pay} coin${pay > 1 ? 's' : ''}`, 'big', 3);
+    Snd.sfx.land(9);
+    this.drawPanel();
+    if (this.goals.every((s) => s.some((q) => q.done))) this.tell('That is the whole list. Nobody will ever believe you');
+  }
+  /** somebody did what a goal was about */
+  reached(id, l) {
+    for (const o of this.live()) if (o.q.rule.id === id && (!o.q.a || o.q.a === l?.p)) this.score(o);
+  }
+  /** every time your ball touches something */
+  touched(k, e) {
+    if (k !== this.g.you || !k.data) return;
+    const loud = (LOUD[e.tone] ?? 0.8) * e.v * (this.noisy ? 0.4 : 1),
+      by = this.inside(e, 0.2) ? this.beside(e.x, e.z) : [],
+      person = e.s.startsWith('lo_');
+    if (k.st === 'dribble') {
+      /* the floor, a seat, the wall behind you. Not faster than anybody can count */
+      if (person || e.s === k.id || this.t - (this.tapAt ?? -9) < 0.3) return;
+      this.tapAt = this.t;
+      by.filter((l) => l.p.tags.includes('asleep')).forEach((l) => this.reached('lull', l));
+      return this.crowd.near(by, 0.5);
+    }
+    if (e.s === custom(this.city).s && !(this.t - (this.toyAt ?? -9) < 0.25)) (this.toyAt = this.t), this.reached('custom');
+    if (!person && e.v > 1.5 && !(this.t - (this.fuss ?? -9) < 0.4)) (this.fuss = this.t), this.crowd.near(by, 1, true);
+    const p = this.seat();
+    if (this.state === 'go' && loud * this.A.hears > 6 + Math.hypot(e.x - p.x, e.z - p.z) * 1.1 && !this.watch.turned && !(this.t - (this.heard ?? -9) < 5)) {
+      this.heard = this.t;
+      this.glance(true, { x: e.x, z: e.z });
+    }
+  }
+  of(p) {
+    return this.folk.find((l) => l.p === p);
+  }
+  /** a ball that comes to rest at somebody's feet is handed back. Anybody does that, and so does the guard */
+  handBack() {
+    const g = this.g,
+      k = g.you,
+      s = k.st === 'loose' && !this.held && k.data && k.sim;
+    if (!s || Math.hypot(s.vx, s.vy, s.vz) > 2.2 || s.y > 0.5 || Math.hypot(k.a.pos.x - s.x, k.a.pos.z - s.z) < 1 || this.t - (this.gave ?? -9) < 3) return void (this.lies = this.t);
+    if (this.t - (this.lies ?? this.t) < 0.5) return;
+    const G = this.guard,
+      near = (l) => Math.hypot(l.pos.x - s.x, l.pos.z - s.z),
+      l = [...this.aboard().filter((q) => !q.p.tags.includes('asleep')), ...(G ? [G] : [])].map((q) => [near(q), q]).filter((q) => q[0] < 1.5).sort((a, b) => a[0] - b[0])[0]?.[1];
+    if (!l) return;
+    this.gave = this.t;
+    this.hold(l, k, 1);
+    if (l === G) {
+      this.crowd.speak(l, 'Yours, I think. Have a nice day.');
+      this.reached('service');
+    } else {
+      this.crowd.gives(l);
+      this.reached('oops', l);
+    }
+  }
+  // ---------- what is on screen ----------
+  panel() {
+    document.querySelector('#ride')?.remove();
+    const e = (this.el = document.createElement('div'));
+    e.id = 'ride';
+    document.querySelector('#hud').prepend(e);
+    this.drawPanel();
+  }
+  drawPanel() {
+    if (!this.el) return;
+    const G = this.ride.guard,
+      A = this.A,
+      L = this.ride.legs,
+      open = this.live(),
+      row = (s) => {
+        const o = s.find((q) => q.done) || s.find((q) => q.q.from <= this.leg && this.leg <= q.q.to) || s.at(-1),
+          off = !o.done && !open.includes(o),
+          bye = !o.done && !off && o.q.a && this.leg === o.q.to && o.q.to < L.length - 1;
+        return `<li class="${o.done ? 'done' : off ? 'off' : ''}">${esc(o.w.title)}${o.lost ? ' <i>awake now</i>' : !o.done && o.n && o.of > 1 ? ` <i>${o.n} of ${o.of}</i>` : ''}${bye ? ` <i>gets off at ${esc(L[this.leg].to)}</i>` : ''}${this.how && !o.done && !off ? `<small>${esc(o.w.how)}</small>` : ''}</li>`;
+      },
+      /* one tip: for whoever you stand next to, or else the first thing on the list */
+      tip = this.how ? null : open.find((o) => o.q.a && o.q.a === this.crowd.next?.p) || open[0];
+    this.el.innerHTML = `<div class="todo"><b>To do</b><ul>${this.goals.map(row).join('')}</ul>${tip ? `<p class="tip">${esc(tip.w.how)}</p>` : ''}</div><div class="eye ${this.watch?.eye || 'back'}"><b>${(G.remote ? VOICE : SAY)[this.watch?.eye || 'back'][0]}</b><span></span><em>${'●'.repeat(this.strikes)}${'○'.repeat(Math.max(0, A.strikes - this.strikes))}</em></div><p class="log" role="status">${this.log.map((q) => esc(q.t) + '.').join('<br>')}</p>`;
+  }
+  hints() {
+    const h = [];
+    if (this.atCounter()) h.push('<kbd>E</kbd>Lost property');
+    if (this.atExit()) h.push(`<kbd>E</kbd>${this.N.then.replace(/^the /, 'The ')}`);
+    if (this.trip.to && (hints.list || this.last)) h.push('<kbd>G</kbd>Skip to the airport');
+    return h;
+  }
+  press(c) {
+    const g = this.g;
+    if (c === 'KeyG') {
+      if (this.trip.to) this.leave();
+      return true;
+    }
+    if (c !== 'KeyE') return false;
+    if (this.atExit()) return this.leave(), true;
+    if (this.atCounter() && !g.you.join) return this.counter(), true;
+    return false;
+  }
+  leave() {
+    if (this.held) return void this.tell(`${this.held.l.p.name} still has your ball`);
+    const to = this.trip.to || Object.keys(LINES).find((c) => c !== this.city);
+    this.g.setOff(to, () => {
+      next = null;
+      document.querySelectorAll('#ride, #heads').forEach((e) => e.remove());
+      return this.g.travel(to);
+    });
+  }
+  // ---------- every frame ----------
+  frame(dt) {
+    const g = this.g,
+      now = this.now(),
+      k = g.you,
+      p = k.a.pos,
+      D = doorsOf(this.C),
+      X = this.S[0] / 2;
+    this.t += dt;
+    /* H is the game's own key for help, and here it also says how each goal is done */
+    if (this.how !== hints.list) (this.how = hints.list), this.drawPanel();
+    if (this.state === 'stop') {
+      const inDoor = p.x > X - 0.55 && p.x < X + 0.6 && D.z.some((z) => Math.abs(p.z - z) < D.w + 0.1),
+        ball = k.sim && k.st !== 'hand' && !this.inside(k.sim) && k.sim.y > -0.3 && k.data,
+        out = !this.inside(p, 0.1) || inDoor;
+      /* they wait for you, and for nobody else. A ball still outside is your own problem, but not in the first second */
+      if (!this.last && !out && this.shutAt > 1e8) {
+        this.ready = (this.ready || 0) + dt;
+        const wait = this.at === 0 ? 1.6 : (this.N.built[this.station()] ? WAIT : 5) - Math.min(4, now - this.t0);
+        if (this.ready > Math.max(1.2, wait) && !(ball && this.ready < 7)) {
+          this.shutAt = now + 1.5;
+          Snd.sfx.tick();
+          this.tell('The doors are closing');
+        }
+      } else if (out && this.shutAt > now) (this.shutAt = 1e9), (this.ready = 0);
+      if (now > this.shutAt + 0.8) this.setOff(now);
+    } else if (this.state === 'go') {
+      const L = this.ride.legs[this.leg],
+        u = now - this.t0,
+        [fx, fz] = this.forces(now);
+      this.v = u < RAMP ? SPEED * u : u > L.secs - RAMP * (SPEED / STOP) ? Math.max(0, (L.secs - u) * STOP) : SPEED * RAMP;
+      this.km += this.v * dt * 3;
+      const m = u / L.secs;
+      this.noisy = L.tag === 'loud' && m > 0.4 && m < 0.8;
+      this.dark = damp(this.dark, L.tag === 'dark' && m > 0.42 && m < 0.66 ? 1 : 0, 6, dt);
+      if (m > 0.4 && !this.told) (this.told = 1), this.tell(L.what[0].toUpperCase() + L.what.slice(1));
+      /* what lies still doesn't, when the floor moves */
+      if (k.rest && k.rest === k.sim && this.inside(k.sim) && Math.hypot(fx, fz) > 0.6) {
+        k.rest = null;
+        k.lay(false);
+        k.look && (k.look.still = 0);
+        k.sim.vx = fx * 0.15;
+        k.sim.vz = fz * 0.15;
+      }
+      if (u >= L.secs) this.arrive(now);
+    }
+    /* once, a moment after the doors shut: new faces */
+    if (this.swap && now > this.swap) (this.swap = 0), this.who(), this.drawPanel();
+    const o = this.open(now);
+    for (const [m, s] of this.halves) m.position.z = s * D.w * 0.96 * o;
+    const near = this.state === 'stop' ? 1 : 0,
+      u = now - this.t0,
+      T = this.state === 'go' ? this.ride.legs[this.leg].secs : 0;
+    const show =
+      near || u < 1.4 || u > T - 1.6;
+    for (const m of this.paint) m.visible = show;
+    this.sign.visible = this.mural.visible = show;
+    this.outside.position.z = this.km % 60;
+    this.drawMap(this.state === 'go' ? this.leg + clamp(u / T) : this.at);
+    g.R.u.uExpo.value = g.cf.expo * (1 - 0.72 * this.dark);
+    this.heldStep();
+    this.fell();
+    this.handBack();
+    this.crowd.frame(dt);
+    this.guardStep(dt);
+    if (this.log[0] && this.t - this.log[0].at > 9) this.log.shift(), this.drawPanel();
+    if (this.watch.eye !== this.eye) (this.eye = this.watch.eye), this.drawPanel();
+  }
+  setOff(now) {
+    const k = this.g.you;
+    this.state = 'go';
+    this.leg = this.at;
+    this.t0 = now;
+    this.told = 0;
+    this.ready = 0;
+    this.swap = now + 0.1;
+    this.lookT = this.A.looks * (0.6 + Math.random() * 0.6);
+    this.fuss = this.t;
+    if (k.data && k.sim && k.st !== 'hand' && !this.inside(k.sim, 0.15) && !this.held)
+      this.office(`The doors closed, and it was on the wrong side of them. It watched you go. Somebody picked it up before the ${this.C.ride} was out of sight.`);
+    this.drawPanel();
+  }
+  arrive(now) {
+    this.state = 'stop';
+    this.at++;
+    this.t0 = this.openAt = now;
+    this.shutAt = 1e9;
+    this.ready = 0;
+    this.v = this.dark = 0;
+    this.noisy = false;
+    this.watch.done();
+    this.signs();
+    const n = this.station(),
+      b = this.N.built[n];
+    PLACES[this.g.place.name].from = `${n}, ${this.C.title}`;
+    Snd.sfx.tick();
+    this.tell(n + (b ? `. ${b[1].replace(/\.$/, '')}` : ''));
+    if (this.last) {
+      this.g.ui.stamp(n, `Change here for ${this.N.then}`, 'big', 4);
+      if (this.g.you.data) this.g.wishEvent(this.g.you.data, { type: 'rode', place: this.city });
+    }
+    this.drawPanel();
+  }
+  /** out of the window, or down between the train and the platform: for good */
+  fell() {
+    const g = this.g,
+      k = g.you,
+      s = k.sim;
+    if (!s || !k.data || this.held || !['fly', 'loose', 'dribble'].includes(k.st)) return;
+    const X = this.S[0] / 2,
+      hole = openWindow(this.C);
+    if (hole && s.x < -X - 0.3) return this.lose(k, 'window');
+    if (s.y < -0.35) return this.lose(k, 'gap');
+  }
+  lose(k, how) {
+    k.dr = k.a.job = null;
+    k.look = k.rest = null;
+    this.g.gone(k, how);
+  }
+}
+
+/** for tests: the next trip will be exactly this one */
+export const plan = (t) => (next = t);
+// ---------- hooks for the rest of the game ----------
+export const Transit = {
+  /** leave town: by the line, if there is one, or straight to the airport */
+  depart(to) {
+    const city = this.save.at;
+    if (!LINES[city] || to === 'chapel' || PLACES[to]?.through || this.transit || this.net?.room || this.match || to === city) return this.travel(to);
+    const N = LINES[city];
+    this.openSheet(
+      `<div><h2>To ${esc(PLACES[to].title)}</h2><p>${esc(N.from)} to ${esc(N.to)}, and then ${esc(N.then)}.</p><div class="row"><button class="hot" data-a="ride" autofocus>${esc(N.board)}</button><button data-a="skip">Skip to the airport</button></div><button class="txt" data-a="close">Stay a bit</button></div>`,
+      {
+        ride: () => {
+          next = { city, to, seed: 1 + Math.floor(Math.random() * 1e6) };
+          this.travel(lineId(city));
+        },
+        skip: () => this.travel(to),
+      },
+    );
+  },
+};

@@ -2,6 +2,7 @@
 // clap for a great shot and grumble when it hits them. Nobody gets hurt. Who lives where is one list, LOCALS, at the bottom. How to add
 // somebody: docs/levels/README.md. Their bodies are sewn in sew.js, their movements come from data/moves_locals.json and data/moves.json.
 import { LOCAL } from './local.js';
+import { PLACES } from './places.js';
 import { THREE } from './render.js';
 import { Clips } from './moves.js';
 import { B } from './sew.js';
@@ -50,7 +51,8 @@ class Local {
       f: Math.random() * 40,
       hits: 0,
     });
-    const look = LOOKS[d.wear];
+    /* wear: somebody from cast/locals.js, or a whole look for somebody made up on the way (transit/folk.js) */
+    const look = LOOKS[d.wear] || d.wear;
     this.me = new Resident(look, { ...look.does, sits: d.sits });
     this.bones = kit.clips.rest.map((r, i) => {
       const b = new THREE.Bone(),
@@ -94,7 +96,8 @@ class Local {
   /** the next thing in their round: [clip, seconds, options] */
   job(first) {
     // online everybody must find them in the same place, so nobody walks
-    const L = this.d.does.filter((q) => !q[2]?.to),
+    // except on board a train: that is never online (transit/onboard.js)
+    const L = this.all.g.transit ? this.d.does : this.d.does.filter((q) => !q[2]?.to),
       s = this.stage;
     s.i = first ? Math.floor(Math.random() * L.length) : (s.i + 1) % L.length;
     const [clip, sec, o = {}] = L[s.i];
@@ -459,7 +462,7 @@ export class Locals {
   static async load(id) {
     if (LOCAL[id]?.locals) LOCALS[id] ??= LOCAL[id].locals;
     // only towns whose people have our bodies. The others wait for theirs
-    if (kit || !LOCALS[id]?.some((d) => d.wear)) return;
+    if (kit || !(LOCALS[id]?.some((d) => d.wear) || PLACES[id]?.city)) return;
     const get = async (u) => {
       const r = await fetch(u);
       if (!r.ok) throw new Error('could not load ' + u);
@@ -474,7 +477,7 @@ export class Locals {
   }
   constructor(g) {
     Object.assign(this, { g, t: 0, all: [], list: [], hush: 6, todo: [], ms: 0 });
-    const L = LOCALS[g.place.name]?.filter((d) => d.wear);
+    const L = g.transit?.people() || LOCALS[g.place.name]?.filter((d) => d.wear);
     lampRoom(L?.find((d) => d.lamp)?.lamp);
     if (!L || !kit) return;
     for (const d of L) {
@@ -486,7 +489,7 @@ export class Locals {
       } else g.R.scene.add(p.root);
       if (!d.extra) this.list.push(p);
       if (d.inside || d.in) continue;
-      const S = LOOKS[d.wear].body.height / 1.66,
+      const S = (LOOKS[d.wear] || d.wear).body.height / 1.66,
         s = p.id;
       g.phys.surf[s] = { label: d.label || d.name, mat: 'body', call: true, risk: d.risk || 3.5, shy: true };
       const col = d.window
@@ -507,6 +510,7 @@ export class Locals {
         id: s,
         crew: true,
         pose: () => {
+          if (p.away) return null; /* not on this train yet, or not any more */
           at.x = p.pos.x;
           at.z = p.pos.z;
           at.yaw = p.yaw;
@@ -604,7 +608,10 @@ export class Locals {
       p.due = (p.due || 0) + dt;
       /* somebody the camera has backed into would fill the whole picture */
       p.root.visible =
-        d < 95 && (!p.ride || p.ride.visible) && !(p.ride ? 0 : Math.hypot(x, z) < 0.62 && y > -1.6 && y < 1.1);
+        !p.away &&
+        d < 95 &&
+        (!p.ride || p.ride.visible) &&
+        !(p.ride ? 0 : Math.hypot(x, z) < 0.62 && y > -1.6 && y < 1.1);
       /* passengers hold still. The others move every frame close by, and less often further away or behind you */
       const every = p.d.extra ? 1e9 : !seen ? 12 : d < 16 ? 1 : d < 34 ? 2 : 4;
       if (p.root.visible && (this.n + i) % every === 0 && p.due > 0) {

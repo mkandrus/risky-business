@@ -211,7 +211,7 @@ if (import.meta.url === pathToFileURL(process.argv[1] || '').href) {
   const args = process.argv.slice(2),
     check = args.includes('--check'),
     names = args.filter((a) => a !== '--check');
-  for (const n of names.length ? names : Object.keys(PLACES)) {
+  for (const n of names.length ? names : Object.keys(PLACES).filter((n) => !PLACES[n].make)) {
     const t0 = performance.now();
     if (check) {
       const fine = await upToDate(n);

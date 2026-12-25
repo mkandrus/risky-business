@@ -2,12 +2,14 @@
 import { meant } from './remap.js';
 import { Renderer, loadPlace, loadTextures, texturesReady } from './render.js';
 import { loadMap } from './map/build.js';
+import { loadBuilt } from './transit/stage.js';
 import { unveil } from './veil.js';
 import { Game } from './game.js';
 import { Locals } from './locals.js';
 import { UI } from './ui.js';
 import * as Snd from './audio.js';
 import { PLACES, TOWNS } from './places.js';
+import { throughHall } from './transit/terminal.js';
 import { openSaves } from './saves.js';
 import { openMenu, savesPage } from './ui/menu.js';
 import { door, textSize } from './ui/bag.js';
@@ -62,7 +64,11 @@ try {
       }
     const [wear, place, pr, ...crew] = await Promise.all([
       wearD || json('data/garments.json'),
-      (PLACES[id].map && save.looks?.[id] !== 'first' ? loadMap : loadPlace)(
+      (PLACES[id].drawn
+        ? (R, id, _, on) => loadBuilt(R, id, on)
+        : PLACES[id].map && save.looks?.[id] !== 'first'
+          ? loadMap
+          : loadPlace)(
         R,
         id,
         PLACES[id].looks?.some((q) => q[0] === save.looks?.[id]) ? save.looks[id].replace('first', '') : '',
@@ -84,9 +90,8 @@ try {
     R.cubeInit = false;
     R.u.uTape.value = R.u.uSlow.value = 0;
     R.look(PLACES[id]);
-    if (id !== 'chapel') {
-      save.at = id;
-    }
+    /* on the way somewhere you are not anywhere yet */
+    if (id !== 'chapel' && !PLACES[id].through) save.at = id;
     Snd.scene(PLACES[id].night);
     const old = g;
     ownPerson(save);
@@ -95,9 +100,11 @@ try {
     g.keep = (s) => saves.write(mine, s);
     g.menu = old?.menu; // back to the opening menu, for whoever covered it
     if (old) g.onclose = old.onclose;
-    g.travel = async (to) => {
+    g.travel = async (to, o) => {
       if (trip) return;
       trip = 1;
+      const { stop, landed } = throughHall(g, to, o); /* between towns the way goes through the baggage hall */
+      to = stop;
       try {
         await enter(to);
         g.mode = 'play';
@@ -105,13 +112,13 @@ try {
         g.teo.home = { x: g.cf.homes[1][0], z: g.cf.homes[1][1] };
         g.you.a.look = null;
         g.yaw = g.cf.look ?? Math.PI;
-        if (to !== 'chapel') {
+        if (to !== 'chapel' && !PLACES[to].through) {
           const q = g.you.a.pos;
           g.teo.a.pos.set(q.x - 1.4, 0, q.z - 0.15);
           g.teo.a.yaw = g.teo.a.face = 0.3;
         }
         g.persist();
-        if (to !== 'chapel')
+        if (to !== 'chapel' && !PLACES[to].through)
           setTimeout(
             () =>
               ui.say(
@@ -123,6 +130,7 @@ try {
             900,
           );
         ui.hud(true);
+        landed?.(g);
       } catch (e) {
         console.error(e);
         ui.progress(0.99, 'Error: ' + e.message);
@@ -396,6 +404,7 @@ try {
     g.teo.home = { x: g.cf.homes[1][0], z: g.cf.homes[1][1] };
     g.you.a.look = null;
     ui.hud(true);
+    if (!local && g.strangerResume()) return;
     const some = save.balls.some((b) => b.state === 'pocket');
     if (local) {
       if (!some && save.coins < 1) g.coins(1); // for afterwards. To play together nobody needs a ball of their own

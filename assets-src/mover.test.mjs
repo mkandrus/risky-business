@@ -1200,12 +1200,12 @@ part('hang: never by accident', () => {
 });
 if (!only || 'holds'.includes(only)) {
   console.log('\nholds');
-  for (const n of Object.keys(PLACES))
+  for (const n of Object.keys(PLACES).filter((n) => !PLACES[n].make)) // a place made in code has no ledges
     ok(`${n}: the list belongs to the walls`, await upToDate(n), 'if not: node assets-src/holds.mjs ' + n);
 }
 part('holds in the towns', () => {
   // take hold of every one, go along it both ways, let go, and be fine afterwards
-  for (const name of Object.keys(PLACES)) {
+  for (const name of Object.keys(PLACES).filter((n) => !PLACES[n].make)) {
     const ph = town(name),
       cf = PLACES[name],
       H = ph.holds,

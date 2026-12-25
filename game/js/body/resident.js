@@ -172,6 +172,10 @@ export class Resident {
         if (wink < -0.16) wink = 1.6 + Math.random() * 4;
         F.blink(wink < 0 ? 1 : 0);
       },
+      /** asleep */
+      shut() {
+        F.blink(1);
+      },
     };
   }
   follow(now) {

@@ -51,6 +51,9 @@ import { ThrowFX } from './throwfx/index.js';
 import { Dogs } from './dogs/index.js';
 import { after as dogAfter } from './sim/dogs.js';
 import { Locals } from './locals.js';
+import { Onboard, Transit } from './transit/onboard.js';
+import { Stranger } from './transit/stranger.js';
+import { Terminal } from './transit/terminal.js';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const fallOf = (b) => T.ball.gravity * b.grav; // how hard gravity pulls on this ball
 const MODES = ['none', 'hand', 'fly', 'loose', 'held', 'mouth'];
@@ -135,6 +138,13 @@ class Kid {
     const m = MODES.indexOf(v);
     this.ext = v;
     this.b.mode = m < 0 || (this.gift && v === 'loose') ? BALL.HELD : m;
+  }
+  /** not here at all: nobody sees them, bumps into them or asks them anything (transit/) */
+  leave() {
+    this.out = true;
+    this.game.sim.leave(this.slot);
+    this.a.root.visible = this.ball.visible = false;
+    this.a.pos.set(0, -60, 0);
   }
   /** a gift is a ball brought back by something: it flies by itself, outside the physics */
   get gift() {
@@ -232,6 +242,7 @@ export class Game {
       p.surf[id] = { label: n, mat: 'body', call: false, risk: 2 };
     this.world = new World(R, place, p, props);
     this.movers = this.world.poses;
+    if (cf.city) this.transit = new Onboard(this);
     this.locals = new Locals(this);
     this.sim = new Sim(p, { ids: SLOTS, clamp: cf.walk, respawn: cf.respawn, floorY: Math.max(-14, cf.seaY - 2) });
     this.session = new LocalSession(this.sim, 0);
@@ -274,6 +285,8 @@ export class Game {
     this.setMachine();
     this.tfx = new ThrowFX(this);
     this.dogs = new Dogs(this);
+    this.transit?.begin();
+    if (place.name === 'airport') this.terminal = new Terminal(this);
   }
   coins(n = 0) {
     this.save.coins = Math.max(0, this.save.coins + n);
@@ -382,10 +395,12 @@ export class Game {
       this.world.ringBell(e.v * 0.22);
     }
     if (e.s === 'steps' || e.s === 'stairs') (k.steps ||= new Set()).add(Math.round(e.z * 3));
+    this.place.hit?.(e, this.world);
     const r = k.judge?.feed(e);
     if (!this.net) {
       this.storyHit(k, e);
       this.bounceHit(k, e);
+      this.transit?.touched(k, e);
     }
     if (k.st === 'fly' || (e.v > 2 && k.st !== 'dribble')) this.juiceHit(k, e, r);
     if (k.human && e.v > 5.5 && k.data && Math.random() < 0.5) {
@@ -535,7 +550,7 @@ export class Game {
       s.x = clamp(s.x, f[0], f[1]);
       s.z = clamp(s.z, f[2], f[3]);
       s.wet = false;
-      s.y = Math.max(s.y, g.y) + 2.4;
+      s.y = Math.min(Math.max(s.y, g.y) + 2.4, this.cf.top ?? 1e9);
     } else this.fx.puff(s, V(0, 1, 0), 3, 0.3);
     s.vx = (g.x - s.x) / T;
     s.vz = (g.z - s.z) / T;
@@ -551,6 +566,7 @@ export class Game {
   // ---------- bodies ----------
   /** rules code may simply write a.pos to put somebody somewhere. Notice, and tell the simulation */
   place1(k) {
+    if (k.out) return;
     const a = k.a.pos,
       q = k.put,
       p = k.p;
@@ -562,6 +578,7 @@ export class Game {
   }
   /** after the simulation has moved: where to draw everybody */
   show1(k) {
+    if (k.out) return;
     const v = this.session.view(k.slot),
       p = v.p,
       a = k.a,
@@ -715,6 +732,7 @@ export class Game {
     if (this.mode !== 'play' || this.cine) return;
     if (this.net?.press(c)) return;
     if (c === 'KeyE' && !this.net && (this.relicUse() || this.netCan() || this.drainUse())) return;
+    if (this.transit?.press(c) || this.terminal?.press(c)) return;
     if (this.sneak && c !== 'KeyJ' && c !== 'Tab' && c !== 'KeyM' && this.sneak.press(c)) return;
     if (this.editing) {
       const q = this.call;
@@ -861,6 +879,8 @@ export class Game {
     this.t += rdt;
     if (!(dt > 0)) w.update(0);
     if (this.sneak && this.mode === 'play' && !this.editing) this.sneak.frame(rdt);
+    if (this.transit && !this.editing) this.transit.frame(dt);
+    this.terminal?.frame(dt);
     if (this.mode === 'crank') this.crankStep(rdt);
     if (this.mode === 'meet') this.meetStep(rdt);
     const m = this.match;
@@ -869,6 +889,7 @@ export class Game {
       m.next = null;
       f();
     }
+    if (this.match?.stranger && this.mode === 'play') this.strangerStep(rdt);
     if (this.match) this.handOver();
     this.lendFrame();
     if (this.mode === 'title') this.you.a.look = this.stage ? null : this.R.cam.position;
@@ -883,6 +904,7 @@ export class Game {
       for (const k of this.kids) this.pending(k, dt);
       for (const k of [this.juno, this.teo]) {
         if (this.net) break;
+        if (k.out) continue;
         if (this.mode === 'title') {
           k.a.vel.set(0, 0, 0);
           k.a.look = this.R.cam.position;
@@ -980,6 +1002,6 @@ export class Game {
 // Each of these holds one part of Game. The later one wins if two share a name.
 for (const o of [
   ...[Catching, Machine, Match, Lending, Camera, Hud, Loop, Luck, Scouts, Players, Tapes],
-  ...[Story, Bouncing, Relics, Search, Marks, NetTool, Drains, Traffic, Passport],
+  ...[Story, Bouncing, Relics, Search, Marks, NetTool, Drains, Traffic, Passport, Transit, Stranger],
 ])
   Object.defineProperties(Game.prototype, Object.getOwnPropertyDescriptors(o));

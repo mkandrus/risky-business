@@ -163,7 +163,7 @@ export const Loop = {
       best = run && sweet(run.a, run.b);
     Snd.tension(-1);
     k.rel = !run ? 'wild' : e.power >= best.a && e.power <= best.b ? 'pure' : 'good';
-    if (this.match?.phase === 'set' && !k.call) this.ui.say(this.juno.name, 'Press C to call it.', 2.4);
+    if (this.match?.phase === 'set' && !k.call) this.ui.say(this.voices()[0].name, 'Press C to call it.', 2.4);
     this.zone = null;
     k.a.wind = 1;
     k.a.back = e.back ? 1 : 0;
@@ -561,7 +561,7 @@ export const Loop = {
       if (m && m.cur !== k) return;
       if (m?.wait > 0 || this.dare) return;
       if (m?.phase === 'copy' && Math.hypot(k.a.pos.x - m.spot.x, k.a.pos.z - m.spot.z) > 1.3)
-        return this.ui.say(this.juno.name, 'From the X.', 2.4);
+        return this.ui.say(this.voices()[0].name, 'From the X.', 2.4);
       if (!m && this.taken) {
         // a kid's shot is thrown from their X. Further away than a few steps you clearly want to do something else
         const far = Math.hypot(k.a.pos.x - this.found.spot.x, k.a.pos.z - this.found.spot.z);

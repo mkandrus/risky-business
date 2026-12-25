@@ -8,7 +8,7 @@ import { CAST } from '../cast/index.js';
 import { Table } from '../ui/table.js';
 import { traitOf, specOf } from '../ball.js';
 import { T } from '../tuning.js';
-import { PLACES } from '../places.js';
+import { PLACES, TOWNS } from '../places.js';
 import { Room, SIZES } from './room.js';
 import { RtcLink, Mail, hasRooms, canConnect, toInvite, fromInvite, worsen } from './transport.js';
 import { Relay } from './relay.js';
@@ -19,6 +19,9 @@ import { family, familyBall } from '../balls/family.js';
 export const MODE_NAMES = { free: 'Free play', catch: 'Catch', horse: 'R-I-S-K-Y' };
 const CODE = /^[A-Z]{4,5}$/, // four letters. Five: from an older server
   DIRECT = 12000; // ms to try without a detour through the server
+/** where a new room plays: here, or the last town if you are on board, in the baggage hall or in Rome */
+const roomFor = (g) =>
+  [g.place.name, g.save.at].find((id) => PLACES[id] && !PLACES[id].through && id !== 'chapel') || TOWNS[0];
 export class Lobby {
   /** game: () => the Game that is running now */
   constructor(game) {
@@ -132,7 +135,7 @@ export class Lobby {
       place: R?.place,
       placeName: PLACES[R?.place]?.title || (R?.place ? 'A private place' : undefined),
       places: Object.keys(PLACES)
-        .filter((id) => id !== 'chapel' && !PLACES[id].wip)
+        .filter((id) => id !== 'chapel' && !PLACES[id].wip && !PLACES[id].through)
         .map((id) => ({ id, name: PLACES[id].title })),
       mode: R?.mode,
       modes: MODES.map((id) => ({ id, name: MODE_NAMES[id] })),
@@ -299,7 +302,7 @@ export class Lobby {
     const R = (this.room = new Room({
       ...o,
       me: this.me(),
-      place: this.game().place.name === 'chapel' ? 'valparaiso' : this.game().place.name,
+      place: roomFor(this.game()),
       load: (id) => this.load(id),
       spare: (slot, signal, first) => {
         const l = worsen(new RtcLink({ signal }));
@@ -529,7 +532,7 @@ export class Lobby {
     let g = this.game();
     if (g.place.name !== id) {
       if (!PLACES[id]) throw new Error('A private place. Ask the host for the whole invite link.');
-      await g.travel(id);
+      await g.travel(id, { direct: true }); // not by way of the airport: the others are waiting
       g = this.game();
       if (g.place.name !== id) throw new Error('could not get there');
     } else if (g.sneak) throw new Error('Leave the chapel first.');

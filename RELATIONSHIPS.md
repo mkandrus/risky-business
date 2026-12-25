@@ -65,7 +65,7 @@ A loose ball stays where people can get to. `reach.js` walks each town once in t
 
 **Vehicles** (`tires.js` for the rule, `traffic.js` for the rest). Bouncing off them is plain physics and was already right: measured on the 802 at 8.6 m/s, a ball thrown at its side at 8 comes back at 6 with heavy spin and is dragged 4 along the street; its front launches a still ball at 15 and a thrown one at 21; a corner throws it sideways at 10 to 12. A tire that rolls onto a ball on the road crushes it, for good. Between the wheels it survives. A ball at rest wakes up when something drives close, so lying in the road is dangerous.
 
-**Balls never vanish by themselves.** One you left, or one under a grate, is there every time until you fetch it or abandon it. Left in the road, it waits where nothing drives. Only when the browser has no room left does the save give things up (`makeRoom` in `saves.js`): gone strangers, then photos of gone balls, then the ball that has waited longest, and Teo says so. Never one you carry or a relic.
+**A ball you left is usually still there.** 70% of the time you go back. Otherwise somebody moved it, for that visit, or took it home from the baggage carousel (`TRANSIT.md`). One under a grate is there every time. Left in the road, it waits where nothing drives. Only when the browser has no room left does the save give things up (`makeRoom` in `saves.js`): gone strangers, then photos of gone balls, then the ball that has waited longest, and Teo says so. Never one you carry or a relic.
 
 Checks: `node assets-src/reach.test.mjs` (where missed balls end up, per town) and `node assets-src/holes.test.mjs` (are the holes in good places), `node assets-src/saves.test.mjs` (a full browser).
 

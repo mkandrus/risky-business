@@ -9,7 +9,7 @@ export async function go(place = 'valparaiso', only) {
   game.ui.sheet('');
   if (game.place.name !== place) {
     await demoBall({ name: 'Pickle', bond: 32 });
-    await game.travel(place);
+    await game.travel(place, { direct: true });
     await loaded(40000);
     game.ui.sheet('');
   }

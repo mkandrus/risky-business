@@ -56,6 +56,7 @@ export const Hud = {
     );
   },
   swapBall() {
+    if (this.match?.stranger) return; /* the ball at stake is the ball you play with */
     const k = this.you,
       bag = this.save.balls.filter((b) => b.state === 'pocket');
     if (bag.length < 2 || k.st !== 'hand' || k.pend || this.charge >= 0 || this.editing) return;
@@ -100,7 +101,7 @@ export const Hud = {
         bagHtml(this),
         {
           home: () => this.travel(this.save.at || 'valparaiso'),
-          quit: () => this.dropMatch(),
+          quit: () => (this.match?.stranger ? this.strangerQuit() : this.dropMatch()),
           tapes: () => this.shelf(),
         },
         'wide',
@@ -206,7 +207,7 @@ export const Hud = {
       first = this.cf.dares[0]?.[2].hits[0];
     if (this.mode !== 'play' || this.match || this.cine) return null;
     if (!me.data) {
-      if (!this.world.disp) return null;
+      if (!this.world.disp || this.transit?.state === 'go') return null;
       const D = this.world.disp.position;
       return this.nearDisp()
         ? { t: '<kbd>E</kbd> Insert coin' }
@@ -558,7 +559,7 @@ export const Hud = {
           if (call && mine && !this.call) h.push(call); // nothing else counts before that
           if (H.want('wind')) h.push('<kbd>Space</kbd>Throw');
           if (this.run) h.push('<kbd>G</kbd>Stop');
-          else if (!m && H.want('dare', this.place.name)) h.push('<kbd>G</kbd>Dare');
+          else if (!m && !this.transit && !this.terminal && H.want('dare', this.place.name)) h.push('<kbd>G</kbd>Dare');
           if (call && !h.includes(call)) h.push(call);
           if (pocket > 1 && H.want('switch', String(pocket))) h.push('<kbd>B</kbd>Switch ball');
           if (ui.device !== 'touch') {
@@ -592,6 +593,7 @@ export const Hud = {
         const drain = this.drainHint();
         if (this.netCan()) h.unshift('<kbd>E</kbd>Hold: bug net');
         else if (drain) h.unshift(drain);
+        if (this.transit || this.terminal) h.unshift(...(this.transit || this.terminal).hints());
       }
     }
     const say = this.net ? this.net.hints(h, list) : h;

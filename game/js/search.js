@@ -178,7 +178,7 @@ export const Search = {
     if (L.t - (L.last ?? -9) < 1.5) return;
     L.last = L.t;
     const w = this.witness(k),
-      friend = pick([this.juno, this.teo]).name;
+      friend = pick(this.voices()).name;
     if (!w)
       return this.ui.say(
         friend,

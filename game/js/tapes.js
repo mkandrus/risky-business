@@ -71,6 +71,7 @@ export const Tapes = {
   },
   /** put the shot that is about to be replayed on the shelf */
   async keepTape(label, pic) {
+    if (this.cf.through) return; /* there would be no way to go and watch it */
     const id = Date.now(),
       tape = { ...label, id, pic },
       film = { id, ...pack(this.rec) };
@@ -181,8 +182,8 @@ export const Tapes = {
     if (t.place !== this.place.name) {
       this.persist();
       if (this.strangers(t.place).length)
-        return this.setOff(t.place, async () => (await this.travel(t.place), window.game.watchTape(t)));
-      await this.travel(t.place);
+        return this.setOff(t.place, async () => (await this.travel(t.place, { tape: true }), window.game.watchTape(t)));
+      await this.travel(t.place, { tape: true });
       g = window.game;
       if (g.place.name !== t.place) return;
       await new Promise((r) => setTimeout(r, 700));

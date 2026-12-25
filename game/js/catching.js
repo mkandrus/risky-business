@@ -143,7 +143,7 @@ export const Catching = {
           );
         }
         if (r > 4 && !this.run) {
-          const w = pick([this.juno, this.teo]);
+          const w = pick(this.voices());
           setTimeout(() => this.ui.chat(w.name, says(w.who, 'you')), 700);
         }
         if (called && r >= 9 && !this.noReplay && !this.run && m)
@@ -200,7 +200,7 @@ export const Catching = {
           near ? 2 : 1.3,
         );
         if (!this.run && Math.random() < 0.5) {
-          const w = pick([this.juno, this.teo]);
+          const w = pick(this.voices());
           setTimeout(() => this.ui.chat(w.name, says(w.who, 'youmiss')), 600);
         }
       }
@@ -237,7 +237,7 @@ export const Catching = {
     }
   },
   crowd() {
-    for (const k of [this.juno, this.teo])
+    for (const k of this.voices())
       if (k.st === 'hand' || k.st === 'loose')
         k.a.emote(pick(['big', 'clap', 'clap', 'pump']), 1.2 + Math.random() * 0.5);
   },

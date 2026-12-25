@@ -733,6 +733,12 @@ export class Physics {
       flat = 0;
     for (let n = 0; n < 14 && left > 1e-7; n++) {
       pull(b);
+      /* a floor that is on its way somewhere pulls at the ball: see transit/onboard.js */
+      const f0 = this.push?.(b);
+      if (f0) {
+        P.x += f0[0];
+        P.z += f0[1];
+      }
       let ax = P.x,
         ay = P.y,
         az = P.z;

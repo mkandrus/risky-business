@@ -30,7 +30,9 @@ const ball = { r: 0.033, e: 0.88, ex: 0.6 },
     return r.value;
   };
 export function town(name) {
-  const place = JSON.parse(fs.readFileSync(new URL(`../game/${filesOf(name)}${name}.json`, import.meta.url))),
+  const place =
+      PLACES[name].make?.() ||
+      JSON.parse(fs.readFileSync(new URL(`../game/${filesOf(name)}${name}.json`, import.meta.url))),
     phys = new Physics(place, PLACES[name]);
   phys.now = 0;
   for (const d of place.dyn) if (d.kind === 'neon') hangSign(phys, place, d);

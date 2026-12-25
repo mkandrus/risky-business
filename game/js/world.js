@@ -1493,7 +1493,7 @@ export class World {
       }
     }
     if (this[place.name]) this[place.name]();
-    else LOCAL[place.name]?.dress?.(this, THREE, { Tracks, growTwigs, glitter });
+    else (place.dress || LOCAL[place.name]?.dress)?.(this, THREE, { Tracks, growTwigs, glitter });
     if (place.mesh?.snow) {
       packed(place, PLACES[place.name]);
       sprout(g, place.group, PLACES[place.name]?.patches?.ground);
