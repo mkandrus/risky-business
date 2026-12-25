@@ -22,7 +22,7 @@ import { camera } from './camera.js';
 const shot = camera.request({ from, to, look, fov, priority, blend, maxTime, slot }); // points, arrays or functions of seconds
 shot.end(0.2); shot.alive; camera.yield();
 ```
-You stand at about a third of the picture. Beside a wall it slowly changes to the open side by itself, and back.
+You stand at about a third of the picture. The camera hangs behind you over the shoulder you chose and never changes sides by itself (24 December, the owner's wish: it used to, about 20 times a minute). A wall at that shoulder pushes it towards the middle, a wall behind you pushes it closer; winding up with no room at the shoulder it looks over your head.
 
 **Nobody is ever inside the lens.** `gone(at, cam, me, tight)` fades other people within 0.9 m, fully gone by 0.4 m, and anybody between the camera and you. `stepAside(at, cam, me)` makes friends walk out of the line while you wind up (one line in `inputOf`, `game.js`). `clearView()` in `camera.js` applies it. During a camera request only what touches the lens fades, so a close-up of a friend works. For a high throw the picture gets up to 16 degrees wider, so its top stays in view; the aim stays in the middle.
 
@@ -131,7 +131,7 @@ Their tests come along where the move exists: no climbing on the mural, sill to 
 ## Nothing covers the game
 Two rules, both without a change to any shader:
 - **Loose things fade** (`game/js/loose.js`): trees, hedges, pots, awnings, sheets, bunting, signs, lanterns, railings, fences, cables, the slide, the boombox and its aerial. The camera goes through them as if they were air. One goes when it covers a few per cent of the middle half of the picture, an eighth of the whole picture, stands between the camera and you, or is within half a metre of the lens. Bars that are little by themselves but cover a lot together go together. In the new map a piece is loose by its kind (`LOOSE` in `map/core.js`) or because it is leaves or cloth (`map/shape.js`); in the older towns by the name of its surface (`NAMES` in `loose.js`)
-- **The camera looks past the rest** (`covered` and `TRY` in `camrig.js`): when a wall, a gatepost or a drum covers more than 5% of a fan of 32 looks, it tries 25 places nearby (closer, less far over the shoulder, over the other one, 40 cm higher), three for each picture, and takes the best. It goes back when it has been clear for 0.3 s, and holds still while you wind up
+- **The camera looks past the rest** (`covered` and `TRY` in `camrig.js`): when a wall, a gatepost or a drum covers more than 13% of a fan of 32 looks and does so for a moment (longer on a run), it comes closer on the same line. It goes back when it has been clear for 0.4 s, and holds still while you wind up. The table below was measured when it could still change sides: now about 1% of the views in Valparaiso and 0.6% in the snow house have more than 15% covered
 
 `veil.js` takes the triangles of a thing out of the big meshes, and its leaves out of their bed (size 0 meanwhile), and draws them by themselves.
 
