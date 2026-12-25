@@ -2,7 +2,8 @@
 //   node assets-src/secrets.test.mjs          add `list` to read a page of dreams
 import assert from 'node:assert';
 import fs from 'node:fs';
-const { options, dreamUp, met, wantsToGo, dreamOf, notYetDone } = await import('../game/js/secrets.js'),
+const { options, dreamUp, met, wantsToGo, dreamOf, notYetDone, isRelic, ELSEWHERE, RIDE } =
+    await import('../game/js/secrets.js'),
   { story, how, last } = await import('../game/js/goodbyes.js'),
   { PLACES } = await import('../game/js/places.js');
 const world = (id, o = {}) => {
@@ -151,6 +152,41 @@ row('La Jefa', (o) => o.key === 'bell' || o.key === 'look');
 row('Casper', (o) => o.deed === 'found');
 const quiet = (o) => ['walk', 'stroll', 'home', 'found', 'see', 'mark'].includes(o.deed);
 assert(count({ seed: 2 }, quiet) > count({ seed: 1 }, quiet) + 0.1, 'a homely ball dreams quieter than a daring one');
+/* things in other towns: really there, fairly common but not everything, and met only there */
+for (const [p, things] of Object.entries(ELSEWHERE))
+  for (const [id, it, why, ...hints] of things) {
+    const w = W[p];
+    assert(w.here.includes(id) || w.moving.includes(id), `${id} is not in ${p}`);
+    assert(w.surf[id]?.call && !w.surf[id].shy && (w.surf[id].risk ?? 1) <= 5, `${id} can't be called in ${p}`);
+    assert(it && why && hints.length === 2, id);
+  }
+assert.deepEqual(Object.keys(RIDE).sort(), Object.keys(W).sort());
+const far = (o, p) => o.key === 'there' || o.key === 'ocean' || (o.key === 'rode' && o.place !== p);
+for (const p of Object.keys(W)) {
+  const L = Array.from({ length: 2000 }, () => dreamUp(lived(), W[p])),
+    part = L.filter((o) => far(o, p)).length / L.length;
+  console.log(p.padEnd(13), 'dreams about somewhere else', part.toFixed(2));
+  assert(part > 0.15 && part < 0.45, `${p}: ${part}`);
+  assert(L.filter((o) => o.key === 'there' || o.key === 'ocean').every((o) => o.place !== p));
+}
+const tuk = options(lived(), W.valparaiso).find((o) => o.key === 'there' && o.id === 'tuk');
+assert.equal(tuk.t, 'to bounce off a tuk-tuk, in Bangkok');
+assert(met(tuk, { ...shot, place: 'bangkok', hits: ['tuk'] }) && !met(tuk, { ...shot, hits: ['tuk'] }));
+const old = lived();
+old.story.seen.bangkok.tuk = 1;
+assert(!options(old, W.valparaiso).some((o) => o.key === 'there' && o.id === 'tuk'), 'it has met that one');
+const ocean = options(lived(), W.bangkok).find((o) => o.key === 'ocean');
+assert(
+  met(ocean, { type: 'near', what: 'ocean', place: 'valparaiso' }) &&
+    !met(ocean, { type: 'near', what: 'ocean', place: 'bangkok' }) &&
+    !met(ocean, { type: 'near', what: 'machine', place: 'valparaiso' }) &&
+    !wantsToGo(ball({ dream: 'wish', wish: ocean }), 'sea'),
+);
+const ride = options(lived(), W.valparaiso).find((o) => o.key === 'rode' && o.place === 'bangkok');
+assert(met(ride, { type: 'rode', place: 'bangkok' }) && !met(ride, { type: 'rode', place: 'perugia' }));
+/* somebody taking it home is not leaving on a bus */
+const rider = ball({ dream: 'bus', dreamed: true, wish: { cost: 'bus', ride: 'tuk', t: 'x' } });
+assert(isRelic({ ...rider, state: 'tuk' }) && !isRelic({ ...rider, state: 'claimed' }));
 if (process.argv.includes('list'))
   for (const [n, id] of [
     ['Gub', 'valparaiso'],
