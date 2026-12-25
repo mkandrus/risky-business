@@ -24,7 +24,7 @@ Drain in the water, bus door, bus roof, camote drawer, camote chimney, open caf√
 - `solid.test.mjs`: 0.00% not solid. It still says FAILED for invisible walls, 1.11% (1.27% before this work)
 
 ## Weak
-- `said` (how a lost ball comes back) is written but `luck.js` only knows its own towns, so nothing comes back here yet
+- `said` (how a lost ball comes back) plays since `luck.js` was mended; not seen here yet
 - The bus does not drive off when it takes a ball
 - Scouts, matches and walking between rooms were not tried. Nobody has played it by hand
 
