@@ -16,12 +16,13 @@
 // they happen at, always a few ticks ahead, and are part of the timeline like inputs are.
 import { TICK } from '../sim/sim.js';
 import { jumpOf } from '../session.js';
-import { MAXP, BALL, SIZE, BF } from '../sim/state.js';
+import { MAXP, MAXD, BALL, SIZE, BF, DK } from '../sim/state.js';
 import { BTN, blank, same } from '../sim/input.js';
 import { share, tossTo, pass } from '../sim/share.js';
+import { restDogs } from '../sim/dogs.js';
 import { T, GROUPS, define, set as tune, reset, changes, apply, onTune } from '../tuning.js';
 import { Writer, Reader, Bad, KIND, MAXPACK, RUN, copyIn, cleanInput, listIn, putTicks, getTicks } from './wire.js';
-import { fast, hashOf, hashText, differ, pieces, Joiner, pAt, bAt, PI_, BI_ } from './snap.js';
+import { fast, hashOf, hashText, differ, pieces, Joiner, pAt, bAt, dAt, PI_, BI_ } from './snap.js';
 import * as clean from './clean.js';
 import { LAG } from './rules.js';
 import { lend } from '../sim/loan.js';
@@ -65,6 +66,9 @@ const PRESS = BTN.CATCH | BTN.CANCEL | BTN.RECALL, // over in a moment: never gu
 // while a move waits or flies, where you point is sent too. Not for these, which never ask. A move that is new here gets it
 const BLIND = new Set(['swap', 'steer', 'giant', 'rewind', 'ghost', 'roller', 'zip', 'bubble'].map(sigIndex));
 const NONE = Object.freeze([]);
+const DI = Object.fromEntries(DK.map((k, i) => [k, i])),
+  DON = DI.on,
+  DOGAT = ['x', 'y', 'z', 'yaw'];
 const mod = (t) => t & (M - 1);
 const clampN = (x, a, b) => Math.max(a, Math.min(b, x));
 class Log {
@@ -94,7 +98,11 @@ export function enact(sim, c) {
     sim.leave(c.slot);
   } else if (c.type === 'give') {
     if (p.on && b.mode === BALL.HAND && !b.own && !p.wind && !p.thr) sim.give(c.slot, c.spec);
+  } else if (c.type === 'rest') {
+    // the match that began in that tick is over. If another one has begun since, the dogs stay where they are
+    if (sim.dogs[0].rest === c.of) restDogs(sim, 0);
   } else if (c.type === 'start') {
+    restDogs(sim, c.mode === 'horse' ? c.tick : 0);
     c.who.forEach((s, i) => {
       const q = sim.players[s];
       if (!q.on || c.who.indexOf(s) < i) return; // the first of those who share a computer
@@ -118,10 +126,12 @@ export function enact(sim, c) {
   else if (c.type === 'loose') {
     if (b.mode === BALL.FLY) b.mode = BALL.LOOSE;
   } else if (c.type === 'back' || c.type === 'hand') {
-    if (b.mode === BALL.NONE || b.mode === BALL.HAND) return;
+    if (b.mode === BALL.NONE || b.mode === BALL.HAND || b.mode === BALL.MOUTH) return; // a dog gives it back by itself
     if (c.type === 'hand') b.mode = BALL.HAND;
     else {
-      const f = sim.safe;
+      // in the dogs' garden it comes from where it is: the safe place is on the other side of the house. Not in HORSE, which has to be
+      // the same with dogs and without
+      const f = !sim.dogs[0].rest && sim.yard?.close(b.x, b.z, 3.5) >= 0 ? null : sim.safe;
       if (f) {
         b.x = Math.max(f[0], Math.min(f[1], b.x));
         b.z = Math.max(f[2], Math.min(f[3], b.z));
@@ -181,6 +191,9 @@ export class OnlineSession {
       mode: 0,
     }));
     this.views = Array.from({ length: MAXP }, () => ({}));
+    // the dogs: where they were drawn, how far that is from the truth, and what to draw
+    this.dogs = Array.from({ length: MAXD }, () => ({ was: {}, err: { x: 0, y: 0, z: 0, yaw: 0 }, view: {} }));
+    this.fading = [...this.err, ...this.dogs.map((d) => d.err)];
     this.w = new Writer(MAXPACK + 64);
     this.joiner = new Joiner();
     this.reports = [];
@@ -538,6 +551,7 @@ export class OnlineSession {
   }
   remember() {
     for (let s = 0; s < MAXP; s++) this.place(s, this.seen[s]);
+    this.dogs.forEach((d, i) => this.placeDog(i, d.was));
   }
   /** the past has changed. Find the moment on the real path of this ball that fits what was on screen (o) best, and go on from there */
   relag(s, o) {
@@ -693,6 +707,30 @@ export class OnlineSession {
       if (d > 0.002) this.stats.body.push(d);
       if (c > 0.002) this.stats.ball.push(c);
     }
+    this.dogs.forEach(({ was, err }, i) => {
+      this.placeDog(i, q);
+      for (const f of DOGAT) err[f] = was.on && q.on ? err[f] + was[f] - q[f] : 0;
+      err.yaw = wrap(err.yaw);
+      if (Math.hypot(err.x, err.y, err.z) > T.net.snap) for (const f of DOGAT) err[f] = 0;
+    });
+  }
+  /** where a dog is right now, between the last two ticks */
+  placeDog(i, o) {
+    const a = this.states[(this.cur > this.old ? this.cur - 1 : this.cur) % S],
+      d = this.sim.dogs[i],
+      j = dAt(i),
+      k = a[j + DON] ? this.alpha : 1;
+    for (const f of DOGAT) o[f] = a[j + DI[f]] + (d[f] - a[j + DI[f]]) * k;
+    o.yaw = d.yaw - wrap(d.yaw - a[j + DI.yaw]) * (1 - k);
+    o.on = !!d.on;
+    return o;
+  }
+  /** where to draw a dog: { x, y, z, yaw }. A correction of the past fades, as it does for people */
+  dog(i) {
+    const { err, view } = this.dogs[i];
+    this.placeDog(i, view);
+    for (const f of DOGAT) view[f] += err[f];
+    return view;
   }
   view(slot) {
     const v = this.views[slot],
@@ -811,6 +849,7 @@ export class OnlineSession {
       const S_ = (this.reads ||= {
         p: (s, f) => this.reads.o[pAt(s) + PI_[f]],
         b: (s, f) => this.reads.o[bAt(s) + BI_[f]],
+        d: (i, f) => this.reads.o[dAt(i) + DI[f]],
       });
       S_.o = o;
       this.rules.tick(
@@ -1417,7 +1456,7 @@ export class OnlineSession {
   }
   fade(dt) {
     const k = Math.exp((-2.3 * dt) / T.net.smooth); // a tenth is left after `smooth` seconds
-    for (const e of this.err)
+    for (const e of this.fading)
       for (const f in e) {
         e[f] *= k;
         if (e[f] < 1e-4 && e[f] > -1e-4) e[f] = 0;

@@ -7,6 +7,7 @@
 //   node assets-src/net.test.mjs each       every signature move until it was done a few times, on one bad network. Part of the full run
 //   node assets-src/net.test.mjs lend       a match for letters: whoever copies gets the shot's move and trick for one turn. Several people at one computer
 //   node assets-src/net.test.mjs bus        the big town: people walk about in the lane of the 802 and throw at it. It waits, and its hits count, the same for all
+//   node assets-src/net.test.mjs dogs       (dogs2, dogs3: worse networks) the garden of the snow house: everybody sees the same dogs with the same ball. Late joiners, HORSE, leaving
 //   node assets-src/net.test.mjs moves      every signature move on every kind of bad network, compared tick by tick. moves,swap: one of them
 import { spawn } from 'node:child_process';
 import http from 'node:http';
@@ -35,8 +36,12 @@ const PARTS = [
     by(([n, p, l]) => n === 8 && l === loss && p > 100),
   ]),
   'bus',
+  'dogs',
+  'dogs2',
+  'dogs3',
 ];
 if (arg === 'bus' || PARTS[+arg] === 'bus') process.env.TOWN = 'big';
+if (/^dogs/.test(arg) || /^dogs/.test(PARTS[+arg])) process.env.TOWN = 'snow';
 if (arg === 'moves') {
   const { SIGS } = await import('../game/js/sim/signature.js'),
     todo = SIGS.slice(1).map((s) => s.id),
@@ -175,6 +180,7 @@ if (part === 'rubbish') await rubbish();
 if (part === 'play') await play();
 if (part === 'lend') await lending();
 if (part === 'bus') traffic(4, 120, 2);
+if (/^dogs/.test(part)) await dogs();
 if (part === 'swap')
   for (const [ping, loss] of [
     [60, 0],
@@ -1001,6 +1007,165 @@ function traffic(peers, ping, loss) {
 }
 
 /** joining late, dropping out, coming back, the host leaving, changing the rules of nature, and letters */
+async function dogs() {
+  const { dAt } = await import('../game/js/net/snap.js'),
+    { DK } = await import('../game/js/sim/state.js'),
+    { Yard } = await import('../game/js/sim/dogs.js'),
+    Dn = Object.fromEntries(DK.map((k, i) => [k, i]));
+  // two computers make the same grid from the same garden, down to the last bit
+  {
+    const print = () => {
+      const y = new Yard(newSim().phys, cf.walk, cf.dogs);
+      return [y.n, hashOf(Float64Array.from([...y.x, ...y.y, ...y.z, ...y.next, ...y.edge, ...y.grid]))].join();
+    };
+    const [a, b] = [print(), print()];
+    ok('everybody makes the same yard', a === b && +a.split(',')[0] > 1000, `${a} ${b}`);
+  }
+  for (const o of [
+    { peers: 3, ping: 60, jitter: 10, loss: 0, seed: 5 },
+    { peers: 3, ping: 120, jitter: 20, loss: 2, seed: 6 },
+    { peers: 4, ping: 200, jitter: 28, loss: 10, seed: 7 },
+  ].slice(...{ dogs: [0, 1], dogs2: [1, 2], dogs3: [2, 3] }[part])) {
+    const P = new Party({ twice: 1, mode: 'free', ...o }),
+      name = `dogs, ${o.peers} people, ${o.ping} ms, ${o.loss}% lost`,
+      sums = new Map(), // tick -> the whole state, as whoever knew it first has it
+      rest = new Map(), // the same for whether the dogs rest
+      slide = [];
+    let states = 0,
+      differ = 0,
+      first = '',
+      took = 0,
+      gave = 0,
+      stole = 0;
+    const each = (q) => {
+      const s = q.room.session;
+      if (!s?.ready || s.sure < 1) return;
+      const from = q.known === undefined || q.known < s.first() ? s.first() : q.known;
+      for (let t = Math.max(from, s.old + 1); t <= s.sure; t++) {
+        const o = s.states[t % 32],
+          h = hashOf(o),
+          was = sums.get(t);
+        if (was === undefined) {
+          sums.set(t, h);
+          rest.set(t, o[dAt(0) + Dn.rest]);
+          // once for each tick: what became of the balls
+          const b4 = sums.has(t - 1) && t - 1 >= s.old && s.states[(t - 1) % 32];
+          for (let k = 0; b4 && k < 8; k++) {
+            const m0 = b4[bAt(k) + BI_.mode],
+              m1 = o[bAt(k) + BI_.mode];
+            if (m1 === 5 && m0 !== 5) took++, (stole += m0 !== 3);
+            if (m0 === 5 && m1 !== 5) gave++;
+          }
+        } else {
+          states++;
+          if (was !== h && ++differ === 1) first = `person ${q.n}, tick ${t}`;
+        }
+      }
+      q.known = s.sure + 1;
+      // what is drawn: no dog jumps
+      for (let i = 0; i < 2; i++) {
+        const v = s.dog(i),
+          l = ((q.dogs ||= [])[i] ||= { t: 0 });
+        // (a page that stood still and catches up shows a later moment, that is no jump)
+        if (l.t && P.t - l.t < 40 && s.cur - l.cur < 4 && s.sim.dogs[i].on) slide.push(Math.hypot(v.x - l.x, v.y - l.y, v.z - l.z) / Math.max(1, (P.t - l.t) / 16.7)); // prettier-ignore
+        Object.assign(l, { x: v.x, y: v.y, z: v.z, t: P.t, cur: s.cur, act: s.sim.dogs[i].act });
+      }
+    };
+    const all = () => P.guests.filter((g) => !g.off).map((g) => g.room.session),
+      resting = () => all().every((s) => s.states[s.sure % 32][dAt(0) + Dn.rest] > 0);
+    await P.run(1, each);
+    P.host.room.start();
+    await P.run(30, each);
+    for (let i = 0; i < 20 && !took; i++) await P.run(5, each); // until a dog has carried one
+    const early = took;
+    const late = P.person(false);
+    await P.run(10, each);
+    ok(
+      `${name}: whoever comes late has them too`,
+      late.room.session?.ready &&
+        late.room.session.sim.dogs.every((d) => d.on) &&
+        late.known > 0 &&
+        !differ &&
+        !P.wrong,
+      `${states} ticks compared, ${differ} different ${first}`,
+    );
+    P.host.room.deal('horse');
+    await P.run(5, each);
+    const lain = resting(),
+      before = took;
+    await P.run(5, each);
+    const calm = took === before;
+    // the end of a match, the way it ends by itself: nobody is left to play against
+    const r = P.host.room.session.rules.s;
+    ok(`${name}: HORSE sends them to lie down, on every computer in the same tick`, lain && calm && r.rest > 0, `since tick ${r.rest}`); // prettier-ignore
+    // the match ends: in one tick everybody but the first is out, for all rules alike, and the rules see that it is over
+    const end = Math.max(...all().map((s) => s.cur)) + 60;
+    for (const { rules } of all()) {
+      const tick = rules.tick;
+      rules.tick = function (t, ...a) {
+        tick.call(this, t, ...a);
+        if (t !== end) return;
+        this.s.n.forEach((q, i) => i && (q.letters = 5));
+        this.over();
+      };
+    }
+    await P.run(4, each);
+    const won = all().every((s) => s.rules.s.phase === 'over'),
+      up = !resting() && all().every((s) => !s.states[s.sure % 32][dAt(0) + Dn.rest]);
+    ok(`${name}: the match is over, and they get up again`, won && up, `${won} ${up}`);
+    // a match that is won just before another one begins must not wake them in the second
+    P.host.room.deal('horse');
+    await P.run(1, each);
+    const soon = Math.max(...all().map((s) => s.cur)) + 20;
+    for (const { rules } of all()) {
+      const tick = rules.tick;
+      rules.tick = function (t, ...a) {
+        tick.call(this, t, ...a);
+        if (t !== soon) return;
+        this.s.n.forEach((q, i) => i && (q.letters = 5));
+        this.over();
+      };
+    }
+    while (P.host.room.session.sure <= soon) await P.run(0.02, each);
+    P.host.room.deal('horse');
+    await P.run(3, each);
+    ok(`${name}: another match right after it: they stay down`, resting() && P.host.room.session.rules.s.phase !== 'over', `won in tick ${soon}, the next one began in ${P.host.room.session.rules.s.rest}`); // prettier-ignore
+    P.host.room.deal('free');
+    await P.run(20, each);
+    // long enough to mean something
+    for (let i = 0; i < 20 && took < 5; i++) await P.run(5, each);
+    // somebody goes while a dog has their ball
+    let left = null;
+    for (let i = 0; i < 900 && !left; i++) {
+      await P.run(0.1, each);
+      const d = P.host.room.session.sim.dogs.find((d) => d.ball && d.ball - 1 !== P.host.room.slot && d.held < 6);
+      if (d) left = P.guests.find((g) => !g.off && g.room.slot === d.ball - 1);
+    }
+    const slot = left?.room.slot;
+    if (left) {
+      left.off = true;
+      left.room.leave();
+    }
+    let ghost = 0;
+    await P.run(8, (q) => {
+      each(q);
+      const s = q.room.session;
+      if (slot === undefined || !s) return;
+      const o = s.states[s.sure % 32];
+      for (let i = 0; i < 2; i++) if (!o[pAt(slot) + PI_.on] && o[dAt(i) + Dn.ball] === slot + 1) ghost++;
+    });
+    ok(`${name}: its owner leaves, and no dog has a ball of nobody`, left && !P.host.room.session.sim.players[slot].on && !ghost, `seat ${slot}`); // prettier-ignore
+    const fixed = all().reduce((a, s) => a + s.stats.desync + s.stats.bad, 0),
+      worst = at(slide, 1);
+    ok(
+      `${name}: every state of every tick is the same for all`,
+      !differ && !P.wrong && !fixed && states > 5000,
+      `${states} ticks compared, ${differ} different ${first}, ${P.compared} checked by the game itself, ${P.wrong} different, ${fixed} repaired`,
+    );
+    ok(`${name}: they really carry balls, only loose ones, and give them back`, early > 0 && took > 4 && !stole && took - gave <= 2, `${took} taken, ${gave} given back, ${stole} that were not lying about`); // prettier-ignore
+    ok(`${name}: no dog jumps on screen`, worst < 0.35, `${f(worst * 100)} cm in a picture at most, ${f(at(slide, 0.99) * 100)} in 99 of 100`); // prettier-ignore
+  }
+}
 async function people() {
   const P = new Party({ peers: 4, ping: 80, jitter: 12, loss: 2, twice: 1, seed: 3, mode: 'horse' }),
     rs = () => P.guests.filter((g) => !g.off).map((g) => g.room),
