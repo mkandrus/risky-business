@@ -24,11 +24,24 @@ Pick who you are: fourteen people, or one you make yourself. Each has their own 
 | Signature move | R |
 | The ball's own trick, while it flies | F, once its dream has come true |
 | High arc, behind the back | X, F while you wind up |
+| Bounce it as you walk | Q, again each time it comes up |
+| Ask who saw your lost ball, bug net, everything else you can do here | E |
 | The bag | J |
 | All keys | H |
 
 **Controllers.** Ordinary ones just work. Switch 2 Joy-Cons and the Pro Controller 2 connect over Bluetooth from the title screen or the scrotum (J, the pouch your balls travel in), in Chrome or Edge: press Connect, hold the small sync button until the lights run, and pick it from the list. Joy-Cons connect one at a time. Don't pair them in the Mac's Bluetooth settings. If one drops out, hold its sync button and the game picks it up again. To keep them across page reloads too, turn on `chrome://flags/#enable-web-bluetooth-new-permissions-backend`, restart the browser and connect them once more. Left stick runs, right stick aims, A or ZR throws and catches, + opens the scrotum
 
+- **Risk is not style.** While you wind up, a word above the ring says how likely this throw is to lose the ball. Water, slopes, height, strength and where you stand all count. Both risk and style bring you closer, risk more
+- **Go and find it.** A ball you miss rolls off and stays where it stops. E asks around: only somebody it bounced past, or who stands near it, can tell you
+- **The bug net.** Hold E near a ball that lies behind or under something, and turn until the hoop is over it
+- **Mind the traffic.** The front of the bus launches a ball, a tire crushes it
+- **Mind the gutters.** They take a ball for good. Under a grate you can still see it, but you need a drain hook, and you have to find one first
+- **Every ball has a secret** of its own, made from what you two did, where you were and what you called it. Dare something, or be good to it in quiet ways, and it tells you
+- **Places remember.** Chalk marks where a ball was lost, or told you its dream
+- **Bounce as you walk.** Tap Q each time the ball comes up. Stop tapping to hold it. It is the easy way to get to know a ball
+- **Mash for a ball you like** when the machine gives it to you
+- **Balls can ascend.** When its dream has come true and you are best friends, let it go up. You can visit it in Rome, and it leaves you a golden token for a junior
+- **Every ball has a passport.** Where it has bounced, your riskiest shots, close calls and a photo of you two. A ball that hardly knows you won't travel: it waits where you left it
 - **Be exact.** While calling, point at the bulb, a window sill or the cat's eye to call just that. X switches to the whole thing. Smaller pays more, and hitting the cheek doesn't count
 - **Loss is real.** A ball that goes into the water has a few seconds. After that it's gone.
 - **Luck grows with love.** The closer you are to a ball, the more often the world gives it back: a bird, a fisherman, a driver, or a puddle in an alley days later. Odds are at the top of `game/js/luck.js`

@@ -18,6 +18,10 @@ Branch `swarm/both`: everything of `main` at `9ad840c`, with our versions leadin
 | Dogs: chase, find, sit, be petted | In and switched on | `dogs.md` |
 
 **Changed while merging (24 December, on a Mac):** the throw meter swings up and down while you hold (`sim/throw.js`) · legs stay under the hips on stairs (`anim/feet.js`, `anim/animator.js`) · balls keep their own size far away (`throwfx/signature.js`, `balls/look.js`) · a click that swallows a key release no longer keeps you walking (`doubt` in `main.js`) · doubled chairs in Valparaíso gone · the two dog dares of the snow house are hidden until a dog can carry a ball (`snowhouse/index.js`).
+**The relationships branch is in too (24 December).** What it is: `RELATIONSHIPS.md`. Its rules work offline only: online rooms, matches and dare runs keep the overhaul's. Checked in the browser: risk word, missing, asking and finding, the walking bounce (10 to 17 m in a row), bag, passport, favorite, leaving, travel, golden token, mashing, junior, net, grate and hook, gutter, chalk, photo, a dream come true, ascending, the shelf in Rome, a dare run, a match. Not checked: a controller, abandoning by hand. `assets-src/diary.js` still speaks to the old engine.
+**Keys:** Z slides and lets go of an edge, Q only bounces, E asks who saw your ball.
+**Climbing (`sim/mover.js`):** a low wall is a wall until you jump at it or sprint. Hanging, Space goes up onto the edge, over a thin wall if there is ground within 5 m, or on to the next edge up to 1.7 m above. Nothing pulls you up by itself. About three edges in four in the towns are window sills with nowhere to go; there the hint says only "Let go".
+
 **Open tests:** `dogs.test` (slow out of your aim), `clear.test` (arms and sleeves a little too close to the body for six of the first eight people on this Mac). `tools/look.mjs` needs Chrome: set `CHROME` to its path.
 
 **Next:** wall runs, wall kicks, poles, climbing camera · dogs carrying the ball, dogs online · an editor in the game and a gym · the new look for Bangkok, Perugia and the chapel · catch grades.

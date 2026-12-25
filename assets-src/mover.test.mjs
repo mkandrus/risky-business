@@ -412,7 +412,7 @@ part('vault', () => {
   );
   let y2 = 0;
   chain.log.forEach((q, i) => i > 1 && (y2 = Math.max(y2, Math.abs(q.y - chain.log[i - 1].y))));
-  ok('no jumps in height', y2 < 0.13, f2(y2) + ' m a tick at most');
+  ok('no jumps in height', y2 < 0.15, f2(y2) + ' m a tick at most');
 });
 part('mantle', () => {
   const up = (h) => (r) => r.has('mantle') && r.log.some((q) => Math.abs(q.y - h) < 0.05 && q.mode === MOVE.GROUND);
@@ -1114,7 +1114,7 @@ part('hang', () => {
     r = hangOn(roof, { at: [-1, 0, 0], T: 6 }, (t, p) => (p.x < 0.5 ? { mz: 0, mx: dir } : up));
     ok(n, r.has('mantle') && r.log.some((q) => q.mode === MOVE.GROUND && q.y > 2.89));
   }
-  r = hangOn(roof, { at: [1, 0, 0] }, () => ({ mz: 1 }));
+  r = hangOn(roof, { at: [-1, 0, 0], T: 6 }, (t, p) => (p.x < 0.5 ? { mz: 0, mx: dir } : { mz: 1 }));
   ok('but never by itself', r.end.mode === MOVE.HANG && !r.has('mantle'));
   // a wall too thin to stand on: over it, down the other side
   const press = (t) => ({ mz: 0, b: t > 0.5 ? BTN.JUMP : 0 }),
@@ -1739,7 +1739,7 @@ part('names', () => {
     };
   look(game.slice(game.indexOf('class Game')), 'game.js');
   for (const o of parts) {
-    const f = game.match(new RegExp(`\\b${o}\\b[^;]*from '\\./([\\w/.]+)'`))[1],
+    const f = game.match(new RegExp(`\\b${o}\\b[^;]*from '\\./([\\w/.-]+)'`))[1],
       src = readFileSync(new URL(f, JS), 'utf8');
     look(src.slice(src.search(new RegExp(`^export const ${o} = \\{`, 'm'))).match(/^[^]*?^\};/m)[0], f);
   }

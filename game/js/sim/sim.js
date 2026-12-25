@@ -140,8 +140,9 @@ export class Sim {
       // hanging from an edge: no hand left to throw or to catch with
       if (holding(p)) i = { ...i, b: i.b & ~(BTN.THROW | BTN.CATCH) };
       if (this.also) this.also(this, p, i);
-      // hands that hold the body up cannot let go of a ball yet: to them the button stays down
-      stepHands(this, p, b, p.wind && handsBusy(p) ? { ...i, b: i.b | BTN.THROW | BTN.LOCK } : i, TICK);
+      // hands that hold the body up cannot let go of a ball yet: to them the button stays down, and the power stays as you left it
+      const late = p.wind && handsBusy(p) && !(i.b & BTN.THROW);
+      stepHands(this, p, b, late ? { ...i, b: i.b | BTN.THROW | BTN.LOCK } : i, TICK);
       stepSig(this, p, b, i);
       p.prev = was;
     }
