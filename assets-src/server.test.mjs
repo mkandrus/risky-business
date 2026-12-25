@@ -91,6 +91,16 @@ try {
   ok('the test pages are for this computer', (await get('/review.js')).status === 200 && (await get('/review.js', FAR)).status === 404 && (await get('/shot/x', FAR, 'POST', 'x')).status === 405); // prettier-ignore
   r = await get('/js/a.js', { ...FAR, 'accept-encoding': 'gzip' });
   ok('far away it comes packed', r.head['content-encoding'] === 'gzip' && !(await get('/js/a.js', { 'accept-encoding': 'gzip' })).head['content-encoding']); // prettier-ignore
+  // ---------- what a phone may keep ----------
+  r = await get('/js/a.js', FAR);
+  const tag = r.head.etag;
+  ok('a phone may keep a file, but asks each time', !!tag && r.head['cache-control'] === 'no-cache');
+  r = await get('/js/a.js', { ...FAR, 'if-none-match': tag });
+  ok('and is told when what it has is still right', r.status === 304 && !r.text);
+  r = await get('/local/home.jpg?key=' + KEY, FAR);
+  ok('private things are never kept', r.head['cache-control'] === 'no-store' && !r.head.etag);
+  r = await ask('hello', {});
+  ok('it says when it is not on the home network', r.open === false && !r.lan.length);
   // ---------- the relay ----------
   const h = await ask('host', {}),
     g1 = await ask('join', { code: h.code }),

@@ -2,6 +2,7 @@
 // direct connection (relay.mjs).
 //   node serve.mjs          only this computer can reach it
 //   node serve.mjs --lan    everybody on your home network can: they open the address it prints
+//   node serve.mjs --living the same, opens the room page in your browser and keeps a Mac awake. "Living room.command" does this
 //   node share.mjs          a link for friends far away. Ask before you use it: it opens this computer to the internet
 import http from 'node:http';
 import crypto from 'node:crypto';
@@ -9,11 +10,14 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import zlib from 'node:zlib';
+import { spawn } from 'node:child_process';
+import { addresses } from './lan.mjs';
 import { rooms } from './rooms.mjs';
 import { relay } from './relay.mjs';
 const root = path.resolve(process.env.ROOT || 'game'),
   port = +process.env.PORT || 5188,
-  lan = process.argv.includes('--lan') || process.env.LAN === '1';
+  living = process.argv.includes('--living'),
+  lan = living || process.argv.includes('--lan') || process.env.LAN === '1';
 const types = {
   '.html': 'text/html',
   '.js': 'text/javascript',
@@ -24,15 +28,7 @@ const types = {
   '.webp': 'image/webp',
   '.mp3': 'audio/mpeg',
 };
-const homes = () =>
-  lan
-    ? Object.values(os.networkInterfaces())
-        .flat()
-        .filter(
-          (a) => a.family === 'IPv4' && !a.internal && /^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(a.address),
-        )
-        .map((a) => `http://${a.address}:${port}`)
-    : [];
+const homes = () => (lan ? addresses(os.networkInterfaces()).map((a) => `http://${a}:${port}`) : []);
 // ---------- who is asking ----------
 const near = (q) => /^(127\.|::1$|::ffff:127\.)/.test(q.socket.remoteAddress || '');
 /** is it a browser on this very computer? Behind a tunnel or a proxy it isn't, though the connection comes from here: those change the host or say who they ask for */
@@ -76,7 +72,7 @@ const real = (f) => {
   }
 };
 const inside = (f, dir) => f === dir || f.startsWith(dir + path.sep);
-const table = rooms({ lan: homes, from }),
+const table = rooms({ lan: homes, open: lan, from }),
   bridge = relay(table);
 const DEV = /^\/(autoplay|review|review-boot|town-survey|town-shots|walk-page|moves-check|diary)\.js$/;
 const server = http.createServer((q, r) => {
@@ -131,6 +127,15 @@ const server = http.createServer((q, r) => {
       'referrer-policy': 'same-origin', // the key in the link is nobody else's business
     };
     if (guest) head['set-cookie'] = `rb_key=${share()?.key}; Path=/; HttpOnly; Secure; SameSite=Lax`;
+    // somebody else's phone may keep what it has fetched, but asks every time whether it is still the newest. Never private things
+    if (!home && !own) {
+      head['cache-control'] = 'no-cache';
+      head.etag = `W/"${s.size.toString(36)}-${Math.floor(s.mtimeMs).toString(36)}"`;
+      if (q.headers['if-none-match'] === head.etag) {
+        r.writeHead(304, head);
+        return r.end();
+      }
+    }
     // far away, half the wait is the size
     const small = !home && /\.(js|json|css|html)$/.test(f) && /gzip/.test(q.headers['accept-encoding'] || '');
     if (small) head['content-encoding'] = 'gzip';
@@ -145,10 +150,60 @@ server.on('upgrade', (q, s) => {
   if (q.url.split('?')[0] === '/net/relay') bridge.upgrade(q, s, from(q));
   else s.destroy();
 });
-server.listen(port, lan ? '0.0.0.0' : '127.0.0.1', () => {
-  if (lan)
+const addr = `http://localhost:${port}`;
+/** show the room page in the browser of this computer */
+function show() {
+  const [cmd, args] =
+    process.platform === 'darwin'
+      ? ['open', [`${addr}/?living`]]
+      : process.platform === 'win32'
+        ? ['cmd', ['/c', 'start', '', `${addr}/?living`]]
+        : ['xdg-open', [`${addr}/?living`]];
+  if (!process.env.NO_OPEN) spawn(cmd, args, { stdio: 'ignore' }).on('error', () => {});
+}
+/** is one of these already running on this port? Its answer to hello, or null. A Mac would let a second one start beside it */
+const running = () =>
+  fetch(`http://127.0.0.1:${port}/net/hello`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: '{}',
+    signal: AbortSignal.timeout(1500),
+  }).then(
+    (r) => r.json(),
+    () => null,
+  );
+function listen() {
+  server.listen(port, lan ? '0.0.0.0' : '127.0.0.1', () => {
+    if (!lan) return;
+    const l = homes();
     console.log(
-      'Risky Business is open to your home network. On another computer, go to:\n  ' +
-        (homes().join('\n  ') || 'no network found'),
+      l.length
+        ? `\nRisky Business is open to your home network.\n\n  On this computer:  ${addr}\n  On phones:         ${l.join('\n                     ')}\n`
+        : '\nNo home network found. Join a Wi-Fi network, then start this again.\n',
     );
+    console.log('If the Mac asks whether "node" may accept incoming connections, say Allow.');
+    console.log('Phones must be on the same Wi-Fi, not a guest network.');
+    console.log('Leave this window open while you play. Close it to stop.\n');
+    if (!living) return;
+    // or the computer goes to sleep in the middle of a game. Ends with us
+    if (process.platform === 'darwin')
+      spawn('caffeinate', ['-dims', '-w', String(process.pid)], { stdio: 'ignore' }).on('error', () => {});
+    show();
+  });
+}
+server.on('error', (e) => {
+  console.log(e.code === 'EADDRINUSE' ? `Something else is already using port ${port}. Close it and try again.` : e);
+  process.exit(1);
 });
+if (!living) listen();
+else
+  running().then((is) => {
+    if (!is) return listen();
+    if (is.open) {
+      console.log('It is already running for the living room. Opening the page.');
+      return show();
+    }
+    console.log(`\nThe game is already running on port ${port}, but only for this computer, so phones can't reach it.`);
+    console.log('Close the other Terminal window (or stop that server), then start this again.\n');
+    process.exitCode = 1;
+  });
