@@ -50,7 +50,11 @@ export function speed(game, R) {
   const text = document.createElement('div'),
     bar = document.createElement('div');
   bar.style.cssText = 'display:flex;gap:6px;margin-top:3px';
-  el.append(text, bar);
+  /* the game dresses every button in painted paper, which here would cover the writing */
+  el.id = 'speed';
+  const plain = document.createElement('style');
+  plain.textContent = '#speed button::before,#speed button::after{display:none}';
+  el.append(plain, text, bar);
   const button = (label, f) => {
     const b = document.createElement('button');
     b.textContent = label;
@@ -67,7 +71,7 @@ export function speed(game, R) {
   };
   document.body.append(el);
 
-  const sharpness = () => (R.W / (innerWidth || 1)).toFixed(2);
+  const sharpness = (w) => (w / (innerWidth || 1)).toFixed(2);
   button('picture: as it is', (b) => {
     const now = SHARP.indexOf(D.dpr),
       next = SHARP[(now + 1) % SHARP.length];
@@ -188,7 +192,7 @@ export function speed(game, R) {
     text.textContent =
       `${(frames / secs).toFixed(0)} pictures a second, slowest ${slow.toFixed(0)} ms\n` +
       `program ${js.toFixed(1)} ms: game ${ms('game')} (sim ${ms('sim')}, green ${ms('green')}, story ${ms('story')}, kids ${ms('kids')}, rays ${ms('rays')}), drawing ${ms('draw')}\n` +
-      `${R.W}x${R.H} = ${sharpness()}x of a ${devicePixelRatio}x screen, shrunk to ${R.scale.toFixed(2)}, ${D.light ? 'light' : 'full'}\n` +
+      `scene ${R.rt.width}x${R.rt.height} (${sharpness(R.rt.width)}x), shown ${R.W}x${R.H} (${sharpness(R.W)}x) on a ${devicePixelRatio}x screen, shrunk to ${R.scale.toFixed(2)}, ${D.light ? 'light' : 'full'}\n` +
       `${info.calls} draw calls, ${(info.triangles / 1e6).toFixed(2)}M triangles, ready in ${(ready / 1000).toFixed(1)} s` +
       online +
       (report ? `\n${report}` : '');
