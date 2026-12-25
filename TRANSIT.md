@@ -1,6 +1,6 @@
 # Transit: the plan
 
-From Joice's design talk, 24 December 2026. In the game so far: the airport as a loading screen, balls that get moved or claimed, and dreams about other towns. Read before working on travel.
+From Joice's design talk, 24 December 2026. **In the game now:** a ride out of each town, in grey blocks; lost property; the airport as a loading screen; and a match by the carousel for a ball you left. Nobody has played it yet. Read before working on travel.
 
 ## Decided
 - A bus and a subway are the same game: mischief on board, in the spirit of Untitled Goose Game. Annoying people is the temptation, not simply a failure
@@ -29,11 +29,26 @@ From Joice's design talk, 24 December 2026. In the game so far: the airport as a
 - **Dreams about a thing in another city** ("to bounce off a tuk-tuk, in Bangkok", told in Valparaíso), to see the ocean and come home, and to ride something with you. `ELSEWHERE` and `RIDE` in `secrets.js`: a short list by hand, because other towns aren't loaded. Between a quarter and a third of dreams
 - No mending balls, no practice mode on board, and balls don't tell you where to go next
 
-## Ideas, not decided
-- Caught by the guard: the ball goes to the station's lost property office, and you can fetch it
-- The nonchalant bounce as the main move on board
-- A station's lost property stays what it is: balls taken from you on a ride, which you can fetch
-- Some stations as real places, with ball machines of their own
+- Caught by the guard: the ball goes to the station's lost property, and you can fetch it at the counter
+- The nonchalant bounce (Q) is the main move on board
+- A station's lost property is balls taken from you on a ride. The unclaimed baggage office at the airport is balls you gave up
+- Some stations are real places, with a ball machine of their own
+
+## The ride, as built
+Leave a town (the scrotum, "Set off") and you get the choice: take the line, or skip to the airport. Three lines, one a town: `game/js/transit/lines.js`.
+| | From, to | Built stations |
+|---|---|---|
+| Valparaíso, 802 | Plaza Sotomayor, Avenida Argentina | both ends |
+| Bangkok, skytrain | Phloen Chit, Phaya Thai | both ends and Siam |
+| Perugia, MiniMetrò | Pincetto, Fontivegge | both ends |
+
+- `onboard.js` runs it: doors, braking, the guard, the to-do list, tempers, dominoes, losses. `lines.js` builds the places, `folk.js` dresses the people, `game/css/ride.css` is the panel
+- 13 of the 20 kinds of goal can be played (`PLAYED` in `onboard.js`); the others exist only in words
+- The guard looks up now and then, with a warning. Too many strikes and the ball is in lost property. A ball down the gap or out of the window is gone for good
+- H says how a goal is done, G skips to the airport, E at the way out leaves the station
+- The end of the line sends `wishEvent(ball, { type: 'rode', place: town })`, which is what dreams about riding wait for
+
+**Grey on purpose:** the vehicles and stations are boxes with a sign, a map, a bench, a counter and a machine. No recorded sounds of their own, no real textures.
 
 ## The generator (a sketch in words)
 `game/js/transit/`: `rules.js` (20 kinds of goal, the same everywhere), `cities.js` (people, things, customs, guards), `ride.js` (makes one ride). `box.js` makes grey-box places in code. The commands below print things.
@@ -70,15 +85,15 @@ Sizes are outside sizes of the real ones, made a little smaller for the walls. T
 ## Balls at the airport
 **Built** (`airport.js` the screen, `baggage.js` the rules, `game/css/airport.css`). It covers the loading screen on a trip to another town, straight or after a ride, and `board()` waits for the button. Pressing early is allowed: it then leaves as soon as the town is ready. Not for Rome, places you pass through, online rooms, tapes, or the same town. Check: `node assets-src/transit/airport.test.mjs`
 - `wait.away`: moved, missing for this visit only. `wait.office`: in a station's lost property, so never at the airport and never in the street
-- State `claimed`: somebody else has it. `claim` and `unclaim` in `baggage.js` do it and undo it
-- The match is offered only if the game has `strangerMatch(stake, to, { claimed, who })`, called once you have landed
+- State `claimed`: somebody else has it (`claim` in `baggage.js`; winning it back is `settle` in `stranger.js`)
+- Whoever has it on the airport screen is who you play: `strangerFor(ball)` in `strangers.js`. Choosing to play goes from the gate to the hall (`strangerMatch(claimed, stake, to)`), and from there to the town
 `game/js/transit/baggage.js` decides on the way to a town what became of the balls you left there: 70% still in place, 20% missing this time ("Somebody moved it. Maybe next time"), 10% claimed by somebody else, for good. The 10% is a guess to try out. At most one claim a trip. Of balls lost for good you meet at most two a trip, and often none.
 
 **The match, first version** (`transit/hall.js`, `stranger.js`, `strangers.js`). Try it with `game.tryStranger()` in the console: a rehearsal, your balls come back. Three letters, B-A-G, five minutes from the first called throw, then last call: fewer letters wins, and if it is even each keeps the ball in their hand. Before that first throw you may walk away with your stake; after it leaving is losing. Waiting a minute with the ball in your hand costs your turn. Nothing in the save moves until it is over, so a reload goes on where you were. The hall is easy: nearly every toy can be hit from everywhere.
 
-**Written before that.** Open: how long it lasts, and what your ball does in their hand. It makes the baggage hall a place you can play in, so it comes after the terminal that is only a loading screen. `docs/playtest/PROPOSALS.md` already says that playing for keeps needs a talk of its own: June wants it, Wren would hate it. So walking away must be possible too.
+`docs/playtest/PROPOSALS.md` already says that playing for keeps needs a talk of its own: June wants it, Wren would hate it. So walking away must be possible too.
 
-**To settle with McKane:** the 70% rule (`THERE` in `story.js`) was in his version until `ee04245`, 24 December, which took it out: "Balls never vanish by themselves". So today a left ball is there every time. Bringing it back undoes that decision. Playing it in the game also needs `lostAt` and a goodbye for a claimed ball.
+**To settle with McKane:** the 70% rule (`THERE` in `story.js`) was in his version until `ee04245`, 24 December, which took it out: "Balls never vanish by themselves". This branch brings it back, so merging it undoes that decision. To switch it off, make `terminal` in `baggage.js` return every ball under `stays`.
 
 ## Real maps
 Draw our own from facts (order, names, colours of lines, where you change). Don't copy an operator's map or logo: that artwork is theirs. OpenStreetMap needs its credit.
@@ -94,19 +109,11 @@ An idea for which stations to build, not decided: the ones where something **cha
 - What happens on board should fit the map: only Perugia's low end is on a viaduct, so only there can a ball fall off a platform (`at` in `cities.js`)
 - The terminal has to load too. Today `enter()` in `main.js` clears a place before it fetches the next, so a terminal you can walk around in while a town loads is real work. First version: the loading screen drawn as a gate, with your ball to turn round
 
-## What the code allows (read and measured in Node, never tried in a browser)
-| Part | State |
-|---|---|
-| The car brakes and balls drift | Small change: gravity on a ball is one line in `physics.js`. At 1.3 m/s2 on concrete, a ball dropped from 1 m is 0.36, 1.19 and 2.25 m off at the top of its first three bounces. `aimAt` and `rhythm.js` don't know about it yet |
-| People from generated data | Small change. Real sleep, and things in their hands that can be called, are new |
-| Getting on and off | Walking on and off is real work. Swapping people while the doors are shut avoids it; adding and removing people still has to be written |
-| A guard outside Rome | Real work: sight, hearing and naps have to come out of `chapel.js` |
-| Next town loads during the ride | Real work: `enter()` in `main.js` clears the old place first. First version: the normal loading screen after the ride |
-| Lost property | Small change: a ball that waits in a town (`left`) |
-| Size | See "Three vehicles" |
-
+## Still open
+- Nobody has played it. Difficulty, length and fun are guesses
+- All looking so far was with a stand-in for three.js, so without real light, textures or shadows
+- `relationships` and `main` differ in 19 files, mostly from `overhaul`. This branch adds only one line to that
+- The next town loads after the ride, not during it. Going to a match loads the town twice
+- `aimAt` and `rhythm.js` don't know that the car brakes
+- Rides with other people online: not made, not tried
 - Don't call it `ride` in the game: `cf.ride` already means ways to lose a ball
-- Keep it in new files with one-line hooks: `overhaul` changes most of the shared ones, and has no nonchalant bounce
-
-## First playable slice
-One grey car, braking, three seated passengers (one asleep), one guard, three goals, one stop with a door that opens.

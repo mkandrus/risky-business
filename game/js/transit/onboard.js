@@ -332,6 +332,8 @@ export class Onboard {
   wake(l) {
     if (!l.p.tags.includes('asleep')) return false;
     l.p.tags = l.p.tags.filter((q) => q !== 'asleep');
+    /* and that is the end of not waking them */
+    for (const o of this.goals.flat()) if (!o.done && o.q.rule.id === 'lull' && o.q.a === l.p) o.lost = 1;
     l.face.set('shock');
     l.moodT = 1.2;
     l.act(l.d.sits ? 'l_head' : 'l_arms', { t: 1, in: 0.1 });
@@ -571,7 +573,7 @@ export class Onboard {
   // ---------- goals ----------
   /** the ones that can be done now */
   live() {
-    return this.goals.map((s) => s.find((o) => o.q.from <= this.leg && this.leg <= o.q.to)).filter((o) => o && !o.done);
+    return this.goals.map((s) => s.find((o) => o.q.from <= this.leg && this.leg <= o.q.to)).filter((o) => o && !o.done && !o.lost);
   }
   score(o, n = 1) {
     o.n += n;
@@ -695,7 +697,7 @@ export class Onboard {
         const o = s.find((q) => q.done) || s.find((q) => q.q.from <= this.leg && this.leg <= q.q.to) || s.at(-1),
           off = !o.done && !open.includes(o),
           bye = !o.done && !off && o.q.a && this.leg === o.q.to && o.q.to < L.length - 1;
-        return `<li class="${o.done ? 'done' : off ? 'off' : ''}">${esc(o.w.title)}${!o.done && o.n && o.of > 1 ? ` <i>${o.n} of ${o.of}</i>` : ''}${bye ? ` <i>gets off at ${esc(L[this.leg].to)}, pays double</i>` : ''}${this.how && !o.done && !off ? `<small>${esc(o.w.how)}</small>` : ''}</li>`;
+        return `<li class="${o.done ? 'done' : off ? 'off' : ''}">${esc(o.w.title)}${o.lost ? ' <i>awake now</i>' : !o.done && o.n && o.of > 1 ? ` <i>${o.n} of ${o.of}</i>` : ''}${bye ? ` <i>gets off at ${esc(L[this.leg].to)}, pays double</i>` : ''}${this.how && !o.done && !off ? `<small>${esc(o.w.how)}</small>` : ''}</li>`;
       };
     this.el.innerHTML = `<div class="todo"><b>To do, on board</b><ul>${this.goals.map(row).join('')}</ul></div><div class="eye${this.look ? (this.look.t > 0 ? ' on' : ' soon') : ''}"><b>${esc(G.name)}</b><span>${this.look ? (G.remote ? 'is listening' : 'is looking') : esc(A.word)}</span><em>${'●'.repeat(this.strikes)}${'○'.repeat(Math.max(0, A.strikes - this.strikes))}</em></div><p class="log" role="status">${this.log.map((q) => esc(q.t) + '.').join('<br>')}</p>`;
   }

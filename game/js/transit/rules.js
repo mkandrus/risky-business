@@ -31,7 +31,7 @@ export const RULES = [
     ] },
   { id: 'lull', a: 'asleep', cheek: 2, helps: ['loud'],
     title: (c) => `Eight bounces beside ${c.a}'s ear. No waking.`,
-    how: () => `The nonchalant bounce, soft and even. Closer to the ear pays more.`,
+    how: () => `The nonchalant bounce, soft and even. Stand side on: a ball in the lap wakes anybody.`,
     wrong: (c) => `Miss one beat and ${c.a} wakes up, takes the ball for a pillow, and goes back to sleep on it.`,
     twist: [
       ['animal', { title: (c) => `Eight bounces beside ${c.a}, who has never let a ball go by in their life.`, wrong: () => `One eye opens. You have company for the rest of the ride.` }],
