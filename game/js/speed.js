@@ -1,8 +1,9 @@
 // How fast is it, on the machine in front of you? Put ?speed=1 after the address (it is remembered; "off" or ?speed=0 forgets it).
 // A small panel says how long a picture takes and where the time goes. "test drawing" switches parts of the drawing off one at a time and
-// times each, and "picture" changes how sharp it is while you look. Every ten seconds, and after a test, the numbers also go to the computer
-// that serves the game, which keeps them in speed.log (serve.mjs, home network only). Only looks: nothing the game reads
+// times each, and "picture" changes how sharp it is while you look. Every ten seconds, and after a test, a phone's numbers also go to the
+// computer that serves the game, which keeps them in speed.log (trace.js). There it does so without a panel, too. Only looks: nothing the game reads
 import { D } from './detail.js';
+import { reports, send as tell } from './trace.js';
 
 const KEY = 'risky-speed';
 const SHARP = [1, 1.5, 2, 2.5, 3];
@@ -32,7 +33,8 @@ function pace() {
   while (performance.now() - t < 80) work(), n++;
   return (performance.now() - t) / n;
 }
-export function speed(game, R) {
+/** quiet: no panel, only the numbers for the computer at home */
+export function speed(game, R, quiet = false) {
   const took = {}, // ms spent in each part since the panel was last written
     ready = performance.now();
   let frames = 0,
@@ -97,7 +99,7 @@ export function speed(game, R) {
     bar.append(b);
     return b;
   };
-  document.body.append(el);
+  if (!quiet) document.body.append(el);
 
   const sharpness = (w) => (w / (innerWidth || 1)).toFixed(2);
   button('picture: as it is', (b) => {
@@ -199,16 +201,12 @@ export function speed(game, R) {
 
   let sent = ready,
     told = '';
-  /* a server that doesn't keep them says no, and that is fine */
   const send = (t) => {
-    if (t - sent < 10000 && report === told) return;
+    /* often at first: that is when a phone gives up */
+    if (!reports || (t - sent < (t - ready < 40000 ? 3000 : 10000) && report === told)) return;
     sent = t;
     told = report;
-    fetch('/speed', {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ on: navigator.userAgent, size: `${innerWidth}x${innerHeight}`, text: text.textContent }),
-    }).catch(() => {});
+    tell('\n' + text.textContent);
   };
 
   const ms = (k) => ((took[k] || 0) / Math.max(frames, 1)).toFixed(1);

@@ -34,7 +34,11 @@ const compact = (outs) => {
 const SPLIT = /^near.(wall|metal|prop|leaf)$/;
 export function buildMap(doc) {
   const t0 = performance.now(),
-    outs = doc.items.map(make),
+    outs = doc.items.map((d) => {
+      const o = make(d);
+      compact([o]); // one by one: all of them as plain lists is more than an old phone can hold
+      return o;
+    }),
     visual = new THREE.Group(),
     shade = shadeFor(doc),
     batch = new Map(),

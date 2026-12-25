@@ -24,6 +24,7 @@ import { KeyGuard } from './keyguard.js';
 import { touchControls } from './touch.js';
 import { firstTap } from './fullscreen.js';
 import { D } from './detail.js';
+import { trace, reports } from './trace.js';
 const ui = new UI(),
   R = new Renderer(document.getElementById('c'));
 R.u.uExpo.value = 1.75;
@@ -43,16 +44,30 @@ try {
     crewD,
     wearD,
     trip = 0;
+  /** the town we leave: its walls and shapes go before the next one is built. A phone has no room for two */
+  const forget = (g) => {
+    if (!g) return;
+    const { phys, place } = g;
+    phys.grid.clear();
+    phys.fine.clear();
+    phys.cols = [];
+    phys.movers = [];
+    place.col = [];
+    place.more = [];
+    if (place.map?.outs) place.map.outs.length = 0;
+  };
   /** Load a place and start a fresh Game in it. The save carries over. */
   async function enter(id) {
     let done = 0;
     const step = (t) => (p) => {
       ui.progress(++done / 10, t);
+      trace('loaded ' + t);
       return p;
     };
     const L = document.querySelector('#load');
     L.classList.remove('gone');
     ui.progress(0.03, PLACES[id].trip);
+    trace('to ' + id);
     ui.tape(false);
     unveil();
     for (const c of [...R.scene.children])
@@ -67,6 +82,7 @@ try {
           }
         });
       }
+    forget(g);
     const [wear, place, pr, ...crew] = await Promise.all([
       wearD || json('data/garments.json'),
       (PLACES[id].drawn
@@ -168,6 +184,7 @@ try {
     }
     // (the block above puts neon light on faces, so people read at night)
     ui.progress(0.94, 'Music');
+    trace('built, now the shaders');
     R.r.setRenderTarget(R.rt);
     await Promise.race([R.r.compileAsync(R.scene, R.cam).catch(() => {}), new Promise((r) => setTimeout(r, 8000))]);
     R.r.setRenderTarget(null);
@@ -177,6 +194,7 @@ try {
       R.render(0.016, g.focusBall);
     }
     R.fps = 60;
+    trace('ready');
     ui.progress(1);
   }
   textSize(save);
@@ -483,7 +501,8 @@ try {
   try {
     const asked = new URLSearchParams(location.search).get('speed');
     if (asked !== null) localStorage.setItem('risky-speed', asked === '0' ? '' : '1');
-    if (localStorage.getItem('risky-speed')) import('./speed.js').then((m) => m.speed(() => g, R));
+    const seen = localStorage.getItem('risky-speed');
+    if (seen || reports) import('./speed.js').then((m) => m.speed(() => g, R, !seen));
   } catch {}
   const here = new URL(location.href),
     asked = here.searchParams.get('room') || here.searchParams.get('table');
