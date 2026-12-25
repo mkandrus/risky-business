@@ -6,7 +6,7 @@ const args = process.argv.slice(2), loud = args.includes('-v'), only = args.filt
 const LIMIT = { snowhouse: [.2, 2] /* 2: in the maps of Lil Rippers shop windows, doors and sofas are plain boxes, 10 to 20 cm before what you see */, valparaiso: [.1, .5], bangkok: [.1, .5], chapel: [.1, .2], perugia: [.2, .5], perugia_blocks: [.2, .5], house: [.2, .5], alley: [.2, 2], mexico: [.2, 2], orem: [.2, 2], malibu: [.2, 2], anatolia: [.2, 2] }; /* per cent of the area allowed to be wrong: [not solid, invisible]. A second look of a place has its own file */
 /* invisible on purpose. railing: a net between bars, so balls do not all slip through. window: the glass of the chapel */
 const NET = { railing: 1, window: 1, fence: 1, bowl: 1, bigtop: 1 /* drawn by life.js of his maps, which needs a page */ },
-  UNSEEN = { malibu: { ground: 1 } }; /* the beach is drawn by a shader of its own, sea.js */
+  UNSEEN = { malibu: { ground: 1 }, anatolia: { valley: 1 } }; /* the beach is drawn by a shader of its own, sea.js. The valley: a slab far below that ends a fall */
 const read = p => JSON.parse(fs.readFileSync(new URL(p, import.meta.url))), raw = (b, T) => { const u = Uint8Array.from(Buffer.from(b, 'base64')); return new T(u.buffer); };
 let seed = 7; const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
 const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], len = a => Math.hypot(...a);
