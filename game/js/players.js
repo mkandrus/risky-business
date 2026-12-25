@@ -3,6 +3,8 @@
 import * as Snd from './audio.js';
 import { esc } from './ui.js';
 import { traitOf } from './ball.js';
+import { infoOf, badge, bars, pod, ABILITY } from './ui/balls.js';
+import { relation } from './bond.js';
 import { CAST, LINE, personOf, others } from './cast/index.js';
 import { known } from './net/cast.js';
 export const MOST = 8;
@@ -10,11 +12,16 @@ const AIM = ['Slow', 'Normal', 'Fast'],
   AIMS = [0.6, 1, 1.6];
 // every helper starts switched off: the player does it themselves
 const SETS = [
-  ['run', 'Auto-run', 'Moves you under the ball', 'Auto-run'],
-  ['point', 'Point to my ball', 'An arrow when it is lost', 'Point to ball'],
-  ['cam', 'Follow ball', '', 'Follow ball'],
-  ['watch', 'Watch others', '', 'Watch others'],
+  ['run', 'Auto-run', 'Moves you under the ball'],
+  ['point', 'Point to my ball', 'An arrow when it is lost'],
+  ['cam', 'Follow ball', 'The camera turns to it'],
+  ['watch', 'Watch others', 'The camera follows their throws'],
 ];
+/** the line-up: how somebody likes to play, in a little page of its own behind one button. The button says how much is not as usual */
+const changed = (p) => SETS.filter(([k]) => p.set[k]).length + ((p.set.aim ?? 1) !== 1),
+  MORE = (p) => `Options${changed(p) ? ` (${changed(p)})` : ''}`,
+  options = (p, i) =>
+    `<div class="more" role="group" aria-label="Options for player ${i + 1}" hidden><ul class="sets"><li><div><b>Aim speed</b></div><button data-speed aria-label="Aim speed">${AIM[p.set.aim ?? 1]}</button></li>${SETS.map(([k, t, d]) => `<li><div><b>${t}</b><p>${d}</p></div><button data-k="${k}" role="switch" aria-checked="${!!p.set[k]}" aria-label="${t}">${p.set[k] ? 'On' : 'Off'}</button></li>`).join('')}</ul></div>`;
 const pockets = (g) => g.save.balls.filter((b) => b.state === 'pocket');
 export const Players = {
   /** the settings of whoever is playing right now */
@@ -75,18 +82,38 @@ export const Players = {
     while (P.length < 2) P.push({ name: '', set: {} });
     const bag = pockets(this),
       whoOf = (p, i) => personOf(known(p.who) || (i ? others(this.save.who, i).at(-1).id : this.save.who)),
-      ballOf = (p) => bag.find((b) => b.id === p.ball) || this.you.data || bag[0],
+      picked = (p) => bag.find((b) => b.id === p.ball),
+      /* who hasn't picked one gets a ball nobody else has, as long as there are enough */
+      free = bag
+        .filter((b) => !P.some((p) => picked(p) === b))
+        .sort((a, b) => (b === this.you.data) - (a === this.you.data)),
+      dealt = new Map(P.filter((p) => !picked(p)).map((p, n) => [p, free[n]])),
+      ballOf = (p) => picked(p) || dealt.get(p) || this.you.data || bag[0],
       room = MOST - P.length,
       ks = kids.slice(0, Math.max(0, room));
     const e = this.openSheet(
       `<div class="lineup"><h2>Players</h2><p>Lost balls stay lost</p><ol>${P.map(
         (p, i) =>
-          `<li data-i="${i}"><div class="top"><input maxlength="12" value="${esc(p.name)}" placeholder="Player ${i + 1}" aria-label="Name of player ${i + 1}" autocomplete="off">${P.length > 2 ? `<button data-out aria-label="Remove player ${i + 1}">Remove</button>` : ''}</div><div class="chips"><button data-who aria-label="Character">Character: ${esc(whoOf(p, i).name)}</button><button data-ball aria-label="Ball">Ball: ${esc(ballOf(p)?.name || 'none')}</button><button data-speed>Aim: ${AIM[p.set.aim ?? 1]}</button>${SETS.map(([k, , , t]) => `<button data-k="${k}" aria-pressed="${!!p.set[k]}">${t}: ${p.set[k] ? 'On' : 'Off'}</button>`).join('')}</div></li>`,
+          `<li data-i="${i}"><div class="top"><input maxlength="12" value="${esc(p.name)}" placeholder="Player ${i + 1}" aria-label="Name of player ${i + 1}" autocomplete="off">${P.length > 2 ? `<button data-out aria-label="Remove player ${i + 1}">Remove</button>` : ''}</div><div class="chips"><button data-who aria-label="Character">Character: ${esc(whoOf(p, i).name)}</button><button data-ball>${ballOf(p)?.thumb ? `<img src="${ballOf(p).thumb}" alt="">` : ''}Ball: ${esc(ballOf(p)?.name || 'none')}</button><button data-more aria-expanded="false">${MORE(p)}</button></div>${options(p, i)}</li>`,
       ).join(
         '',
       )}</ol><div class="row">${P.length + ks.length < MOST ? '<button data-add>Add player</button>' : ''}${['juno', 'teo'].map((k) => (ks.includes(k) || P.length + ks.length < MOST ? `<button data-kid="${k}" aria-pressed="${ks.includes(k)}">${this[k].name}: ${ks.includes(k) ? 'In' : 'Out'}</button>` : '')).join('')}</div><div class="row"><button class="hot" data-go>Play</button></div><button class="txt" data-a="close">Back</button></div>`,
     );
     const redo = (to, kk = ks) => (this.persist(), Snd.sfx.tick(), this.lineUp(kk, to));
+    const shut = () => {
+      const o = e.querySelector('[data-more][aria-expanded="true"]');
+      if (!o) return false;
+      o.setAttribute('aria-expanded', false);
+      o.closest('li').querySelector('.more').hidden = true;
+      return o;
+    };
+    /* a click anywhere else closes the options, and so does Escape, before it closes the page */
+    const page = e.querySelector('.lineup');
+    page.addEventListener('click', (ev) => !ev.target.closest('.more, [data-more]') && shut());
+    page.addEventListener('keydown', (ev) => {
+      const o = ev.code === 'Escape' && shut();
+      if (o) ev.stopPropagation(), ev.preventDefault(), o.focus();
+    });
     e.querySelectorAll('li[data-i]').forEach((li) => {
       const i = +li.dataset.i,
         p = P[i],
@@ -96,10 +123,44 @@ export const Players = {
         };
       li.querySelector('input').oninput = (ev) => (p.name = ev.target.value.trim());
       on('[data-out]', () => P.splice(i, 1));
-      on('[data-speed]', () => (p.set.aim = ((p.set.aim ?? 1) + 1) % 3));
       on('[data-who]', () => (p.who = LINE[(LINE.indexOf(whoOf(p, i)) + 1) % LINE.length].id));
-      on('[data-ball]', () => bag.length && (p.ball = bag[(bag.indexOf(ballOf(p)) + 1) % bag.length].id));
-      for (const [k] of SETS) on(`[data-k="${k}"]`, () => (p.set[k] = !p.set[k]));
+      li.querySelector('[data-ball]').onclick = () => {
+        if (!bag.length) return;
+        this.pickBall({
+          name: p.name || `Player ${i + 1}`,
+          bag,
+          now: ballOf(p),
+          has: (b) => P.flatMap((q, n) => (q !== p && ballOf(q) === b ? [q.name || `Player ${n + 1}`] : [])),
+          back: (b) => {
+            if (b) p.ball = b.id;
+            redo([i, '[data-ball]']);
+          },
+        });
+      };
+      /* these change where they are: the little page stays open */
+      const more = li.querySelector('[data-more]'),
+        box = li.querySelector('.more'),
+        say = (b, t, v) => {
+          b.textContent = t;
+          if (v !== undefined) b.setAttribute('aria-checked', v);
+          more.textContent = MORE(p);
+          this.persist();
+          Snd.sfx.tick();
+        };
+      more.onclick = () => {
+        const was = box.hidden;
+        shut();
+        box.hidden = !was;
+        more.setAttribute('aria-expanded', was);
+        Snd.sfx.tick();
+        if (was) box.scrollIntoView({ block: 'nearest' });
+      };
+      const aim = box.querySelector('[data-speed]');
+      aim.onclick = () => ((p.set.aim = ((p.set.aim ?? 1) + 1) % 3), say(aim, AIM[p.set.aim]));
+      box.querySelectorAll('[data-k]').forEach((b) => {
+        const k = b.dataset.k;
+        b.onclick = () => ((p.set[k] = !p.set[k]), say(b, p.set[k] ? 'On' : 'Off', p.set[k]));
+      });
     });
     const add = e.querySelector('[data-add]');
     if (add) add.onclick = () => (P.push({ name: '', set: {} }), redo([P.length - 1, 'input']));
@@ -121,6 +182,33 @@ export const Players = {
       const box = focus[0] < 0 ? e : e.querySelector(`li[data-i="${focus[0]}"]`);
       (box?.querySelector(focus[1]) || e.querySelector('[data-go]')).focus();
     }
+  },
+  /** every ball in the bag, for one player to pick from. has(ball): the names of the others who have it. back(ball), or back() for none */
+  pickBall({ name, bag, now, has, back }) {
+    const e = this.openSheet(
+        `<div class="pickball"><h2>${esc(name)}'s ball</h2><div class="tray"><ul>${bag
+          .map((b, i) => {
+            const o = has(b);
+            return `<li><button class="ballb" data-pick="${i}" aria-pressed="${b === now}">${o.length ? `<span class="now slab">${esc(o[0])}${o.length > 1 ? ` +${o.length - 1}` : ''}</span>` : ''}${pod(b, infoOf(b).rarity)}<span class="nm">${esc(b.name)}</span></button></li>`;
+          })
+          .join(
+            '',
+          )}</ul><div class="about" aria-live="polite"></div></div><button class="txt" data-a="close">Back</button></div>`,
+      ),
+      side = e.querySelector('.about'),
+      show = (b) => {
+        const q = infoOf(b),
+          a = ABILITY[q.ability];
+        side.innerHTML = `${badge(q.rarity)}<h2>${esc(b.name)}</h2><p>${relation(b)}</p>${bars(q.stats)}${a ? `<div class="power"><b>${a[0]}</b><br>${a[1]}</div>` : ''}`;
+      };
+    e.querySelectorAll('[data-pick]').forEach((q) => {
+      const b = bag[+q.dataset.pick];
+      q.onclick = () => back(b);
+      q.onmouseenter = q.onfocus = () => show(b);
+    });
+    e.querySelector('[data-a="close"]').onclick = () => back();
+    show(now || bag[0]);
+    (e.querySelector('[aria-pressed="true"]') || e.querySelector('[data-pick]')).focus();
   },
   /** give the next player their own body, move and ball, once the last one is safely back in a hand */
   handOver() {
