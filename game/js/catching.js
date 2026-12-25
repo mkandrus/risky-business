@@ -74,7 +74,7 @@ export const Catching = {
     const m = k.join;
     if (!m) return;
     if (!k.a.meet || k.pk || k.a.pk || (m.bobble ? k.st !== 'fly' : k.st !== 'hand')) {
-      if (k.st === 'hand' && k.a.meet) return (m.t = m.T), this.joined(k);
+      if (k.st === 'hand' && k.a.meet) return ((m.t = m.T), this.joined(k));
       k.join = k.a.meet = null;
       m.settle?.(); /* something else took the ball: the shot still counts for what it was */
       return;
@@ -301,8 +301,8 @@ export const Catching = {
           );
         }
         if (r > 4 && !this.run) {
-          const w = pick([this.juno, this.teo]);
-          setTimeout(() => this.ui.say(w.name, pick(LINES[w.id].you)), 700);
+          const w = pick(this.voices());
+          setTimeout(() => this.ui.say(w.name, pick((w.lines || LINES[w.id]).you)), 700);
         }
         if (called && r >= 9 && !this.noReplay && !this.run && m)
           this.matchTape = { t: lag, label: this.tapeLabel(k, r) };
@@ -359,8 +359,8 @@ export const Catching = {
           near ? 2.4 : 1.35,
         );
         if (!this.run && Math.random() < 0.5) {
-          const w = pick([this.juno, this.teo]);
-          setTimeout(() => this.ui.say(w.name, pick(LINES[w.id].youmiss)), 600);
+          const w = pick(this.voices());
+          setTimeout(() => this.ui.say(w.name, pick((w.lines || LINES[w.id]).youmiss)), 600);
         }
       }
       if (this.tut === 1 && k.st === 'hand' && hits.length) {
@@ -387,7 +387,7 @@ export const Catching = {
       if (called) this.scoutPlayed(k, called, ok);
     } else {
       this.scoutTried(k, ok);
-      const L = LINES[k.id];
+      const L = k.lines || LINES[k.id];
       if (ok) {
         if (m) {
           k.a.cheer = 1.4;
@@ -411,7 +411,7 @@ export const Catching = {
   },
   /** a small shot still gets a small answer from whoever is standing about */
   murmur(good) {
-    for (const k of [this.juno, this.teo])
+    for (const k of this.voices())
       if ((k.st === 'hand' || k.st === 'loose') && !k.goal && Math.random() < (k === this.teo ? 0.75 : 0.45))
         setTimeout(
           () =>
@@ -422,7 +422,7 @@ export const Catching = {
         );
   },
   crowd() {
-    for (const k of [this.juno, this.teo])
+    for (const k of this.voices())
       if (k.st === 'hand' || k.st === 'loose')
         k.a.emote(pick(['big', 'clap', 'clap', 'pump']), 1.2 + Math.random() * 0.5);
   },

@@ -1,6 +1,7 @@
 // What makes each street itself: where you can stand, where a ball gets lost, who shouts at you.
 import { damp, clamp } from './util.js';
 import { LOCAL } from './local.js';
+import { AIRPORT } from './transit/hall.js';
 export const PLACES = {
   valparaiso: {
     title: 'Valparaíso',
@@ -536,6 +537,7 @@ export const PLACES = {
       ['r6', "Off a guard's hat, before he sees it", { hits: ['guard.hat'] }, 5],
     ],
   },
+  airport: AIRPORT,
 };
 
 // Perugia's rooms, smallest first. at: [x0, x1, z0, z1, lowest floor, highest a head can be]. `play` is the same box; `safe` is where a ball that

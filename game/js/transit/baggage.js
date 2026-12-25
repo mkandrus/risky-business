@@ -1,5 +1,6 @@
 // The airport between all cities: which of your balls you see there on a trip, and what became of the ones you left. Plain data, no drawing.
 // airport.js draws it. node assets-src/transit/baggage.mjs prints how often things happen.
+import { strangerFor } from './strangers.js';
 import { story } from '../goodbyes.js';
 import { dreamOf, isRelic } from '../secrets.js';
 import { storyOf } from '../bond.js';
@@ -40,15 +41,11 @@ export const lostForGood = (b) =>
   !b.puddle &&
   !isRelic(b);
 
-/** who takes a ball home. They are nice. That is the worst part. [who, what they say, coat, hair, height] */
-export const PEOPLE = [
-  ['A child with a very serious backpack', 'It was going round all by itself.', '#ff7fb2', '#3a2418', 0.74],
-  ['A woman in a yellow raincoat', 'Nobody came for it. I waited three rounds.', '#ffd23f', '#16151b', 1],
-  ['A man who has lost his own suitcase', 'I have to go home with something.', '#4b6fb5', '#8d8a86', 1.04],
-  ['A flight attendant, off duty', 'I see this one every week. Not any more.', '#2c7d6b', '#a3472a', 0.97],
-  ['Somebody’s grandmother', 'It looked cold.', '#9a6bb0', '#ece7de', 0.86],
-  ['A tuba player', 'It fits in the tuba. That settles it.', '#c4432c', '#23180f', 1],
-];
+/** who has it: the same person you would then play for it. [who, what they say, coat, hair, height] */
+const taker = (b) => {
+  const q = strangerFor(b);
+  return [q.name, q.seen[knows(b) ? 0 : 1], q.look.teeCol, q.look.hairCol, 1];
+};
 
 /** You set off for a town: decide what became of the balls there, and write it down. { stays, moved, claimed, passing, who }
  *  wait.away: missing for this visit. It is decided again on every trip, and forgotten as soon as you go anywhere else */
@@ -57,7 +54,7 @@ export function setOut(save, to, rnd = Math.random) {
   const seen = terminal(save.balls, to, lostForGood, rnd);
   for (const b of seen.moved) b.wait.away = true;
   for (const b of seen.claimed) claim(save, b);
-  return { ...seen, who: seen.claimed.length ? pick(PEOPLE, rnd) : null };
+  return { ...seen, who: seen.claimed.length ? taker(seen.claimed[0]) : null };
 }
 /** what somebody moved is back where it was */
 export const comeBack = (save) => save.balls.forEach((b) => b.wait?.away && delete b.wait.away);
@@ -76,12 +73,6 @@ export function claim(save, b, how = 'It went round until somebody picked it up.
   b.left = Date.now();
   delete b.wait;
   if (save.fav === b.id) save.fav = null;
-}
-/** you got it back */
-export function unclaim(b) {
-  b.state = 'pocket';
-  delete b.lostAt;
-  delete b.bye;
 }
 /** the balls you may put up against somebody: only one that knows you */
 export const stakes = (save) => save.balls.filter((b) => b.state === 'pocket' && knows(b));

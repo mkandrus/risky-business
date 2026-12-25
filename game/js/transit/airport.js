@@ -267,8 +267,7 @@ class Airport {
           6,
         );
       }, 800); /* before the hello of the town, which waits its turn */
-    if (this.bet) g.strangerMatch(this.bet, this.to, { claimed: this.lost, who: this.seen.who });
-    else if (!this.told)
+    if (!this.bet && !this.told)
       setTimeout(
         () =>
           g.ui.say('Teo', `Somebody at the airport had ${this.lost.name} with them. They got off somewhere else.`, 6),

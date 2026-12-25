@@ -42,6 +42,7 @@ export const whereabouts = (b) => {
   if (b.state === 'claimed')
     return `Somebody else took it home, from the carousel. You had left it in ${placeName(b.lostAt)}`;
   if (b.state === 'left') return `Waiting in ${placeName(b.wait?.at)}`;
+  if (b.state === 'claimed') return `It travels with ${b.by || 'somebody else'} now`;
   if (b.state === 'abandoned') return `You left it in ${placeName(b.lostAt)}`;
   if (b.state === 'chapel')
     return `${b.yard ? 'In the guards’ courtyard, by the Sistine Chapel' : 'Behind a post in the Sistine Chapel'}. Do not tell anyone`;
@@ -86,7 +87,7 @@ export const Passport = {
       page = (b) => `<button data-p="${b.id}">Passport</button>`;
     pocket.sort((a, b) => (b.id === S.fav) - (a.id === S.fav));
     const li = (b) =>
-      `<li>${pic(b)}<div><b>${star(b)}${esc(b.name)}</b><p>${relation(b)}. ${looks(b)}</p><div class="row">${this.you.data === b ? (this.searching() ? `<span>Lying around somewhere</span><button data-stop>Stop looking</button>` : '<span>In your hand</span>') : this.sneak ? '' : `<button data-b="${b.id}">Play with ${esc(b.name)}</button>`}${page(b)}${b.dream === 'chapel' && !busy ? (level(b.bond) >= 2 ? `<button class="hot" data-r="${b.id}">Take ${esc(b.name)} to Rome</button>` : '<span>Rome can wait until you are travel buddies</span>') : ''}</div></div></li>`;
+      `<li>${pic(b)}<div><b>${star(b)}${esc(b.name)}</b><p>${relation(b)}. ${looks(b)}</p><div class="row">${this.you.data === b ? (this.searching() ? `<span>Lying around somewhere</span><button data-stop>Stop looking</button>` : '<span>In your hand</span>') : this.sneak || this.match?.stranger ? '' : `<button data-b="${b.id}">Play with ${esc(b.name)}</button>`}${page(b)}${b.dream === 'chapel' && !busy ? (level(b.bond) >= 2 ? `<button class="hot" data-r="${b.id}">Take ${esc(b.name)} to Rome</button>` : '<span>Rome can wait until you are travel buddies</span>') : ''}</div></div></li>`;
     const wait = (b) =>
       `<li class="left">${pic(b)}<div><b>${esc(b.name)}</b><p>${whereabouts(b)}.</p><div class="row">${page(b)}${busy ? '' : `<button data-x="${b.id}">Abandon</button>`}</div></div></li>`;
     const old = (b) =>

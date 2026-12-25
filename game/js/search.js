@@ -98,7 +98,7 @@ export const Search = {
         dz = Math.max(0, Math.abs(s.z - c.c[2]) - h[2]),
         /* small things say more than whole houses */
         d = Math.hypot(dx, dz, (s.y - c.c[1]) * 0.3) + Math.min(1.5, h[0] * h[2]) * 0.8;
-      if (d < bd) (bd = d), (best = q.label);
+      if (d < bd) ((bd = d), (best = q.label));
     }
     return best;
   },
@@ -153,7 +153,7 @@ export const Search = {
     if (L.t - (L.last ?? -9) < 1.5) return;
     L.last = L.t;
     const w = this.witness(k),
-      friend = pick(['Juno', 'Teo']);
+      friend = pick(this.voices()).name;
     if (!w)
       return this.ui.say(
         friend,

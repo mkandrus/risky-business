@@ -66,7 +66,13 @@ export const BRAVE = 5,
   FIRST = 5;
 
 const countryOf = (id) => (PLACES[id]?.from || id).split(', ').pop();
-export const countries = (d) => [...new Set(Object.keys(storyOf(d).places).map(countryOf))];
+export const countries = (d) => [
+  ...new Set(
+    Object.keys(storyOf(d).places)
+      .filter((id) => !PLACES[id]?.through)
+      .map(countryOf),
+  ),
+];
 
 /** what still has to happen before it trusts you with its dream. Empty: it is ready to tell.
  *  Danger opens it, and so do two quiet things that take care: see `quiet` in story.js */

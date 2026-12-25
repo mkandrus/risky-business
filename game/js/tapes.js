@@ -71,6 +71,7 @@ export const Tapes = {
   },
   /** put the shot that is about to be replayed on the shelf */
   async keepTape(label, pic) {
+    if (this.cf.through) return; /* there would be no way to go and watch it */
     const id = Date.now(),
       tape = { ...label, id, pic },
       film = { id, ...pack(this.rec) };

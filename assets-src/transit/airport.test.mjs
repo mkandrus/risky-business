@@ -1,5 +1,6 @@
 // The airport's rules, without the screen: what becomes of balls you left, what the board says, who you can put up.
 //   node assets-src/transit/airport.test.mjs          add `list` to read some boards
+import { strangerFor } from '../../game/js/transit/strangers.js';
 import assert from 'node:assert';
 const B = await import('../../game/js/transit/baggage.js'),
   { options } = await import('../../game/js/secrets.js'),
@@ -45,8 +46,7 @@ assert(
 );
 assert(/picked it up\. /.test(b.bye) && !/undefined|NaN/.test(b.bye), b.bye);
 assert(B.lostForGood(b) && B.stakes(S).length === 0);
-B.unclaim(b);
-assert(b.state === 'pocket' && !b.bye && !b.lostAt && B.stakes(S)[0] === b);
+assert.equal(r.who[0], strangerFor(b).name, 'whoever has it is who you play');
 /* never: a grate's, a lost property's, another town's */
 for (const w of [{ grate: 'g1' }, { office: 1, p: null }, { at: 'perugia' }]) {
   b = left({}, w);

@@ -1486,7 +1486,7 @@ export class World {
       }
     }
     if (this[place.name]) this[place.name]();
-    else LOCAL[place.name]?.dress?.(this, THREE, { Tracks, growTwigs, glitter });
+    else (place.dress || LOCAL[place.name]?.dress)?.(this, THREE, { Tracks, growTwigs, glitter });
     size(phys, place);
     if (PLACES[place.name].disp) this.machine(...PLACES[place.name].disp);
     // paint the ball leaves behind

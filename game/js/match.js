@@ -40,7 +40,7 @@ export const Match = {
     if (!c.hits.length && !c.into && !c.back && !c.spin && !c.air && !c.jump && !c.sac) this.call = null;
     else if (!c.hits.length && !c.into) {
       this.call = null;
-      this.ui.say('Juno', 'Off what, though? Pick at least one thing.');
+      this.ui.say(this.voices()[0].name, 'Off what, though? Pick at least one thing.');
     }
     k.call = this.call;
     if (this.call) {
@@ -51,7 +51,7 @@ export const Match = {
         setTimeout(
           () =>
             this.ui.say(
-              pick(['Juno', 'Teo']),
+              pick(this.voices()).name,
               pick([
                 'You are out of your mind. Go.',
                 'If this works I am changing my name.',
@@ -123,18 +123,26 @@ export const Match = {
   },
 
   // ---------- matches ----------
+  /** the kids who are here: in the baggage hall it is one of them, as somebody else. See transit/stranger.js */
+  voices() {
+    return [this.juno, this.teo].filter((k) => this.kids.includes(k));
+  },
+  /** how many letters are too many */
+  get spelled() {
+    return (this.match?.word || 'RISKY').length;
+  },
   /** who: the kids who play. people: [{name, set, ball}] when several people share the controls */
-  startMatch(who, people = [{ name: 'You' }]) {
+  startMatch(who, people = [{ name: 'You' }], { word = 'RISKY', title = 'Risky Business' } = {}) {
     this.closeSheet();
     const P = [
       ...people.map((p) => ({ ...p, kid: this.you, letters: 0, human: true })),
       ...who.map((k) => ({ name: k.name, kid: k, letters: 0, human: false })),
     ];
-    this.match = { players: P, pl: P[0], cur: this.you, set: 0, phase: 'set', wait: 0, next: null, n: 0 };
+    this.match = { word, players: P, pl: P[0], cur: this.you, set: 0, phase: 'set', wait: 0, next: null, n: 0 };
     for (const p of P) Object.defineProperty(p, 'st', { get: () => p.kid.st });
     this.ui.stamp(
-      'Risky Business',
-      'Miss a shot someone else made, take a letter. R-I-S-K-Y and you are out.',
+      title,
+      `Miss a shot someone else made, take a letter. ${[...word].join('-')} and you are out.`,
       'big',
       3.6,
     );
@@ -153,14 +161,15 @@ export const Match = {
   },
   drawScore() {
     const m = this.match;
-    this.ui.score(m && { players: m.players, cur: m.pl });
+    this.ui.score(m && { players: m.players, cur: m.pl, word: m.word, clock: m.clock });
   },
   alive() {
-    return this.match.players.filter((p) => p.letters < 5);
+    return this.match.players.filter((p) => p.letters < this.spelled);
   },
   beginSet(i) {
     const m = this.match;
-    while (m.players[i % m.players.length].letters >= 5) i++;
+    if (m.stranger?.last) return this.strangerCount();
+    while (m.players[i % m.players.length].letters >= this.spelled) i++;
     m.set = i % m.players.length;
     m.phase = 'set';
     m.call = null;
@@ -217,7 +226,7 @@ export const Match = {
         m.queue = [];
         for (let i = 1; i < o.length; i++) {
           const q = o[(m.set + i) % o.length];
-          if (q.letters < 5) m.queue.push(q);
+          if (q.letters < this.spelled) m.queue.push(q);
         }
         m.phase = 'copy';
         this.world.x.position.set(m.spot.x, m.spot.y + 0.015, m.spot.z);
@@ -230,13 +239,13 @@ export const Match = {
       p.letters++;
       Snd.sfx.letter();
       this.ui.stamp(
-        'RISKY'.slice(0, p.letters),
+        (m.word || 'RISKY').slice(0, p.letters),
         `${p.name} ${p.name === 'You' ? 'take' : 'takes'} a letter`,
         p.human ? 'bad' : 'good',
         2.4,
       );
       this.drawScore();
-      if (p.letters >= 5 && this.alive().length === 1) {
+      if (p.letters >= this.spelled && this.alive().length === 1) {
         m.wait = 2.6;
         m.next = () => this.endMatch(this.alive()[0]);
         return;
@@ -244,7 +253,9 @@ export const Match = {
     }
     m.wait = ok ? 0.4 : 2.0;
     m.next = () =>
-      m.queue.length ? this.turn(m.queue.shift()) : this.beginSet(m.players[m.set].letters >= 5 ? m.set + 1 : m.set);
+      m.queue.length
+        ? this.turn(m.queue.shift())
+        : this.beginSet(m.players[m.set].letters >= this.spelled ? m.set + 1 : m.set);
   },
   /** end a match whatever state everybody is in */
   dropMatch() {
@@ -287,6 +298,7 @@ export const Match = {
     }
   },
   endMatch(w) {
+    if (this.match?.stranger) return this.strangerEnd(w.human ? 'won' : 'lost');
     const hadLook = this.match?.players?.some((p) => p.human && p.look);
     const hadHouse = this.you.data?.house;
     if (this.net?.inMatch) this.onlineOnMatchEnd?.(w);
@@ -476,7 +488,7 @@ export const Match = {
             this.call = c;
           } else this.call = m.call;
           k.call = m.call;
-          this.ui.say(k.name, m.phase === 'set' ? pick(LINES[k.id].call) : 'Watch and learn.', 2.6);
+          this.ui.say(k.name, m.phase === 'set' ? pick((k.lines || LINES[k.id]).call) : 'Watch and learn.', 2.6);
           k.goal = 'wind';
           k.windT = 0;
           const b = k.shot.b;
@@ -493,7 +505,7 @@ export const Match = {
           hum = m.players.find((p) => p.human),
           p_ = clamp(
             0.99 -
-              R_ * (k === this.juno ? 0.052 : 0.062) -
+              R_ * (k.nerve ?? (k === this.juno ? 0.052 : 0.062)) -
               (m.phase === 'copy' ? 0.04 : 0) +
               (hum && k.pl ? (hum.letters - k.pl.letters) * -0.03 : 0),
             0.22,

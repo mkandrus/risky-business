@@ -106,13 +106,19 @@ try {
       const gate = airport(g, to, o); /* between towns only: null for every other way of going somewhere */
       try {
         await enter(to);
-        await gate?.board();
+        /* you play them for it: from the gate to the carousel, and to the town after that */
+        if (await gate?.board()) {
+          trip = 0;
+          const how = await g.strangerMatch(gate.lost, gate.bet, to);
+          if (how === 'busy' || how === 'refused') g.mode = 'play';
+          return void gate.arrived(g);
+        }
         g.mode = 'play';
         g.juno.home = { x: g.cf.homes[0][0], z: g.cf.homes[0][1] };
         g.teo.home = { x: g.cf.homes[1][0], z: g.cf.homes[1][1] };
         g.you.a.look = null;
         g.yaw = g.cf.look ?? Math.PI;
-        if (to !== 'chapel') {
+        if (to !== 'chapel' && !PLACES[to].through) {
           const q = g.you.a.pos;
           g.teo.a.pos.set(q.x - 1.4, 0, q.z - 0.15);
           g.teo.a.yaw = g.teo.a.face = 0.3;
@@ -381,6 +387,7 @@ try {
       );
       return;
     }
+    if (g.strangerResume()) return;
     if (!save.balls.some((b) => b.state === 'pocket')) {
       if (save.coins < 1) g.coins(1);
       setTimeout(() => ui.say('Juno', "You can't play without a ball. Here, take my last coin.", 6), 700);

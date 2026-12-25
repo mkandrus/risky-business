@@ -37,6 +37,7 @@ import { Drains } from './drains.js';
 import { Traffic } from './traffic.js';
 import { Passport } from './passport.js';
 import { Onboard, Transit } from './transit/onboard.js';
+import { Stranger } from './transit/stranger.js';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 class Kid {
   constructor(game, id, name, data, human) {
@@ -297,6 +298,7 @@ export class Game {
       this.world.ringBell(e.v * 0.22);
     }
     if (e.s === 'steps' || e.s === 'stairs') (k.steps ||= new Set()).add(Math.round(e.z * 3));
+    this.place.hit?.(e, this.world);
     const r = k.judge?.feed(e);
     this.storyHit(k, e);
     this.bounceHit(k, e);
@@ -442,7 +444,7 @@ export class Game {
       s.x = clamp(s.x, f[0], f[1]);
       s.z = clamp(s.z, f[2], f[3]);
       s.wet = false;
-      s.y = Math.max(s.y, g.y) + 2.4;
+      s.y = Math.min(Math.max(s.y, g.y) + 2.4, this.cf.top ?? 1e9);
     } else this.fx.puff(s, V(0, 1, 0), 3, 0.3);
     s.vx = (g.x - s.x) / T;
     s.vz = (g.z - s.z) / T;
@@ -464,7 +466,7 @@ export class Game {
     p.z += a.vel.z * dt;
     /* after a lunge the body is ahead of its place in the game: close the gap */
     const n = a.mover?.catchUp(dt);
-    if (n) (p.x += n[0]), (p.z += n[1]);
+    if (n) ((p.x += n[0]), (p.z += n[1]));
     for (let i = 0; i < 2; i++)
       for (const [h, rad] of [
         [0.62, 0.27],
@@ -715,6 +717,7 @@ export class Game {
       m.next = null;
       f();
     }
+    if (this.match?.stranger && this.mode === 'play') this.strangerStep(rdt);
     if (this.match && !this.isSpectating?.()) this.handOver();
     if (this.mode === 'title') this.you.a.look = this.R.cam.position;
     for (const k of this.kids) if (k.catchCd > 0) k.catchCd = Math.max(0, k.catchCd - rdt);
@@ -741,7 +744,7 @@ export class Game {
         } else if (this.sneak) {
           k.a.vel.set(0, 0, 0);
           k.a.look = V(Math.sin(this.t * 0.23 + k.a.pos.x) * 3, 7 + Math.sin(this.t * 0.4) * 2, 4);
-        } else if (!spec) {
+        } else if (!spec && this.kids.includes(k)) {
           this.ai(k, dt);
           this.walk(k, dt);
         }
@@ -862,5 +865,6 @@ for (const o of [
   Traffic,
   Passport,
   Transit,
+  Stranger,
 ])
   Object.defineProperties(Game.prototype, Object.getOwnPropertyDescriptors(o));
