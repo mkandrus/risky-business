@@ -2,7 +2,7 @@
 // keeping them in town, and asks where each one ends: in reach of a hand, of the net, or lost the honest way (water, a bus, a chimney).
 //   node assets-src/reach.test.mjs [town ...] [balls per place, 10]
 import assert from 'node:assert';
-import { town } from './parts.mjs';
+import { town } from './mapfile.mjs';
 const { Reach, seedsOf } = await import('../game/js/reach.js'),
   { keepIn } = await import('../game/js/reach.js'),
   { DT } = await import('../game/js/physics.js'),
@@ -12,7 +12,7 @@ const { Reach, seedsOf } = await import('../game/js/reach.js'),
   towns = arg.filter((a) => !+a);
 let nets = 0;
 for (const name of towns.length ? towns : ['valparaiso', 'bangkok', 'perugia', 'snowhouse']) {
-  const { phys, cf } = town(name),
+  const { phys, cf } = await town(name),
     t0 = performance.now(),
     R = new Reach(phys, cf, seedsOf(cf)).finish(),
     ms = performance.now() - t0,

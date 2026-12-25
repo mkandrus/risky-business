@@ -1,0 +1,95 @@
+// The opening menu, over the living town: Play, Local multiplayer, Online, Saves, Settings. Picks up a save's best loved ball and shows it everywhere.
+//   openMenu(M)       M: { game(), saves, go(), local(), online(), swap(slot), erase(slot) }     draws the first page. main.js gives it these
+//   swap(slot)        play that save from now on: main.js builds the street again and comes back here
+import { logo } from './logo.js';
+import { el, esc } from './el.js';
+import { pod, infoOf } from './balls.js';
+import { capsule } from './shapes.js';
+import { settingsHtml, controlsHtml } from './bag.js';
+import { tabs } from './nav.js';
+import { PLACES } from '../places.js';
+import { SLOTS, best, started } from '../saves.js';
+/** the ball itself, in its half of the capsule. A shut capsule: nobody has turned the handle yet */
+const ballOf = (b) => (b ? pod(b, infoOf(b).rarity) : `<span class="pod shut">${capsule('hot')}</span>`);
+/** the people in the street step out of the picture, or are back as they were */
+let away = null;
+const alone = (g, on) => {
+  if (away?.g === g && !on) away.was.forEach(([o, v]) => (o.visible = v));
+  if (!on) away = null;
+  else if (away?.g !== g) {
+    away = { g, was: g.kids.flatMap((k) => [k.a.root, k.ball]).map((o) => [o, o.visible]) };
+    for (const [o] of away.was) o.visible = false;
+  }
+};
+/** a page of the menu. Escape and B go back */
+const page = (M, cls, html, back) => {
+  const e = M.game().ui.sheet(html);
+  alone(M.game(), cls === 'three');
+  e.className = `title ${cls}`;
+  e.onkeydown = (k) => {
+    if (!back || k.code !== 'Escape' || k.repeat) return;
+    k.stopPropagation();
+    back();
+  };
+  for (const b of e.querySelectorAll('[data-a="close"]')) b.onclick = back;
+  return e;
+};
+export function openMenu(M, at = 'go') {
+  const b = best(M.saves.save),
+    e = page(
+      M,
+      'front',
+      `<div>${logo()}<div class="menu"><button class="hot big" id="go">Play${b ? `<span class="yours">${ballOf(b)}<span class="nm slab">${esc(b.name)}</span></span>` : ''}</button><button data-local>Local multiplayer</button><button data-net>Online</button><button data-saves>Saves</button><button data-sets>Settings</button></div></div>`,
+    );
+  e.querySelector('#go').onclick = M.go;
+  e.querySelector('[data-local]').onclick = M.local;
+  e.querySelector('[data-net]').onclick = M.online;
+  e.querySelector('[data-saves]').onclick = () => savesPage(M);
+  e.querySelector('[data-sets]').onclick = () => settingsPage(M);
+  e.querySelector(at === 'go' ? '#go' : at).focus({ preventScroll: true });
+}
+/** three capsules in a row. sure: the slot whose Erase was pressed once */
+function savesPage(M, sure = -1, on = M.saves.active) {
+  const S = M.saves,
+    card = (_, i) => {
+      const s = S.slots[i],
+        b = best(s);
+      if (S.unread[i])
+        return `<li class="slot"><span class="pic">${ballOf()}</span><b class="nm slab">Can't be read</b></li>`;
+      if (!started(s))
+        return `<li class="slot new"><button class="pic" data-play="${i}" aria-label="Save ${i + 1}: new">${`<span class="pod away">${capsule('lilac', { open: true })}</span>`}</button><b class="nm slab">New</b></li>`;
+      const have = s.balls.filter((q) => q.state === 'pocket').length;
+      return `<li class="slot ${i === S.active ? 'on' : ''}"><button class="pic" data-play="${i}" aria-label="Save ${i + 1}: ${esc(b?.name || 'no ball')}">${ballOf(b)}</button><b class="nm slab">${esc(b?.name || 'No ball')}</b><p>${PLACES[s.at]?.title || PLACES.valparaiso.title}<br>${have} ${have === 1 ? 'ball' : 'balls'}</p>${
+        sure === i
+          ? `<div class="sure"><button class="hot" data-gone="${i}">Erase for good</button><button data-keep="${i}">Keep</button></div>`
+          : `<button class="txt" data-erase="${i}" aria-label="Erase save ${i + 1}">Erase</button>`
+      }</li>`;
+    },
+    e = page(
+      M,
+      'three',
+      `<div><h2 class="top">Saves</h2><ol class="trio">${SLOTS.map(card).join('')}</ol>${S.waiting ? '<p class="wait">An older save is waiting. Erase one to make room.</p>' : ''}<button data-a="close">Back</button></div>`,
+      () => openMenu(M, '[data-saves]'),
+    ),
+    on1 = (k, f) => e.querySelectorAll(`[data-${k}]`).forEach((b) => (b.onclick = () => f(+b.dataset[k])));
+  on1('play', (i) => M.swap(i));
+  on1('erase', (i) => savesPage(M, i, i));
+  on1('keep', (i) => savesPage(M, -1, i));
+  on1('gone', (i) => M.erase(i));
+  // the safe one has the focus: pressing twice in a hurry erases nothing
+  (e.querySelector(sure >= 0 ? `[data-keep="${sure}"]` : `[data-play="${on}"]`) || e.querySelector('[data-a]')).focus({ preventScroll: true }); // prettier-ignore
+}
+function settingsPage(M) {
+  const g = M.game(),
+    tab = (id, t) => `<button role="tab" data-tab="${id}">${t}</button>`,
+    e = page(
+      M,
+      '',
+      `<div class="bag"><div class="side"><h2 class="top">Settings</h2><div class="tabs" role="tablist">${tab('settings', 'Game')}${tab('controls', 'Controls')}</div><div class="out"><button class="hot" data-a="close" autofocus>Back</button></div></div><div class="page"><section data-panel="settings">${settingsHtml(g)}</section><section data-panel="controls">${controlsHtml()}</section></div></div>`,
+      () => openMenu(M, '[data-sets]'),
+    );
+  e.className = 'wide';
+  tabs(e, 'settings');
+  g.bindSettings(e);
+}
+export { savesPage };

@@ -15,7 +15,7 @@ export const Traffic = {
       k.gift ||
       this.sneak ||
       this.tut ||
-      this.net?.room ||
+      this.net ||
       !this.cf.ride?.crushed
     )
       return;
@@ -38,6 +38,7 @@ export const Traffic = {
       n = this.phys.near(s.x, s.y, s.z, this.phys.now, 'crew');
     if (!n.m || speed(n.m) < 0.2 || n.d > 0.3) return;
     k.rest = null;
+    k.lay(false);
     if (k.look) k.look.still = 0;
     Object.assign(s, { t: this.phys.now, wet: false });
   },

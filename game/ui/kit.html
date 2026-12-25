@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Risky Business: the interface kit</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="../css/style.css"><link rel="stylesheet" href="../css/hud.css"><link rel="stylesheet" href="../css/screens.css"><link rel="stylesheet" href="../css/rooms.css"><link rel="stylesheet" href="../css/editor.css">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.min.js"}}</script>
+<style>
+html,body{overflow:auto;height:auto;background:var(--cream)}body{user-select:text}
+main{max-width:76rem;margin:0 auto;padding:2rem 2.4rem 6rem}
+h1{font:400 clamp(3rem,8vw,6.4rem)/.92 var(--split);margin:0 0 1rem}main h2{font:400 2.2rem/1.05 var(--split);margin:3.6rem 0 .8rem}main h3{font-size:1.15rem;margin:1.5rem 0 .5rem}
+main p,main li{max-width:66ch}pre{overflow:auto;margin:.6rem 0;padding:.8rem 1rem;background:var(--ink);color:var(--cream);font:500 .9rem/1.5 ui-monospace,Consolas,monospace}
+.demo{display:flex;flex-wrap:wrap;align-items:center;gap:1.1rem 2.4rem;margin:.8rem 0}
+.world{position:relative;padding:2.4rem;background:linear-gradient(172deg,#8fd0ee 0 38%,#3f7fc4 38.2% 52%,#ff8a5c 52.2% 78%,#a8456a 78.2%);color:var(--cream)}
+.sw{position:static;width:auto;height:auto;margin:0}.pot2{width:8.6rem}.pot2 i{display:block;height:4.6rem;background:linear-gradient(172deg,var(--a) 0 62%,var(--b) 62.3%)}.pot2 b{display:block;font-family:var(--show);font-weight:400}.pot2 small{font-size:.875rem}
+#tools{display:flex;flex-wrap:wrap;gap:1.4rem;align-items:flex-start}.pnl{height:36rem}
+</style></head><body><main id="kit"></main>
+<script type="module">
+import { ROLE, install, capsule, coin } from '../js/ui/shapes.js';
+import { el, from } from '../js/ui/el.js';
+import { key } from '../js/ui/glyphs.js';
+import { badge, bars, RARITY, pod, bond } from '../js/ui/balls.js';
+import * as C from '../js/ui/controls.js';
+import * as Tune from '../js/tuning.js';
+import { logo } from '../js/ui/logo.js';
+import { POSTER } from '../js/ui/posters.js';
+import { shout } from '../js/ui/shout.js';
+import { sticker, TARGET } from '../js/ui/stickers.js';
+import { draw as cloth, SAMPLE } from '../js/ui/drop.js';
+import { lobby, sampleRoom } from '../js/ui/lobby.js';
+install();
+const K = document.querySelector('#kit'), H = (h) => K.insertAdjacentHTML('beforeend', h);
+H(`<h1>Two halves<br>and a seam</h1>
+<p>One idea holds the whole interface together: the capsule. <b>Halves together: caught, yours, on, ready, done. Halves apart: bailed, lost, off, not yet.</b> The seam always leans the same way, and it is also the edge where light meets shadow, as in the paintings the world is made from.</p>
+<p>So before adding anything, ask: what are its two halves, and are they together?</p>
+<h2>Paint</h2><div class="demo">${Object.entries(ROLE).map(([k, [a, b]]) => `<div class="pot2"><i style="--a:${a};--b:${b}"></i><b>${k}</b><small>${a}<br>${b}</small></div>`).join('')}</div>
+<p>hot: you, and the next thing to do. butter: the focus, money, winning. mint: done, on, ready. pink: a letter, a loss. cobalt: other people. ink and cream: everything else. Text is ink on every colour but cobalt, plum and ink. Each one is a CSS variable: <code>--hot</code>, its shadow <code>--hot2</code>, and a brush slab <code>--slab-hot</code>.</p>
+<h2>Letters</h2><p style="font:400 3rem/1 var(--split);margin:0">Risky Split: big words</p><p style="font:400 1.7rem/1.2 var(--show);margin:.4rem 0">Risky: buttons, names, numbers 0123456789</p><p style="font-size:1.1rem">Text: the computer's own narrow face. Never smaller than .875rem, which is 14px on a 720-high screen.</p>
+<p>Both are ours, cut in <code>assets-src/lettering.py</code>. Below about 1.6rem use Risky, not Risky Split: the seam closes up. Sizes are in rem and everything grows with the screen and with Text size.</p>
+<h2>Slabs and buttons</h2><pre>&lt;button class="hot">Play Juno&lt;/button>          the one next thing. One per screen
+&lt;button>Pick the players&lt;/button>               everything else
+&lt;button class="txt">Not now&lt;/button>            the way out
+&lt;span class="slab" style="--s:var(--slab-mint)"></pre>
+<div class="demo"><button class="hot big">Hit the street</button><button class="hot">Play Juno</button><button>Pick the players</button><button class="txt">Not now</button></div>
+<div class="demo"><button>Resting</button><button class="focus">Focus</button><button class="press">Pressed</button><button disabled>Not now</button><button role="switch" aria-checked="false">Off</button><button role="switch" aria-checked="true">On</button></div>
+<p>Focus shows itself three ways: it turns butter, it moves, and it gets an ink shadow. The same for mouse, keyboard and controller.</p>
+<h2>Keys</h2><pre>import { key, draw } from './ui/glyphs.js'      draw('&lt;kbd>Space&lt;/kbd>Catch', 'keys' | 'pad' | 'touch')</pre>
+<div class="demo" style="--kb:var(--ink);--kf:var(--cream);--ke:var(--ink2);font-size:1.3rem">${['Space', 'W A S D', 'E', '⌫'].map((k) => key(k)).join('')} ${['A', 'ZR', '▲', '▶', 'Left stick'].map((k) => key(k, 'pad')).join('')} ${key('Space', 'touch')}${key('Space', 'touch', true)}${key('W A S D', 'touch')}</div>
+<p>Write <code>&lt;kbd>Space&lt;/kbd></code> in any text given to <code>ui.hint, task, chase, call</code> or <code>sheet</code>. It becomes the right button by itself, and changes when the player picks up something else.</p>
+<h2>Capsules, balls, rarity</h2><pre>capsule('hot', { open: true })   coin()   badge('rare')   bars({ bounce: 80, ... })   pod(ball, 'epic')
+catalogue((ballData) => entry)   tell the bag how to look up a ball from balls/catalogue.js</pre>
+<div class="demo" style="--cs:4rem">${capsule('hot')}${capsule('hot', { open: true })}${capsule('mint')}${capsule('cobalt', { open: true })}${capsule('butter')}<span class="money" style="font-size:2rem">${coin()}12</span></div>
+<div class="demo">${RARITY.map(badge).join('')}</div>
+<div class="demo"><div style="width:22rem">${bars({ bounce: 82, weight: 24, grip: 50, curve: 66, speed: 91, size: 12 })}</div>${bond(2, 'Travel buddies')}</div>
+<p>50 is an ordinary ball, so a bar grows from the seam in the middle: right is more, left is less.</p>
+<h2>On the screen while you play</h2><pre>ui.hint(html, busy)   ui.task(html)   ui.chase(html)   ui.say(who, text, seconds)
+ui.stamp(word, line, 'good' | 'big' | 'bad', seconds)       shout(word, mood) from ui/shout.js: the one way we shout
+ui.score(match)  ui.run(run, streak)  ui.ball(data, '7 coins')  ui.call(call, surf, o)  ui.labels(list)  ui.arrow(p)
+ui.sheet(html)   ui.nav(dx, dy)   ui.page(step)   ui.hold('keys' | 'pad' | 'touch')</pre>
+<div class="world" id="stamps"></div>
+<h2>Screens for others to fill</h2>
+<pre>import { openLobby, sampleRoom } from './ui/lobby.js'
+const L = openLobby(ui, { onHost, onJoin(code), onReady(on), onStart, onLeave, onName(name), onBack, name })
+L.set({ phase: 'room', code, players: [{ id, name, ready, host, ping, you, away }], error })
+
+import { openWardrobe } from './ui/wardrobe.js'
+const W = openWardrobe(ui, { WARDROBE, look, onChange(look, done), onTurn(rad), onView(slot), thumb(slot, item), saves, onSave(i, look), onDone(look) })
+
+import { door } from './ui/bag.js'          a button on the title screen or in the bag for any new screen
+door({ where: 'title' | 'bag', label: 'Play online', go: (game) => ..., when: () => true })</pre>
+<div id="room" style="max-width:52rem"></div>
+<h2>Tools</h2><p>For the editor: the same family with its voice down. Every part has <code>.value</code> and <code>.set(v)</code>, and calls <code>onchange(v, done)</code>; done is false while you are still dragging.</p>
+<pre>import { panel, group, field, search, toolbar, tree, tuning, ICON,
+         slider, numberField, vector, toggle, choice, colour } from './ui/controls.js'
+document.body.append(tuning(Tune, { side: 'right' }))      // the whole tuning panel, from tuning.js GROUPS
+field('Run speed', slider({ value, min, max, onchange }), { unit: 'm/s', def: 6.2 })</pre><div id="tools"></div>
+<h2>Stickers</h2><pre>import { sticker } from './ui/stickers.js'      sticker({ hits: ['mural'], into: 'trash' }, done)</pre><div class="demo dares" style="display:flex;flex-wrap:wrap">${Object.keys(TARGET).map((k, i) => `<div style="width:6rem;text-align:center">${sticker({ hits: [k] }, i % 4 !== 3).replace('class="stk"', 'class="stk" style="width:6rem;height:6rem"')}<small>${k}</small></div>`).join('')}</div>
+<h2>The drop</h2><pre>import { draw } from './ui/drop.js'      draw(slot, item, look, colours)      the pieces of CHARACTERS.md</pre><div class="demo" style="display:flex;flex-wrap:wrap;gap:1rem">${Object.entries(SAMPLE).flatMap(([slot, L]) => (Array.isArray(L) ? L : []).filter((q) => q.id !== 'none' && q.id).map((q) => `<div style="width:7rem;text-align:center"><div style="height:6rem">${cloth(slot, q)}</div><small>${q.name}</small></div>`)).join('')}</div>
+<h2>Moving</h2><p>In fast, then settle: 120 ms for small things, 220 ms for things that arrive. Only transform and opacity move, so the page is never measured in the middle of a frame. With "reduce motion" on, nothing slides.</p>
+<h2>Posters</h2><div class="trips">${Object.values(POSTER).map((p) => `<span class="poster">${p}</span>`).join('')}</div>`);
+const W = K.querySelector('#stamps');
+W.innerHTML = ['Clean', 'Bail', 'Best friends'].map((t, i) => `<div style="height:10rem;display:grid;place-items:center;font-size:.9rem"><div style="transform:rotate(-4deg)">${shout(t, ['good', 'bad', 'big'][i])}</div></div>`).join('');
+const R = lobby({}); R.set(sampleRoom()); K.querySelector('#room').append(R);
+// some numbers, only here
+if (!Tune.GROUPS.move) Tune.define('move', 'Movement', { run: [6.2, 2, 14, 'Run speed', 'm/s'], jump: [4.6, 1, 9, 'Jump', 'm/s'], air: [0.35, 0, 1, 'Steering in the air'], wall: [true, 'bool', 'Run on walls'] }, { sim: true, note: 'What your feet can do.' });
+Tune.define('kitlook', 'Look', { sun: ['#ffd56b', 'color', 'Sunlight'], warm: [0.4, 0, 1, 'Warmth'], time: ['gold', ['noon', 'gold', 'night'], 'Time of day'], sky: ['painted', ['painted', 'flat', 'storm', 'stars', 'haze'], 'Sky'] });
+const T = K.querySelector('#tools'), kit = C.tuning(Tune, { open: 2 });
+const nodes = [{ id: 'street', label: 'Street', icon: C.ICON.box, kids: [{ id: 'mural', label: 'The mural', icon: C.ICON.box }, { id: 'lamp', label: 'Lamp post', icon: C.ICON.light, kids: [{ id: 'bulb', label: 'Bulb', icon: C.ICON.light }] }, { id: 'steps', label: 'Painted stairs', icon: C.ICON.box, hidden: true }] }, { id: 'green', label: 'Green things', icon: C.ICON.tree, kids: [{ id: 'palm', label: 'Palm', icon: C.ICON.tree }] }];
+const bar = C.toolbar([{ id: 'pick', label: 'Pick', icon: C.ICON.pick, key: 'V' }, { id: 'move', label: 'Move', icon: C.ICON.move, key: 'G' }, { id: 'turn', label: 'Turn', icon: C.ICON.turn, key: 'R' }, { id: 'size', label: 'Size', icon: C.ICON.size, key: 'S' }, '|', { id: 'add', label: 'Add', icon: C.ICON.add }, { id: 'copy', label: 'Copy', icon: C.ICON.copy }, { id: 'bin', label: 'Remove', icon: C.ICON.bin }], { pick: true, value: 'move' });
+bar.classList.add('tool');
+const things = C.panel('Things', [C.tree(nodes, { value: 'mural', onsee() {}, onpick() {} }), C.group('The mural', [C.field('Place', C.vector({ value: [0, 1.2, -4.5] })), C.field('Turn', C.slider({ value: 15, min: -180, max: 180, step: 1 }), { unit: '°', def: 0 }), C.field('Paint', C.colour({ value: '#f2552c' })), C.field('Bounces', C.toggle({ value: true })), C.field('Surface', C.choice({ value: 'brick', options: ['brick', 'metal', 'wood', 'cloth', 'glass', 'grass'] }))])], { foot: [el('button.hot', {}, 'Save'), el('button', {}, 'Play here')] });
+T.append(el('div', { style: { width: '100%' } }, bar), kit, things);
+window.ready = true;
+</script></body></html>

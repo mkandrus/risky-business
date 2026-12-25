@@ -1,123 +1,125 @@
-// Ball physics. A swept sphere against signed-distance shapes, so nothing fast ever tunnels, plus the
-// Garwin/Cross superball model: grip gives a tangential bounce (ex), so spin turns into direction and back.
+// Ball physics. The ball is swept along its path and stopped at the first thing it touches, worked out shape by shape, so nothing
+// fast ever tunnels and no seam between two pieces of floor can trip it. Bounces follow the Garwin/Cross superball model: grip gives a
+// tangential bounce (ex), so spin turns into direction and back.
+//
+// There is no chance anywhere in here. A bounce depends only on how the ball arrives, and smoothly: arrive nearly the same way, leave
+// nearly the same way. What makes surfaces differ is written in MATS and is the same on every square centimetre of them.
+import { Holds } from './sim/holds.js';
 import { hangPictures, partAt, size } from './parts.js';
+import { define, T } from './tuning.js';
+import { k as stat } from './sim/stats.js';
+import { sin, cos } from './sim/dmath.js';
+import { BALL_R } from './sim/state.js';
+const hypot = (x, y, z = 0) => Math.sqrt(x * x + y * y + z * z); // not Math.hypot: that one differs between browsers
+define(
+  'ball',
+  'The ball',
+  {
+    size: [1, 0.6, 1.6, 'Size of every ball', 'x'],
+    gravity: [9.81, 3, 20, 'Gravity on balls', 'm/s2'],
+    drag: [0.0055, 0, 0.03, 'Air drag', '/m'],
+    curve: [0.017, 0, 0.08, 'How much spin bends the flight'],
+    spinFade: [0.25, 0, 3, 'Spin lost in the air', '/s'],
+    spinMax: [16, 2, 40, 'Fastest spin, at the skin', 'm/s'],
+    hard: [0.006, 0, 0.03, 'Bounce lost to hard hits', 'per m/s'],
+    calmLo: [0.15, 0.02, 1, 'Stops bouncing below', 'm/s'],
+    calmHi: [0.6, 0.1, 2, 'Bounces fully above', 'm/s'],
+    roll: [0.55, 0, 4, 'Rolling friction', 'm/s2'],
+    lop: [2.4, 0, 8, 'Lopsided balls: sideways kick'],
+    bin: [0.5, 0, 1, 'Bounce left at the bottom of a bin', 'x'],
+  },
+  { sim: true, note: 'How a ball flies, bounces and comes to rest' },
+);
 export const G = 9.81;
-// What a surface does to a ball. e: how much bounce survives, mu: grip, tone: which sound it makes, label: what people call it.
-// A rough surface is a lot of small slopes, so it tilts the way the ball leaves. The slope belongs to the exact spot the ball lands on: hit the same
-// stone the same way and you get the same hop.  grain: typical tilt in degrees from fine texture.  Bigger shapes: cobble = rounded stones of that size
-// and that much slope at their edges, ribs = corrugation (kicks sideways) or slats (kicks up and down), joint = gaps between slabs or tiles.
+// What a surface does to a ball. e: how much bounce survives, mu: how much it grips, tone: which sound it makes, label: what people call it.
+// Quirks, always the same way: scrub: share of the sideways speed it rubs off (rough things send the ball back straighter and shorter).
+// comb: ridges. They take away speed ACROSS them and leave speed ALONG them: 'down' ridges run up and down (corrugated tin, roof tiles),
+// 'level' ridges run sideways (shutters). roll: how quickly a rolling ball stops, 1 is stone.
 export const MATS = {
-  marble: { e: 1.02, mu: 0.82, grain: 0.12, tone: 'stone', label: 'marble' },
-  glass: { e: 0.95, mu: 0.5, grain: 0.1, tone: 'glass', label: 'glass' },
-  stone: { e: 1, mu: 0.95, grain: 0.9, tone: 'stone', label: 'smooth concrete' },
-  pave: { e: 0.99, mu: 0.97, grain: 1.2, joint: { w: 0.6, gap: 0.01, tilt: 4 }, tone: 'stone', label: 'paving slabs' },
-  asphalt: { e: 0.95, mu: 1.05, grain: 2.6, tone: 'stone', label: 'asphalt' },
-  wet: { e: 0.94, mu: 0.62, grain: 2.1, tone: 'stone', label: 'wet asphalt' },
-  cobble: { e: 0.92, mu: 0.95, grain: 1.6, cobble: { w: 0.115, tilt: 9 }, tone: 'stone', label: 'cobbles' },
-  brick: { e: 0.96, mu: 1, grain: 2, joint: { w: 0.22, h: 0.075, gap: 0.01, tilt: 8 }, tone: 'stone', label: 'brick' },
-  rough: { e: 0.95, mu: 1, grain: 3.2, tone: 'stone', label: 'rough stone' },
-  plaster: { e: 0.97, mu: 0.9, grain: 1, tone: 'plaster', label: 'painted plaster' },
-  tin: { e: 0.88, mu: 0.6, grain: 0.5, tone: 'tin', label: 'tin' },
-  ribbed: { e: 0.87, mu: 0.62, grain: 0.4, ribs: { w: 0.076, tilt: 11, up: 0 }, tone: 'tin', label: 'corrugated tin' },
-  slats: { e: 0.84, mu: 0.62, grain: 0.4, ribs: { w: 0.095, tilt: 9, up: 1 }, tone: 'tin', label: 'a slatted shutter' },
-  metal: { e: 0.9, mu: 0.55, grain: 0.4, tone: 'metal', label: 'metal' },
-  wood: { e: 0.9, mu: 0.8, grain: 0.9, tone: 'wood', label: 'wood' },
-  planks: { e: 0.88, mu: 0.8, grain: 1, joint: { w: 0.14, gap: 0.008, tilt: 7 }, tone: 'wood', label: 'planks' },
-  plastic: { e: 0.72, mu: 0.7, grain: 0.6, tone: 'plastic', label: 'plastic' },
-  tiles: { e: 0.86, mu: 0.85, grain: 1, ribs: { w: 0.2, tilt: 16, up: 0 }, tone: 'stone', label: 'roof tiles' },
-  cloth: { e: 0.42, mu: 0.9, grain: 3, tone: 'cloth', label: 'cloth' },
-  body: { e: 0.4, mu: 0.8, grain: 2, tone: 'cloth', label: 'somebody' },
-  snow: { e: 0.3, mu: 0.4, grain: 3, tone: 'cloth', label: 'snow' },
-  /* packed snow and tyre tracks: a fair bounce and next to no grip, so a ball skids on and its spin does nothing */
-  ice: { e: 0.9, mu: 0.03, grain: 0.7, tone: 'snow', label: 'packed snow' },
+  marble: { e: 1.02, mu: 0.82, tone: 'stone', label: 'marble', roll: 0.7 },
+  glass: { e: 0.95, mu: 0.24, tone: 'glass', label: 'glass', roll: 0.7 },
+  stone: { e: 1, mu: 0.95, tone: 'stone', label: 'smooth concrete' },
+  pave: { e: 0.99, mu: 0.97, tone: 'stone', label: 'paving slabs' },
+  asphalt: { e: 0.95, mu: 1.05, scrub: 0.06, tone: 'stone', label: 'asphalt', roll: 1.3 },
+  wet: { e: 0.94, mu: 0.16, tone: 'stone', label: 'wet asphalt' },
+  cobble: { e: 0.88, mu: 1, scrub: 0.22, tone: 'stone', label: 'cobbles', roll: 2.6 },
+  brick: { e: 0.96, mu: 1, scrub: 0.08, tone: 'stone', label: 'brick', roll: 1.4 },
+  rough: { e: 0.93, mu: 1, scrub: 0.16, tone: 'stone', label: 'rough stone', roll: 1.8 },
+  plaster: { e: 0.97, mu: 0.9, tone: 'plaster', label: 'painted plaster' },
+  tin: { e: 0.88, mu: 0.45, tone: 'tin', label: 'tin' },
+  ribbed: { e: 0.87, mu: 0.62, comb: 'down', combed: 0.6, tone: 'tin', label: 'corrugated tin' },
+  slats: { e: 0.84, mu: 0.62, comb: 'level', combed: 0.6, tone: 'tin', label: 'a slatted shutter' },
+  metal: { e: 0.9, mu: 0.4, tone: 'metal', label: 'metal' },
+  wood: { e: 0.9, mu: 0.8, tone: 'wood', label: 'wood' },
+  planks: { e: 0.88, mu: 0.8, scrub: 0.05, tone: 'wood', label: 'planks', roll: 1.4 },
+  plastic: { e: 0.72, mu: 0.7, tone: 'plastic', label: 'plastic' },
+  tiles: { e: 0.86, mu: 0.85, comb: 'down', combed: 0.45, tone: 'stone', label: 'roof tiles', roll: 1.2 },
+  cloth: { e: 0.42, mu: 0.9, scrub: 0.3, tone: 'cloth', label: 'cloth', roll: 5 },
+  body: { e: 0.4, mu: 0.8, scrub: 0.2, tone: 'cloth', label: 'somebody' },
+  snow: { e: 0.3, mu: 0.2, scrub: 0.5, tone: 'cloth', label: 'snow', roll: 8 },
+  /* packed snow: a fair bounce and next to no grip, so a ball skids on and its spin does nothing */
+  ice: { e: 0.9, mu: 0.03, tone: 'snow', label: 'packed snow' },
   /* deep and loose: a ball goes in and stays in */
-  powder: { e: 0.04, mu: 0.9, grain: 2, stick: 0.8, tone: 'snow', label: 'deep snow' },
-  bell: { e: 0.85, mu: 0.5, grain: 0, tone: 'bell', label: 'the bell' },
-  gong: { e: 0.72, mu: 0.5, grain: 0, tone: 'gong', label: 'the gong' },
+  powder: { e: 0.04, mu: 0.9, stick: 0.8, tone: 'snow', label: 'deep snow', roll: 8 },
+  bell: { e: 0.85, mu: 0.5, tone: 'bell', label: 'the bell' },
+  gong: { e: 0.72, mu: 0.5, tone: 'gong', label: 'the gong' },
 };
-const RAD = Math.PI / 180,
-  hash = (x, y, z) => {
-    let h = Math.imul(x, 374761393) ^ Math.imul(y, 668265263) ^ Math.imul(z, 2147483647);
-    h = Math.imul(h ^ (h >>> 13), 1274126177);
-    return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
-  };
-/** how wild a surface is overall, in degrees: for the aiming meter and for warning people */
-export const wildness = (m) =>
-  Math.hypot(m.grain || 0, (m.cobble?.tilt || 0) * 0.55, (m.ribs?.tilt || 0) * 0.6, (m.joint?.tilt || 0) * 0.12);
-/** the little slope at one spot, along two directions on the surface (u, v), in radians. Coordinates in metres */
-export function slope(m, u, v, out) {
-  let a = 0,
-    b = 0;
-  const cell = 0.011,
-    i = Math.floor(u / cell),
-    j = Math.floor(v / cell),
-    g = (m.grain || 0) * RAD * 1.55;
-  a += (hash(i, j, 1) + hash(i, j, 2) - 1) * g;
-  b += (hash(i, j, 3) + hash(i, j, 4) - 1) * g;
-  if (m.cobble) {
-    const { w, tilt } = m.cobble;
-    let best = 9,
-      bx = 0,
-      by = 0;
-    const r = Math.floor(v / w),
-      c = Math.floor(u / w);
-    for (let y = r - 1; y <= r + 1; y++)
-      for (let x = c - 1; x <= c + 1; x++) {
-        const cx = (x + 0.5 + (y & 1 ? 0.5 : 0) + (hash(x, y, 7) - 0.5) * 0.3) * w,
-          cy = (y + 0.5 + (hash(x, y, 8) - 0.5) * 0.3) * w,
-          dx = u - cx,
-          dy = v - cy,
-          d = dx * dx + dy * dy;
-        if (d < best) {
-          best = d;
-          bx = dx;
-          by = dy;
-        }
-      }
-    const k = (tilt * RAD) / (w * 0.5),
-      q = Math.min(1, (0.62 * w) / (Math.sqrt(best) + 1e-9));
-    a += bx * k * q;
-    b += by * k * q;
-  }
-  if (m.ribs) {
-    const t = Math.sin(((m.ribs.up ? v : u) / m.ribs.w) * Math.PI * 2) * m.ribs.tilt * RAD;
-    if (m.ribs.up) b += t;
-    else a += t;
-  }
-  if (m.joint) {
-    const { w, h = w, gap, tilt } = m.joint,
-      f = (x, p) => {
-        const q = x / p,
-          d = (q - Math.round(q)) * p;
-        return Math.abs(d) < gap ? Math.sign(d || 1) * -tilt * RAD : 0;
-      };
-    a += f(u + (h !== w && Math.floor(v / h) & 1 ? w / 2 : 0), w);
-    b += f(v, h);
-  }
-  out[0] = a;
-  out[1] = b;
-  return out;
-}
+/** surfaces that people pass through (mask 'feet') and balls do not: nobody stands on a cable */
+const AIRY = new Set(['wire']);
+/** how much of a guess a surface is, in degrees. Nothing is a guess any more; kept because the meter asks */
+export const wildness = () => 0;
 function matrixYXZ([y, x, z]) {
   // columns of Ry*Rx*Rz
-  const a = Math.cos(x),
-    b = Math.sin(x),
-    c = Math.cos(y),
-    d = Math.sin(y),
-    e = Math.cos(z),
-    f = Math.sin(z);
+  const a = cos(x),
+    b = sin(x),
+    c = cos(y),
+    d = sin(y),
+    e = cos(z),
+    f = sin(z);
   return [c * e + d * f * b, a * f, d * -e + c * f * b, d * e * b - c * f, a * e, f * d + c * b * e, a * d, -b, a * c];
 }
-const NEAR = 0.5; /* how far around itself a flying ball looks, in metres. Longer than it can travel in one step */
+const NEAR = 0.5, // how far around itself a flying ball looks, in metres
+  STRIDE = 0.4, // so it never moves further than this before looking again
+  SKIN = 1e-4, // this close is touching
+  LIP = 0.004; // an edge standing up less than this from the floor around it is not an edge
+const P = { x: 0, y: 0, z: 0 };
+/** how a ball speeds up, slows down and bends in the air: gravity, drag, and lift from spin. Leaves it in P */
+function pull(b) {
+  const B = T.ball,
+    own = b.r / (b.big ?? 1), // a giant flies like the ball it was
+    big = own / BALL_R, // a bigger ball meets more air
+    k = B.drag * (b.drag ?? 1) * big * big * hypot(b.vx, b.vy, b.vz),
+    c = B.curve * (b.curve ?? 1) * stat(b.sSpin ?? 6, 'spin') * big * 0.065;
+  P.x = -k * b.vx + c * (b.wy * b.vz - b.wz * b.vy);
+  P.y = -B.gravity * (b.grav ?? 1) - k * b.vy + c * (b.wz * b.vx - b.wx * b.vz);
+  P.z = -k * b.vz + c * (b.wx * b.vy - b.wy * b.vx);
+}
+/** one step through empty air: exactly what Physics.step does when nothing is in the way. For working out where to aim */
+export function glide(b, dt) {
+  pull(b);
+  const x = P.x * dt,
+    y = P.y * dt,
+    z = P.z * dt,
+    f = 1 - T.ball.spinFade * dt;
+  b.x += (b.vx + x / 2) * dt;
+  b.y += (b.vy + y / 2) * dt;
+  b.z += (b.vz + z / 2) * dt;
+  b.vx += x;
+  b.vy += y;
+  b.vz += z;
+  b.wx *= f;
+  b.wy *= f;
+  b.wz *= f;
+}
 export class Physics {
   constructor(place, cf = {}) {
     this.skins = cf.skins || {};
     this.patches = cf.patches || {};
-    this.sl = [0, 0];
     this.surf = place.surf;
     this.cols = [];
     this.at = new Float64Array(4096);
     /* x, y, z and reach of every shape, side by side, to skip far ones fast */ this.movers = [];
+    this.clocks = []; // of things that wait for people: sim/waits.js. The simulation runs them and keeps their state
     this.grid = new Map();
     this.fine = new Map();
     this.cell = 3;
@@ -125,18 +127,31 @@ export class Physics {
     for (const c of place.col) this.add(c);
     for (const c of place.more || []) this.add(c); /* small solid details: a ball hits them, but nobody aims at them */
     this.hit = { d: 0, nx: 0, ny: 0, nz: 0, s: null, m: null, p: null };
+    this.con = { d: 0, nx: 0, ny: 0, nz: 0, s: null, m: null, p: null, soft: false }; // what a swept ball touched
+    this.sup = new Float64Array(9); // directions a resting ball is held up from, during one step
+    this.flat = false; // the last _d was measured to the middle of a flat face, not to an edge or a curve
     this.surf = { ...place.surf };
+    this.holds = place.holds ? new Holds(place.holds) : null; // where hands can hold on
     hangPictures(this, place);
     size(this, place);
   }
   /** one collider from the town file -> the simple shapes it is made of. p: which part of its surface it is, if any */
   static split(c) {
     const l = Physics.cut(c);
-    for (const k of l) k.p = c.p || null;
+    for (const k of l) {
+      k.p = c.p || null;
+      if (c.loose) (k.loose = c.loose), (k.whole = c); // leaves, cloth: see loose.js
+    }
     return l;
   }
   /** a mesh is a skin of triangles */
   static cut(c) {
+    if (c.t === 'cup') {
+      // a bin is a ring and a floor. Two shapes, so a ball in the corner can lean on both
+      const [x, y, z] = c.c,
+        f = { t: 'cyl', s: c.s, c: [x, y - c.h + 0.01, z], r: c.r, h: 0.01 };
+      return [Physics.make(c), { ...Physics.make(f), soft: true }];
+    }
     if (c.t !== 'mesh') return [Physics.make(c)];
     const out = [],
       v = c.v,
@@ -172,13 +187,13 @@ export class Physics {
       hx: hi[0] - m[0],
       hy: hi[1] - m[1],
       hz: hi[2] - m[2],
-      R: Math.max(...[a, b, c].map((p) => Math.hypot(p[0] - m[0], p[1] - m[1], p[2] - m[2]))),
+      R: Math.max(...[a, b, c].map((p) => hypot(p[0] - m[0], p[1] - m[1], p[2] - m[2]))),
     };
   }
   static make(c) {
     if (c.t === 'rod') {
       /* a round bar between any two points, flat ends */ const d = [0, 1, 2].map((i) => (c.b[i] - c.a[i]) / 2),
-        l = Math.hypot(...d) || 1e-6,
+        l = hypot(...d) || 1e-6,
         u = d.map((v) => v / l),
         ex = u.map((v, i) => Math.abs(d[i]) + c.r * Math.sqrt(Math.max(0, 1 - v * v)));
       return {
@@ -195,7 +210,7 @@ export class Physics {
         hx: ex[0],
         hy: ex[1],
         hz: ex[2],
-        R: Math.hypot(l, c.r),
+        R: hypot(l, c.r),
       };
     }
     if (c.t === 'ball')
@@ -206,11 +221,11 @@ export class Physics {
       k.hy = c.h[1];
       k.hz = c.h[2];
       k.r = c.r && (c.r[0] || c.r[1] || c.r[2]) ? matrixYXZ(c.r) : null;
-      k.R = Math.hypot(...c.h);
+      k.R = hypot(...c.h);
     } else {
       k.rad = c.r;
       k.hy = c.h;
-      k.R = Math.hypot(c.r, c.h);
+      k.R = hypot(c.r, c.h);
       if (c.t === 'cup') k.wall = c.wall || 0.012;
     }
     return k;
@@ -227,6 +242,7 @@ export class Physics {
         : k.t === 'box'
           ? [k.hx, k.hy, k.hz].sort((a, b) => a - b)[1] < 0.06
           : false;
+    k.airy = AIRY.has(k.s);
     const i = this.cols.push(k) - 1;
     if (i * 4 + 4 > this.at.length) {
       const o = this.at;
@@ -272,7 +288,7 @@ export class Physics {
   /** A mover carries colliders and has pose(t) -> {x,y,z,yaw,vx,vy,vz}; it must depend only on t so shots can be simulated ahead. */
   addMover(m) {
     m.parts = m.col.flatMap((c) => Physics.split(c));
-    m.R = Math.max(...m.parts.map((k) => Math.hypot(k.x, k.y, k.z) + k.R)) + 0.6;
+    m.R = Math.max(...m.parts.map((k) => hypot(k.x, k.y, k.z) + k.R)) + 0.6;
     this.movers.push(m);
     return m;
   }
@@ -285,6 +301,7 @@ export class Physics {
       nx,
       ny,
       nz,
+      flat = false,
       d;
     if (k.t === 'box') {
       const r = k.r;
@@ -299,6 +316,7 @@ export class Physics {
       const ax = Math.abs(x) - k.hx,
         ay = Math.abs(y) - k.hy,
         az = Math.abs(z) - k.hz;
+      flat = (ax > 0 ? 1 : 0) + (ay > 0 ? 1 : 0) + (az > 0 ? 1 : 0) < 2;
       if (ax <= 0 && ay <= 0 && az <= 0) {
         nx = ny = nz = 0;
         if (ax > ay && ax > az) {
@@ -329,7 +347,7 @@ export class Physics {
         nz = c;
       }
     } else if (k.t === 'ball') {
-      const l = Math.hypot(x, y, z) || 1e-6;
+      const l = hypot(x, y, z) || 1e-6;
       nx = x / l;
       ny = y / l;
       nz = z / l;
@@ -385,7 +403,8 @@ export class Physics {
         pf = x * f[0] + y * f[1] + z * f[2];
       let u = (k.ff * pe - k.ef * pf) * k.nn,
         v = (k.ee * pf - k.ef * pe) * k.nn;
-      if (u < 0 || v < 0 || u + v > 1) {
+      flat = !(u < 0 || v < 0 || u + v > 1);
+      if (!flat) {
         // outside: the nearest of the three edges
         const pp = x * x + y * y + z * z,
           a = Math.max(0, Math.min(1, pe / k.ee)),
@@ -421,11 +440,11 @@ export class Physics {
         nz = 0;
       }
     } else {
-      const l = Math.hypot(x, z) || 1e-6,
+      const l = hypot(x, z) || 1e-6,
         ux = x / l,
         uz = z / l;
       if (k.t === 'cup') {
-        // open-topped bin: a wall and a floor
+        // open-topped bin: only the wall. Its floor is a shape of its own, see cut()
         const wr = Math.abs(l - k.rad) - k.wall,
           wy = Math.abs(y) - k.hy,
           s = l > k.rad ? 1 : -1;
@@ -444,23 +463,16 @@ export class Physics {
         } else {
           const a = Math.max(wr, 0),
             b = Math.max(wy, 0);
-          d = Math.hypot(a, b);
+          d = hypot(a, b);
           nx = (ux * s * a) / d;
           ny = (Math.sign(y) * b) / d;
           nz = (uz * s * a) / d;
-        }
-        if (l < k.rad) {
-          const f = y + k.hy - 0.02;
-          if (Math.abs(f) < d) {
-            d = Math.abs(f);
-            nx = nz = 0;
-            ny = f > 0 ? 1 : -1;
-          }
         }
       } else {
         const ar = l - k.rad,
           ay = Math.abs(y) - k.hy,
           sy = Math.sign(y) || 1;
+        flat = ar <= 0 && ay > ar;
         if (ar <= 0 && ay <= 0) {
           if (ar > ay) {
             d = ar;
@@ -476,7 +488,7 @@ export class Physics {
         } else {
           const a = Math.max(ar, 0),
             b = Math.max(ay, 0);
-          d = Math.hypot(a, b);
+          d = hypot(a, b);
           nx = (ux * a) / d;
           ny = (sy * b) / d;
           nz = (uz * a) / d;
@@ -486,6 +498,7 @@ export class Physics {
     this.nx = nx;
     this.ny = ny;
     this.nz = nz;
+    this.flat = flat;
     return d;
   }
   /** nearest surface to a point at time t, ignoring surfaces in `skip` */
@@ -494,6 +507,8 @@ export class Physics {
     const h = this.hit,
       g = close ? 1 : this.cell;
     h.d = close ? NEAR : 1e9;
+    /* nothing found must not look like whatever was found last time */ h.nx = h.nz = 0;
+    h.ny = 1;
     h.s = null;
     h.m = null;
     h.p = null;
@@ -512,6 +527,8 @@ export class Physics {
         if (dx * dx + dy * dy + dz * dz > m * m) continue;
         const k = this.cols[n];
         if (k.thin && skip === 'view') continue;
+        if (k.fades && skip === 'sight') continue;
+        if (k.airy && skip === 'feet') continue;
         const d = this._d(k, px, py, pz);
         if (d < h.d) {
           h.d = d;
@@ -524,15 +541,19 @@ export class Physics {
       }
     }
     for (const m of this.movers) {
-      if (skip && (skip === m.id || ((skip === 'crew' || skip === 'view') && m.crew))) continue;
+      if (
+        skip &&
+        (skip === m.id || ((skip === 'crew' || skip === 'view' || skip === 'sight' || skip === 'feet') && m.crew))
+      )
+        continue;
       const p = m.pose(t);
       if (!p) continue;
       const dx = px - p.x,
         dy = py - p.y,
         dz = pz - p.z;
       if (dx * dx + dy * dy + dz * dz > (m.R + Math.min(h.d, 1.5)) ** 2) continue;
-      const c = Math.cos(p.yaw),
-        s = Math.sin(p.yaw),
+      const c = cos(p.yaw),
+        s = sin(p.yaw),
         lx = dx * c - dz * s,
         lz = dx * s + dz * c;
       for (const k of m.parts) {
@@ -566,69 +587,229 @@ export class Physics {
   ground(x, y, z, t = 0, skip = null) {
     return y - this.ray(x, y, z, 0, -1, 0, 30, t, 0, skip);
   }
+  /** is the edge being touched only a seam in a surface that carries on? (x, y, z): the ball. The edge is from the last _d of shape n */
+  seam(l, n, x, y, z, d) {
+    const ex = this.nx,
+      ey = this.ny,
+      ez = this.nz,
+      A = this.at;
+    let yes = false;
+    for (let i = 0; i < l.length && !yes; i++) {
+      const m = l[i],
+        o = m * 4;
+      if (m === n) continue;
+      const dx = x - A[o],
+        dy = y - A[o + 1],
+        dz = z - A[o + 2],
+        w = A[o + 3] + d + 0.02;
+      if (dx * dx + dy * dy + dz * dz > w * w) continue;
+      const q = this._d(this.cols[m], x, y, z);
+      if (!this.flat || q > d + 0.02) continue;
+      const same = this.nx * ex + this.ny * ey + this.nz * ez;
+      yes = same > 0.3 && Math.abs(q - d * same) <= LIP;
+    }
+    this.nx = ex;
+    this.ny = ey;
+    this.nz = ez;
+    return yes;
+  }
   /**
-   * Advance a ball by dt. b: {x,y,z,vx,vy,vz,wx,wy,wz,r,e,ex,t,skip}. Calls onHit(event) for each contact.
+   * How far along (dx, dy, dz) a ball of radius r gets before it touches shape k, as a share from 0 to `max`, or 2 if it does not.
+   * All shapes but bins bulge outwards, so the plane at the nearest point can be used to jump almost straight to the answer.
+   * l and n: the list the shape came from and its number, to look for seams
+   */
+  cast(k, x, y, z, dx, dy, dz, r, max, l, n) {
+    const bin = k.t === 'cup',
+      len = bin || l ? hypot(dx, dy, dz) + 1e-12 : 1;
+    let s = 0;
+    for (let i = 0; i < 100; i++) {
+      const px = x + dx * s,
+        py = y + dy * s,
+        pz = z + dz * s,
+        d = this._d(k, px, py, pz),
+        gap = d - r,
+        c = -(dx * this.nx + dy * this.ny + dz * this.nz);
+      if (bin) {
+        if (gap < SKIN && c > 1e-7) {
+          this.gd = d;
+          return s;
+        }
+        s += Math.max(gap, 0.004) / len;
+      } else {
+        if (c <= 1e-7) return 2; // passing by, or already leaving
+        if (gap < SKIN) {
+          if (!l || this.flat || !this.seam(l, n, px, py, pz, d)) {
+            this.gd = d;
+            return s;
+          }
+          s += 0.004 / len; // slide over it: the face beside it will answer
+        } else s += gap / c;
+      }
+      if (s >= max) return 2;
+    }
+    return 2;
+  }
+  /** the first thing on the way. Returns the share of the way it gets, or 2. What it touched is in this.con */
+  sweep(b, dx, dy, dz, dt, t) {
+    const C = this.con,
+      { x, y, z, r } = b,
+      far = hypot(dx, dy, dz) / 2 + r + 1e-3,
+      mx = x + dx / 2,
+      my = y + dy / 2,
+      mz = z + dz / 2,
+      l = this.fine.get((Math.floor(x) * 4096 + Math.floor(z) + 2048) * 1024 + Math.floor(y) + 512),
+      A = this.at;
+    let best = 1;
+    C.s = null;
+    if (l)
+      for (let i = 0; i < l.length; i++) {
+        const n = l[i],
+          o = n * 4,
+          ax = mx - A[o],
+          ay = my - A[o + 1],
+          az = mz - A[o + 2],
+          w = A[o + 3] + far;
+        if (ax * ax + ay * ay + az * az > w * w) continue;
+        const k = this.cols[n],
+          s = this.cast(k, x, y, z, dx, dy, dz, r, best, l, n);
+        if (s > best || (s === best && C.s !== null)) continue;
+        best = s;
+        C.d = this.gd;
+        C.nx = this.nx;
+        C.ny = this.ny;
+        C.nz = this.nz;
+        C.s = k.s;
+        C.p = k.p;
+        C.soft = !!k.soft;
+        C.m = null;
+      }
+    for (const m of this.movers) {
+      if (b.skip && b.skip === m.id) continue;
+      const p = m.pose(t);
+      if (!p) continue;
+      const X = x - p.x,
+        Y = y - p.y,
+        Z = z - p.z,
+        ex = dx - (p.vx || 0) * dt,
+        ey = dy - (p.vy || 0) * dt,
+        ez = dz - (p.vz || 0) * dt,
+        w = m.R + r + hypot(ex, ey, ez);
+      if (X * X + Y * Y + Z * Z > w * w) continue;
+      const c = cos(p.yaw),
+        s = sin(p.yaw),
+        lx = X * c - Z * s,
+        lz = X * s + Z * c,
+        ux = ex * c - ez * s,
+        uz = ex * s + ez * c;
+      for (const k of m.parts) {
+        const q = this.cast(k, lx, Y, lz, ux, ey, uz, r, best, null, 0);
+        if (q > best || (q === best && C.s !== null)) continue;
+        best = q;
+        C.d = this.gd;
+        C.nx = this.nx * c + this.nz * s;
+        C.ny = this.ny;
+        C.nz = -this.nx * s + this.nz * c;
+        C.s = k.s;
+        C.p = k.p;
+        C.soft = !!k.soft;
+        C.m = p;
+      }
+    }
+    return C.s === null ? 2 : best;
+  }
+  /**
+   * Advance a ball by dt. b: {x,y,z,vx,vy,vz,wx,wy,wz,r,e,ex,t,skip, and maybe grav drag curve lop n}. Calls onHit(event) for each bounce.
+   * The path between bounces is the true curve and every bounce happens at its own moment, so the answer does not depend on where in
+   * a step the ball happened to land. That is what makes the same throw give the same shot.
    */
   step(b, dt, onHit) {
-    b.t += dt;
-    const sp0 = Math.hypot(b.vx, b.vy, b.vz),
-      k = 0.01 * sp0 * (0.033 / b.r),
-      mg = 0.00055 * (b.curve || 1); // drag, Magnus curve
-    /* a floor that is on its way somewhere pulls at the ball: see transit/onboard.js */
-    const f = this.push?.(b);
-    const ax = -k * b.vx + mg * (b.wy * b.vz - b.wz * b.vy) + (f ? f[0] : 0),
-      ay = -G - k * b.vy + mg * (b.wz * b.vx - b.wx * b.vz),
-      az = -k * b.vz + mg * (b.wx * b.vy - b.wy * b.vx) + (f ? f[1] : 0);
-    b.vx += ax * dt;
-    b.vy += ay * dt;
-    b.vz += az * dt;
-    let left = dt;
-    for (let n = 0; n < 6 && left > 1e-6; n++) {
-      const sp = Math.hypot(b.vx, b.vy, b.vz);
-      if (sp < 1e-5) break;
-      const L = sp * left,
-        ux = b.vx / sp,
-        uy = b.vy / sp,
-        uz = b.vz / sp;
-      let a = 0,
-        hit = false,
-        h;
-      for (let i = 0; i < 24; i++) {
-        h = this.near(b.x + ux * a, b.y + uy * a, b.z + uz * a, b.t, b.skip, true);
-        const gap = h.d - b.r;
-        if (gap < 5e-4) {
-          const vn =
-            (b.vx - (h.m ? h.m.vx : 0)) * h.nx +
-            (b.vy - (h.m ? h.m.vy : 0)) * h.ny +
-            (b.vz - (h.m ? h.m.vz : 0)) * h.nz;
-          if (vn < 0 || gap < -0.002) {
-            hit = true;
-            break;
-          }
-          a += Math.max(0.004, gap);
-          if (a >= L) {
-            a = L;
-            break;
-          }
-          continue;
-        }
-        if (a + gap >= L) {
-          a = L;
-          break;
-        }
-        a += gap;
+    const end = b.t + dt,
+      S = this.sup,
+      { x, y, z } = b,
+      lay = b.vx === 0 && b.vy === 0 && b.vz === 0;
+    let left = dt,
+      held = 0,
+      rub = 0,
+      flat = 0;
+    for (let n = 0; n < 14 && left > 1e-7; n++) {
+      pull(b);
+      /* a floor that is on its way somewhere pulls at the ball: see transit/onboard.js */
+      const f0 = this.push?.(b);
+      if (f0) {
+        P.x += f0[0];
+        P.z += f0[1];
       }
-      b.x += ux * a;
-      b.y += uy * a;
-      b.z += uz * a;
-      left -= a / sp;
-      if (!hit) break;
-      this.bounce(b, h, onHit);
-      left = Math.max(0, left - 1e-5);
+      let ax = P.x,
+        ay = P.y,
+        az = P.z;
+      for (let q = held > 1 ? 4 : 1; q-- && held; )
+        for (let i = 0; i < held; i++) {
+          const o = i * 3,
+            w = ax * S[o] + ay * S[o + 1] + az * S[o + 2];
+          if (w < 0) {
+            ax -= w * S[o];
+            ay -= w * S[o + 1];
+            az -= w * S[o + 2];
+          }
+        }
+      let h = left;
+      const far = (hypot(b.vx, b.vy, b.vz) + hypot(ax, ay, az) * h) * h;
+      if (far > STRIDE) h *= STRIDE / far;
+      const dx = (b.vx + (ax * h) / 2) * h,
+        dy = (b.vy + (ay * h) / 2) * h,
+        dz = (b.vz + (az * h) / 2) * h,
+        f = this.sweep(b, dx, dy, dz, h, end - left),
+        g = f > 1 ? 1 : f;
+      b.x += dx * g;
+      b.y += dy * g;
+      b.z += dz * g;
+      b.vx += ax * h * g;
+      b.vy += ay * h * g;
+      b.vz += az * h * g;
+      left -= h * g;
+      if (f > 1) continue;
+      b.t = end - left;
+      const C = this.con,
+        load = -(P.x * C.nx + P.y * C.ny + P.z * C.nz) * left;
+      if (this.bounce(b, C, load > 0 ? load : 0, onHit)) {
+        // it stays on this surface: for the rest of the step the surface carries it
+        if (held < 3) {
+          S[held * 3] = C.nx;
+          S[held * 3 + 1] = C.ny;
+          S[held++ * 3 + 2] = C.nz;
+        }
+        if (C.ny > 0.35) {
+          rub = Math.max(rub, this.skin(C.s, b.x, b.y, b.z, C.ny, C.p).roll ?? 1);
+          flat = Math.max(flat, C.m ? 0 : C.ny);
+        }
+      } else
+        for (let i = 0; i < held; i++) if (b.vx * S[i * 3] + b.vy * S[i * 3 + 1] + b.vz * S[i * 3 + 2] > 0.02) held = 0; // knocked off it
     }
-    if (b.y < this.seaY) {
-      b.wet = true;
+    b.t = end;
+    if (rub) {
+      // rolling. It slows down steadily and then stops for good, instead of creeping for ever
+      const v = hypot(b.vx, b.vy, b.vz),
+        k = v > 0 ? Math.max(0, 1 - (T.ball.roll * rub * dt) / v) : 0,
+        q = flat > 0.994 && v < 0.06 ? 0 : k;
+      b.vx *= q;
+      b.vy *= q;
+      b.vz *= q;
+      b.wx *= q;
+      b.wy *= q;
+      b.wz *= q;
+      if (q === 0 && lay && flat) {
+        // it lay still and friction is stronger than the slope: it does not creep either
+        b.x = x;
+        b.y = y;
+        b.z = z;
+      }
+    } else {
+      const q = 1 - T.ball.spinFade * dt;
+      b.wx *= q;
+      b.wy *= q;
+      b.wz *= q;
     }
+    if (b.y < this.seaY) b.wet = true;
   }
   /** what the ball just touched: the surface's own material, unless this patch of it is laid with something else */
   skin(s, x, y, z, ny = 1, p = null) {
@@ -642,127 +823,123 @@ export class Physics {
   part(s, p, x, y, z) {
     return p || this.pics[s] ? partAt(this, s, p, x, y, z) : null;
   }
-  bounce(b, h, onHit) {
-    let nx = h.nx,
-      ny = h.ny,
-      nz = h.nz;
-    const m = h.m,
-      Nx = nx,
-      Ny = ny,
-      Nz = nz,
-      mt = this.skin(h.s, b.x, b.y, b.z, ny, h.p);
-    const pen = b.r - h.d;
+  /** the ball has just touched h. load: how hard it leans on it besides. Returns true if it stays there rather than leaving */
+  bounce(b, h, load, onHit) {
+    const B = T.ball,
+      { nx, ny, nz, m } = h,
+      mt = this.skin(h.s, b.x, b.y, b.z, ny, h.p),
+      mvx = m?.vx || 0,
+      mvy = m?.vy || 0,
+      mvz = m?.vz || 0,
+      pen = b.r - h.d;
     if (pen > 0) {
-      b.x += nx * (pen + 1e-4);
-      b.y += ny * (pen + 1e-4);
-      b.z += nz * (pen + 1e-4);
+      b.x += nx * pen;
+      b.y += ny * pen;
+      b.z += nz * pen;
     }
-    const rx = b.vx - (m ? m.vx : 0),
-      ry = b.vy - (m ? m.vy : 0),
-      rz = b.vz - (m ? m.vz : 0),
-      v0 = rx * nx + ry * ny + rz * nz;
-    let vn = v0;
-    if (vn >= 0) return;
-    // tilt the surface by the slope of the exact spot. A slow, settling ball sits in the texture instead of being thrown by it
-    let kick = 0;
-    const live = Math.min(1, Math.max(0, (-vn - 0.5) / 1.2));
-    if (live > 0 && !m) {
-      const flat = Math.abs(ny) > 0.8,
-        h_ = Math.hypot(nx, nz) || 1,
-        ux = flat ? 1 : nz / h_,
-        uz = flat ? 0 : -nx / h_,
-        wx = flat ? 0 : (-ny * nx) / h_,
-        wy = flat ? 0 : h_,
-        wz = flat ? 1 : (-ny * nz) / h_,
-        [p, q] = slope(mt, flat ? b.x : b.x * ux + b.z * uz, flat ? b.z : b.y, this.sl),
-        ta = p * live,
-        tb = q * live;
-      nx += ux * ta + wx * tb;
-      ny += wy * tb;
-      nz += uz * ta + wz * tb;
-      const l = 1 / Math.hypot(nx, ny, nz);
-      nx *= l;
-      ny *= l;
-      nz *= l;
-      const w = rx * nx + ry * ny + rz * nz;
-      if (w >= -0.05) {
-        nx = Nx;
-        ny = Ny;
-        nz = Nz;
-      } else {
-        kick = Math.hypot(ta, tb);
-        vn = w;
-      }
-    }
-    let e = b.e * mt.e * (1 - 0.006 * Math.min(-vn, 25));
-    if (-vn < 0.55) e *= Math.max(0, (-vn - 0.12) / 0.43);
-    // velocity of the contact patch: v_t + w x (-r n)
+    const ix = b.vx,
+      iy = b.vy,
+      iz = b.vz,
+      rx = ix - mvx,
+      ry = iy - mvy,
+      rz = iz - mvz,
+      vn = rx * nx + ry * ny + rz * nz;
+    if (vn > 1e-9 || (vn >= 0 && load <= 0)) return false; // already leaving. Exactly 0 is lying on it
+    // a slow, settling ball calms down smoothly instead of ticking for ever
+    let w = (-vn - B.calmLo) / Math.max(0.01, B.calmHi - B.calmLo);
+    w = w < 0 ? 0 : w > 1 ? 1 : w * w * (3 - 2 * w);
+    let e = Math.min(0.985, b.e * mt.e * (1 - B.hard * Math.min(-vn, 30))) * w * (h.soft ? B.bin : 1);
+    const stays = e * -vn < 0.05;
+    if (stays) e = 0;
+    // speed of the skin of the ball where it touches: v_t + w x (-r n)
     const cx = -b.r * nx,
       cy = -b.r * ny,
-      cz = -b.r * nz;
-    let sx = rx - vn * nx + b.wy * cz - b.wz * cy,
+      cz = -b.r * nz,
+      sx = rx - vn * nx + b.wy * cz - b.wz * cy,
       sy = ry - vn * ny + b.wz * cx - b.wx * cz,
-      sz = rz - vn * nz + b.wx * cy - b.wy * cx;
-    const s = Math.hypot(sx, sy, sz),
-      ex = -vn < 0.55 ? 0 : b.ex;
-    let j = ((1 + ex) * s * 2) / 7;
-    const lim = mt.mu * (1 + e) * -vn;
+      sz = rz - vn * nz + b.wx * cy - b.wy * cx,
+      s = hypot(sx, sy, sz),
+      lim = mt.mu * ((1 + e) * -vn + load);
+    let j = ((1 + b.ex * w) * s * 2) / 7;
     if (j > lim) j = lim;
-    const q = s > 1e-6 ? -j / s : 0;
-    const jx = sx * q,
+    const q = s > 1e-6 ? -j / s : 0,
+      jx = sx * q,
       jy = sy * q,
       jz = sz * q;
-    let kx = 0,
-      ky = 0,
-      kz = 0;
-    if (b.lop && -vn > 1) {
-      const w = b.lop * -vn * Math.sin(b.t * 91.7 + b.x * 7);
-      kx = w * nz;
-      kz = -w * nx + w * 0.6 * ny;
-      ky = 0;
-    } // lopsided balls kick
-    b.vx += -(1 + e) * vn * nx + jx + kx;
-    b.vy += -(1 + e) * vn * ny + jy + ky;
-    b.vz += -(1 + e) * vn * nz + jz + kz;
-    if (kick) {
-      const o = (b.vx - (m ? m.vx : 0)) * Nx + (b.vy - (m ? m.vy : 0)) * Ny + (b.vz - (m ? m.vz : 0)) * Nz,
-        lo = -v0 * 0.12;
-      if (o < lo) {
-        b.vx += Nx * (lo - o);
-        b.vy += Ny * (lo - o);
-        b.vz += Nz * (lo - o);
+    let tx = rx - vn * nx + jx,
+      ty = ry - vn * ny + jy,
+      tz = rz - vn * nz + jz; // how it leaves, along the surface
+    if (!stays) {
+      if (mt.scrub) {
+        const k = 1 - mt.scrub * w;
+        tx *= k;
+        ty *= k;
+        tz *= k;
       }
-    } /* never into the wall */
+      const lean = hypot(nx, nz);
+      if (mt.comb && lean > 0.02) {
+        // ridges. (ux, uz): level, along the surface. On something nearly flat there is no up and down, so the effect fades out
+        const ux = nz / lean,
+          uz = -nx / lean,
+          a = tx * ux + tz * uz,
+          k = mt.combed * w * Math.min(1, lean / 0.2);
+        if (mt.comb === 'down') {
+          tx -= a * k * ux;
+          tz -= a * k * uz;
+        } else {
+          tx = a * ux + (tx - a * ux) * (1 - k);
+          ty *= 1 - k;
+          tz = a * uz + (tz - a * uz) * (1 - k);
+        }
+      }
+      if (b.lop) {
+        // the heavy side kicks: right, then left, then right. Always the same way round, so it can be learned
+        const k = b.lop * B.lop * w * ((b.n || 0) % 2 ? -1 : 1),
+          l = 1 / Math.sqrt(1 + k * k),
+          kx = ny * tz - nz * ty,
+          ky = nz * tx - nx * tz,
+          kz = nx * ty - ny * tx;
+        tx = (tx + kx * k) * l;
+        ty = (ty + ky * k) * l;
+        tz = (tz + kz * k) * l;
+      }
+    }
+    b.vx = mvx + tx - e * vn * nx;
+    b.vy = mvy + ty - e * vn * ny;
+    b.vz = mvz + tz - e * vn * nz;
     const f = 1 / (0.4 * b.r * b.r);
     b.wx += (cy * jz - cz * jy) * f;
     b.wy += (cz * jx - cx * jz) * f;
     b.wz += (cx * jy - cy * jx) * f;
-    if (-vn < 0.3) {
-      const d = 0.992,
-        ux = m ? m.vx : 0,
-        uz = m ? m.vz : 0;
-      b.vx = ux + (b.vx - ux) * d;
-      b.vz = uz + (b.vz - uz) * d;
-      b.wx *= d;
-      b.wy *= d;
-      b.wz *= d;
-    } // rolling
-    if (mt.stick) for (const q of ['vx', 'vy', 'vz', 'wx', 'wy', 'wz']) b[q] *= 1 - mt.stick; /* deep snow */
-    if (onHit && -vn > 0.12)
+    const o = hypot(b.wx, b.wy, b.wz) * b.r;
+    if (o > B.spinMax) {
+      const k = B.spinMax / o;
+      b.wx *= k;
+      b.wy *= k;
+      b.wz *= k;
+    }
+    // deep snow swallows most of every movement
+    if (mt.stick) for (const q of ['vx', 'vy', 'vz', 'wx', 'wy', 'wz']) b[q] *= 1 - mt.stick;
+    if (onHit && !stays) {
+      const x = b.x - nx * b.r,
+        y = b.y - ny * b.r,
+        z = b.z - nz * b.r;
       onHit({
         s: h.s,
-        p: this.part(h.s, h.p, b.x - Nx * b.r, b.y - Ny * b.r, b.z - Nz * b.r),
-        n: [Nx, Ny, Nz],
-        v: -v0,
-        x: b.x - Nx * b.r,
-        y: b.y - Ny * b.r,
-        z: b.z - Nz * b.r,
+        p: this.part(h.s, h.p, x, y, z),
+        n: [nx, ny, nz],
+        v: -vn, // how hard it hit
+        i: [ix, iy, iz], // how it came in
+        x,
+        y,
+        z,
         t: b.t,
         tone: mt.tone,
         m,
         skin: mt,
-        kick,
       });
+    }
+    return stays;
   }
 }
 export const newBall = (o = {}) => ({
@@ -775,10 +952,11 @@ export const newBall = (o = {}) => ({
   wx: 0,
   wy: 0,
   wz: 0,
-  r: 0.033,
+  r: BALL_R,
   e: 0.88,
   ex: 0.6,
   t: 0,
   ...o,
 });
-export const DT = 1 / 240;
+/** one tick of the game. The ball's path is exact however long the step is, so this is all it needs */
+export const DT = 1 / 60;

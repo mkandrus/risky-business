@@ -6,7 +6,7 @@ From McKane and Joice's talk, 24 December 2026. Read before touching attachment,
 - **Two things build a relationship**: risk (what you dared together) and familiarity (daily bouncing, countries shared). A ball can have a lot of one and little of the other. Each ball may weigh them differently
 - **Risk is not style.** Risk is how likely you are to lose the ball: water, slopes, height, hard throws, where you stand, a ball that ends up far away. Style is how you pulled it off
 - The bag is called **the scrotum**. That is what the family called the pouches on the trip. (The sling bag people wear is still a bag)
-- A ball that hardly knows you doesn't travel. It waits, grey in the scrotum, in the town where you left it. You can abandon it for good
+- *(Off for now: `SHY` in `story.js`.)* A ball that hardly knows you doesn't travel. It waits, grey in the scrotum, in the town where you left it. You can abandon it for good
 - Lost and abandoned balls you knew stay in the passport, under Lost balls, with a photo of you two
 - A dream that costs you the ball (the sea, a ride, the chapel) makes it a **relic**
 - One favorite at a time
@@ -54,7 +54,7 @@ All in `bond.js`. `bond` is still the total, so old saves and any `d.bond += n` 
 - Pace (`node assets-src/bond.test.mjs`): 5 throws to the first level for an ordinary player, 15 to the second, 45 to the third. Needs people's opinion
 
 ## Looking for your ball
-`search.js`. A ball you miss rolls until it stops, often 8 to 24 m away, and lies there. R asks around, and only a **witness** can answer: somebody it bounced past (4.5 m, in plain sight, not counting friends beside you as it leaves) or who stands near where it lies (6 m). They name a landmark, then point: their name and the ball light up for 5 seconds. Somebody standing by it can also hand it over. If nobody saw it, nobody knows, and nobody comes to help. J, "Stop looking" leaves it where it lies, waiting like any ball you left. Going away or taking another ball does the same. "Show me where my ball is" is a setting, off by default.
+`search.js`. A ball you miss rolls until it stops, often 8 to 24 m away, and lies there. E asks around, and only a **witness** can answer: somebody it bounced past (4.5 m, in plain sight, not counting friends beside you as it leaves) or who stands near where it lies (6 m). They name a landmark, then point: their name and the ball light up for 5 seconds. Somebody standing by it can also hand it over. If nobody saw it, nobody knows, and nobody comes to help. J, "Stop looking" leaves it where it lies, waiting like any ball you left. Going away or taking another ball does the same. "Show me where my ball is" is a setting, off by default.
 It still comes back by itself in matches, dare runs, online rooms, Rome and a new player's first lesson, where searching would stop the game.
 
 A loose ball stays where people can get to. `reach.js` walks each town once in the mind (a little per frame) to know every place you can stand. A bounce that heads for nowhere bounces back this way, and a ball that stops out of reach slips out. No invisible walls, and throws in the air are never touched. Water, buses, chimneys and gutters still take balls.

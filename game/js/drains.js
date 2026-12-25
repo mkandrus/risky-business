@@ -1,6 +1,7 @@
 // Gutters and grates as you see and use them. The rules, and where they are, stand in holes.js.
 // save.tools.hook: you have found a drain hook. A ball under a grate waits there: state 'left', wait.grate says which one.
 // Mixed into Game.prototype by game.js, so `this` is the game.
+import { T } from './tuning.js';
 import { THREE } from './render.js';
 import { clamp, damp } from './util.js';
 import { HOOK, holesOf, swallowed, camber } from './holes.js';
@@ -130,7 +131,7 @@ export const Drains = {
       k.join ||
       k.gift ||
       this.sneak ||
-      this.net?.room ||
+      this.net ||
       !['fly', 'loose', 'dribble'].includes(k.st)
     )
       return false;
@@ -181,7 +182,7 @@ export const Drains = {
         () =>
           window.game === this &&
           this.ui.say(
-            'Teo',
+            this.teo.name,
             'They open those with a drain hook. A red one. There has to be one lying about somewhere.',
             6,
           ),
@@ -190,12 +191,12 @@ export const Drains = {
     return true;
   },
   drainStep(dt) {
-    if (this.sneak || this.net?.room) return;
+    if (this.sneak || this.net) return;
     if (!this.holes) this.drainSet();
     if (this.hookFor !== this.save) this.hookSet();
     const k = this.you,
       p = k.a.pos;
-    if (k.st === 'loose' && k.sim && k.rest !== k.sim) camber(this.holes, k.sim, dt);
+    if (k.st === 'loose' && k.sim && !k.rest) camber(this.holes, k.sim, dt);
     /* the hook, if you walk up to it */
     this.hookNear =
       !!this.hookAt &&
@@ -227,7 +228,7 @@ export const Drains = {
         !k.join &&
         this.charge < 0;
     if (can && this.keys.KeyE && inBagFull(this.save))
-      return void (G.told ||= (this.ui.say('Teo', `Your scrotum is full. ${G.d.name} has to wait.`, 3), 1));
+      return void (G.told ||= (this.ui.say(this.teo.name, `Your scrotum is full. ${G.d.name} has to wait.`, 3), 1));
     if (can && this.keys.KeyE) {
       const L = (this.lifting ||= { h: G.h, t: 0 });
       L.t += dt;
@@ -268,8 +269,8 @@ export const Drains = {
     const G = this.grateNear;
     if (!G) return '';
     return this.save.tools?.hook
-      ? 'Hold <kbd>E</kbd>Hook the grate up'
+      ? '<kbd>E</kbd>Hold: hook the grate up'
       : 'The bars are too narrow. This needs a drain hook';
   },
 };
-const inBagFull = (S) => S.balls.filter((b) => b.state === 'pocket').length >= 8;
+const inBagFull = (S) => S.balls.filter((b) => b.state === 'pocket').length >= T.odds.bag;

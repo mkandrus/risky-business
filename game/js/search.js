@@ -1,5 +1,5 @@
 // A ball you don't catch is not thrown back to you. It bounces off, rolls, comes to rest somewhere, and lies there until you find it.
-// R asks around. Only somebody it bounced past, or who stands near where it lies, can tell you, then point, and hand it over if it is
+// E asks around. Only somebody it bounced past, or who stands near where it lies, can tell you, then point, and hand it over if it is
 // at their feet. If nobody saw it, nobody knows.
 // Not in matches, dare runs, online rooms or Rome, where waiting for you would spoil it: there it still comes back by itself.
 // Mixed into Game.prototype by game.js, so `this` is the game.
@@ -22,7 +22,7 @@ export const Search = {
       !this.run &&
       !this.sneak &&
       !this.tut &&
-      !this.net?.room
+      !this.net
     );
   },
   /** find out where one can stand in this town: a little every frame, so that it is known before the first ball is missed */
@@ -40,8 +40,18 @@ export const Search = {
       sp = Math.hypot(s.vx, s.vy, s.vz);
     L.t += dt;
     L.point = Math.max(0, L.point - dt);
-    if (k.rest === s) {
+    if (k.rest) {
+      k.ball.position.set(s.x, s.y, s.z);
       this.wakeStep(k);
+      const p = k.a.pos;
+      if (
+        k.rest &&
+        !this.bugnet &&
+        Math.hypot(s.x - p.x, s.z - p.z) < 0.85 &&
+        Math.abs(s.y - p.y) < 1.4 &&
+        this.handCan(k)
+      )
+        this.pickUp(k, () => Snd.sfx.catch());
       return true;
     }
     const R = (this.reach ||= new Reach(this.phys, this.cf, seedsOf(this.cf))).finish();
@@ -77,10 +87,23 @@ export const Search = {
       if (!L.how && keepIn(R, s, L, true) !== 'stay') return false;
       L.how ||= 'hand';
       k.rest = s;
+      k.lay();
       s.vx = s.vy = s.vz = s.wx = s.wy = s.wz = 0;
       L.at = [s.x, s.y, s.z];
     }
     return false;
+  },
+  /** take a ball that lies or bounces about into the hand */
+  pickUp(k, then) {
+    const s = k.b,
+      v = { x: s.vx, y: s.vy, z: s.vz };
+    this.foundIt(k);
+    k.st = 'hand';
+    k.tossed = false;
+    k.a.hold = 1;
+    k.a.reach = k.a.job = null;
+    k.a.catchNow(v, 0.7);
+    then?.();
   },
   /** near enough to pick up, and nothing in between */
   handCan(k) {
@@ -127,8 +150,7 @@ export const Search = {
   watchStep(dt) {
     const k = this.you,
       s = k.sim;
-    if (!s || !['fly', 'loose'].includes(k.st) || k.rest === s || (this.watchT = (this.watchT || 0) + dt) < 0.08)
-      return;
+    if (!s || !['fly', 'loose'].includes(k.st) || k.rest || (this.watchT = (this.watchT || 0) + dt) < 0.08) return;
     this.watchT = 0;
     k.saw ||= new Map();
     if (k.from && Math.hypot(s.x - k.from.x, s.z - k.from.z) < 4) return;
@@ -144,7 +166,7 @@ export const Search = {
     const last = all.filter((o) => k.saw?.has(o.name)).sort((a, b) => k.saw.get(b.name).t - k.saw.get(a.name).t)[0];
     return last ? { ...last, by: false, at: k.saw.get(last.name) } : null;
   },
-  /** R: did anybody see it? */
+  /** E: did anybody see it? */
   askWhere(k) {
     const L = k.look,
       s = k.sim,
@@ -184,6 +206,7 @@ export const Search = {
   },
   fetchIt(k) {
     k.rest = null;
+    k.lay(false);
     k.look.fetched = 1;
     this.toss(k, true);
   },

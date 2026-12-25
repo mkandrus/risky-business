@@ -1,36 +1,6 @@
 // Words and lists several files share: what Juno and Teo say, what balls dream of, and the dares.
 import { covers } from './parts.js';
 import { PLACES } from './places.js';
-export const LINES = {
-  juno: {
-    idle: [
-      'The wall is not your enemy. The wall is information.',
-      'I dreamt about the lamp post again.',
-      'Doctor Bounce is feeling dangerous today.',
-    ],
-    call: ['Okay. Watch my wrists.', 'Nobody breathe.', 'I have been thinking about this one since breakfast.'],
-    made: ['Clean. So clean.', 'Write that down.', 'Doctor Bounce, you beautiful sphere.'],
-    miss: ['The wind. Obviously the wind.', 'He was tired. We move on.', 'That was a warm-up. Legally.'],
-    you: ['Okay, that was actually sick.', 'I felt that in my knees.', 'Who taught you that?'],
-    youmiss: [
-      'It happens to the greats. And to you.',
-      'The ball forgives you. I might not.',
-      'So close to being cool.',
-    ],
-  },
-  teo: {
-    idle: [
-      'A bouncy ball is just a planet that believes in itself.',
-      'Kevin wants to see the ocean. Kevin does not know about the ocean.',
-      'I only play for the love. And for winning.',
-    ],
-    call: ['This one is for the grandmas on the balcony.', 'I will now do physics.', 'Kevin. Buddy. Trust me.'],
-    made: ['Poetry.', 'Kevin! KEVIN!', 'And they said get a real hobby.'],
-    miss: ['Kevin has free will.', 'I regret nothing.', 'That shot was ahead of its time.'],
-    you: ['My heart. My actual heart.', 'Frame it.', 'Ridiculous. Do it again never.'],
-    youmiss: ['A brave shape, though.', 'The street said no.', 'We have all been that throw.'],
-  },
-};
 export const DARES = Object.values(PLACES).flatMap((p) => p.dares.map(([id, t, c, pay]) => ({ id, t, c, pay })));
 export const NAMES = [
   'Michelangelo',

@@ -44,7 +44,7 @@ export const lostForGood = (b) =>
 /** who has it: the same person you would then play for it. [who, what they say, coat, hair, height] */
 const taker = (b) => {
   const q = strangerFor(b);
-  return [q.name, q.seen[knows(b) ? 0 : 1], q.look.teeCol, q.look.hairCol, 1];
+  return [q.name, q.seen[knows(b) ? 0 : 1], q.look.wear.top.colors.stripe || q.look.wear.top.colors.main, q.look.hair.color, 1];
 };
 
 /** You set off for a town: decide what became of the balls there, and write it down. { stays, moved, claimed, passing, who }

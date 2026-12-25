@@ -63,6 +63,6 @@ for (const mat of ['marble', 'pave', 'cobble'])
       'ms',
     );
     if (mat === 'marble') assert(go.off < 0.25 && still.off < 0.25, t + ' must come back on smooth ground');
-    if (mat === 'cobble') assert(still.off > walk('marble', t, 0).off, 'cobbles must matter');
+    if (mat === 'cobble') assert(go.off > walk('marble', t, pace).off + 0.03, 'cobbles must matter');
   }
 console.log('BOUNCE OK');

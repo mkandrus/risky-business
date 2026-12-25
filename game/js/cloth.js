@@ -1000,13 +1000,12 @@ class Strap {
       new THREE.BoxGeometry(0.036, 0.03, 0.01),
       new THREE.MeshStandardMaterial({ color: '#1c1b1f', roughness: 0.35, metalness: 0.3 }),
     );
-    this.buckle.castShadow = true;
+    this.buckle.castShadow = false; // it lies on the strap, which casts: its own shadow is never seen and costs two draws
     this.ring = [0, 1].map(() => {
       const r = new THREE.Mesh(
         new THREE.TorusGeometry(0.0165, 0.0034, 7, 16),
         onTop(new THREE.MeshStandardMaterial({ color: '#c9ccd2', roughness: 0.3, metalness: 0.6 }), 0.032),
       );
-      r.castShadow = true;
       return r;
     });
     this.bag = bag;

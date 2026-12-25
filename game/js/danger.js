@@ -2,10 +2,11 @@
 // It imagines the same throw many times, each a little off, with nobody there to catch it, and follows where the ball goes.
 // Water, long slopes, height and hard throws all count without any town having to say where they are.
 import { simulate } from './shots.js';
+import { BF } from './sim/state.js';
 import { clamp } from './util.js';
 import { swallowed } from './holes.js';
 import { pinched } from './tires.js';
-const STEP = 1 / 120,
+const STEP = 1 / 60,
   LONG = 8; /* seconds an imagined ball is followed */
 const wobble = (n) => 1 + (Math.random() - 0.5) * 2 * n;
 
@@ -16,6 +17,7 @@ export function imagine(phys, cf, b0) {
     s = Math.sin(a),
     p = wobble(0.08),
     b = {
+      ...BF,
       ...b0,
       wet: false,
       vx: (b0.vx * c - b0.vz * s) * p,
@@ -44,7 +46,6 @@ export function imagine(phys, cf, b0) {
       if (lost || still > 0.5) return false;
       if (Math.abs(q.x) > cf.bounds[0] || Math.abs(q.z) > cf.bounds[1] || q.y < -30) return false;
     },
-    STEP,
   );
   return { lost: lost || !!b.wet, drop: clamp(feet - low, 0, 30), away: Math.hypot(b.x - b0.x, b.z - b0.z) };
 }
@@ -100,13 +101,13 @@ export function dangerOf(list, speed, spot = 0, aim = 0) {
   return Math.round(d * 10) / 10;
 }
 /** What the risk would be, while you wind up. One imagined throw a frame: by turns as hard as the needle says, and at any strength at all.
- *  make(speed) gives the ball as it would leave your hand */
+ *  make(power) gives the ball as it would leave your hand, power 0 to 1 */
 export class Aim {
   constructor(phys, cf) {
     Object.assign(this, { phys, cf, list: [], any: [], way: null });
   }
-  think(make, speed, k = 1) {
-    const b = make(speed),
+  think(make, power, k = 1) {
+    const b = make(power),
       h = Math.hypot(b.vx, b.vz) || 1;
     /* looking somewhere else: start again */
     if (this.way && (b.vx * this.way[0] + b.vz * this.way[1]) / h < 0.99) this.list = [];
@@ -115,10 +116,10 @@ export class Aim {
     while (k-- > 0) {
       this.odd = !this.odd;
       const l = this.odd ? this.list : this.any;
-      l.push(imagine(this.phys, this.cf, this.odd ? b : make(3.5 + Math.random() * 13)));
+      l.push(imagine(this.phys, this.cf, this.odd ? b : make(Math.random())));
       if (l.length > 16) l.shift();
     }
-    this.speed = speed;
+    this.speed = Math.hypot(b.vx, b.vy, b.vz);
   }
   get wide() {
     return share(this.any);

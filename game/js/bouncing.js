@@ -5,6 +5,8 @@ import { THREE } from './render.js';
 import { push, HAND, PACE, EASE, TURN, REACH, ARM, UP, EARLY } from './rhythm.js';
 import { clamp, angleDiff } from './util.js';
 import { storyOf, grow, EVERYDAY } from './bond.js';
+import { DT } from './physics.js';
+import { MOVE } from './sim/state.js';
 import * as Snd from './audio.js';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const STROLL = 60; /* metres without it getting away: a quiet thing you two did */
@@ -28,13 +30,29 @@ export const Bouncing = {
   bounceTap() {
     const k = this.me;
     if (k.st === 'dribble') return void (k.dr.want = EARLY);
-    if (this.match || this.run || this.sneak || this.net?.room || this.cine || !k.data || k.data.house) return;
+    if (this.keys.ShiftLeft || !k.data) return;
+    if (this.match || this.run || this.sneak || this.net || this.cine || !k.data || k.data.house) return;
     if (k.st !== 'hand' || k.join || k.pend || k.pk || this.charge >= 0 || this.editing) return;
     const p = k.ball.position,
       q = k.spec();
-    k.sim = { x: p.x, y: p.y, z: p.z, vx: 0, vy: 0, vz: 0, wx: 0, wy: 0, wz: 0, ...q };
-    k.sim.t = this.phys.now;
+    /* from here on it is outside the simulation (BALL.HELD), and bounceBall moves it */
     k.st = 'dribble';
+    k.sim = {
+      ...q,
+      x: p.x,
+      y: p.y,
+      z: p.z,
+      vx: 0,
+      vy: 0,
+      vz: 0,
+      wx: 0,
+      wy: 0,
+      wz: 0,
+      t: this.phys.now,
+      tt: 0,
+      n: 0,
+      wet: 0,
+    };
     k.judge = null;
     k.a.hold = 0;
     k.tt = k.acc = 0;
@@ -47,6 +65,20 @@ export const Bouncing = {
     /* from a run you ease down to walking pace */
     if (this.wish) (this.wish.x *= PACE), (this.wish.z *= PACE);
     this.bouncePush(k);
+  },
+  /** its own physics while it lasts: the same steps the simulation takes */
+  bounceBall(k, dt) {
+    const s = k.sim;
+    k.tt += dt;
+    k.acc = Math.min(k.acc + dt, 0.2);
+    while (k.acc >= DT && k.st === 'dribble') {
+      k.acc -= DT;
+      this.phys.step(s, DT, (e) => this.onHit(k, e));
+    }
+    k.ball.position.set(s.x, s.y, s.z);
+    k.ball.spin(s, dt);
+    if (k.crushed) return void this.crush(k);
+    if (k.fell || this.drainCheck(k)) this.drainFall(k);
   },
   bouncePush(k) {
     const s = k.sim,
@@ -124,8 +156,9 @@ export const Bouncing = {
         [0, -1, -0.12],
       ],
     };
-    if (k.pk || D.hit > 1 || (D.hit && s.vy < 0 && s.y < h.y - 0.05 && off > 0.9) || k.tt > 60)
-      return this.bounceLost(k);
+    if (k.p.mode !== MOVE.GROUND && k.p.mode !== MOVE.LAND && D.hit)
+      return this.bounceLost(k); /* you jumped, or fell */
+    if (D.hit > 1 || (D.hit && s.vy < 0 && s.y < h.y - 0.05 && off > 0.9) || k.tt > 60) return this.bounceLost(k);
     if (!D.hit || off > 1) return;
     if (D.want > 0 && !D.then && s.y > h.y - UP) return this.bouncePush(k);
     /* nobody tapped: the hand takes it on its way down */
@@ -137,9 +170,7 @@ export const Bouncing = {
     k.a.job = null;
     this.pickUp(k, () => Snd.sfx.catch());
     this.persist();
-    if (!e) return;
-    if (k.join) k.join.keys.push(e);
-    else this.press(e);
+    if (e) this.press(e);
   },
   bounceLost(k) {
     const n = k.dr.n;
@@ -150,7 +181,6 @@ export const Bouncing = {
     k.stuck = 0;
     k.tossed = false;
     this.persist();
-    Snd.sfx.reach();
     this.fx.pop(V(k.sim.x, k.sim.y + 0.3, k.sim.z), n > 9 ? `Got away after ${n}` : 'Got away');
   },
 };

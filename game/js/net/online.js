@@ -1,0 +1,675 @@
+// The game with real people in it: puts everybody from a Room into a Game, draws them from session.view(), and turns events into sound,
+// sparks and words. While it is attached, game.net is this object; game.js asks it a few questions and leaves the rest alone.
+import { THREE } from '../render.js';
+import { Sim } from '../sim/sim.js';
+import { BALL, MAXP } from '../sim/state.js';
+import { BTN, pack } from '../sim/input.js';
+import { SIGS } from '../sim/signature.js';
+import { STATS } from '../cast/index.js';
+import { ABILITIES } from '../sim/abilities.js';
+import { newActor } from '../anim/pick.js';
+import { standIn } from '../cast/index.js';
+import { find } from './cast.js';
+import { BallMesh, kindOf, traitOf } from '../ball.js';
+import { Judge, sentence, risk } from '../shots.js';
+import { newCall } from '../loop.js';
+import { catchDist } from '../sim/throw.js';
+import { esc } from '../ui.js';
+import * as Snd from '../audio.js';
+import { clamp, damp } from '../util.js';
+import { Rules } from './rules.js';
+import { digest } from './digest.js';
+const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
+const IDS = Array.from({ length: MAXP }, (_, i) => 'p' + i),
+  CREW = ['you', 'juno', 'teo'],
+  // the last one is not 'sea': that is the offline swim, with a ball that drifts. Online the sea just keeps it until the rules bring it back
+  MODES = ['none', 'hand', 'fly', 'loose', 'held'];
+export const looks = CREW;
+const WAITS = new Set([
+  'release',
+  'throw',
+  'hit',
+  'catch',
+  'steal',
+  'fumble',
+  'spun',
+  'ability',
+  'whiff',
+  'sigthrow',
+  'sig',
+  'sigend',
+  'sigturn',
+]);
+/** a colour for every seat: on the name above the head, and in the lobby */
+export const COLORS = ['#ff7a3d', '#7fe3c8', '#ffd23f', '#ff8fc0', '#7cc4ff', '#c6f04d', '#c9a6ff', '#ffffff'];
+/** something BallMesh can draw, whatever the other side sent */
+const drawable = (b) => ({
+  bond: 0,
+  ...b,
+  kind: kindOf(b) ? b.kind : 'swirl',
+  trait: traitOf(b) ? b.trait : 'true',
+  seed: Number.isFinite(b.seed) ? b.seed : 7,
+  scuffs: [],
+});
+const scrap = (o) => {
+  o.removeFromParent();
+  o.traverse((q) => {
+    for (const m of [].concat(q.material || [])) m.dispose?.();
+    q.skeleton?.dispose?.();
+  });
+};
+/** a body nobody needs any more. The new ones share outfits and count who wears them, so they put themselves away */
+const bury = (a) => {
+  if (a.body?.dispose) return a.body.dispose();
+  a.root.traverse((o) => o.geometry?.dispose());
+  a.face_?.tex.dispose();
+  scrap(a.root);
+};
+/** what somebody was lent for this turn, in words */
+const gets = (l) =>
+  [
+    l.sig && SIGS[l.sig].name,
+    l.kind && ABILITIES[l.kind].name,
+    ...STATS.filter(([k]) => k in l).map(([, name]) => name),
+  ].filter(Boolean);
+/** a real person, with the same face as Kid in game.js: st, sim and pend can be read, but nobody can write to the simulation online */
+class NetKid {
+  constructor(net, slot, seat) {
+    const g = net.game,
+      me = slot === net.room.slot;
+    Object.assign(this, { game: g, net, slot, id: IDS[slot], name: seat.name, human: me, person: true, letters: 0 });
+    Object.assign(this, {
+      put: {},
+      judge: null,
+      did: {},
+      tt: 0,
+      jy: 0,
+      goal: null,
+      call: null,
+      far: 0,
+      stuck: 0,
+      steps: new Set(),
+    });
+    // what belongs to this person. `data` and `ball` below are what they are playing with, which may be a friend's
+    this.owned = me && !seat.person ? net.ball : drawable(seat.ball);
+    this.embody(seat);
+    this.mesh = new BallMesh(g.R, this.owned);
+    g.R.scene.add(this.mesh);
+    this.wear = JSON.stringify([seat.look, seat.ball]);
+    this.off = V();
+    this.offT = 0;
+  }
+  get p() {
+    return this.net.session.sim.players[this.slot];
+  }
+  get b() {
+    return this.net.session.sim.balls[this.slot];
+  }
+  /** the person whose ball this one holds or has thrown */
+  get lender() {
+    return (this.b.own && this.net.kids[this.b.own - 1]) || this;
+  }
+  get ball() {
+    return this.lender.mesh;
+  }
+  get data() {
+    return this.lender.owned;
+  }
+  get st() {
+    return MODES[this.b.mode];
+  }
+  set st(v) {}
+  get sim() {
+    const m = this.b.mode;
+    return m === BALL.FLY || m === BALL.LOOSE ? this.b : null;
+  }
+  set sim(v) {}
+  get pend() {
+    return this.p.thr > 0 ? this.p : null;
+  }
+  set pend(v) {}
+  spec() {
+    const t = this.b;
+    return {
+      r: t.r,
+      e: t.e,
+      ex: t.ex,
+      lop: t.lop,
+      curve: t.curve,
+      grav: t.grav,
+      drag: t.drag,
+      kind: t.kind,
+      lvl: t.lvl,
+      skip: this.id,
+    };
+  }
+  /** they changed their ball or their clothes */
+  /** the body they play with: the look, the way of moving and the throwing hand of seat.pick (an id from cast/) */
+  embody(seat) {
+    const g = this.net.game,
+      was = this.a;
+    this.pick = seat.pick;
+    const who = seat.pick && find(seat.pick); // also somebody made in the game
+    if (who) this.crew = standIn(who);
+    else this.crew = CREW.includes(seat.look?.crew) ? seat.look.crew : CREW[this.slot % 3];
+    this.a = newActor(g.crew[this.crew], this.crew, g.phys, who);
+    g.lit?.(this.a.root);
+    if (was) {
+      this.a.pos.copy(was.pos);
+      Object.assign(this.a, { yaw: was.yaw, face: was.yaw, gy: was.gy, hold: was.hold, look: was.look });
+      this.a.root.position.copy(was.root.position);
+      this.a.root.quaternion.copy(was.root.quaternion);
+      bury(was);
+    }
+    g.R.scene.add(this.a.root);
+  }
+  update(seat) {
+    this.name = seat.name;
+    if (seat.pick !== this.pick) this.embody(seat);
+    const w = JSON.stringify([seat.look, seat.ball]);
+    if (w === this.wear) return;
+    this.wear = w;
+    this.owned = this.human && !seat.person ? this.net.ball : drawable(seat.ball);
+    this.mesh.dress(this.owned);
+  }
+  dispose() {
+    this.tag?.remove();
+    bury(this.a);
+    scrap(this.mesh);
+  }
+}
+export class Online {
+  constructor(game, room) {
+    Object.assign(this, { game, room, session: null, kids: [], rule: { mode: room.mode, turn: -1, phase: '' } });
+    const { phys, cf, place } = game;
+    // the same town, but with eight places for people instead of the three kids
+    this.movers = phys.movers;
+    phys.movers = phys.movers.filter((m) => !m.crew);
+    for (const i of IDS) phys.surf[i] = { label: 'somebody', mat: 'body', call: false, risk: 2 };
+    this.sim = new Sim(phys, { ids: IDS, clamp: cf.walk, respawn: cf.respawn, floorY: Math.max(-14, cf.seaY - 2) });
+    this.ball =
+      game.you.data ||
+      drawable({ name: 'Loaner', kind: 'swirl', trait: 'true', col: ['#ff5a1f', '#ffd23f', '#fff1d6'] });
+    this.world = {
+      sim: this.sim,
+      rules: new Rules({ surf: phys.surf, place, cf, phys }),
+      digest: digest(this.sim, place.name),
+      safe: cf.safe,
+      callable: (id) => !!phys.surf[id]?.call,
+      spawn: (slot) => {
+        const [x, z, yaw] = cf.start[slot % cf.start.length],
+          k = Math.floor(slot / cf.start.length);
+        return { x: x - k * 0.9, y: phys.ground(x - k * 0.9, 1.5, z + k * 0.8, 0, 'crew'), z: z + k * 0.8, yaw };
+      },
+    };
+  }
+  /** the session has the host's state: step in */
+  attach(session) {
+    const g = this.game;
+    this.session = session;
+    this.kept = { sim: g.sim, session: g.session, kids: g.kids, you: g.you, me: g.me, match: g.match, st: g.you.st };
+    for (const k of g.kids) k.a.root.visible = k.ball.visible = false;
+    Object.assign(g, {
+      net: this,
+      sim: session.sim,
+      session,
+      kids: [],
+      match: null,
+      run: null,
+      dare: null,
+      call: null,
+      editing: false,
+    });
+    this.soon = [];
+    session.on((e) => this.hear(e));
+    this.unroom = this.room.on((w) => w === 'change' && this.seats());
+    this.shown = false;
+    // when the page is hidden browsers stop drawing it, but the others still need us
+    this.beat = this.heart(() => document.hidden && this.session && session.advance(0, this.say(true)));
+    this.seats();
+    this.score();
+  }
+  heart(f) {
+    try {
+      const u = URL.createObjectURL(new Blob(['setInterval(()=>postMessage(0),15)'], { type: 'text/javascript' })),
+        w = new Worker(u);
+      w.onmessage = f;
+      return () => (w.terminate(), URL.revokeObjectURL(u));
+    } catch {
+      const t = setInterval(f, 15);
+      return () => clearInterval(t);
+    }
+  }
+  /** a name above every head but our own. Words on the page, not in the picture: sharp at any quality */
+  names(cam) {
+    if (!this.tags) {
+      this.tags = document.createElement('div');
+      this.tags.className = 'tags';
+      this.game.R.r.domElement.after(this.tags); // over the picture, under everything the game says
+    }
+    const at = V(),
+      g = this.game,
+      quiet = g.ui.open || g.mode !== 'play' || !!g.cine;
+    for (const k of g.kids) {
+      if (k.human) continue;
+      const seat = this.room.seats[k.slot];
+      let e = k.tag;
+      if (!e) {
+        e = k.tag = document.createElement('b');
+        e.style.setProperty('--c', COLORS[k.slot]);
+        this.tags.append(e);
+      }
+      const words = seat?.here === false ? `${k.name} (away)` : k.name;
+      if (e.textContent !== words) e.textContent = words; // never as HTML: other people chose it
+      const p = k.a.pos,
+        far = cam.position.distanceTo(p);
+      at.set(p.x, p.y + 2.02, p.z).project(cam);
+      const seen = !quiet && at.z < 1 && Math.abs(at.x) < 1.1 && Math.abs(at.y) < 1.1;
+      e.style.display = seen ? '' : 'none';
+      if (!seen) continue;
+      const x = (at.x * 0.5 + 0.5) * innerWidth,
+        y = (0.5 - at.y * 0.5) * innerHeight,
+        s = clamp(9 / far, 0.72, 1.15);
+      e.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) translate(-50%,-100%) scale(${s.toFixed(2)})`;
+      e.classList.toggle('turn', this.rule.mode === 'horse' && this.rule.turn === k.slot);
+    }
+  }
+  /** everything as it was */
+  detach() {
+    const g = this.game;
+    this.tags?.remove();
+    this.tags = null;
+    this.beat?.();
+    this.unroom?.();
+    for (const k of this.kids) k?.dispose();
+    g.phys.movers = this.movers;
+    if (!this.kept) return;
+    const { st, ...was } = this.kept; // eslint-disable-line no-unused-vars
+    Object.assign(g, was, { net: null, call: null, editing: false, zone: null });
+    g.youAre(); // perhaps somebody else than before: picks change while playing
+    for (const k of g.kids) {
+      k.a.root.visible = true;
+      k.ball.visible = k.st !== 'none';
+    }
+    g.world.x.visible = false;
+    g.ui.score(null);
+    g.phys.now = g.sim.t;
+    this.session = null;
+  }
+  /** one body for everybody who is in the simulation */
+  seats() {
+    const g = this.game;
+    if (!this.session) return;
+    for (let s = 0; s < MAXP; s++) {
+      const on = !!this.session.sim.players[s].on,
+        seat = this.room.player(s); // whoever has the turn, if several people sit there
+      if (!on && this.kids[s]) {
+        this.kids[s].dispose();
+        this.kids[s] = null;
+      } else if (on && !this.kids[s] && seat) {
+        const k = (this.kids[s] = new NetKid(this, s, seat)),
+          p = this.session.sim.players[s];
+        g.phys.surf[IDS[s]] = { label: k.name, mat: 'body', call: false, risk: 2 };
+        k.a.pos.set(p.x, p.y, p.z);
+        k.a.yaw = k.a.face = p.yaw;
+      } else if (this.kids[s] && seat) this.kids[s].update(seat);
+    }
+    g.kids = this.kids.filter(Boolean);
+    const me = this.kids[this.room.slot];
+    if (me) {
+      g.you = g.me = me;
+      if (!this.shown) {
+        this.shown = true;
+        g.yaw = me.p.yaw;
+        g.ct.set(me.a.pos.x, me.a.pos.y + 1.4, me.a.pos.z);
+        g.cp.copy(g.ct);
+      }
+    }
+  }
+  get ready() {
+    return this.kids[this.room.slot] ? true : false;
+  }
+  // ---------- questions from game.js ----------
+  /** our input for this frame */
+  say(idle) {
+    const g = this.game,
+      l = [];
+    l[this.room.slot] = idle || !this.ready ? pack({ yaw: g.yaw }) : g.inputOf(g.me);
+    return l;
+  }
+  /** before everything else in a frame */
+  frame() {
+    const s = this.session,
+      q = this.world.rules.s,
+      R = this.rule;
+    // back after losing the connection: whatever the rules said in the meantime, this is where the match is now
+    if (R.mode !== q.mode || R.turn !== q.turn || R.phase !== q.phase || (R.turn >= 0 && R.person !== q.person)) {
+      R.mode = q.mode;
+      if (q.turn < 0) Object.assign(R, { turn: q.turn, phase: q.phase });
+      else this.ruled({ what: 'turn', slot: q.turn, person: q.person, phase: q.phase, call: q.call, spot: q.spot, loan: q.phase === 'copy' ? q.shot : null }); // prettier-ignore
+    }
+    if (this.on_ !== (this.on_ = s.sim.players.reduce((a, p) => a * 2 + p.on, 1))) this.seats();
+    const c = this.game.me.call;
+    if (!this.game.editing && this.ready && c !== this.sent) {
+      this.sent = c;
+      if (this.rule.phase !== 'copy' || this.rule.turn !== this.room.slot) s.ask({ type: 'call', call: c });
+    }
+  }
+  /** a key was pressed. true: it is dealt with, or means nothing online */
+  press(c) {
+    const g = this.game,
+      R = this.rule,
+      me = this.room.slot;
+    if (g.editing) return false;
+    if (c === 'KeyC') {
+      if (R.mode === 'horse' && R.turn >= 0 && (R.turn !== me || R.phase === 'copy')) {
+        g.ui.say(this.who(R.turn), R.turn === me ? 'You have to match it.' : 'Not your turn yet.', 2.2);
+        return true;
+      }
+      return false;
+    }
+    if (c === 'KeyR') {
+      // the signature move, also in flight. A ball that lies about, or has been away for long, comes back instead
+      const b = g.me.b,
+        away = b.mode === BALL.LOOSE || (b.mode === BALL.FLY && b.tt > 2.5 && !b.sig && !b.sigR);
+      g.pulse |= away ? BTN.RECALL : BTN.SIG;
+      return true;
+    }
+    return ['KeyG', 'KeyE', 'KeyB', 'KeyT'].includes(c);
+  }
+  /** the hints on screen, without those for things that only exist when you play alone */
+  hints(h, list) {
+    const R = this.rule,
+      me = this.room.slot,
+      wait = R.mode === 'horse' && R.turn >= 0 && (R.turn !== me || R.phase === 'copy');
+    const l = h.filter((x) => !/<kbd>(E|G|B|J)<\/kbd>/.test(x) && !(wait && x.includes('<kbd>C</kbd>')));
+    if (R.mode === 'horse' && R.turn >= 0 && R.turn !== me) l.unshift(`${esc(this.who(R.turn))}'s turn`);
+    if (this.mate()) l.push('<kbd>Space</kbd>Catch');
+    if (list || !l.length) l.push('<kbd>Tab</kbd>Room');
+    return l;
+  }
+  /** somebody else's ball is coming our way and we may catch it */
+  mate() {
+    const s = this.session?.sim,
+      p = s?.players[this.room.slot];
+    if (!p?.share || p.wind || p.thr || s.balls[p.slot].mode > BALL.HAND) return false;
+    // with empty hands the button can only mean this. With a ball in your hand it has to be about to hit you
+    const near = s.balls[p.slot].mode === BALL.NONE ? 8 : 2.4;
+    return s.balls.some(
+      (b) =>
+        b.slot !== p.slot &&
+        (b.mode === BALL.FLY || b.mode === BALL.LOOSE) &&
+        catchDist(p, b) < near &&
+        (near > 3 || (p.x - b.x) * b.vx + (p.z - b.z) * b.vz > 0),
+    );
+  }
+  menu() {
+    this.onmenu?.();
+  }
+  who(slot, person) {
+    return this.room.player(slot, person)?.name || 'Somebody';
+  }
+  /** more than one person at our computer: then "you" is not enough */
+  get many() {
+    return this.world.rules.s.n.filter((q) => q.slot === this.room.slot).length > 1;
+  }
+  /** what everybody's body shows, beyond where it is. Ours is done by control() in loop.js */
+  body(k, dt) {
+    const p = k.p,
+      a = k.a;
+    a.hold = k.b.mode === BALL.HAND ? 1 : 0;
+    // somewhere else at once: planted feet and loose cloth start again there
+    if (k.hops !== (k.hops = this.session.view(k.slot).leaps)) a.an?.reset();
+    if (k.human) return;
+    const fly = !!k.sim;
+    a.wantReady = fly;
+    a.wind = damp(a.wind, p.wind ? 0.72 + 0.28 * p.power : 0, p.wind ? 17 : 24, dt);
+    a.full = p.wind ? p.power : 0;
+    a.back = p.wind || p.thr ? p.back : a.swing > 0.4 ? 0 : a.back;
+    a.look = fly ? k.ball.position : p.wind ? V(p.aimx, p.aimy, p.aimz) : null;
+    if (fly) {
+      const b = k.b,
+        d = Math.hypot(b.x - p.x, b.y - p.y - 1.2, b.z - p.z);
+      a.reach = d < 2.3 && b.tt > 0.25 ? V(b.x, b.y, b.z) : null;
+      a.two = b.y - p.y < 1.55;
+    } else a.reach = null;
+  }
+  /** a ball that is being played with, drawn with the look of whoever it belongs to */
+  drawBall(k, dt) {
+    this.due();
+    // friends' balls are drawn a moment behind, so ask the session what to show and not the simulation
+    let s = -1;
+    for (const h of this.kids) {
+      const v = h && this.session.view(h.slot);
+      if (v?.mode && ((v.own && this.kids[v.own - 1]) || h) === k) s = h.slot;
+    }
+    const m = k.mesh,
+      h = this.kids[s],
+      b = h && this.session.sim.balls[s],
+      v = h && this.session.view(s);
+    m.visible = !!b && v.mode !== BALL.HELD;
+    if (b) m.scale.setScalar(b.r);
+    if (!m.visible) return void (k.was = 0);
+    if (v.mode === BALL.HAND) {
+      m.position.copy(h.a.hand);
+      m.quaternion.premultiply(new THREE.Quaternion().setFromAxisAngle(V(1, 0, 0), dt * 0.5));
+      k.was = 1;
+      return;
+    }
+    if (k.was === 1) {
+      // from where the hand was drawn to where the ball really is
+      k.off.set(m.position.x - v.bx, m.position.y - v.by, m.position.z - v.bz);
+      if (k.off.length() > 1.5) k.off.set(0, 0, 0);
+      k.offT = 0.1;
+    }
+    k.was = 2;
+    if (k.leaps !== (k.leaps = v.leaps)) k.offT = 0; // it is somewhere else at once: nothing to smooth
+    m.position.set(v.bx, v.by, v.bz);
+    if (k.offT > 0) {
+      const q = 1 - k.offT / 0.1;
+      m.position.addScaledVector(k.off, 1 - q * q * (3 - 2 * q));
+      k.offT -= dt;
+    }
+    m.spin(b, dt);
+    if (k.human) k.tt = b.tt;
+  }
+  // ---------- events ----------
+  /** what a friend did with a ball waits until their ball is drawn doing it. If it is taken back before that, nobody ever knew */
+  hear(e) {
+    if (e.type === 'undo') this.soon = this.soon.filter((q) => q.key !== e.key);
+    const v =
+      e.first && e.slot !== this.room.slot && WAITS.has(e.type) && this.kids[e.slot] && this.session.view(e.slot);
+    if (v && v.at < e.tick + 0.5) this.soon.push({ ...e });
+    else this.happened(e);
+  }
+  due() {
+    if (!this.soon.length) return;
+    const now = this.soon.filter((e) => !this.kids[e.slot] || this.session.view(e.slot).at >= e.tick + 0.5);
+    if (!now.length) return;
+    this.soon = this.soon.filter((e) => !now.includes(e));
+    for (const e of now) this.happened(e);
+  }
+  happened(e) {
+    const g = this.game,
+      k = this.kids[e.slot],
+      me = !!k?.human;
+    if (e.type === 'rule') return this.ruled(e);
+    if (e.type === 'undo') {
+      const [slot, type, tick] = e.key.split(/[:#]/); // the tick it had when it was first shown
+      g.tfx?.undo(+slot, type, +tick);
+    }
+    // each thing is shown once, the moment we first believe it. If it turns out wrong, the spark was a small lie nobody minds
+    if (!k || !e.first || e.type === 'undo') return;
+    if (this.session.cur - e.tick > 24) return; // news from long ago, after a bad moment in the connection
+    g.tfx?.begin({ ...e, tick: +e.key.split(/[:#]/)[2] }, false);
+    const at = k.a.pos,
+      f = g.fx,
+      t = e.type;
+    if (t === 'hit') {
+      // the ball may be in a hand again by now, and onHit wants one in the air
+      const was = Object.getOwnPropertyDescriptor(k, 'sim');
+      if (!k.sim) Object.defineProperty(k, 'sim', { value: k.b, configurable: true });
+      try {
+        g.onHit(k, e.e);
+      } finally {
+        if (!was) delete k.sim;
+      }
+    } else if (t === 'wind') me && g.windUp();
+    else if (t === 'cancel') me && Snd.tension(-1);
+    else if (t === 'release') {
+      if (me) g.letGo(k, e);
+      else {
+        k.a.wind = 1;
+        k.a.back = e.back ? 1 : 0;
+        k.a.throwNow();
+      }
+    } else if (t === 'throw') {
+      k.judge = new Judge((me && k.call) || newCall());
+      k.did = { back: !!e.back, spin: false, jump: false };
+      k.done = false;
+      k.from = { x: at.x, y: at.y, z: at.z, sim: { ...k.b } };
+      k.steps.clear();
+      Snd.sfx.throw(clamp(Math.hypot(k.b.vx, k.b.vy, k.b.vz) / 17) * (me ? 1 : 0.5));
+      if (me) g.thrown(k);
+    } else if (t === 'catch') this.grabbed(k, e, me, e.loose);
+    else if (t === 'steal') {
+      this.grabbed(k, e, me, false);
+      f.pop(V(e.x, e.y + 0.3, e.z), e.keep ? 'Got it!' : 'Knocked back!', e.keep ? 'gold' : '');
+    } else if (t === 'fumble') me && g.bobble(k, e);
+    else if (t === 'spun') {
+      k.did.spin = true;
+      f.pop(V(at.x, at.y + 2, at.z), 'Spun!', 'mint');
+      if (me) Snd.sfx.throw(0.5);
+    } else if (t === 'jump' || (t === 'land' && e.v > 3)) {
+      if (me) Snd.sfx.step(1);
+      f.puff(at, V(0, 1, 0), 2, 0.25);
+    }
+  }
+  grabbed(k, e, me, loose) {
+    const v = V(e.vx, e.vy, e.vz),
+      g = this.game;
+    k.a.catchNow(v);
+    k.a.reach = null;
+    Snd.sfx.catch();
+    if (me && !loose) g.juiceCatch(k, e.d, v, V(e.x, e.y, e.z));
+  }
+  /** the rules said something. It is final, and everybody hears the same */
+  ruled(e) {
+    const g = this.game,
+      ui = g.ui,
+      R = this.rule,
+      me = e.slot === this.room.slot,
+      n = this.who(e.slot, e.person),
+      w = e.what,
+      surf = g.phys.surf,
+      mine = this.kids[this.room.slot];
+    if (w === 'start') {
+      Object.assign(R, { mode: e.mode, turn: -1, person: 0, phase: '' });
+      this.seats();
+      this.setCall(null);
+      g.world.x.visible = false;
+      ui.stamp(
+        { free: 'Free play', catch: 'Catch', horse: 'Risky Business' }[e.mode],
+        {
+          free: '',
+          catch: 'One ball for everybody',
+          horse: 'Miss their shot, take a letter',
+        }[e.mode],
+        'big',
+        3,
+      );
+    } else if (w === 'turn') {
+      Object.assign(R, { turn: e.slot, person: e.person || 0, phase: e.phase });
+      this.seats();
+      g.world.x.visible = !!e.spot;
+      if (e.spot) g.world.x.position.set(e.spot[0], e.spot[1] + 0.015, e.spot[2]);
+      this.setCall(me && e.phase === 'copy' ? { ...newCall(), ...e.call } : null);
+      if (e.phase === 'set') ui.stamp(me && !this.many ? 'Your call' : `${n}'s call`, '', 'good', 1.6);
+      else
+        ui.stamp(
+          me ? (this.many ? `${n}'s turn` : 'Your turn') : n,
+          me
+            ? e.loan && gets(e.loan).length
+              ? `You get: ${gets(e.loan).join(', ')}`
+              : 'From the X'
+            : 'has to match it',
+          'good',
+          2.2,
+        );
+    } else if (w === 'called') {
+      if (e.call && !me) ui.say(n, sentence(e.call, surf), 3);
+    } else if (w === 'made') {
+      ui.stamp(
+        me ? (e.risk >= 8 ? 'Unreal!' : 'Landed it') : `${n} made it`,
+        sentence(e.call, surf, 'they'),
+        e.risk >= 8 ? 'big' : 'good',
+        1.9,
+      );
+      Snd.sfx.land(e.risk);
+      this.kids[e.slot]?.a.emote(e.risk >= 7 ? 'big' : 'pump', 1.2);
+      if (me) this.setCall(null);
+    } else if (w === 'missed') {
+      ui.stamp(
+        me ? 'Bail' : `${n} missed`,
+        {
+          air: 'Touched the ground',
+          flair: 'Forgot a trick',
+          early: 'Caught before it was done',
+          stolen: 'Somebody took it',
+        }[e.why] || '',
+        'bad',
+        1.6,
+      );
+      if (me) {
+        Snd.sfx.bail();
+        this.setCall(null);
+      }
+      this.kids[e.slot]?.a.emote('bail', 1.2);
+    } else if (w === 'letter') {
+      Snd.sfx.letter();
+      ui.say(n, e.out ? 'I am out.' : `${'RISKY'.slice(0, e.n)}. Fine.`, 2.6);
+    } else if (w === 'win') {
+      Object.assign(R, { turn: -1, phase: 'over' });
+      g.world.x.visible = false;
+      this.setCall(null);
+      if (e.slot >= 0)
+        ui.stamp(
+          me && !this.many ? 'You win' : `${n} wins`,
+          this.room.hosting ? 'Press Tab to play again' : '',
+          me ? 'win' : 'lose',
+          3,
+        );
+      if (e.slot >= 0 && this.kids[e.slot]) this.kids[e.slot].a.cheer = 2;
+      this.onwin?.(e.slot);
+    } else if (w === 'rally') {
+      if (mine && e.n > 1) g.fx.pop(V(mine.a.pos.x, mine.a.pos.y + 2.2, mine.a.pos.z), `${e.n} in a row`, 'gold');
+    } else if (w === 'dropped') ui.stamp(`${e.n} in a row`, 'Again', 'good', 2);
+    else if (w === 'notfrom' && me) ui.say(g.juno.name, 'From the X.', 2.4);
+    else if (w === 'warmup' && me) ui.say(g.juno.name, 'Press C to call it.', 2.4);
+    else if (w === 'slow') ui.say(n, 'Too slow. Next!', 2);
+    this.score();
+  }
+  setCall(c) {
+    const k = this.kids[this.room.slot];
+    this.game.call = c;
+    this.game.editing = false;
+    if (k) k.call = c;
+    this.sent = c;
+  }
+  /** letters on top of the screen */
+  score() {
+    const s = this.world.rules.s;
+    if (s.mode !== 'horse' || !s.n.length) return this.game.ui.score(null);
+    const l = s.n.map((q) => ({
+      name: this.who(q.slot, q.person),
+      letters: q.letters,
+      slot: q.slot,
+      person: q.person,
+    }));
+    this.game.ui.score({ players: l, cur: l.find((q) => q.slot === s.turn && q.person === s.person) });
+  }
+  /** how risky somebody's call is, for the interface */
+  risk(c) {
+    return risk(c, this.game.phys.surf);
+  }
+}

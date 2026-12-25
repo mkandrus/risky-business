@@ -4,6 +4,7 @@ import { THREE, decodeGeo, streetMat } from '../render.js';
 import { PLACES } from '../places.js';
 import * as Snd from '../audio.js';
 import { esc } from '../ui.js';
+import { hints } from '../ui/hints.js';
 import { clamp, smooth, damp } from '../util.js';
 import { CITIES } from './cities.js';
 import { ATTENTION } from './rules.js';
@@ -11,7 +12,7 @@ import { size, furniture } from './plan.js';
 import { makeRide, words } from './ride.js';
 import { chain } from './trouble.js';
 import { LINES, LINE_PLACES, lineId, cityOf, doorsOf, reachOf, openWindow, custom, DOOR_H, DEEP, GAP } from './lines.js';
-import { lookOf, faceOf, doesOf, GUARD } from './folk.js';
+import { wearOf, moodOf, doesOf, GUARD } from './folk.js';
 import { pack } from './box.js';
 Object.assign(PLACES, LINE_PLACES);
 const SPEED = 1.1, /* m/s2, setting off */
@@ -94,14 +95,13 @@ export class Onboard {
           name: p.name,
           at: [x, 0, z],
           yaw,
-          size: child ? 0.68 : 0.97,
           sits: sits && !child ? 1 : 0,
           greets: 0,
           risk: 3.5,
           hat: p.tags.includes('hat') ? `${p.name.replace(/^The /, 'the ')}’s ${p.thing[1]}` : undefined,
           does: doesOf(p, sits && !child),
-          face: faceOf(p),
-          look: lookOf(p, this.city),
+          mood: moodOf(p),
+          wear: wearOf(p, this.city),
           says: { hit: [p.line], keep: ['No. Mine, until you have calmed down.'], back: ['Here. Now sit.'], near: ['Hm.'] },
         };
       }),
@@ -119,7 +119,7 @@ export class Onboard {
         risk: 3.5,
         hat: `${G.name}’s ${G.hat}`,
         does: C.fixed === 'cabin' ? [['idle_guard', 20]] : [[/driver/.test(G.role) ? 'idle_guard' : '', 0, /driver/.test(G.role) ? {} : { to: [0.12, z], face: Math.PI }], ['idle_guard', 7], ...(/driver/.test(G.role) ? [] : [['', 0, { to: [0.12, a], face: 0 }], ['idle_guard', 7]])].map((q) => (q[0] === 'idle_guard' && !q[1] ? ['idle_guard', 20] : q)),
-        look: GUARD,
+        wear: GUARD,
         says: { hit: ['That is my hat.', 'You. Yes, you.', 'I am writing this down.'], near: ['I felt that go by.'] },
       });
     }
@@ -134,6 +134,8 @@ export class Onboard {
       result.call(g, k, ok, ...a);
       if (!was) this.threw(k, ok);
     };
+    g.juno.leave();
+    g.teo.leave();
     this.stage();
     this.panel();
   }
@@ -251,7 +253,7 @@ export class Onboard {
     x.fillStyle = b ? b[0] : '#5a6066';
     x.fillRect(0, 0, c.width, c.height);
     x.fillStyle = '#fffdf6';
-    x.font = `700 ${c.height * 0.5}px "Zen Kaku Gothic New", system-ui, sans-serif`;
+    x.font = `700 ${c.height * 0.5}px Bahnschrift, "DIN Alternate", "Avenir Next", Roboto, system-ui, sans-serif`;
     x.textAlign = 'center';
     x.textBaseline = 'middle';
     x.fillText(n, c.width / 2, c.height / 2, c.width * 0.92);
@@ -285,7 +287,7 @@ export class Onboard {
       x.fill();
       x.stroke();
       x.fillStyle = '#16151b';
-      x.font = `600 ${c.height * 0.2}px "Zen Kaku Gothic New", system-ui, sans-serif`;
+      x.font = `600 ${c.height * 0.2}px Bahnschrift, "DIN Alternate", "Avenir Next", Roboto, system-ui, sans-serif`;
       x.fillText(s, at(i), c.height * 0.32, (c.width * 0.8) / n - 4);
     });
     x.fillStyle = '#ff5a1f';
@@ -310,12 +312,16 @@ export class Onboard {
   wire(l) {
     const p = l.p,
       think = l.think.bind(l),
-      hit = l.hit.bind(l);
+      hit = l.hit.bind(l),
+      face = l.drawFace.bind(l);
+    l.drawFace = (dt) => {
+      face(dt);
+      if (p.tags.includes('asleep')) l.face.shut();
+    };
     l.think = (dt) => {
       l.t += dt;
       if (l.away) return;
       if (p.tags.includes('asleep')) {
-        l.face.set('sleep');
         return;
       }
       think(dt);
@@ -396,9 +402,9 @@ export class Onboard {
   /** it is in somebody's hand now. until: when they give it back (seconds), or null for the next time the doors open */
   hold(l, k, until) {
     if (k.st === 'fly') this.g.result(k, false, 'dropped');
-    k.st = 'loose';
-    k.dr = null;
+    k.dr = k.a.job = null;
     k.look = k.rest = null;
+    k.lay(); /* out of the simulation, or your own hands would close on it */
     this.held = { l, k, d: k.data, until: until === null ? null : this.t + until, leg: this.leg };
     l.holds = null;
   }
@@ -431,7 +437,7 @@ export class Onboard {
     if (k.data !== h.d || !s) return void (this.held = null);
     const p = l.palm(new THREE.Vector3());
     Object.assign(s, { x: p.x, y: p.y, z: p.z, vx: 0, vy: 0, vz: 0 });
-    k.st = 'loose';
+    k.lay();
     k.stuck = 0;
     k.rest = null;
     k.ball.position.copy(p);
@@ -444,6 +450,7 @@ export class Onboard {
     if (!back) return;
     this.held = null;
     l.fling();
+    k.lay(false);
     g.hurl(k, { x: p.x, y: p.y + 0.35, z: p.z }, 0.9);
     l.say('back');
   }
@@ -524,8 +531,8 @@ export class Onboard {
     if (!d) return;
     if (k.st === 'fly' && k.judge && !k.done) g.result(k, false, 'dropped');
     this.held = null;
-    k.look = k.rest = k.dr = null;
-    k.sim = null;
+    k.look = k.rest = k.dr = k.a.job = null;
+    k.st = 'none';
     g.leaveBall(d);
     d.wait = { at: this.city, p: null, office: 1 };
     g.persist();
@@ -598,7 +605,9 @@ export class Onboard {
     const f = (this.fly ||= { hits: new Set(), out: 0 });
     f.hits.add(e.s);
     if (e.s === 'platform' && this.state === 'stop') f.out = 1;
-    const tapped = k.st === 'dribble' && ['ground', 'platform'].includes(e.s);
+    /* the floor, a seat, the wall behind you: anything but a person. Not faster than anybody can count */
+    const tapped = k.st === 'dribble' && !e.s.startsWith('lo_') && e.s !== k.id && !(this.t - (this.tapAt ?? -9) < 0.3);
+    if (tapped) this.tapAt = this.t;
     for (const o of this.live()) {
       const { rule, a, b } = o.q,
         id = rule.id;
@@ -658,7 +667,7 @@ export class Onboard {
       const { rule, a } = o.q;
       if (rule.id === 'blame' && o.lit > this.t && k.st === 'hand' && Math.hypot(a.at[0] - p.x, a.at[1] - p.z) < 1.5) {
         this.tell(`${this.ride.guard.name} has a word with ${a.name.replace(/^The /, 'the ')}`);
-        this.guard.notice(this.of(a).mesh, 0);
+        this.guard.notice(this.of(a), 0);
         this.strikes = 0;
         this.look = null;
         this.score(o);
@@ -705,13 +714,11 @@ export class Onboard {
     const h = [];
     if (this.atCounter()) h.push('<kbd>E</kbd>Lost property');
     if (this.atExit()) h.push(`<kbd>E</kbd>${this.N.then.replace(/^the /, 'The ')}`);
-    h.push(`<kbd>H</kbd>${this.how ? 'Only the list' : 'How, though?'}`);
-    if (this.trip.to) h.push('<kbd>G</kbd>Skip to the airport');
+    if (this.trip.to && (hints.list || this.last)) h.push('<kbd>G</kbd>Skip to the airport');
     return h;
   }
   press(c) {
     const g = this.g;
-    if (c === 'KeyH') return (this.how = !this.how), this.drawPanel(), true;
     if (c === 'KeyG') {
       if (this.trip.to) this.leave();
       return true;
@@ -739,10 +746,8 @@ export class Onboard {
       D = doorsOf(this.C),
       X = this.S[0] / 2;
     this.t += dt;
-    for (const q of [g.juno, g.teo]) {
-      q.a.pos.set(0, -60, 0);
-      q.a.root.visible = q.ball.visible = false;
-    }
+    /* H is the game's own key for help, and here it also says how each goal is done */
+    if (this.how !== hints.list) (this.how = hints.list), this.drawPanel();
     if (this.state === 'stop') {
       const inDoor = p.x > X - 0.55 && p.x < X + 0.6 && D.z.some((z) => Math.abs(p.z - z) < D.w + 0.1),
         ball = k.sim && k.st !== 'hand' && !this.inside(k.sim) && k.sim.y > -0.3 && k.data,
@@ -771,6 +776,7 @@ export class Onboard {
       /* what lies still doesn't, when the floor moves */
       if (k.rest && k.rest === k.sim && this.inside(k.sim) && Math.hypot(fx, fz) > 0.6) {
         k.rest = null;
+        k.lay(false);
         k.look && (k.look.still = 0);
         k.sim.vx = fx * 0.15;
         k.sim.vz = fz * 0.15;
@@ -847,7 +853,7 @@ export class Onboard {
     if (s.y < -0.35) return this.lose(k, 'gap');
   }
   lose(k, how) {
-    k.dr = null;
+    k.dr = k.a.job = null;
     k.look = k.rest = null;
     this.g.gone(k, how);
   }

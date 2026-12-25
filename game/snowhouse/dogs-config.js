@@ -3,8 +3,8 @@ export const looks = {i:{size:1.1,base:'#a67d57',one:'#efe8dc',two:'#332d2a',coa
  l:{size:.74,base:'#f1e2cc',one:'#c98f5c',two:'#75502f',bare:'#5a3230',coat:[15,19,.8,.80],curl:.006,lay:.45,ears:'drop',soft:1,head:1.16,deep:.74,long:1.35}};
 export const dogs = {
   file: new URL('./dogs.json', import.meta.url).href,
-  /* where they may go, [x0, x1, z0, z1]: lawn, patio and terrace, lower yard with the stairs and the ramp */
-  yard: [[12, 19.4, -4.4, 15.8], [19, 25, -0.6, 15.4], [24.6, 30.2, 2.6, 13.4], [11.5, 20, -7.4, -4], [3.4, 13, 4.6, 16.3], [-12, 4, 4.7, 16.3]],
+  /* where they may go, [x0, x1, z0, z1]: lawn, patio and terrace, lower yard with the stairs and the ramp, but not over the steep bank at the corner of its slab */
+  yard: [[12, 19.4, -4.4, 15.8], [19, 25, -0.6, 15.4], [24.6, 30.2, 2.6, 13.4], [11.5, 20, -7.4, -4], [3.4, 13, 4.6, 16.3], [-12, -5.2, 4.7, 16.3], [-3.4, 4, 4.7, 16.3], [-12, 4, 8.9, 16.3]],
   seed: [18, 0, 4],
   /* where to run and bark, where a bird may land, and what to hide behind besides people */
   barks: [[29.6, 0, 5], [21.5, 0, -1], [16, 0, 12.6], [26, 0, 6]],

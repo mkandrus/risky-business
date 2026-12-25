@@ -1,0 +1,200 @@
+/* the plain screen for playing together. The interface agent may replace all of it */
+#sheet .net {
+  max-width: 560px;
+}
+.net label {
+  display: block;
+  margin: 0 0 14px;
+  font-weight: 700;
+}
+.net label input {
+  margin-top: 5px;
+}
+.net .lab {
+  margin: 14px 0 6px !important;
+  font-weight: 700;
+}
+.net .chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.net .chips button[aria-pressed='true'] {
+  background: var(--mint);
+  color: var(--ink);
+}
+.net .chips button:disabled {
+  cursor: default;
+  opacity: 0.55;
+}
+.net .chips button[aria-pressed='true']:disabled {
+  opacity: 1;
+}
+.net .code {
+  margin: 0 0 16px;
+  padding: 12px 18px;
+  border-radius: 6px;
+  background: var(--paper);
+  color: var(--ink);
+}
+.net .code b {
+  display: block;
+  font:
+    400 52px/1.1 'Dela Gothic One',
+    sans-serif;
+  letter-spacing: 0.12em;
+  user-select: text;
+  -webkit-user-select: text;
+}
+.net .code p {
+  margin: 2px 0 0 !important;
+  font: 500 15px/1.4 var(--text);
+  text-transform: none;
+}
+.net .code span {
+  font-weight: 700;
+  user-select: text;
+  -webkit-user-select: text;
+  word-break: break-all;
+}
+.net .seats {
+  display: grid;
+  gap: 6px;
+  margin: 0 0 12px;
+  padding: 0;
+  list-style: none;
+}
+.net .seats li {
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  gap: 0 14px;
+  align-items: center;
+  padding: 9px 4px;
+  box-shadow: 0 2px 0 #1e1b4530;
+}
+.net .seats b {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 18px;
+}
+.net .seats small {
+  grid-row: 2;
+  opacity: 0.85;
+}
+.net .seats span {
+  font-weight: 700;
+}
+.net .seats i {
+  grid-row: 2;
+  grid-column: 2;
+  font-style: normal;
+  font-size: 13px;
+  color: var(--good);
+}
+.net .seats i.fair {
+  color: #8a5a00;
+}
+.net .seats i.bad,
+.net .seats i.gone {
+  color: #b3261e;
+}
+.net .seats button {
+  grid-row: 1 / 3;
+  grid-column: 3;
+  min-height: 38px;
+  padding: 6px 12px;
+  font-size: 14px;
+}
+.net .seats .away {
+  opacity: 0.5;
+}
+.net textarea {
+  width: 100%;
+  padding: 10px 12px;
+  border: 0;
+  border-radius: 4px;
+  background: var(--paper);
+  color: var(--ink);
+  font:
+    500 13px/1.35 ui-monospace,
+    Consolas,
+    monospace;
+  word-break: break-all;
+  user-select: text;
+  -webkit-user-select: text;
+}
+.net details {
+  margin: 18px 0;
+}
+.net summary {
+  cursor: pointer;
+  font-weight: 700;
+}
+.net summary + * {
+  margin-top: 10px;
+}
+.net .busy {
+  min-height: 1.4em;
+  color: var(--good);
+  font-weight: 700;
+}
+.net .err {
+  color: #b3261e;
+  font-weight: 700;
+}
+.net .err:empty,
+.net .busy:empty,
+.net .notes:empty {
+  display: none;
+}
+.net .notes {
+  margin: 0 0 12px;
+  padding: 0;
+  list-style: none;
+  opacity: 0.85;
+  font-size: 15px;
+}
+/* the one button that matters is always in reach */
+.net > .row.go {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  margin: 16px 0 0;
+  padding: 12px 0;
+  background: var(--cream);
+}
+/* names above heads */
+.tags {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.tags b {
+  position: absolute;
+  top: 0;
+  left: 0;
+  padding: 3px 9px 4px;
+  color: #17151c;
+  font-size: 15px;
+  line-height: 1.1;
+  white-space: nowrap;
+  background: var(--c);
+  border-radius: 5px;
+  transform-origin: 50% 100%;
+  will-change: transform;
+}
+.tags b::after {
+  position: absolute;
+  bottom: -5px;
+  left: 50%;
+  border: 5px solid transparent;
+  border-bottom: 0;
+  border-top-color: var(--c);
+  transform: translateX(-50%);
+  content: '';
+}
+.tags b.turn {
+  outline: 3px solid #17151c;
+}

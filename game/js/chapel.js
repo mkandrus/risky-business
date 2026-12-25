@@ -1,16 +1,12 @@
 // Rome. You can throw, but not where a guard can see it. Somebody promised a ball it could live here.
 import { THREE } from './render.js';
-import { Actor } from './people.js';
+import { newActor } from './anim/pick.js';
 import * as Snd from './audio.js';
 import { esc } from './ui.js';
 import { clamp, damp, smooth, angleDiff, pick } from './util.js';
 import { isRelic } from './story.js';
 import { dreamOf } from './secrets.js';
-const SEEN = [
-  'He saw that. It does not count if they see it.',
-  'Lovely. Also, he watched the whole thing. Again, but sneaky.',
-  'Wait until he turns round. Then it counts.',
-];
+const SEEN = ['He saw that. Does not count.', 'He was watching. Again.', 'Wait until he turns round.'];
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const PATHS = [
   [
@@ -74,7 +70,7 @@ export class Chapel {
       return m;
     });
     this.guards = [...PATHS, null].map((path, i) => {
-      const a = new Actor(g.crew.guard, 'guard');
+      const a = newActor(g.crew.guard, 'guard', g.phys);
       g.R.scene.add(a.root);
       path ? a.pos.set(path[0][0], 0, path[0][1]) : a.pos.set(NAP.x, 0, NAP.z);
       if (!path) a.yaw = a.face = NAP.face;
@@ -116,7 +112,7 @@ export class Chapel {
     const love = g.love;
     g.love = (k, did, called) => {
       const seen = called && this.seen;
-      if (seen) setTimeout(() => this.here() && g.ui.say('Juno', pick(SEEN), 4), 1500);
+      if (seen) setTimeout(() => this.here() && g.ui.say(g.juno.name, pick(SEEN), 4), 1500);
       return love.call(g, k, did, called && !seen);
     };
     const u = g.you.a;
@@ -140,18 +136,15 @@ export class Chapel {
       () =>
         here() &&
         g.ui.say(
-          'Juno',
+          g.juno.name,
           g.you.data && dreamOf(g.you.data)?.cost === 'chapel'
-            ? `Okay. ${nm} wants to stay here. Find a post, get behind it, and don't let anyone see.`
-            : `Look up. Okay, now look for a gold ring behind a post. If ${nm} stays, ${nm} stays for good.`,
+            ? `${nm} wants to stay. Find a post.`
+            : `A gold ring keeps ${nm} for good.`,
           8,
         ),
       900,
     );
-    setTimeout(
-      () => here() && g.ui.say('Teo', 'If you need a distraction, press Q. I have a cough prepared.', 6),
-      9500,
-    );
+    setTimeout(() => here() && g.ui.say(g.teo.name, 'Press Q and I cough.', 6), 9500);
   }
   here() {
     return window.game === this.g && !this.done;
@@ -163,12 +156,12 @@ export class Chapel {
       far = Math.min(16, c * e.v);
     if (e.s === 'guard') {
       this.sus = Math.min(0.95, this.sus + 0.45); // he felt that
-      g.ui.say('Guard', pick(['Mamma mia. Who threw that?', 'Signore!', 'Hey! That was my hat!']), 2.6);
+      g.ui.say('Guard', pick(['Who threw that?', 'Signore!', 'My hat!']), 2.6);
       return;
     }
     if (!c && e.v > 2.5 && !this.soft) {
       this.soft = 1;
-      g.ui.say('Juno', 'Hear that? No? Exactly. Cloth is silent. Marble tells everybody.', 5);
+      g.ui.say(g.juno.name, 'Cloth makes no noise.', 5);
     }
     if (e.v <= 3 || far < 2) return;
     /* a ring on the floor as wide as the noise */
@@ -176,17 +169,14 @@ export class Chapel {
     if (this.cough) return; /* nobody hears anything over Teo */
     if (c >= 3 && !this.told) {
       this.told = 1;
-      setTimeout(
-        () => this.here() && g.ui.say('Teo', 'Next time you ring something, let me cough over it. Q.', 5),
-        2600,
-      );
+      setTimeout(() => this.here() && g.ui.say(g.teo.name, 'Press Q and I cough over it.', 5), 2600);
     }
     const n = this.guards
       .map((G) => [Math.hypot(G.a.pos.x - e.x, G.a.pos.z - e.z), G])
       .filter(([d, G]) => d < far && e.z > 18.3 === G.a.pos.z > 18.3 /* a wall in between */)
       .sort((a, b) => a[0] - b[0]);
     for (const [d, G] of c >= 3 ? n : n.slice(0, 1)) {
-      if (G.nap && !G.awake) g.ui.say('Guard', 'Hm? What? I was not asleep.', 2.6);
+      if (G.nap && !G.awake) g.ui.say('Guard', 'I was not asleep.', 2.6);
       if (G.nap) G.awake = 5;
       G.wait = 1.8;
       G.hear = { x: e.x, z: e.z };
@@ -247,7 +237,7 @@ export class Chapel {
       return;
     }
     this.cough = Math.max(0, this.cough - dt);
-    const placing = at >= 0 && g.keys.KeyE && me.st === 'hand' && !me.pend && !me.pk && p.y < 0.5 && g.charge < 0;
+    const placing = at >= 0 && g.keys.KeyE && me.st === 'hand' && !me.pend && g.charge < 0;
     if (placing) {
       this.put += dt / 2.4;
       me.a.crouch = damp(me.a.crouch, 0.42, 8, dt);
@@ -319,73 +309,31 @@ export class Chapel {
     g.ui.bar(this.put);
     this.hud = () => {
       const m = me.st;
-      g.ui.chase(
-        this.sus > 0.05
-          ? this.sus > 0.6
-            ? placing
-              ? 'They see you. Let go!'
-              : 'They see the ball. Hide it!'
-            : 'Somebody is looking'
-          : '',
-      );
-      const pkH = me.pk
-        ? me.pk.mode === 'hang'
-          ? [
-              ...(me.pk.clear
-                ? ['<kbd>W</kbd>Pull up', '<kbd>A D</kbd>Shimmy']
-                : ['<kbd>W</kbd>+<kbd>Shift</kbd>Lunge up', '<kbd>A D</kbd>Shimmy / +<kbd>Shift</kbd>Lunge']),
-              '<kbd>S</kbd>+<kbd>Shift</kbd>Kick off',
-              '<kbd>X</kbd>Drop',
-            ]
-          : me.pk.mode === 'wallrun'
-            ? ['<kbd>Shift</kbd>Wall kick']
-            : me.pk.mode === 'climb'
-              ? ['<kbd>W A S D</kbd>Slow climb', '<kbd>Shift</kbd>Kick off', '<kbd>X</kbd>Drop']
-              : []
-        : null;
-      const showGrip =
-        g.mode === 'play' &&
-        !this.done &&
-        (me.pk?.mode === 'climb' || (me.pk?.mode === 'hang' && !me.pk.clear) || me.pk?.mode === 'lunge') &&
-        (me.grip ?? 1) < 0.92;
-      g.ui.grip(showGrip ? me.grip : -1);
+      g.ui.chase(this.sus > 0.05 ? (this.sus > 0.6 ? (placing ? 'Let go!' : 'Hide it!') : 'Seen') : '');
       g.ui.hint(
-        (
-          pkH || [
-            g.pkPrompt === 'vault'
-              ? '<kbd>Shift</kbd>Vault'
-              : g.pkPrompt === 'climb'
-                ? '<kbd>Shift</kbd>Climb up'
-                : g.pkPrompt === 'grab'
-                  ? '<kbd>Shift</kbd>Grab ledge'
-                  : g.pkPrompt === 'slowclimb'
-                    ? '<kbd>Shift</kbd>Slow climb'
-                    : g.pkPrompt === 'wallrun'
-                      ? '<kbd>Shift</kbd>Wall run'
-                      : '',
-            m === 'fly'
-              ? '<kbd>Space</kbd>Catch'
-              : m !== 'hand'
-                ? ''
-                : g.charge >= 0
-                  ? g.hadLine
-                    ? 'Let go in the <b class="g">green</b>'
-                    : 'No line. Move your aim'
-                  : '<kbd>Space</kbd>Hold to throw, if nobody is looking',
-            m !== 'hand' || g.charge >= 0 ? '' : me.call ? '' : '<kbd>C</kbd>Call a shot. Dares are in the scrotum',
-            m !== 'hand' || g.charge >= 0
+        [
+          m === 'fly'
+            ? '<kbd>Space</kbd>Catch'
+            : m !== 'hand'
               ? ''
-              : at >= 0 && p.y < 0.5
-                ? `<kbd>E</kbd>Hold to leave ${esc(me.data.name)} here`
-                : isRelic(me.data)
-                  ? 'A relic. If you lose it, it goes home by itself'
-                  : 'Find a gold ring to leave it in',
-            g.relicNear
-              ? `<kbd>E</kbd>${g.relicNear.d === me.data ? 'Put it back' : `Pick up ${esc(g.relicNear.d.name)}`}`
-              : '',
-            this.coughs ? `<kbd>Q</kbd>Teo coughs (${this.coughs})` : '',
-          ]
-        )
+              : g.charge >= 0
+                ? g.hadLine
+                  ? 'Let go in <b class="g">green</b>'
+                  : 'No line'
+                : '<kbd>Space</kbd>Throw',
+          m !== 'hand' || g.charge >= 0 ? '' : me.call ? '' : '<kbd>C</kbd>Call shot',
+          m !== 'hand' || g.charge >= 0
+            ? ''
+            : at >= 0
+              ? `<kbd>E</kbd>Leave ${esc(me.data.name)}`
+              : isRelic(me.data)
+                ? 'A relic. Lose it, and it goes home by itself'
+                : 'Find a gold ring',
+          g.relicNear
+            ? `<kbd>E</kbd>${g.relicNear.d === me.data ? 'Put it back' : `Pick up ${esc(g.relicNear.d.name)}`}`
+            : '',
+          this.coughs ? `<kbd>Q</kbd>${g.teo.name} coughs (${this.coughs})` : '',
+        ]
           .filter(Boolean)
           .map((x) => `<div>${x}</div>`)
           .join(''),
@@ -400,7 +348,6 @@ export class Chapel {
       me.a.hold = 0;
       b.position.set(s.x, me.ball.scale.x, s.z);
       b.visible = true;
-      b.noGrow = true;
       this.at = s;
       const sx = s.x < 0 ? 1 : -1;
       me.a.pos.set(s.x + sx * 1.5, 0, s.z - 2.5);
@@ -414,7 +361,7 @@ export class Chapel {
       g.ui.chase('');
       g.ui.hint('');
       g.ui.hud(false);
-      Snd.bounce('stone', 1.2, 0.033, 1, 0);
+      Snd.bounce('stone', 1.2, 0.045, 1, 0);
       g.R.u.uSlow.value = 0;
       for (const m of this.marks) m.visible = false;
       for (const G of this.guards) G.cone.visible = false;
@@ -454,7 +401,7 @@ export class Chapel {
     if (n) return g.you.equip(n);
     this.done = -1;
     g.openSheet(
-      '<div><h2>Empty hands</h2><p>Nothing left to hide, so there is nothing left to be thrown out for. Teo holds the door.</p><div class="row"><button class="hot" data-a="home">Walk out quietly</button></div></div>',
+      '<div><h2>No balls left</h2><div class="row"><button class="hot" data-a="home">Leave</button></div></div>',
       { home: () => this.leave() },
     );
   }
@@ -480,15 +427,11 @@ export class Chapel {
       g.teo.a.sad = 1;
       setTimeout(() => (g.teo.a.sad = 0), 5000);
       Snd.sfx.bail();
-      g.ui.say(
-        'Teo',
-        pick(['HRRKKH. Excuse me. HAAACK. So dusty in here.', 'AHEM. AHEM! Beautiful ceiling! AHEM!']),
-        5,
-      );
+      g.ui.say(g.teo.name, pick(['HRRKKH. So dusty.', 'AHEM. Nice ceiling!']), 5);
     }
     if (c === 'Act' && !this.warned) {
       this.warned = 1;
-      g.ui.say('Juno', 'Do NOT throw it in here. ...Okay, but not where they can see. And aim for something soft.', 5);
+      g.ui.say(g.juno.name, 'Do NOT let them see.', 5);
     }
     return c === 'KeyQ';
   }
@@ -510,7 +453,7 @@ export class Chapel {
     this.done = -1;
     g.ui.chase('');
     g.openSheet(
-      `<div><h2>Thrown out of the chapel</h2><p>"Signore! No balls! NO BALLS!" The guard walks you all the way to the door. Teo is still coughing for effect.</p><p>${esc(g.you.data?.name || 'Everybody')} is safe in your sleeve, and not one bit less determined.</p><div class="row"><button class="hot" data-a="again">Sneak back in</button><button data-a="home">Give up for now</button></div></div>`,
+      `<div><h2>Thrown out</h2><p>You still have ${esc(g.you.data?.name || 'everybody')}</p><div class="row"><button class="hot" data-a="again">Try again</button><button data-a="home">Leave</button></div></div>`,
       { again: () => this.leave(), home: () => this.leave(g.save.at || 'valparaiso') },
     );
   }

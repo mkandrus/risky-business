@@ -1,4 +1,19 @@
-# Valparaíso: how this level grew, and how to do the next one faster
+# Valparaíso
+
+**There are two.** The one you play is built by code: `assets-src/bigtown.mjs` writes `game/data/maps/valparaiso.json`, with the scale, rooms and dares of the Blender one, and `game/js/map/` turns it into the town. How that works: `docs/overhaul/notes/bigtown.md` and `map.md`. The older one, from Blender, is the look "First version". Everything below the line is about that one.
+
+## The painted town
+- Change a number in the draft, run it, run `node assets-src/map.test.mjs valparaiso`, take pictures
+- Same plan and same surface names as before, so dares, scouts and luck did not change
+- New: the church bell hangs in a gate over the painted stairs (hung on the chapel, returns landed in the lane above and the dare could not be done). A ship's horn and a propeller by the garden wall. Ten coins on roofs
+- Loud things: mural, stairs, machine, targets. Everything else stays quiet. Hills get lighter and bluer with distance, with one hot house in five
+- A target needs a colour its background does not have: yellow can, gold bell on navy, mint lamps, red horn
+- Learned: thin things (wires, rails, bars) flicker and throw scribbled shadows. Use few, make them thick, and give them no shadow
+- Learned: a flower box in front of a window hides the sill from the ball. Keep them off windows people call
+
+---
+
+# The first version: how this level grew, and how to do the next one faster
 
 22 December 2026, one builder. About 35 minutes from the first command to the last test.
 

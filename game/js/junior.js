@@ -1,4 +1,5 @@
 // A ball's child: the same kind, colours that have drifted, one mark it was born with, and a character of its own. No drawing in here.
+import { OWN } from './balls/catalogue.js';
 const hsl = (hex) => {
     const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255),
       M = Math.max(r, g, b),
@@ -40,7 +41,8 @@ export function junior(p, { seed, place, nth = 0, traits, rnd = Math.random }) {
     seed,
     kind: p.kind,
     col,
-    trait: rnd() < 0.5 ? p.trait : traits[Math.floor(rnd() * traits.length)],
+    /* a ball from the catalogue is what its kind is; the older ones each bounce their own way */
+    trait: p.trait === OWN || rnd() < 0.5 ? p.trait : traits[Math.floor(rnd() * traits.length)],
     from: place,
     name: '',
     called: `${p.name} ${RANK[Math.min(nth, RANK.length - 1)]}`.slice(0, 22),

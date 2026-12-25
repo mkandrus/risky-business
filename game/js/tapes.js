@@ -147,11 +147,11 @@ export const Tapes = {
       all = (await run('readonly', (L) => L.getAll())).sort((a, b) => b.id - a.id);
     } catch {}
     const e = this.openSheet(
-      `<div class="shelf"><h2>Your tapes</h2><p>${all.length ? `Every shot that earned a replay. The newest ${MOST_TAPES} are kept, in this browser.` : 'Nothing yet. Call something ridiculous and land it: a shot worth a replay goes on the shelf by itself.'}</p><div class="row"><button class="hot" data-a="bag">Back to the scrotum</button></div><ul>${all
+      `<div class="shelf"><h2>Tapes</h2><p>${all.length ? `Newest ${MOST_TAPES} kept` : 'No tapes yet'}</p><div class="row"><button class="hot" data-a="bag">Back</button></div><ul>${all
         .map((t) => {
           const far = t.place !== this.place.name,
             stuck = far && t.place === 'chapel' && !this.you.data;
-          return `<li data-id="${t.id}">${t.pic ? `<img src="${t.pic}" alt="">` : '<span class="blank"></span>'}<div><b>${esc(t.title[0].toUpperCase() + t.title.slice(1))}</b><p>${t.who && t.who !== 'You' ? `${esc(t.who)} with ` : ''}${esc(t.ball.name)}. ${riskWord(t.risk)}. ${PLACES[t.place]?.title || ''}, ${day(t.id)}.</p><div class="row">${stuck ? '<span>Bring a ball to Rome to watch this one</span>' : `<button data-watch>${far ? `Watch in ${PLACES[t.place]?.title}` : 'Watch'}</button>`}<button class="txt" data-erase>Erase</button></div></div></li>`;
+          return `<li data-id="${t.id}">${t.pic ? `<img src="${t.pic}" alt="">` : '<span class="blank"></span>'}<div><b>${esc(t.title[0].toUpperCase() + t.title.slice(1))}</b><p>${t.who && t.who !== 'You' ? `${esc(t.who)} with ` : ''}${esc(t.ball.name)}. ${riskWord(t.risk)}. ${PLACES[t.place]?.title || ''}, ${day(t.id)}.</p><div class="row">${stuck ? '<span>Needs a ball</span>' : `<button data-watch>${far ? `Watch in ${PLACES[t.place]?.title}` : 'Watch'}</button>`}<button class="txt" data-erase>Erase</button></div></div></li>`;
         })
         .join('')}</ul></div>`,
       { bag: () => this.journal() },
@@ -165,7 +165,7 @@ export const Tapes = {
       x.onclick = async () => {
         if (!x.dataset.sure) {
           x.dataset.sure = 1;
-          x.textContent = 'Erase for good?';
+          x.textContent = 'Sure?';
           return;
         }
         await this.eraseTape(t.id);
@@ -192,7 +192,7 @@ export const Tapes = {
   },
   showTape(t, film) {
     if (film.s !== 16 + this.you.a.bones.length * 4 || film.n !== this.kids.length)
-      return this.ui.say('Juno', 'This tape is from an older version of us. It will not play.', 4);
+      return this.ui.say(this.juno.name, 'That tape is too old.', 4);
     const k = this.kids[t.k];
     this.rec = unpack(film);
     this.recK = k;

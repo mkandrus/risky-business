@@ -266,7 +266,7 @@ const traps = floor.filter((s) => !home.has(s.id));
 const tWalk = performance.now() - T0;
 
 // ---------- 2. what is drawn, in a tree that rays can search ----------
-const BOTH = new Set(['leaf', 'chain', 'linen']),
+const BOTH = new Set(['leaf', 'chain', 'linen', 'banner']),
   T = [],
   M = [];
 for (const [k, m] of Object.entries(place.mesh)) for (const q of triangles(m)) T.push(q), M.push(k);

@@ -45,7 +45,7 @@ Leave a town (the scrotum, "Set off") and you get the choice: take the line, or 
 - `onboard.js` runs it: doors, braking, the guard, the to-do list, tempers, dominoes, losses. `lines.js` builds the places, `folk.js` dresses the people, `game/css/ride.css` is the panel
 - 13 of the 20 kinds of goal can be played (`PLAYED` in `onboard.js`); the others exist only in words
 - The guard looks up now and then, with a warning. Too many strikes and the ball is in lost property. A ball down the gap or out of the window is gone for good
-- H says how a goal is done, G skips to the airport, E at the way out leaves the station
+- H says how each goal is done, G skips to the airport, E at the way out leaves the station
 - The end of the line sends `wishEvent(ball, { type: 'rode', place: town })`, which is what dreams about riding wait for
 
 **Grey on purpose:** the vehicles and stations are boxes with a sign, a map, a bench, a counter and a machine. No recorded sounds of their own, no real textures.
@@ -109,11 +109,21 @@ An idea for which stations to build, not decided: the ones where something **cha
 - What happens on board should fit the map: only Perugia's low end is on a viaduct, so only there can a ball fall off a platform (`at` in `cities.js`)
 - The terminal has to load too. Today `enter()` in `main.js` clears a place before it fetches the next, so a terminal you can walk around in while a town loads is real work. First version: the loading screen drawn as a gate, with your ball to turn round
 
+## On the overhaul's engine (merged with `main`, 24 December 2026)
+- **People** are the townsfolk's bodies and clothes: `wearOf` in `folk.js` makes a look like those in `cast/locals.js`, the same for the same name every time. `wear` in a resident may be such a look instead of a name
+- **The five strangers** are whole people (`asPerson` in `strangers.js`) with numbers and a signature move. One takes the place of the first friend with `Kid.be`
+- **`kid.leave()`** in `game.js`: a friend who isn't here at all. Used on board and in the hall
+- **A held ball** is out of the simulation (`k.lay()`), or your own hands would close on it
+- **The floor pulls** through `phys.push`, one hook in `Physics.step`
+- Residents walk about again, but only on board (`job` in `locals.js`): that is never online
+- H is the game's own key for help. While it shows everything, it also says how each goal is done
+- **70% and `SHY`:** in `main` every ball travels with you for now. The 70% rule is still ours, see above
+
 ## Still open
 - Nobody has played it. Difficulty, length and fun are guesses
-- All looking so far was with a stand-in for three.js, so without real light, textures or shadows
-- `relationships` and `main` differ in 19 files, mostly from `overhaul`. This branch adds only one line to that
+- All looking so far was with a stand-in for three.js, so without real light, brush strokes or shadows
 - The next town loads after the ride, not during it. Going to a match loads the town twice
-- `aimAt` and `rhythm.js` don't know that the car brakes
+- The aiming ring doesn't know that the car brakes
 - Rides with other people online: not made, not tried
+- Vehicles and stations are still grey boxes, and now stand out against the painted towns
 - Don't call it `ride` in the game: `cf.ride` already means ways to lose a ball

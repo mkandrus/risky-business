@@ -1,7 +1,7 @@
 // Does risk mean what we say it means? Harder throws, height, slopes and water must all score higher than a soft toss at a quiet wall.
 //   node assets-src/danger.test.mjs          add `spots` to see every standing place in every town
 import assert from 'node:assert';
-import { town } from './parts.mjs';
+import { town } from './mapfile.mjs';
 const { launch } = await import('../game/js/shots.js');
 const { Danger, Spot, dangerOf, dangerWord, imagine } = await import('../game/js/danger.js');
 const ball = { r: 0.033, e: 0.88, ex: 0.6 };
@@ -21,7 +21,7 @@ assert(dangerOf(n({}), 5, 0.4) > dangerOf(n({}), 5) + 1, 'the same throw is risk
 let ms = 0,
   sims = 0;
 for (const name of ['valparaiso', 'bangkok', 'perugia']) {
-  const { phys, cf } = town(name),
+  const { phys, cf } = await town(name),
     all = [];
   for (const [x, z, f = 0] of [...cf.spots, ...(cf.posts || [])]) {
     const y = phys.ground(x, f + 1.5, z);

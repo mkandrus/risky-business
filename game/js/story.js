@@ -1,6 +1,7 @@
 // What a ball has been through with you: where it bounced, the shots that nearly cost you the ball, the close calls. Also what a shot
 // does for the two of you, and balls that wait in a town because you left without them.
 // Mixed into Game.prototype by game.js, so `this` is the game. The pages that show it are in passport.js.
+import { T } from './tuning.js';
 import { THREE } from './render.js';
 import { BallMesh, traitOf } from './ball.js';
 import { sentence } from './shots.js';
@@ -28,6 +29,8 @@ import {
 import * as Snd from './audio.js';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const MOST = 5; /* risky shots remembered */
+/* does a ball that hardly knows you stay behind when you travel? Off for now: the owner's choice, 24 December */
+export const SHY = false;
 
 export const knows = (d) => level(d.bond) >= 1;
 export const inBag = (save) => save.balls.filter((b) => b.state === 'pocket');
@@ -44,10 +47,10 @@ export const Story = {
     k.risk = new Danger(this.phys, this.cf, k.sim, S.finish(k.a.pos, k.spec()), this.aimRisk?.wide);
     this.aimRisk = null;
   },
-  /** what the risk would be, while you wind up. make(speed): the ball as it would leave your hand */
-  riskAim(make, speed) {
+  /** what the risk would be, while you wind up. make(power): the ball as it would leave your hand */
+  riskAim(make, power) {
     const A = (this.aimRisk ||= new Aim(this.phys, this.cf));
-    A.think(make, speed);
+    A.think(make, power);
     if (A.list.length < 6) return null;
     const d = A.value(this.spotRisk?.value);
     return [dangerWord(d), dangerStep(d)];
@@ -185,8 +188,7 @@ export const Story = {
       this.cine
     )
       return;
-    if (this.ui.open || this.charge >= 0 || this.editing || this.net?.room)
-      return (this.tellT = Math.max(this.tellT, 1));
+    if (this.ui.open || this.charge >= 0 || this.editing || this.net) return (this.tellT = Math.max(this.tellT, 1));
     if (this.tellT > 0) return;
     const said = s.said || 0;
     if (l > s.lvl) {
@@ -203,6 +205,7 @@ export const Story = {
                 `Nothing left to prove to ${d.name}`,
               ][l];
       s.lvl = l;
+      this.better(d);
       this.ui.stamp(relation(d), more, 'good', 3.2);
       Snd.sfx.land(9);
     } else if (l >= 3 && s.like !== undefined && !s.owned && (s.like < 0.25 || s.like > 0.8)) {
@@ -344,6 +347,7 @@ export const Story = {
     setTimeout(() => {
       this.ui.stamp('Dream come true', `${d.name} got ${w.t}`, 'big', 4);
       Snd.sfx.land(12);
+      setTimeout(() => this.learnt(d), 4200); /* now it can do its trick, if it has one */
     }, 2200);
     this.persist();
   },
@@ -411,8 +415,7 @@ export const Story = {
   photoStep() {
     const k = this.me,
       d = k.data;
-    if (this.mode !== 'play' || this.ui.open || this.match || this.run || this.sneak || this.cine || this.net?.room)
-      return;
+    if (this.mode !== 'play' || this.ui.open || this.match || this.run || this.sneak || this.cine || this.net) return;
     if (
       k !== this.you ||
       !d ||
@@ -464,7 +467,7 @@ export const Story = {
   // ---------- balls that wait in a town ----------
   /** balls that don't know you yet stay behind when you go somewhere else */
   strangers(to) {
-    return to === 'chapel' || to === this.save.at ? [] : inBag(this.save).filter((b) => !knows(b));
+    return !SHY || to === 'chapel' || to === this.save.at ? [] : inBag(this.save).filter((b) => !knows(b));
   },
   /** nobody leaves a ball in the road: it waits at the nearest curb instead */
   offRoad(p) {
@@ -503,7 +506,7 @@ export const Story = {
   /** the browser has no room left, and this one had waited longest */
   forgotten(d) {
     this.waitClear(d);
-    this.ui.say('Teo', `I can not remember where we left ${d.name}. There were too many. I am sorry.`, 7);
+    this.ui.say(this.teo.name, `I can not remember where we left ${d.name}. There were too many. I am sorry.`, 7);
   },
   /** gone from the world for good. The passport remembers it if you ever knew each other */
   abandon(d) {
@@ -564,7 +567,7 @@ export const Story = {
     });
   },
   waitStep(dt) {
-    if (this.sneak || this.net?.room) return;
+    if (this.sneak || this.net) return;
     if (this.waitFor !== this.save) this.waitSet();
     const me = this.me.a.pos;
     for (const w of [...this.waiting]) {
@@ -579,8 +582,8 @@ export const Story = {
       /* behind something: that is for the net */
       if (this.reach?.done && !this.reach.hand(me, { x: w.p.x, y: w.p.y, z: w.p.z, r: traitOf(w.d).r })) continue;
       if (D > 0.9 || Math.abs(me.y - w.p.y) > 1.2) continue;
-      if (inBag(this.save).length >= 8) {
-        if (!w.told) this.ui.say('Teo', `${w.d.name} would love to come. Your scrotum is full.`, 4);
+      if (inBag(this.save).length >= T.odds.bag) {
+        if (!w.told) this.ui.say(this.teo.name, `${w.d.name} would love to come. Your scrotum is full.`, 4);
         w.told = true;
         continue;
       }

@@ -1,13 +1,13 @@
 // Gutters and grates: flat ground, somewhere people get to, not under anybody's feet, and do they take what they should?
 //   node assets-src/holes.test.mjs
 import assert from 'node:assert';
-import { town } from './parts.mjs';
+import { town } from './mapfile.mjs';
 const { HOLES, HOOK, holesOf, inside, swallowed, camber } = await import('../game/js/holes.js'),
   { Reach, seedsOf } = await import('../game/js/reach.js'),
   { DT } = await import('../game/js/physics.js');
 let wrong = 0;
 for (const name of Object.keys(HOLES)) {
-  const { phys, cf } = town(name),
+  const { phys, cf } = await town(name),
     R = new Reach(phys, cf, seedsOf(cf)).finish(),
     H = holesOf(name, phys);
   for (const h of H) {

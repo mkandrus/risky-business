@@ -1,17 +1,16 @@
 // Is everything you can see solid, and is everything solid something you can see?
 //   node assets-src/solid.test.mjs [town] [-v]      -v lists what is wrong, in groups
 // Points are spread over the visible triangles a throw could reach, and measured against the real colliders; then the other way round.
-import { filesOf } from '../game/js/local.js';
-import fs from 'node:fs'; import { Physics, newBall, DT } from '../game/js/physics.js'; import { PLACES } from '../game/js/places.js';
+import fs from 'node:fs'; import { Physics, newBall, DT } from '../game/js/physics.js'; import { PLACES } from '../game/js/places.js'; import { readPlace } from './mapfile.mjs';
 const args = process.argv.slice(2), loud = args.includes('-v'), only = args.filter(a => a[0] !== '-' && !a.endsWith('.json')), TOP = 14, GAP = .04, AIR = .06;
-const LIMIT = { valparaiso: [.1, .5], bangkok: [.1, .5], chapel: [.1, .2], perugia: [.2, .5], perugia_blocks: [.2, .5] }; /* per cent of the area allowed to be wrong: [not solid, invisible]. A second look of a place has its own file */
+const LIMIT = { snowhouse: [.2, .5], valparaiso: [.1, .5], bangkok: [.1, .5], chapel: [.1, .2], perugia: [.2, .5], perugia_blocks: [.2, .5] }; /* per cent of the area allowed to be wrong: [not solid, invisible]. A second look of a place has its own file */
 /* invisible on purpose. railing: a net between bars, so balls do not all slip through. window: the glass of the chapel */
 const NET = { railing: 1, window: 1, fence: 1 };
 const read = p => JSON.parse(fs.readFileSync(new URL(p, import.meta.url))), raw = (b, T) => { const u = Uint8Array.from(Buffer.from(b, 'base64')); return new T(u.buffer); };
 let seed = 7; const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
 const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], len = a => Math.hypot(...a);
 /** the visible triangles of a mesh, as [a, b, c] */
-export function triangles(m) { const q = raw(m.p, Uint16Array), I = raw(m.i, m.wide ? Uint32Array : Uint16Array), pv = m.pivot || [0, 0, 0], P = i => [0, 1, 2].map(k => q[i * 3 + k] / 65535 * m.ext[k] + m.min[k] + pv[k]), out = []; for (let i = 0; i < I.length; i += 3) out.push([P(I[i]), P(I[i + 1]), P(I[i + 2])]); return out; }
+export function triangles(m) { if (m.tri) return m.tri; const q = raw(m.p, Uint16Array), I = raw(m.i, m.wide ? Uint32Array : Uint16Array), pv = m.pivot || [0, 0, 0], P = i => [0, 1, 2].map(k => q[i * 3 + k] / 65535 * m.ext[k] + m.min[k] + pv[k]), out = []; for (let i = 0; i < I.length; i += 3) out.push([P(I[i]), P(I[i + 1]), P(I[i + 2])]); return out; }
 /** points spread evenly over triangles, each standing for the same area */
 function sprinkle(T, n, inside) { const cum = [], S = []; let A = 0; for (const t of T) cum.push(A += len(cross(sub(t[1], t[0]), sub(t[2], t[0]))) / 2); for (let i = 0, k = 0; i < n; i++) { const w = (i + rnd()) / n * A; while (cum[k] < w && k < T.length - 1) k++; let a = Math.sqrt(rnd()), b = rnd(); const [p, q, r] = T[k], x = [0, 1, 2].map(j => p[j] * (1 - a) + q[j] * a * (1 - b) + r[j] * a * b); if (inside(x)) S.push({ p: x, k }); } return { S, each: A / n }; }
 /** a collider's own surface as triangles */
@@ -47,7 +46,7 @@ export function speed(name, ph) { name = name.split('_')[0]; const [x, , z] = PL
 if (process.argv[1]?.endsWith('solid.test.mjs')) {
   let ok = true; const from = args.find(a => a.endsWith('.json')), P = process.env.PHYSICS ? (await import(process.env.PHYSICS)).Physics : Physics;
   for (const name of only.length ? only : Object.keys(LIMIT)) {
-    const place = from ? JSON.parse(fs.readFileSync(from)) : read(`../game/${filesOf(name)}${name}.json`), a = audit(name, place, P), [m, g] = LIMIT[name] || [.2, .5], good = a.notSolid <= m && a.invisible <= g; ok &&= good;
+    const place = from ? JSON.parse(fs.readFileSync(from)) : await readPlace(name), a = audit(name, place, P), [m, g] = LIMIT[name], good = a.notSolid <= m && a.invisible <= g; ok &&= good;
     console.log(`${name}: ${a.notSolid.toFixed(2)}% of ${a.area.toFixed(0)} m2 not solid, ${a.invisible.toFixed(2)}% invisible walls, ${a.ph.cols.length} shapes, 200 throws in ${speed(name, a.ph).toFixed(0)} ms ${good ? '' : '  <-- TOO MUCH'}`);
     const part = Object.entries(a.small).filter(([k, s]) => s.part > .02).sort((x, y) => y[1].part - x[1].part); if (part.length) console.log('  materials with holes: ' + part.map(([k, s]) => `${k.split('/').pop()} ${(s.part * 100).toFixed(0)}%`).join(', '));
     if (loud) { console.log('  not solid:'); for (const l of clusters(a.miss, a.each)) console.log(l); console.log('  small things:'); for (const [k, s] of part) for (const l of clusters(s.bad, s.each).slice(0, 5)) console.log(l); console.log('  invisible walls:'); for (const l of clusters(a.ghost, a.geach)) console.log(l); }

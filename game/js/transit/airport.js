@@ -172,7 +172,7 @@ class Airport {
         this.canPlay && !known
           ? '<p>They would only play you for a ball that knows you, and none of yours does yet.</p>'
           : ''
-      }<div class="row">${this.canPlay && known ? '<button data-play>Play them for it</button>' : ''}<button data-let>Let it go</button></div></div>`,
+      }<div class="row">${this.canPlay && known ? '<button data-play>Play for it</button>' : ''}<button data-let>Let it go</button></div></div>`,
     );
   }
   choose() {

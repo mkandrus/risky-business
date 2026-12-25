@@ -5,13 +5,12 @@
 // The save is only changed when it is over. Until then both balls are exactly where they were, and save.stranger says who plays for what and how it
 // stands. So closing the page loses nothing and doubles nothing: next time you press Continue you are back in the hall with the same letters, the
 // same time on the board and the same turn. Only a throw that was in the air is thrown again.
-import { Actor } from '../people.js';
-import { normalizeLook } from '../wardrobe.js';
+import { setPlayer } from '../sim/signature.js';
 import { rollBall } from '../ball.js';
 import { knows, inBag, placeName } from '../story.js';
 import { esc } from '../ui.js';
 import { TOWNS } from '../places.js';
-import { STRANGERS, strangerFor } from './strangers.js';
+import { STRANGERS, strangerFor, asPerson } from './strangers.js';
 import * as Snd from '../audio.js';
 export const WORD = 'BAG',
   LIMIT = 300 /* seconds on the board, from the first throw that counts */,
@@ -120,25 +119,16 @@ export const Stranger = {
     this.persist();
     return false;
   },
-  /** somebody else in Juno's or Teo's body: their own look, name and lines. The other kid isn't here */
+  /** somebody else in the place of one of the kids: their own body, name, numbers and lines. The other kid isn't here */
   strangerBody(who) {
-    const k = this[who.kid],
-      o = k === this.juno ? this.teo : this.juno,
-      L = normalizeLook({ name: who.name, ...who.look }),
-      a = k.a,
-      b = new Actor(this.crew[L.fit] || this.crew.you, k.id, L, this.crew);
-    for (const q of ['nearAt', 'rayAt', 'groundAt']) b[q] = a[q];
-    this.R.scene.remove(a.root);
-    a.dispose();
-    this.R.scene.add(b.root);
-    Object.assign(k, { a: b, name: who.name, lines: who.lines, nerve: NERVE, skill: 0.02 });
-    b.pos.set(1.1, 0, 0.2);
-    b.yaw = b.face = 0.4;
-    b.update(0.016, 0);
-    this.phys.surf[k.id].label = who.name;
-    this.kids = [this.you, k];
-    o.a.root.visible = o.ball.visible = false;
-    o.a.pos.set(0, -60, 0);
+    const k = this.juno,
+      p = asPerson(who);
+    k.be(p);
+    setPlayer(this.sim, k.slot, { stats: p.stats, sig: p.sig, height: p.look.body.height });
+    Object.assign(k, { nerve: NERVE, skill: 0.02 });
+    k.a.pos.set(1.1, 0, 0.2);
+    k.a.yaw = k.a.face = 0.4;
+    this.teo.leave();
     return k;
   },
   /** in the hall: who they are, what is at stake, and the rules, before anything counts */
@@ -159,7 +149,7 @@ export const Stranger = {
       c = esc(claimed.name),
       s = esc(stake.name);
     this.openSheet(
-      `<div><h2>${N} has ${c}</h2><div class="row">${pic(claimed)}${pic(stake)}</div><p>${esc(who.hello)} ${esc(who.seen[knows(claimed) ? 0 : 1])}</p><p>You hold up ${s}. ${esc(who.stake)}</p><p><b>Win, and you leave with both. Lose, and both leave with ${N}, for good.</b></p><p>Miss a shot the other one made and you take a letter. B-A-G and you are out. After ${LIMIT / 60} minutes it is last call: fewer letters wins. If it is even, you each keep the ball in your hand.</p><p>Warm up as long as you like. Until you call a shot and throw it you can still walk away: ${s} stays with you, ${c} goes with ${N}. After that, leaving is losing.</p><div class="row"><button class="hot" data-a="play" autofocus>Play ${N} for ${c}</button><button data-a="walk">Walk away</button></div></div>`,
+      `<div><h2>${N} has ${c}</h2><p>${esc(who.hello)} ${esc(who.seen[knows(claimed) ? 0 : 1])}</p><p>You hold up ${s}. ${esc(who.stake)}</p><p><b>Win, and you leave with both. Lose, and both leave with ${N}, for good.</b></p><p>Three letters: B-A-G. ${LIMIT / 60} minutes, then fewer letters wins. Even: you each keep the ball in your hand.</p><p>Until your first called throw you can still walk away with ${s}. After that, leaving is losing.</p><div class="row"><button class="hot" data-a="play" autofocus>Play ${N} for ${c}</button><button data-a="walk">Walk away</button></div></div>`,
       { play: () => this.strangerPlay(), walk: () => this.strangerQuit() },
     );
   },

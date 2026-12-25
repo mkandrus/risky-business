@@ -1,0 +1,647 @@
+// Who is at the table: names, looks and balls, being ready, choosing a place, starting, and what happens when somebody's connection (or the
+// host) disappears. No drawing in here, and no browser: lobby.js shows it, tests run it.
+//
+//   const room = new Room({ host: true, me: { name, look, ball, spec }, load, clock, rand, spare })
+//   room.on((what, data) => {})      what: change, load, session, notice, end, host
+//   room.link(link)                  a new connection. Host: a guest arrives. Guest: the way to the host
+//   room.set({ ready, name, ball, spec, look })   room.start(place, mode)   room.kick(slot)   room.leave()
+//   room.tick()                      a few times a second, also when the page is hidden
+//
+// load(place) -> Promise of { sim, rules, digest, spawn(slot), safe, callable }: get the place ready. The session is made here.
+// spare(slot, signal) -> a Link to another guest, kept for the day the host leaves. Leave it out and the game ends with the host.
+import { MAXP } from '../sim/state.js';
+/** how many people fit at a table. Six unless the host picks eight: with eight, going back costs slow computers too much */
+export const SIZES = [6, MAXP];
+import { T, changes } from '../tuning.js';
+import { PROTO } from './wire.js';
+import { OnlineSession } from './rollback.js';
+import * as clean from './clean.js';
+import { known } from './cast.js';
+const AWAY = 45000, // a seat is kept this long for somebody who dropped out
+  SILENT = 4000; // no word from the host for this long: they are gone
+const one = (o) => ({
+  name: clean.name(o?.name),
+  look: clean.data(o?.look, 3000) || {},
+  ball: clean.ball(o?.ball) || { name: 'Spare', kind: 'swirl', trait: 'true', col: ['#ff5da2', '#3ddbd9', '#ffe6f3'] },
+  spec: clean.spec(o?.spec),
+  pick: known(o?.pick), // the character they play. Two people may have the same one
+});
+/** whoever sits at a computer. people: the others there, who take turns with them in a match for letters */
+const person = (o) => ({
+  ...one(o),
+  people: (Array.isArray(o?.people) ? o.people : [])
+    .slice(0, clean.HERE - 1)
+    .map(one)
+    .map(({ look, ...q }) => q), // eslint-disable-line no-unused-vars
+});
+const place = (s) => (typeof s === 'string' && /^[a-z][\w-]{0,40}$/.test(s) ? s : 'valparaiso');
+export class Room {
+  constructor(o) {
+    Object.assign(this, { o, hosting: !!o.host, ears: new Set(), links: new Map(), spares: new Map(), session: null });
+    this.clock = o.clock || (() => performance.now());
+    this.me = { ...person(o.me), ready: false };
+    this.slot = o.host ? 0 : -1;
+    this.boss = 0;
+    this.phase = 'lobby';
+    this.place = place(o.place);
+    this.mode = clean.MODES.includes(o.mode) ? o.mode : 'free';
+    this.game = 0;
+    this.size = SIZES.includes(o.size) ? o.size : SIZES[0];
+    this.seats = Array(MAXP).fill(null);
+    if (o.host) this.seats[0] = { slot: 0, ...this.me, here: true, ping: 0, grade: 'good', token: null };
+    this.lastPing = 0;
+    this.token = o.token || null;
+  }
+  on(f) {
+    this.ears.add(f);
+    return () => this.ears.delete(f);
+  }
+  say(what, data) {
+    for (const f of this.ears) f(what, data);
+  }
+  secret() {
+    if (this.o.rand) return this.o.rand();
+    return [...crypto.getRandomValues(new Uint8Array(16))].map((b) => b.toString(16).padStart(2, '0')).join('');
+  }
+  get people() {
+    return this.seats.filter(Boolean);
+  }
+  get deputy() {
+    return this.seats.find((s) => s && s.slot !== this.boss && s.here)?.slot ?? -1;
+  }
+  /** who plays at this seat right now: their name, character and ball. person: 0, or which of the others there */
+  player(slot, person = this.session?.rules?.s.as[slot] || 0) {
+    const s = this.seats[slot],
+      q = person && s?.people?.[person - 1];
+    return s && { ...s, ...(q || {}), person: q ? person : 0 };
+  }
+  // ---------- connections ----------
+  link(l) {
+    if (!this.hosting) {
+      this.up = l;
+      this.upAt = this.clock();
+      l.onmessage = (m) => this.fromHost(m, l);
+      l.onpacket = (a) => this.session?.packet(this.boss, a);
+      l.onclose = () => this.up === l && this.hostGone('closed');
+      l.tell({ t: 'hello', v: PROTO, token: this.token, game: this.session ? this.game : 0, me: this.mine() });
+      return;
+    }
+    const g = { l, slot: -1, at: this.clock(), n: 0 };
+    l.onmessage = (m) => this.fromGuest(g, m);
+    l.onpacket = (a) => g.slot >= 0 && this.links.get(g.slot) === g && this.session?.packet(g.slot, a);
+    l.onclose = () => this.away(g);
+    (this.new ||= new Set()).add(g);
+  }
+  mine() {
+    const { name, look, ball, spec, pick, ready, people } = this.me;
+    return { name, look, ball, spec, pick, ready, people };
+  }
+  /** host: somebody changed something about themselves. In a match for letters a new character waits for the next game */
+  change(s, me) {
+    const was = s.pick,
+      sat = s.people;
+    Object.assign(s, me, { want: '', wantPeople: null });
+    // the rules count them: nobody comes or goes in the middle of a match
+    if (sat && this.locked) Object.assign(s, { people: sat, wantPeople: me.people });
+    if (s.pick === was || !this.session || !s.inside) return;
+    if (this.mode === 'horse') Object.assign(s, { pick: was, want: s.pick });
+    else this.session.issue({ type: 'pick', slot: s.slot, pick: s.pick });
+  }
+  /** a match for letters is on, also for the moments when we have lost the way to it */
+  get locked() {
+    return this.phase === 'play' && this.mode === 'horse' && this.session?.rules?.s.turn >= 0;
+  }
+  /** change something about yourself */
+  set(o) {
+    const ready = o.ready ?? this.me.ready,
+      had = JSON.stringify(this.me.spec);
+    Object.assign(this.me, person({ ...this.me, ...o }), { ready });
+    if (this.hosting) {
+      this.change(this.seats[this.slot], this.me);
+      if (o.spec && had !== JSON.stringify(this.me.spec)) this.session?.ask({ type: 'give', spec: this.me.spec });
+      this.tellAll();
+    } else {
+      this.up?.tell({ t: 'me', me: this.mine() });
+      if (o.spec && had !== JSON.stringify(this.me.spec)) this.session?.ask({ type: 'give', spec: this.me.spec });
+    }
+  }
+  // ---------- host ----------
+  fromGuest(g, m) {
+    const now = this.clock();
+    // more than a person could mean to send
+    if (now - g.at > 1000) (g.at = now), (g.n = 0);
+    if (++g.n > 80) return g.l.close('too much');
+    if (m instanceof Uint8Array) return;
+    if (g.slot < 0) {
+      if (m.t === 'hello') this.welcome(g, m);
+      return;
+    }
+    const s = this.seats[g.slot];
+    if (!s || this.links.get(g.slot) !== g) return;
+    s.heard = now;
+    if (this.session?.message(g.slot, m)) return;
+    if (m.t === 'me') {
+      this.change(s, { ...person(m.me), ready: m.me?.ready === true });
+      this.tellAll();
+    } else if (m.t === 'loaded' && m.game === this.game) {
+      s.digest = clean.text(m.digest, 40);
+      s.loaded = true;
+      this.seatIn(s);
+    } else if (m.t === 'q') {
+      const r = now - m.a;
+      if (r >= 0 && r < 5000) s.ping = Math.round(s.ping ? s.ping * 0.7 + r * 0.3 : r);
+    } else if (m.t === 'sig' && clean.isSlot(m.to) && m.to !== g.slot && JSON.stringify(m.m ?? 0).length < 9000)
+      this.links.get(m.to)?.l.tell({ t: 'sig', from: g.slot, m: m.m, n: m.n | 0 });
+    else if (m.t === 'bye') {
+      this.remove(g.slot, 'left');
+    }
+  }
+  welcome(g, m) {
+    const no = (why) => (g.l.tell({ t: 'no', why }), setTimeout(() => g.l.close('no'), 300));
+    if (m.v !== PROTO) return no('You two have different versions of the game. Reload both pages.');
+    let s = typeof m.token === 'string' && m.token.length > 8 ? this.seats.find((q) => q?.token === m.token) : null;
+    const back = !!s;
+    if (!s) {
+      const slot = this.seats.findIndex((q, i) => !q && !(this.cool?.[i] > this.clock()));
+      if (slot < 0 || this.people.length >= this.size) return no('This table is full.');
+      s = this.seats[slot] = { slot, token: this.secret(), ping: 0, grade: 'good' };
+    }
+    const old = this.links.get(s.slot);
+    this.change(s, { ...person(m.me), ready: m.me?.ready === true, here: true, heard: this.clock(), loaded: false });
+    g.slot = s.slot;
+    this.new?.delete(g);
+    this.links.set(s.slot, g);
+    if (old && old !== g) old.l.close('moved');
+    g.l.tell({ t: 'welcome', slot: s.slot, token: s.token, boss: this.slot });
+    this.tellAll();
+    this.say('notice', { what: back ? 'back' : 'joined', slot: s.slot });
+    if (this.phase !== 'play') return;
+    if (back && m.game === this.game && this.session?.alive(s.slot, this.session.cur)) {
+      s.loaded = s.inside = true;
+      this.session.addPeer(s.slot, null);
+    } else g.l.tell(this.beginMsg());
+  }
+  beginMsg() {
+    return { t: 'begin', game: this.game, place: this.place, mode: this.mode };
+  }
+  /** what everybody may know about everybody */
+  roster() {
+    return this.seats.map((s) => {
+      if (!s) return null;
+      const { slot, name, look, ball, pick, ready, here, ping, grade } = s,
+        people = (s.people || []).map((q) => ({ name: q.name, ball: q.ball, pick: q.pick }));
+      return { slot, name, look, ball, pick, ready, here, ping, grade, people };
+    });
+  }
+  tellAll() {
+    this.dirty = false;
+    const m = {
+      t: 'room',
+      seats: this.roster(),
+      place: this.place,
+      mode: this.mode,
+      size: this.size,
+      phase: this.phase,
+      boss: this.slot,
+    };
+    for (const g of this.links.values()) g.l.tell(m);
+    this.say('change');
+  }
+  away(g) {
+    this.new?.delete(g);
+    if (this.over) return;
+    const s = this.seats[g.slot];
+    if (!s || this.links.get(g.slot) !== g) return;
+    this.links.delete(g.slot);
+    if (!s.here) return;
+    s.here = false;
+    s.goneAt = this.clock();
+    if (this.phase === 'lobby') return this.remove(g.slot, 'left');
+    this.session?.peers.delete(g.slot);
+    this.say('notice', { what: 'away', slot: g.slot, name: s.name });
+    this.tellAll();
+  }
+  remove(slot, what = 'left') {
+    const s = this.seats[slot],
+      g = this.links.get(slot);
+    if (!s || slot === this.slot) return;
+    this.links.delete(slot);
+    this.seats[slot] = null;
+    (this.cool ||= {})[slot] = this.phase === 'play' ? this.clock() + 3000 : 0; // let the old ticks run out before the seat is used again
+    this.session?.dropPeer(slot);
+    g?.l.close(what);
+    this.say('notice', { what, slot, name: s.name });
+    this.tellAll();
+  }
+  kick(slot) {
+    if (!this.hosting) return;
+    this.links.get(slot)?.l.tell({ t: 'no', why: 'The host closed your seat.' });
+    this.remove(slot, 'removed');
+  }
+  choose(o) {
+    if (!this.hosting) return;
+    if (SIZES.includes(o.size)) this.size = o.size; // who sits already may stay. Also while playing
+    if (this.phase !== 'lobby') return this.tellAll();
+    if (o.place) this.place = place(o.place);
+    if (clean.MODES.includes(o.mode)) this.mode = o.mode;
+    this.tellAll();
+  }
+  /** host: everybody goes to this place. Nobody waits for the slowest computer: people walk in when theirs is ready */
+  async start() {
+    if (!this.hosting || this.phase === 'play') return;
+    this.phase = 'play';
+    this.game = (this.game + 1) | 0;
+    for (const s of this.people) s.loaded = s.inside = false;
+    this.tellAll();
+    for (const g of this.links.values()) g.l.tell(this.beginMsg());
+    const n = this.game,
+      w = await this.loadPlace();
+    if (!w || n !== this.game) return;
+    this.world = w;
+    this.makeSession(w, true);
+    const me = this.seats[this.slot];
+    me.inside = true;
+    this.session.addPeer(this.slot, { ...w.spawn(this.slot), spec: me.spec, pick: me.pick });
+    this.openAt = this.clock();
+    this.say('session', this.session);
+    for (const s of this.people) if (s.loaded) this.seatIn(s);
+  }
+  async loadPlace() {
+    this.say('load', { place: this.place, mode: this.mode });
+    try {
+      return await this.o.load(this.place);
+    } catch (e) {
+      this.finish('The place did not load: ' + e.message);
+      return null;
+    }
+  }
+  seatIn(s) {
+    if (!this.session || s.inside || !s.here) return;
+    if (s.digest !== this.world.digest) {
+      this.links.get(s.slot)?.l.tell({
+        t: 'no',
+        why: 'Your computer has a different version of this place, or works numbers out differently. Reload both pages.',
+      });
+      return this.remove(s.slot, 'different');
+    }
+    s.inside = true;
+    this.session.addPeer(s.slot, { ...this.world.spawn(s.slot), spec: s.spec, pick: s.pick });
+    this.say('notice', { what: 'inside', slot: s.slot });
+  }
+  /** how many could take turns in a match for letters now, everybody at a shared computer counted */
+  get players() {
+    return this.people.reduce((n, s) => n + (s.inside ? 1 + (s.wantPeople || s.people || []).length : 0), 0);
+  }
+  /** host: play this game, now, with everybody who is here. Also for another round */
+  deal(mode = this.mode) {
+    if (!this.hosting || !this.session) return;
+    this.mode = clean.MODES.includes(mode) ? mode : this.mode;
+    const l = this.people.filter((s) => s.inside);
+    // alone, a match for letters would be won before it began. It begins as soon as there is somebody to play with: see tick()
+    if (this.mode === 'horse' && this.players < 2) {
+      if (this.waits !== this.game) this.say('notice', { what: 'waiting', slot: this.slot });
+      this.waits = this.game;
+      this.wereIn = this.players;
+      this.dealt = -1;
+      return this.tellAll();
+    }
+    this.waits = -1;
+    const k = l.findIndex((s) => s.slot === this.lead);
+    const who = [...l.slice(k + 1), ...l.slice(0, k + 1)]; // somebody else begins each time
+    this.lead = who[0]?.slot;
+    for (const s of who) {
+      if (s.want) Object.assign(s, { pick: s.want, want: '' });
+      if (s.wantPeople) Object.assign(s, { people: s.wantPeople, wantPeople: null });
+    }
+    // first everybody who sits in front, then the second one of each computer, and so on
+    const rows = this.mode === 'horse' ? clean.HERE : 1,
+      turns = Array.from({ length: rows }, (_, i) => who.map((s) => ({ s, i, q: i ? s.people?.[i - 1] : s })))
+        .flat()
+        .filter((t) => t.q)
+        .slice(0, clean.MOST);
+    this.session.issue({
+      type: 'start',
+      mode: this.mode,
+      who: turns.map((t) => t.s.slot),
+      persons: turns.map((t) => t.i),
+      specs: turns.map((t) => t.q.spec),
+      picks: turns.map((t) => t.q.pick),
+    });
+    this.dealt = this.game;
+    this.tellAll();
+  }
+  /** host: back to the lobby, everybody */
+  stop() {
+    if (!this.hosting) return;
+    this.phase = 'lobby';
+    for (const s of this.people) s.ready = s.inside = s.loaded = false;
+    this.me.ready = false;
+    for (const g of this.links.values()) g.l.tell({ t: 'stop' });
+    this.closeSession();
+    for (const s of this.people) if (!s.here) this.seats[s.slot] = null;
+    this.tellAll();
+  }
+  // ---------- both ----------
+  makeSession(w, host) {
+    this.closeSession();
+    this.session = new OnlineSession(w.sim, {
+      slot: this.slot,
+      host,
+      boss: this.boss,
+      clock: this.clock,
+      rules: w.rules,
+      safe: w.safe,
+      send: (to, a) => this.way(to)?.send(a),
+      tell: (to, m) => this.way(to)?.tell(m),
+    });
+    if (w.callable) this.session.callable = w.callable;
+    return this.session;
+  }
+  way(slot) {
+    return this.hosting ? this.links.get(slot)?.l : slot === this.boss ? this.up : null;
+  }
+  closeSession() {
+    this.session?.close();
+    this.session = null;
+  }
+  leave() {
+    if (this.over) return;
+    for (const g of this.links.values()) g.l.tell({ t: 'bye' });
+    this.up?.tell({ t: 'bye' });
+    this.finish('');
+  }
+  finish(why) {
+    if (this.over) return;
+    this.over = true;
+    const all = [this.up, ...[...this.links.values()].map((g) => g.l), ...this.spares.values()];
+    setTimeout(() => all.forEach((l) => l?.close()), 250);
+    this.closeSession();
+    this.say('end', { why });
+  }
+  // ---------- guest ----------
+  fromHost(m, l) {
+    if (l !== this.up || this.over) return;
+    this.upAt = this.clock();
+    if (this.session?.message(this.boss, m)) return;
+    if (m instanceof Uint8Array) return;
+    if (m.t === 'welcome' && clean.isSlot(m.slot)) {
+      this.slot = m.slot;
+      this.boss = clean.isSlot(m.boss) ? m.boss : 0;
+      this.token = clean.text(m.token, 64);
+      this.lost = 0;
+      if (this.session) this.session.connect(this.boss); // we dropped out and came back
+      // a new host knows of us only what everybody knows: not the numbers of our balls
+      if (m.moved === true) l.tell({ t: 'me', me: this.mine() });
+      this.dropSpare(); // whatever cut us off has probably cut that wire as well: make a new one
+      this.say('welcome', { slot: this.slot });
+    } else if (m.t === 'room') this.gotRoom(m);
+    else if (m.t === 'begin') this.begin(m);
+    else if (m.t === 'stop') {
+      this.phase = 'lobby';
+      this.me.ready = false;
+      this.closeSession();
+      this.say('change');
+    } else if (m.t === 'p') this.up.tell({ t: 'q', a: +m.a || 0 });
+    else if (m.t === 'sig' && clean.isSlot(m.from)) this.signal(m.from, m.m, m.n | 0);
+    else if (m.t === 'no') this.finish(clean.text(m.why, 160) || 'The host said no.');
+    else if (m.t === 'bye') this.hostGone('bye');
+  }
+  gotRoom(m) {
+    if (!Array.isArray(m.seats) || m.seats.length !== MAXP) return;
+    this.seats = m.seats.map((s, i) =>
+      s && typeof s === 'object'
+        ? {
+            slot: i,
+            ...person(s),
+            ready: s.ready === true,
+            here: s.here !== false,
+            ping: Math.max(0, Math.min(9999, s.ping | 0)),
+            grade: ['good', 'fair', 'bad', 'gone'].includes(s.grade) ? s.grade : 'good',
+          }
+        : null,
+    );
+    this.place = place(m.place);
+    this.mode = clean.MODES.includes(m.mode) ? m.mode : 'free';
+    this.size = SIZES.includes(m.size) ? m.size : MAXP;
+    this.phase = m.phase === 'play' ? 'play' : 'lobby';
+    this.say('change');
+    this.keepSpare();
+  }
+  async begin(m) {
+    if (!Number.isInteger(m.game)) return;
+    this.game = m.game;
+    this.place = place(m.place);
+    this.phase = 'play';
+    this.closeSession();
+    const w = await this.loadPlace();
+    if (!w || this.over || this.game !== m.game) return;
+    this.world = w;
+    const s = this.makeSession(w, false);
+    s.connect(this.boss);
+    s.onReady = () => this.say('session', s);
+    this.up?.tell({ t: 'loaded', game: this.game, digest: w.digest });
+  }
+  // ---------- the day the host leaves ----------
+  /** guests who are not next in line keep a connection to the one who is */
+  keepSpare() {
+    if (!this.o.spare || this.hosting || this.slot < 0) return;
+    const d = this.deputy;
+    if (d === this.slot || d < 0) return;
+    if (this.spareTo === d) return;
+    this.dropSpare();
+    this.spareTo = d;
+    this.makeSpare(d, true, (this.spareN = ((this.spareN || 0) + 1) & 65535));
+  }
+  dropSpare() {
+    const l = this.spares.get(this.spareTo);
+    this.spares.delete(this.spareTo);
+    this.spareTo = undefined;
+    l?.close();
+  }
+  /** n: which attempt this is, so that words about an old wire never reach a new one */
+  makeSpare(slot, first, n) {
+    const l = this.o.spare(slot, (m) => this.up?.tell({ t: 'sig', to: slot, m, n }), first);
+    l.n = n;
+    this.spares.set(slot, l);
+    l.onmessage = (m) => this.fromSpare(slot, l, m);
+    l.onclose = () => {
+      if (this.spares.get(slot) === l) this.spares.delete(slot);
+      else return;
+      if (this.spareTo === slot) this.spareTo = undefined;
+    };
+    return l;
+  }
+  signal(from, m, n) {
+    if (!this.o.spare) return;
+    let l = this.spares.get(from);
+    if (l?.n !== n) {
+      if (this.deputy !== this.slot) return; // an answer to a question we no longer ask
+      this.spares.delete(from);
+      l?.close();
+      l = this.makeSpare(from, false, n);
+    }
+    Promise.resolve(l?.hear?.(m)).catch((e) => console.warn('net:', e.message));
+  }
+  hostGone(why) {
+    if (this.over || this.hosting || this.gone) return;
+    this.gone = { why, at: this.clock() };
+    this.session && (this.session.paused = true);
+    this.say('notice', { what: 'hostgone', name: this.seats[this.boss]?.name });
+    if (this.slot >= 0 && this.slot === this.deputy) {
+      this.gone.know = new Map();
+      this.gone.asked = [...this.spares.keys()];
+      for (const l of this.spares.values()) l.tell({ t: 'up', boss: this.boss, game: this.game });
+    }
+  }
+  fromSpare(slot, l, m) {
+    if (m instanceof Uint8Array || this.over) return;
+    if (m.t === 'up' && slot === this.deputy) {
+      // the next in line says the host is gone. Is that so for us as well?
+      if (!this.gone && this.clock() - this.upAt < 1500 && this.up?.open) return l.tell({ t: 'still' });
+      if (!this.gone) this.hostGone('told');
+      l.tell({ t: 'know', k: this.session?.ready ? this.session.knowledge() : null });
+      this.spares.delete(slot);
+      this.spareTo = undefined;
+      this.up?.close();
+      this.up = l;
+      this.upAt = this.clock() + 3000;
+      this.boss = slot;
+      this.gone = null;
+      this.session?.follow(slot);
+      l.onmessage = (q) => this.fromHost(q, l);
+      l.onpacket = (a) => this.session?.packet(this.boss, a);
+      l.onclose = () => this.up === l && this.hostGone('closed');
+    } else if (m.t === 'still' && this.gone?.know) this.gone.still = true;
+    else if (m.t === 'know' && this.gone?.know) this.gone.know.set(slot, m.k);
+  }
+  /** we are next: take over with whoever answered */
+  takeOver() {
+    const G = this.gone,
+      was = this.boss,
+      name = this.seats[was]?.name;
+    this.gone = null;
+    this.hosting = true;
+    this.boss = this.slot;
+    this.up?.close();
+    this.up = null;
+    this.seats[was] = null;
+    (this.cool ||= {})[was] = this.clock() + 3000;
+    for (const s of this.people)
+      if (s.slot !== this.slot && !G.know.has(s.slot))
+        (this.seats[s.slot] = null), (this.cool[s.slot] = this.clock() + 3000);
+    for (const s of G.know.keys()) {
+      const l = this.spares.get(s),
+        g = { l, slot: s, at: this.clock(), n: 0 };
+      this.links.set(s, g);
+      l.onmessage = (m) => this.fromGuest(g, m);
+      l.onpacket = (a) => this.session?.packet(s, a);
+      l.onclose = () => this.away(g);
+      Object.assign(this.seats[s], {
+        token: this.secret(),
+        here: true,
+        heard: this.clock(),
+        inside: true,
+        loaded: true,
+      });
+    }
+    this.spares.clear();
+    Object.assign(this.seats[this.slot], { token: null, here: true, inside: true, ping: 0 });
+    this.change(this.seats[this.slot], this.mine());
+    if (this.session?.ready) {
+      for (const k of G.know.values()) this.session.merge(k);
+      this.session.promote([...G.know.keys()]);
+      this.session.paused = false;
+    } else if (this.phase === 'play') return this.finish('The host left before the game had started.');
+    this.dealt = this.mode === 'horse' && this.session?.rules?.s.mode !== 'horse' ? -1 : this.game; // they may still have been waiting
+    for (const [s, g] of this.links)
+      g.l.tell({ t: 'welcome', slot: s, token: this.seats[s].token, boss: this.slot, moved: true });
+    this.session?.settle();
+    this.tellAll();
+    this.say('notice', { what: 'newhost', slot: this.slot, name });
+    this.say('host');
+  }
+  /** our own page stood still for so many ms. What the others said meanwhile has not been read yet: that is not their silence */
+  excuse(now, ms) {
+    const later = (o, k) => o && o[k] !== undefined && (o[k] = Math.max(o[k], Math.min(now, o[k] + ms)));
+    later(this, 'upAt');
+    later(this.gone, 'at');
+    for (const s of this.people) later(s, 'heard'), later(s, 'goneAt');
+    for (const p of this.session?.peers.values() || []) later(p, 'heard');
+  }
+  // ---------- now and then ----------
+  tick() {
+    const now = this.clock(),
+      froze = now - (this.ticked ?? now);
+    this.ticked = now;
+    if (this.over) return;
+    if (froze > 1000) this.excuse(now, froze);
+    if (this.hosting) {
+      for (const g of this.new || []) if (now - g.at > 15000 && g.slot < 0) this.new.delete(g), g.l.close('silent');
+      if (now - this.lastPing > 1500) {
+        this.lastPing = now;
+        for (const [slot, g] of this.links) {
+          const s = this.seats[slot];
+          if (s) {
+            const q = this.session?.quality(slot);
+            if (s.inside && q && q.ping) (s.ping = q.ping), (s.grade = q.grade);
+            else s.grade = now - s.heard > 5000 ? 'gone' : s.ping > 180 ? 'bad' : s.ping > 100 ? 'fair' : 'good';
+          }
+          g.l.tell({ t: 'p', a: Math.round(now) });
+          if (s && now - s.heard > 12000) g.l.close('silent'), this.away(g);
+        }
+        for (const s of this.people) if (!s.here && now - s.goneAt > AWAY) this.remove(s.slot);
+        if (this.links.size) this.tellAll();
+      }
+      // the first game begins when everybody who was here has arrived, or most have waited long enough
+      if (this.phase === 'play' && this.session && this.dealt !== this.game) {
+        const l = this.people.filter((s) => s.here);
+        // still waiting for a second person: look again when there is somebody new
+        if (
+          (l.every((s) => s.inside) || now - this.openAt > 25000) &&
+          (this.waits !== this.game || this.players !== this.wereIn)
+        )
+          this.deal();
+      }
+      return;
+    }
+    // a guest: is the host still there?
+    if (!this.gone && this.up && this.slot >= 0 && now - this.upAt > SILENT) {
+      const p = this.session?.peers.get(this.boss);
+      if (!p || now - p.heard > SILENT) this.hostGone('silent');
+    }
+    const G = this.gone;
+    if (!G) return;
+    if (G.know) {
+      const all = G.asked.every((s) => G.know.has(s) || !this.spares.has(s));
+      if (G.still) {
+        // the others can still reach the host. It is us who fell out
+        for (const s of G.know.keys()) this.spares.get(s)?.close();
+        G.know = null;
+      } else if (all || now - G.at > 1500) {
+        // if nobody answered, it is more likely our own connection. Then try to get back first
+        if (G.know.size || G.why === 'bye' || !this.o.again || now - G.at > 15000) return this.takeOver();
+        G.alone = true;
+      }
+    }
+    if (!G.tried && this.o.again && G.why !== 'bye' && (!this.o.spare || now - G.at > 2500 || G.still || G.alone)) {
+      G.tried = true;
+      this.o.again().then(
+        (l) => {
+          if (this.over || this.hosting) return l?.close();
+          if (!l) return G.alone || this.finish('The connection to the host was lost.');
+          this.gone = null;
+          this.session && (this.session.paused = false);
+          this.link(l);
+        },
+        () => G.alone || this.finish('The connection to the host was lost.'),
+      );
+    }
+    if (now - G.at > (G.tried ? 30000 : 7000))
+      this.finish(G.why === 'bye' ? 'The host ended the game.' : 'The connection to the host was lost.');
+  }
+  /** numbers the host has changed from normal, for the lobby to show */
+  get rules() {
+    void T;
+    return changes(true);
+  }
+}

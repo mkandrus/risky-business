@@ -5,8 +5,13 @@ import { Judge, risk, launch, meet, solve, sturdiness } from './shots.js';
 import * as Snd from './audio.js';
 import { newCall } from './loop.js';
 import { clamp, damp, pick, angleDiff } from './util.js';
-import { LINES } from './lines.js';
+import { handHigh, speedOf } from './sim/throw.js';
+import { k as stat } from './sim/stats.js';
+import { T } from './tuning.js';
+import { says, personOf } from './cast/index.js';
 import { chain, parent } from './parts.js';
+import { ROUND } from './sim/loan.js';
+import { LEAD } from './lending.js';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 export const Match = {
   // ---------- calling a shot ----------
@@ -27,10 +32,6 @@ export const Match = {
     if (!this.editing) {
       this.editing = true;
       this.call = newCall();
-      this.wide = 0;
-      this.leaf = null;
-      this.wideOn = null;
-      this.nearKey = null;
       this.ui.stampT = 0.01;
       Snd.sfx.tick();
       return;
@@ -40,7 +41,7 @@ export const Match = {
     if (!c.hits.length && !c.into && !c.back && !c.spin && !c.air && !c.jump && !c.sac) this.call = null;
     else if (!c.hits.length && !c.into) {
       this.call = null;
-      this.ui.say(this.voices()[0].name, 'Off what, though? Pick at least one thing.');
+      this.ui.say(this.voices()[0].name, 'Pick a target first.');
     }
     k.call = this.call;
     if (this.call) {
@@ -52,11 +53,7 @@ export const Match = {
           () =>
             this.ui.say(
               pick(this.voices()).name,
-              pick([
-                'You are out of your mind. Go.',
-                'If this works I am changing my name.',
-                `And you'd bet ${k.data.name} on that?`,
-              ]),
+              pick(['Go on, then.', 'No way.', `And you'd bet ${k.data.name} on that?`]),
             ),
           300,
         );
@@ -68,6 +65,7 @@ export const Match = {
       ok = (id) => !!id && !!S[id]?.call,
       small = (q) => ok(q.part) && !(S[q.part].size > 0.9) && q.part,
       under = ok(h.s) ? h.s : null;
+    if (this.tut) return { id: under, next: null };
     let leaf = ok(h.part) ? h.part : null;
     if (!leaf) {
       const c = this.R.cam,
@@ -123,9 +121,9 @@ export const Match = {
   },
 
   // ---------- matches ----------
-  /** the kids who are here: in the baggage hall it is one of them, as somebody else. See transit/stranger.js */
+  /** the kids who are here. In the baggage hall one of them is somebody else, and the other stayed away: see transit/stranger.js */
   voices() {
-    return [this.juno, this.teo].filter((k) => this.kids.includes(k));
+    return [this.juno, this.teo].filter((k) => !k.out);
   },
   /** how many letters are too many */
   get spelled() {
@@ -134,29 +132,21 @@ export const Match = {
   /** who: the kids who play. people: [{name, set, ball}] when several people share the controls */
   startMatch(who, people = [{ name: 'You' }], { word = 'RISKY', title = 'Risky Business' } = {}) {
     this.closeSheet();
+    if (people[0].who)
+      this.youAre(
+        personOf(people[0].who),
+        people.map((p) => p.who),
+      ); // before the street gives its names
     const P = [
       ...people.map((p) => ({ ...p, kid: this.you, letters: 0, human: true })),
       ...who.map((k) => ({ name: k.name, kid: k, letters: 0, human: false })),
     ];
     this.match = { word, players: P, pl: P[0], cur: this.you, set: 0, phase: 'set', wait: 0, next: null, n: 0 };
     for (const p of P) Object.defineProperty(p, 'st', { get: () => p.kid.st });
-    this.ui.stamp(
-      title,
-      `Miss a shot someone else made, take a letter. ${[...word].join('-')} and you are out.`,
-      'big',
-      3.6,
-    );
+    this.ui.stamp(title, 'Miss their shot, take a letter', 'good', 2.4);
     this.match.wait = 2.6;
     this.match.next = () => this.beginSet(0);
     this.call = this.you.call = null;
-    if (P[0]?.human) {
-      if (P[0].look) this.applyLook(P[0].look, false);
-      if (P[0].ball && this.you.data !== P[0].ball) {
-        if (!P[0].ball.thumb) P[0].ball.thumb = this.thumb(P[0].ball);
-        this.you.equip(P[0].ball);
-        this.you.a.hold = 1;
-      }
-    }
     this.drawScore();
   },
   drawScore() {
@@ -172,7 +162,7 @@ export const Match = {
     while (m.players[i % m.players.length].letters >= this.spelled) i++;
     m.set = i % m.players.length;
     m.phase = 'set';
-    m.call = null;
+    m.call = m.use = m.how = null;
     m.spot = null;
     this.world.x.visible = false;
     this.turn(m.players[m.set]);
@@ -181,13 +171,15 @@ export const Match = {
     this.editing = false;
     const m = this.match,
       k = p.kid;
+    k.trick = null;
     m.pl = p;
     m.cur = k;
+    m.pass = !!p.human; // handOver gives them their ball, and only then what is lent to them
+    this.lendFrame(true);
     this.drawScore();
     if (p.human) {
       this.me.name = p.name;
       m.last = this.prefs(); // while a kid throws, the view stays how the last person liked it
-      m.pass = true; // handOver gives them their ball
       if (p.set) {
         this.streak = 0; // a streak belongs to one person
         Snd.heat(0);
@@ -196,23 +188,12 @@ export const Match = {
       this.lob = !!this.prefs().lob;
       if (m.phase === 'set') {
         this.call = k.call = null;
-        if (!this.isOnline?.())
-          this.ui.stamp(
-            p.name === 'You' ? 'Your call' : `${p.name}'s call`,
-            'Press C and say what you are going to do',
-            'good',
-            2.6,
-          );
+        this.ui.stamp(p.name === 'You' ? 'Your call' : `${p.name}'s call`, '', 'good', 1.6);
       } else {
         this.call = k.call = { ...m.call };
-        if (!this.isOnline?.())
-          this.ui.stamp(p.name === 'You' ? 'Your turn' : p.name, 'Match it from the X', 'good', 2.4);
+        this.ui.stamp(p.name === 'You' ? 'Your turn' : p.name, 'From the X', 'good', 1.8);
       }
-      if (this.isOnline?.()) this.onlineOnTurn(p);
-    } else {
-      if (this.isOnline?.()) this.onlineOnTurn(p);
-      if (!this.isOnline?.() || this.net.isHost) this.aiTurn(k);
-    }
+    } else this.aiTurn(k);
   },
   turnOver(k, ok, did) {
     const m = this.match;
@@ -242,7 +223,7 @@ export const Match = {
         (m.word || 'RISKY').slice(0, p.letters),
         `${p.name} ${p.name === 'You' ? 'take' : 'takes'} a letter`,
         p.human ? 'bad' : 'good',
-        2.4,
+        1.8,
       );
       this.drawScore();
       if (p.letters >= this.spelled && this.alive().length === 1) {
@@ -259,32 +240,14 @@ export const Match = {
   },
   /** end a match whatever state everybody is in */
   dropMatch() {
-    const hadLook = this.match?.players?.some((p) => p.human && p.look);
-    const hadHouse = this.you.data?.house;
-    if (this.net?.inMatch) this.onlineOnMatchEnd?.(null);
     this.match = null;
+    this.lendFrame(true);
     this.editing = false;
     this.ui.score(null);
     this.world.x.visible = false;
     this.call = this.you.call = null;
     this.you.name = 'You';
-    if (hadLook && this.save.look) this.applyLook(this.save.look, false);
-    if (hadHouse) {
-      const real =
-        this.save.balls.find((b) => b.state === 'pocket' && b.id === this.save.cur) ||
-        this.save.balls.find((b) => b.state === 'pocket') ||
-        null;
-      if (real) {
-        this.you.equip(real);
-        this.you.a.hold = 1;
-      } else {
-        this.you.data = null;
-        this.you.st = 'none';
-        this.you.sim = null;
-        this.you.ball.visible = false;
-        this.you.a.hold = 0;
-      }
-    }
+    this.youAre();
     for (const k of [this.juno, this.teo]) {
       Object.assign(k, { goal: null, call: null, gen: null, solved: null, pend: null, plan: null, pl: null });
       k.a.back = 0;
@@ -299,31 +262,13 @@ export const Match = {
   },
   endMatch(w) {
     if (this.match?.stranger) return this.strangerEnd(w.human ? 'won' : 'lost');
-    const hadLook = this.match?.players?.some((p) => p.human && p.look);
-    const hadHouse = this.you.data?.house;
-    if (this.net?.inMatch) this.onlineOnMatchEnd?.(w);
     this.match = null;
+    this.lendFrame(true);
     this.world.x.visible = false;
     this.call = this.you.call = null;
     this.ui.score(null);
     this.you.name = 'You';
-    if (hadLook && this.save.look) this.applyLook(this.save.look, false);
-    if (hadHouse) {
-      const real =
-        this.save.balls.find((b) => b.state === 'pocket' && b.id === this.save.cur) ||
-        this.save.balls.find((b) => b.state === 'pocket') ||
-        null;
-      if (real) {
-        this.you.equip(real);
-        this.you.a.hold = 1;
-      } else {
-        this.you.data = null;
-        this.you.st = 'none';
-        this.you.sim = null;
-        this.you.ball.visible = false;
-        this.you.a.hold = 0;
-      }
-    }
+    this.youAre();
     if (w.human) {
       this.crowd();
       this.you.a.cheer = 2;
@@ -335,15 +280,15 @@ export const Match = {
           this.you.data.bond += 8;
           this.wishEvent(this.you.data, { type: 'win' });
         }
-        this.ui.stamp('You win', '+3 coins', 'big', 4);
-        this.ui.say('Teo', `${this.you.data?.name || 'That ball'} carried you. You know that, right?`, 5);
+        this.ui.stamp('You win', '+3 coins', 'win', 3);
+        this.ui.say(this.teo.name, `${this.you.data?.name || 'That ball'} carried you.`, 5);
       } else {
         if (w.ball) w.ball.bond += 8;
-        this.ui.stamp(w.name + ' wins', w.ball ? `${w.ball.name} will not stop talking about it` : '', 'big', 4);
+        this.ui.stamp(w.name + ' wins', w.ball ? w.ball.name : '', 'win', 3);
       }
     } else {
-      this.ui.stamp(w.name + ' wins', 'Walk up and ask for a rematch', 'bad', 4);
-      this.ui.say(w.name, 'Again? Again. Again!', 4);
+      this.ui.stamp(w.name + ' wins', 'Press E for a rematch', 'lose', 3);
+      this.ui.say(w.name, 'Again?', 4);
       w.kid.a.cheer = 2;
     }
     this.persist();
@@ -354,49 +299,14 @@ export const Match = {
     k.goal = 'think';
     k.think = 0;
     k.late = 0;
+    k.till = 0;
+    k.stood = k.way = k.map = null;
     k.gen = null;
     k.cands = [];
     if (m.phase === 'set') {
       const s = pick(this.cf.spots);
       k.spot = { x: s[0] + Math.random() - 0.5, y: 0, z: s[1] + Math.random() - 0.5 };
     } else k.spot = { ...m.spot };
-  },
-  /** somebody is about to throw this way: where to step to, or null if they are fine where they are */
-  outOfLine(k) {
-    const me = this.me,
-      a = k.a;
-    if (k.st === 'hand' && !k.pend && !k.join && (me.st === 'fly' || me.join)) {
-      /* a friend gets out of your way when you come running after a ball, and doesn't stand right in front of the picture */
-      const c = this.R.cam.position,
-        p = me.a.pos,
-        v = me.a.vel,
-        sp = Math.hypot(v.x, v.z);
-      for (const [ox, oz, dx, dz, far, wide] of [
-        [p.x, p.z, v.x, v.z, sp > 1.5 ? 0.6 + sp * 0.3 : 0, 0.75],
-        [c.x, c.z, p.x - c.x, p.z - c.z, Math.hypot(p.x - c.x, p.z - c.z) + 0.3, 0.85],
-      ]) {
-        const l = Math.hypot(dx, dz) || 1,
-          x = a.pos.x - ox,
-          z = a.pos.z - oz,
-          on = (x * dx + z * dz) / l,
-          sd = (x * dz - z * dx) / l;
-        if (on < -0.2 || on > far || Math.abs(sd) > wide) continue;
-        const o = sd < 0 ? -1.2 : 1.2;
-        return { x: a.pos.x + (dz / l) * o, z: a.pos.z - (dx / l) * o, now: 1 };
-      }
-    }
-    if (k.st !== 'hand' || k.pend || k.join || !(this.charge >= 0 || (me.st === 'fly' && me.tt <= 0.5))) return null;
-    const scout = this.scouting(k) /* waits right beside the X on purpose */,
-      s = Math.sin(this.yaw),
-      c = Math.cos(this.yaw),
-      dx = a.pos.x - me.a.pos.x,
-      dz = a.pos.z - me.a.pos.z,
-      al = dx * s + dz * c,
-      sd = dx * c - dz * s,
-      close = !scout && Math.hypot(dx, dz) < 2.8;
-    if (!close && !(al > (scout ? 0.2 : -3.6) && al < 9 && Math.abs(sd) < 1.7)) return null;
-    const o = sd < 0 ? -1.5 : 1.5;
-    return { x: a.pos.x + c * o, z: a.pos.z - s * o };
   },
   ai(k, dt) {
     const a = k.a,
@@ -414,35 +324,48 @@ export const Match = {
         : k.ball.position;
     a.wind = damp(a.wind, k.goal === 'wind' || k.winding ? 1 : 0, k.goal === 'wind' || k.winding ? 7 : 24, dt);
     a.wantReady = k.goal === 'chase';
-    const aside = !k.goal && this.outOfLine(k);
-    if (aside) {
-      to = aside;
-      run = aside.now ? 4.4 : 3.4;
-      k.winding = false;
-      if (this.scout?.k === k) this.scout.w = 0; /* a try of their own starts again afterwards */
-    } else if (!k.goal && this.scouting(k)) {
+    if (!k.goal && this.scouting(k)) {
       to = this.scoutStep(k, dt);
-      if (this.me.st === 'fly' && this.me.tt < 5 && !k.pend) to = null; /* watch first, walk later */
-      if (!to && k.st === 'hand' && this.me.st === 'fly') a.vel.set(0, 0, 0);
       run = 2.6;
     } else if (k.goal === 'think') {
-      let d = Math.hypot(a.pos.x - k.spot.x, a.pos.z - k.spot.z);
-      const up =
-        k.spot.y - a.pos.y; /* the X may be up on something. If somebody stands there, the foot of it will do */
-      if (up > 0.45) d = d < 1.3 && k.late > 7 ? 0 : Math.max(d, up);
+      // on another floor is not there yet
+      const d =
+        Math.hypot(a.pos.x - k.spot.x, a.pos.z - k.spot.z) +
+        (m.phase === 'copy' && Math.abs(a.pos.y - k.spot.y) > 1 ? 1 : 0);
       if (k.st !== 'hand') {
         k.st = 'hand';
         a.hold = 1;
         k.sim = null;
       }
       k.late = (k.late || 0) + dt;
+      // no way there, or something in it (not everywhere can be walked to): a copy is thrown from where the shot was set, so they turn up there
+      if (Math.hypot(a.pos.x - k.stood?.x, a.pos.z - k.stood?.z) < 0.3) k.stand += dt;
+      else (k.stood = { x: a.pos.x, z: a.pos.z }), (k.stand = 0);
+      if (m.phase === 'copy' && d > 0.75 && (k.stand > 1.5 || (k.late > 15 && !k.way)) && this.appear(k)) {
+        k.stood = null;
+        k.late = Math.min(k.late, 15);
+        return;
+      }
+      while (k.way?.next && Math.hypot(a.pos.x - k.way.x, a.pos.z - k.way.z) < 0.35) k.way = k.way.next;
       if (d > 0.25 && !(d < 0.75 && k.late > 2) && k.late < (this.cf.path ? 25 : 9)) {
         to = k.spot;
         if (d > 4) run = 5; // nobody wants to wait for a stroll
       } else {
         a.vel.set(0, 0, 0);
         k.think += dt;
-        if (!k.gen) {
+        if (m.phase === 'copy' && m.how) {
+          k.till ||= this.phys.now + ROUND;
+          k.gen ||= this.copying(k, m.how, m.call, k.till);
+          for (let i = 0; i < 5 && !k.trick; i++) {
+            const r = k.gen.next();
+            // nothing in all these tries, or thought long enough: then just as they saw it
+            if (r.done || k.think > (m.how.on ? 12 : 6)) k.trick = r.value || { ...m.how, when: 0 };
+          }
+          if (k.trick) {
+            k.gen = null;
+            k.solved = [{ b: this.planned(k, k.trick), v: 10, call: m.call, sure: true }];
+          }
+        } else if (!k.gen) {
           const call = m.phase === 'copy' ? m.call : null;
           if (call?.back) k.backT = 1;
           k.gen = solve(
@@ -450,16 +373,31 @@ export const Match = {
             this.place,
             this.movers,
             a.pos,
-            { x: a.pos.x, y: a.pos.y + 1.52, z: a.pos.z },
+            { x: a.pos.x, y: a.pos.y + handHigh(k.p.tall), z: a.pos.z },
             k.spec(),
             { call, tries: call ? 2600 : 900, enough: call ? 24 : 60, parts: 0.3 },
           );
         }
-        for (let i = 0; i < 3 && !k.solved; i++) {
+        for (let i = 0; i < 3 && k.gen && !k.solved && !(m.phase === 'copy' && m.how); i++) {
           const r = k.gen.next();
           if (r.done) k.solved = r.value;
         }
-        if (k.solved && k.think > 1.1) {
+        const due = k.trick?.when && k.trick.when - this.phys.now - LEAD;
+        if (due > 0) {
+          // waiting for the bus: look where it comes from
+          const { m: bus, at } = k.trick.on[0],
+            q = bus.pose(this.phys.now) || at;
+          if (q) {
+            a.look = V(q.x, q.y + 1.5, q.z);
+            a.yaw += angleDiff(a.yaw, Math.atan2(q.x - a.pos.x, q.z - a.pos.z)) * Math.min(1, dt * 2);
+          }
+        }
+        // somebody stood in its way meanwhile? Then think again
+        if (k.solved && due && (due < -0.2 || (due < 0.05 && !this.flight(k, k.trick, m.call, 0)))) {
+          k.trick = k.solved = null;
+          k.think = 0;
+        }
+        if (k.solved && k.think > 1.1 && !(due > 0)) {
           let L = k.solved;
           k.solved = null;
           k.gen = null;
@@ -468,10 +406,11 @@ export const Match = {
             m.n++;
             L = L.sort((p, q) => Math.abs(p.r - want) - Math.abs(q.r - want))
               .slice(0, 9)
+              .map((q) => ({ ...q, b: this.planned(k, q) })) // out of the hand, as a player would
               .map((q) => ({ q, s: sturdiness(this.phys, q, a.pos, 8, 0.02) }))
               .sort((p, q) => q.s - p.s)
               .map((q) => q.q);
-          } else
+          } else if (!L[0]?.sure)
             L = L.slice(0, 12)
               .map((q) => ({ q, s: sturdiness(this.phys, q, a.pos, 7, 0.02) }))
               .sort((p, q) => q.s - p.s)
@@ -488,7 +427,7 @@ export const Match = {
             this.call = c;
           } else this.call = m.call;
           k.call = m.call;
-          this.ui.say(k.name, m.phase === 'set' ? pick((k.lines || LINES[k.id]).call) : 'Watch and learn.', 2.6);
+          this.ui.say(k.name, m.phase === 'set' ? says(k.who, 'call') : 'My turn.', 2.6);
           k.goal = 'wind';
           k.windT = 0;
           const b = k.shot.b;
@@ -499,8 +438,8 @@ export const Match = {
     } else if (k.goal === 'wind') {
       a.vel.set(0, 0, 0);
       k.windT += dt;
-      if (k.windT > 2.0) {
-        const b = { ...k.shot.b, t: this.phys.now, skip: k.id },
+      if (k.trick?.when ? this.phys.now >= k.trick.when - 0.075 : k.windT > 2.0) {
+        const b = { ...(k.trick ? this.planned(k, k.trick) : k.shot.b), t: this.phys.now, skip: k.id },
           R_ = risk(m.call, this.phys.surf),
           hum = m.players.find((p) => p.human),
           p_ = clamp(
@@ -519,6 +458,10 @@ export const Match = {
         b.vx = b.vx * n() + (Math.random() - 0.5) * e * sp;
         b.vy *= n();
         b.vz = b.vz * n() + (Math.random() - 0.5) * e * sp;
+        // no faster than this arm can
+        const top =
+          clamp(Math.hypot(b.vx, b.vy, b.vz), speedOf(0, 0, k.b), speedOf(1, 0, k.b)) / Math.hypot(b.vx, b.vy, b.vz);
+        for (const v of ['vx', 'vy', 'vz']) b[v] *= top;
         this.throwSoon(k, b, m.call.back);
         k.goal = 'chase';
         k.tt = 0;
@@ -529,6 +472,7 @@ export const Match = {
       a.vel.set(0, 0, 0);
     } else if (k.goal === 'chase') {
       a.back = 0;
+      k.hurry = false;
       if (m?.call?.spin && !k.spun && k.tt > 0.25) {
         a.spinT = 0.55;
         k.spun = true;
@@ -544,9 +488,14 @@ export const Match = {
         k.re -= dt;
         if (k.re <= 0) {
           k.re = 0.08;
+          const c = k.trick,
+            legs = c && T.move.run * stat(k.p.sSpeed, 'speed');
           k.plan =
-            meet(this.phys, s, a.pos, { judge: k.judge, speed: 4.4, react: 0.05, T: 3.2 }) ||
+            meet(this.phys, s, a.pos, { judge: k.judge, speed: legs || 4.4, react: 0.05, T: 3.2 }) ||
             meet(this.phys, s, a.pos, { judge: k.judge, speed: 9, react: 0, T: 3.2 });
+          // the setter was still busy with the move or the trick: to where they caught it
+          if (c?.got && s.tt < c.got.t && (s.sigR || s.sig || s.tt < c.last)) k.plan = (s.sigR && c.got.via) || c.got;
+          else if (!k.plan && c?.got && s.tt < c.got.t + 0.2) k.plan = c.got; // not in reach by this reckoning: try all the same
         }
         if (k.plan) {
           const f = V(k.plan.x - a.pos.x, 0, k.plan.z - a.pos.z),
@@ -554,16 +503,24 @@ export const Match = {
           if (d > 0.3) {
             to = { x: k.plan.x - (f.x / d) * 0.22, z: k.plan.z - (f.z / d) * 0.22 };
             run = 4.6;
+            // the plan counts on their legs. What is asked for here is a share of what those can do (inputOf)
+            if (k.trick) {
+              const own = stat(k.p.sSpeed, 'speed'),
+                full = T.move.run * own,
+                fixed = k.plan === k.trick.got || k.plan === k.trick.got?.via;
+              run = clamp(d / Math.max(0.05, fixed ? k.plan.t - s.tt : k.plan.t), 4.6, full * 1.25);
+              k.hurry = run > full;
+              run /= own * (k.hurry ? T.move.sprint / T.move.run : 1);
+            }
           } else a.vel.multiplyScalar(0.8);
         } else a.vel.multiplyScalar(0.9);
         a.reach = V(s.x, s.y, s.z).distanceTo(this.reachOf(k)) < 1.7 ? V(s.x, s.y, s.z) : null;
-        a.reachV = V(s.vx, s.vy, s.vz);
         a.two = true;
         if (
           !m?.call?.into &&
           k.judge?.ready &&
           Math.random() < 0.9 &&
-          V(s.x, s.y, s.z).distanceTo(this.reachOf(k)) < 0.72
+          V(s.x, s.y, s.z).distanceTo(this.reachOf(k)) < (k.trick ? 0.88 : 0.72) /* as far as a plan counts on */
         ) {
           if (k.butter) {
             k.butter = false;
@@ -592,7 +549,9 @@ export const Match = {
         run = 3.4;
         k.fT = (k.fT || 0) + dt;
         if (Math.hypot(s.x - a.pos.x, s.z - a.pos.z) < 0.5 || k.fT > 6) {
-          this.pickUp(k);
+          k.st = 'hand';
+          a.hold = 1;
+          k.sim = null;
           k.goal = null;
           k.fT = 0;
         }
@@ -607,13 +566,25 @@ export const Match = {
           h = { x: b_[0], z: b_[1] };
         if (Math.hypot(h.x - a.pos.x, h.z - a.pos.z) > 0.7) to = h;
       } else if (Math.hypot(k.home.x - a.pos.x, k.home.z - a.pos.z) > 0.8) to = k.home;
-      /* nobody wanders off while a ball is in the air: they stand and watch it */
-      if (this.me.st === 'fly' && this.me.tt < 5) to = null;
+      const busy = this.me.st === 'fly' || this.charge >= 0;
+      if (busy && k.st === 'hand') {
+        const q = this.me.a.pos,
+          dx = a.pos.x - q.x,
+          dz = a.pos.z - q.z,
+          D = Math.hypot(dx, dz),
+          al = dx * Math.sin(this.yaw) + dz * Math.cos(this.yaw),
+          sd = dx * Math.cos(this.yaw) - dz * Math.sin(this.yaw);
+        if (D < 2.8 || (al > -3.6 && al < 9 && Math.abs(sd) < 1.7)) {
+          const s = sd < 0 ? -1 : 1;
+          to = { x: a.pos.x + Math.cos(this.yaw) * s * 1.5, z: a.pos.z - Math.sin(this.yaw) * s * 1.5 };
+          run = 3.4;
+        }
+      }
       if (!to) {
         a.vel.set(0, 0, 0);
         a.yaw += angleDiff(a.yaw, Math.atan2(bp.x - a.pos.x, bp.z - a.pos.z)) * Math.min(1, dt * 3);
       }
-      if (!m && this.mode === 'play' && k.st === 'hand' && !k.join && !to && (k.tossT -= dt) < 0) {
+      if (!m && this.mode === 'play' && k.st === 'hand' && !to && (k.tossT -= dt) < 0) {
         k.tossT = 5 + Math.random() * 7;
         const h = this.handFrom(k, false);
         k.call = null;
@@ -628,10 +599,11 @@ export const Match = {
         k.goal = 'chase';
         k.re = 0;
         k.judge = new Judge(newCall());
-        if (Math.random() < 0.22 && this.ui.sayT <= 0 && !this.tut) this.ui.say(k.name, pick(LINES[k.id].idle));
+        if (Math.random() < 0.08 && this.ui.sayT <= 0 && !this.tut) this.ui.say(k.name, says(k.who, 'idle'));
       }
     }
-    if (to && this.cf.path) to = this.cf.path(a.pos, { x: to.x, y: to.y ?? 0, z: to.z });
+    if (to && k.way && to === k.spot) to = k.way;
+    else if (to && this.cf.path) to = this.cf.path(a.pos, { x: to.x, y: to.y ?? 0, z: to.z });
     if (to) {
       const dx = to.x - a.pos.x,
         dz = to.z - a.pos.z,
@@ -656,10 +628,6 @@ export const Match = {
       a.vel.x = damp(a.vel.x, (ux / ul) * v, 9, dt);
       a.vel.z = damp(a.vel.z, (uz / ul) * v, 9, dt);
       if (l > 0.2) a.yaw += angleDiff(a.yaw, Math.atan2(a.vel.x, a.vel.z)) * Math.min(1, dt * 10);
-      /* the X is up on something: hop onto it */
-      const up = k.goal === 'think' && k.spot ? k.spot.y - a.pos.y : 0;
-      if (up > 0.45 && up < 1.4 && !(k.jv > 0) && a.pos.y < (a.gy ?? 0) + 0.03)
-        if (Math.hypot(k.spot.x - a.pos.x, k.spot.z - a.pos.z) < 1.5) k.jv = 4 + up * 1.4;
     }
   },
 };

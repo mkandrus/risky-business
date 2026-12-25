@@ -1,6 +1,7 @@
 // The bug net: a telescoping pole for a ball that lies behind, under or on top of something. Hold E and it slides out the way you look;
 // turn until the hoop goes over the ball. Let go and it slides back. You do the aiming, the net only makes your arm longer.
 // Mixed into Game.prototype by game.js, so `this` is the game. What it can get at is worked out in reach.js.
+import { T } from './tuning.js';
 import { THREE } from './render.js';
 import { clamp, damp, lerp } from './util.js';
 import { NET } from './reach.js';
@@ -65,9 +66,9 @@ export const NetTool = {
   netTarget() {
     const k = this.you,
       p = k.a.pos;
-    if (this.searching(k)) return k.rest && k.rest === k.sim && this.reach.net(p, k.sim) ? { s: k.sim } : null;
+    if (this.searching(k)) return k.rest && this.reach.net(p, k.sim) ? { s: k.sim } : null;
     if ((k.st !== 'hand' && k.data) || k.join || this.charge >= 0) return null;
-    if (this.save.balls.filter((b) => b.state === 'pocket').length >= 8) return null;
+    if (this.save.balls.filter((b) => b.state === 'pocket').length >= T.odds.bag) return null;
     for (const w of this.waiting || []) {
       if (w.d.wait?.grate || w.near || Math.hypot(w.p.x - p.x, w.p.z - p.z) > NET) continue;
       const s = (w.s ||= { x: w.p.x, y: w.p.y, z: w.p.z, r: traitOf(w.d).r });
@@ -143,7 +144,6 @@ export const NetTool = {
     if (N.got && N.L <= SHORT) {
       this.netAway();
       if (w) return this.reunite(w.d, !w.just);
-      k.rest = null;
       this.pickUp(k, () => Snd.sfx.catch(2));
     } else if (!out && !N.got && N.L <= SHORT) this.netAway();
   },

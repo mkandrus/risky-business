@@ -13,14 +13,26 @@ and open http://localhost:5188. Best on a laptop, in Chrome, with sound.
 **Working on it with an AI tool?** Point it at `AGENTS.md`. Gemini CLI reads it by itself.
 
 ## How it plays
-Hold Space (or click) to wind up, let go in the green, tap Space to catch. C calls a shot, G starts a dare run, E plays Juno or Teo for letters. WASD runs; the mouse, trackpad or arrow keys aim.
+Pick who you are: fourteen people, or one you make yourself. Each has their own six stats and one signature move. Then you get a ball out of the machine, give it a name, and throw it at the town.
+
+| Do | Keys |
+|---|---|
+| Run, sprint, jump, slide | WASD, Shift, Space (hold: higher), Z. Sprint at a ledge or a low wall, or jump at it, and you go over or up it. Hanging from an edge: Space climbs, Z lets go |
+| Throw | Hold the mouse button until the ring closes on the mark, let go |
+| Catch | Click |
+| Call your shot | C |
+| Signature move | R |
+| The ball's own trick, while it flies | F, once its dream has come true |
+| High arc, behind the back | X, F while you wind up |
+| Bounce it as you walk | Q, again each time it comes up |
+| Ask who saw your lost ball, bug net, everything else you can do here | E |
+| The bag | J |
+| All keys | H |
 
 **Controllers.** Ordinary ones just work. Switch 2 Joy-Cons and the Pro Controller 2 connect over Bluetooth from the title screen or the scrotum (J, the pouch your balls travel in), in Chrome or Edge: press Connect, hold the small sync button until the lights run, and pick it from the list. Joy-Cons connect one at a time. Don't pair them in the Mac's Bluetooth settings. If one drops out, hold its sync button and the game picks it up again. To keep them across page reloads too, turn on `chrome://flags/#enable-web-bluetooth-new-permissions-backend`, restart the browser and connect them once more. Left stick runs, right stick aims, A or ZR throws and catches, + opens the scrotum
 
-- **Be exact.** While calling, point at the bulb, a window sill or the cat's eye to call just that. X switches to the whole thing. Smaller pays more, and hitting the cheek doesn't count
-- **Loss is real.** A ball that goes into the water has a few seconds. After that it's gone.
 - **Risk is not style.** While you wind up, a word above the ring says how likely this throw is to lose the ball. Water, slopes, height, strength and where you stand all count. Both risk and style bring you closer, risk more
-- **Go and find it.** A ball you miss rolls off and stays where it stops. R asks around: only somebody it bounced past, or who stands near it, can tell you
+- **Go and find it.** A ball you miss rolls off and stays where it stops. E asks around: only somebody it bounced past, or who stands near it, can tell you
 - **The bug net.** Hold E near a ball that lies behind or under something, and turn until the hoop is over it
 - **Mind the traffic.** The front of the bus launches a ball, a tire crushes it
 - **Mind the gutters.** They take a ball for good. Under a grate you can still see it, but you need a drain hook, and you have to find one first
@@ -29,15 +41,19 @@ Hold Space (or click) to wind up, let go in the green, tap Space to catch. C cal
 - **Bounce as you walk.** Tap Q each time the ball comes up. Stop tapping to hold it. It is the easy way to get to know a ball
 - **Mash for a ball you like** when the machine gives it to you
 - **Balls can ascend.** When its dream has come true and you are best friends, let it go up. You can visit it in Rome, and it leaves you a golden token for a junior
-- **Every ball has a passport.** Where it has bounced, your riskiest shots, close calls and a photo of you two. A ball that hardly knows you won't travel: it waits where you left it
-- **Luck grows with risk.** The more you have dared with a ball, the more often the world gives it back: a bird, a fisherman, a driver, or a puddle in an alley days later. Odds are at the top of `game/js/luck.js`
-- **Nothing plays itself.** Running under the ball and turning the camera to it are up to you. Both can be switched on in the scrotum (J), under Settings
-- **Play with people.** 2 to 8 of you on one computer, each with your own name, ball and settings. Walk up to Juno or Teo, press E, then Pick the players
+- **Play together.** Local multiplayer on the main menu: 2 to 8 people take turns on one computer, each with a name, character and ball of their own. During a game: E next to one of the kids, then Players
+- **Every ball has a passport.** Where it has bounced, your riskiest shots, close calls and a photo of you two.
+- **Be exact.** While calling, point at the bulb, a window sill or the cat's eye to call just that. X switches to the whole thing. Smaller pays more, and hitting the cheek doesn't count
+- **Loss is real.** A ball that goes into the water has a few seconds. After that it's gone.
+- **Luck grows with love.** The closer you are to a ball, the more often the world gives it back: a bird, a fisherman, a driver, or a puddle in an alley days later. Odds are at the top of `game/js/luck.js`
+- **Nothing plays itself.** Running under the ball and turning the camera to it are up to you. Both can be switched on in the bag (J), under Settings
+- **HORSE.** Whoever copies a shot is lent the move and the ball's trick it was made with, so every shot can be matched. On one computer everybody then throws with equal numbers; everywhere else you keep your own
+- **Play with people.** 2 to 8 of you on one computer, or online with a room code: one person hosts, the others type the code. Tried with several computers in tests, not yet between two real homes
 - **Spinning** is running in a full circle while the ball is in the air
-- **Tapes.** A shot worth a replay goes on the shelf, from matches too. Watch it again from the scrotum: Your tapes
-- **Scouts.** Juno in Valparaíso and Teo in Bangkok look for hard shots and wait by an X. Press E near them to try it
-- **The ground matters.** Marble barely disturbs a bounce, cobbles send it anywhere. Amber on the aiming meter means a rough landing
-- **Places:** Valparaíso, Bangkok and the Sistine Chapel, all from the scrotum (J). A ball left in the chapel stays there. Everything that makes a place itself is in `game/js/places.js`
+- **Tapes.** A shot worth a replay goes on the shelf, from matches too. Watch it again from the bag: Your tapes
+- **Scouts.** Some kids look for hard shots and wait by an X. Press E near them to try it
+- **The ground matters.** Marble barely disturbs a bounce, cobbles send it anywhere
+- **Places:** Valparaíso, Bangkok, Perugia, the Sistine Chapel and a house in the snow, all from the bag (J). A ball left in the chapel stays there. Everything that makes a place itself is in `game/js/places.js`
 
 ## Where things are
 - `game/` is the whole game: plain JavaScript modules, with three.js from a CDN. No build step
@@ -51,7 +67,10 @@ Hold Space (or click) to wind up, let go in the green, tap Space to catch. C cal
   - `pads.js` game controllers, and Switch 2 ones over Bluetooth
   - `parts.js` exact parts you can call · `shots.js` judging and finding shots · `tapes.js` kept replays · `players.js` settings and group games · `scouts.js` kids who find hard shots · `physics.js` the bounce
   - `places.js` what makes each place itself · `world.js` street life · `locals.js`, `sew.js` and `animals.js` the people and animals who live there · `chapel.js` and `art.js` the Sistine Chapel
-  - `people.js`, `moves.js` and `face.js` characters and how they move (`MOVEMENT.md`) · `cloth.js` and `refine.js` the clothes · `ball.js` the balls
+  - `sim/` the rules of the world, 60 steps a second and the same on every computer: running, climbing, throwing, bouncing, moves, tricks · `net/` rooms and rollback on top of it
+  - `cast/` one file per person · `body/` how they are built and dressed · `anim/` how they move · `dogs/` the dogs
+  - `map/` the parts Valparaíso is built from · `paint/` the painted look · `throwfx/` what you see of a throw · `ceremony/` the ball machine · `balls/` every kind of ball · `ui/` the screens
+  - `people.js`, `moves.js`, `face.js`, `cloth.js`, `refine.js`, `ball.js` the older characters and balls (`MOVEMENT.md`)
   - `render.js` drawing · `fx.js` and `audio.js` feedback · `util.js` small helpers
   - `game.js`, `loop.js`, `catching.js`, `match.js` and the like are parts of one `Game`: each is an object mixed into it at the bottom of `game.js`
 - `assets-src/` holds the Blender and Python scripts that model and bake everything
@@ -59,8 +78,8 @@ Hold Space (or click) to wind up, let go in the green, tap Space to catch. C cal
   - `./crew.sh` rebuilds the characters and re-fits their clothes (`reskin.py`)
   - `python3 -I assets-src/moves.py` turns recorded movement into `game/data/moves.json`
   - `python3 assets-src/bundle.py` packs the textures
-- `node assets-src/physics.test.mjs` and `node assets-src/shots.test.mjs` check bounces and shot finding; `node assets-src/parts.mjs` measures how hittable every exact part is
-- `assets-src/autoplay.js` plays the game by itself; `assets-src/PLAYTEST.md` explains how to use it
+- Tests: `node assets-src/<name>.test.mjs`. Quick: `sim`, `physics`, `abilities`, `balls`, `ball`, `names`. Slow: `net`, `mover`, `clear`, `solid <place>`. `node tools/look.mjs <scene>` plays a scene from `tools/scenes/` in a hidden browser and takes pictures
+- `docs/overhaul/` says how all of it is built and why, one note per part
 
 Street textures, skies and some props: Poly Haven (CC0). The bodies start from Blender's Human Base Meshes. The Perugia map test uses data © OpenStreetMap contributors (ODbL). Everything else was made for this game.
 

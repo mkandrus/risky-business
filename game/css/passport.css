@@ -1,0 +1,17 @@
+/* You and your ball: the scrotum's balls (ui/bag.js), passports, goodbyes (catching.js), and the word that says how risky a throw is */
+.bar.two{display:flex}.bar.two i{flex:none}.bar i.known{background:linear-gradient(180deg,var(--mint2) 0 60%,var(--cobalt) 60%)}
+#ball .bar.two i.known{background:var(--butter)}
+.sides{display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin:.3rem 0 .7rem}.sides b{font-size:1rem}.sides small{display:block;font-size:.95rem;line-height:1.25;opacity:.8}
+.about .row{margin:.4rem 0 .5rem}
+.tray .ballb.left .pod img{filter:grayscale(.85);opacity:.75}.tray .now.waits{--s:var(--slab-butter)}
+#danger{position:absolute;left:50%;top:calc(50% - 7.4rem);transform:translateX(-50%);opacity:0;padding:.1rem .9rem .16rem .7rem;font:400 1.05rem/1.2 var(--show);white-space:nowrap;background:var(--plate);color:var(--c0);clip-path:polygon(0 0,100% 0,calc(100% - .4rem) 100%,.2rem 100%);transition:opacity var(--quick)}
+#danger.on{opacity:1}#danger.r1{color:var(--butter)}#danger.r2{background:var(--butter);color:var(--ink)}#danger.r3{background:var(--no);color:var(--ink)}#danger.r4{background:var(--no);color:#fff}
+.pass .risk{display:inline-block;padding:.05rem .7rem .1rem .5rem;font:400 1rem/1.25 var(--show);background:var(--sand2);clip-path:polygon(0 0,100% 0,calc(100% - .35rem) 100%,0 100%)}
+.pass .r1{background:var(--butter)}.pass .r2{background:var(--butter2)}.pass .r3{background:var(--hot)}.pass .r4{background:var(--ink);color:var(--butter)}
+.pass .faces{display:flex;gap:1.2rem;align-items:center;flex-wrap:wrap;margin:.4rem 0 .9rem}.pass .faces>img{width:8.5rem;height:8.5rem}
+.pass figure{margin:0;padding:.5rem .5rem .35rem;background:#fffaf0;color:var(--ink);transform:rotate(1.6deg);box-shadow:.25rem .35rem 0 #1e1b4526}.pass figure img{display:block;width:min(14rem,60vw);height:auto}.pass figcaption{font-size:.95rem;padding-top:.3rem}
+.stamps{list-style:none;margin:.6rem 0 0;padding:0;display:flex;flex-wrap:wrap;gap:.9rem}.stamps li{display:grid;justify-items:center;min-width:8.2rem;padding:.6rem .9rem;border:.2rem double var(--cobalt);border-radius:.6rem;color:var(--cobalt2);transform:rotate(var(--tilt));font-size:.95rem;line-height:1.25}.stamps b{font:400 1.15rem/1.2 var(--show)}
+.pass .shots,.pass .plain{list-style:none;margin:0;padding:0;max-width:58ch}.pass .shots li{padding:.55rem 0;border-top:.12rem solid #1e1b4522}.pass .shots p{margin:.15rem 0 0!important}.pass .plain li{padding:.25rem 0}
+.pass h3{margin:1.3rem 0 .4rem}.pass .fav{color:var(--hot2)}
+.byepic{border:.4rem solid #fffaf0;border-bottom-width:1.1rem;transform:rotate(-2deg);object-fit:cover;box-shadow:.25rem .35rem 0 #1e1b4526}
+.bye p{max-width:52ch}

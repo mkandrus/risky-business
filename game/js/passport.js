@@ -9,7 +9,7 @@ import { dangerWord, dangerStep } from './danger.js';
 import { PLACES } from './places.js';
 import { canAscend } from './relics.js';
 import { feeling } from './machine.js';
-import { knows, inBag, isRelic, placeName } from './story.js';
+import { knows, inBag, isRelic, placeName, SHY } from './story.js';
 import * as Snd from './audio.js';
 const day = (t) => new Date(t).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }),
   n1 = (n, w, many = w + 's') => `${n} ${n === 1 ? w : many}`,
@@ -40,13 +40,14 @@ export const whereabouts = (b) => {
   if (b.state === 'left' && b.wait?.office) return `In lost property in ${placeName(b.wait.at)}`;
   if (b.state === 'left' && b.wait?.away) return `Not where you left it in ${placeName(b.wait.at)}. Somebody moved it`;
   if (b.state === 'claimed')
-    return `Somebody else took it home, from the carousel. You had left it in ${placeName(b.lostAt)}`;
+    return b.lostAt === 'airport'
+      ? `It travels with ${b.by || 'somebody else'} now`
+      : `Somebody else took it home, from the carousel. You had left it in ${placeName(b.lostAt)}`;
   if (b.state === 'left') return `Waiting in ${placeName(b.wait?.at)}`;
-  if (b.state === 'claimed') return `It travels with ${b.by || 'somebody else'} now`;
   if (b.state === 'abandoned') return `You left it in ${placeName(b.lostAt)}`;
   if (b.state === 'chapel')
     return `${b.yard ? 'In the guards’ courtyard, by the Sistine Chapel' : 'Behind a post in the Sistine Chapel'}. Do not tell anyone`;
-  return `It ${b.state === 'sea' ? P.lost[0] : (P.ride[b.state] || ['is out there somewhere'])[0]}`;
+  return `It ${b.state === 'sea' ? P.lost[0] : (P.ride?.[b.state] || (b.state === 'over' && P.over) || ['is out there somewhere'])[0]}`;
 };
 /** the two sides, each against what a best friend has */
 const meters = (d) => {
@@ -75,7 +76,7 @@ export const Passport = {
   /** the list of balls inside the scrotum sheet */
   ballList() {
     const S = this.save,
-      busy = this.sneak || this.match || this.run || this.net?.room,
+      busy = this.sneak || this.match || this.run || this.net,
       pocket = inBag(S).reverse(),
       left = S.balls.filter((b) => b.state === 'left').reverse(),
       gone = S.balls.filter((b) => b.state !== 'pocket' && b.state !== 'left').reverse(),
@@ -115,7 +116,7 @@ export const Passport = {
       S = this.save,
       with_ = d.state === 'pocket',
       rolling = this.you.data === d && this.searching(),
-      busy = this.sneak || this.match || this.run || this.net?.room,
+      busy = this.sneak || this.match || this.run || this.net,
       D = dreamOf(d),
       been = Object.entries(s.places).sort((a, b) => a[1].first - b[1].first),
       mins = Math.round(s.secs / 60),
@@ -179,7 +180,7 @@ export const Passport = {
         this.ui.sheet('');
         return f();
       };
-    if (to === 'chapel' && this.you.data && !knows(this.you.data))
+    if (SHY && to === 'chapel' && this.you.data && !knows(this.you.data))
       return this.openSheet(
         `<div><h2>${esc(this.you.data.name)} hardly knows you</h2><p>Nobody goes to Rome with a stranger. Bounce it around first, or do one really risky thing together.</p><div class="row"><button class="hot" data-a="close" autofocus>Back to the street</button></div></div>`,
       );

@@ -77,7 +77,7 @@ const SAYS = {
 export const Marks = {
   /** p: where, if not under your feet */
   markPlace(kind, d, p, line = '') {
-    if (!d?.name || d.house || this.net?.room || this.sneak) return;
+    if (!d?.name || d.house || this.net || this.sneak) return;
     const q = p || this.you.a.pos,
       y = this.phys.ground(q.x, q.y + 0.6, q.z, 0, 'crew');
     if (!Number.isFinite(y) || Math.abs(y - q.y) > 3) return;
@@ -148,7 +148,7 @@ export const Marks = {
       });
   },
   markStep(dt) {
-    if (this.sneak || this.net?.room) return;
+    if (this.sneak || this.net) return;
     if (this.chalkFor !== this.save) (this.chalked = this.chalked || []), this.markSet();
     const k = this.you,
       d = k.data,
@@ -165,7 +165,7 @@ export const Marks = {
       c.stay += dt;
       if (!c.said && c.stay > 0.8) {
         c.said = 1;
-        this.ui.say(pick(['Juno', 'Teo']), pick(SAYS[c.m.kind](c.m)), 4);
+        this.ui.say(pick([this.juno, this.teo]).name, pick(SAYS[c.m.kind](c.m)), 4);
       }
       if (c.stay > 3.5 && !c.deep) {
         c.deep = 1;
@@ -190,7 +190,7 @@ export const Marks = {
       return;
     this.markT = this.t;
     this.ui.say(
-      pick(['Juno', 'Teo']),
+      pick([this.juno, this.teo]).name,
       pick([
         `Here? After ${m.name}?`,
         `You remember what happened to ${m.name}. Right?`,

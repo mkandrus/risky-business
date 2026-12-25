@@ -14,8 +14,8 @@ export const chain = (id) => {
   const a = id.split('.');
   return a.map((_, i) => a.slice(0, a.length - i).join('.'));
 };
-/** like tennis: if any of the ball covers the line it is in. A ball is 6 to 7 cm across, so this much past the paint still counts, in metres */
-export const LINE = 0.03;
+/** like tennis: if any of the ball covers the line it is in. A ball is about 13 cm across, so this much past the paint still counts, in metres */
+export const LINE = 0.05;
 
 // ---- pictures ----
 // x and widths are fractions of the picture's width, y is a fraction of its height from the top. Radii and half sizes are fractions of the WIDTH,

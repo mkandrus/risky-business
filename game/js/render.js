@@ -1,28 +1,37 @@
-// Rendering: PBR street with baked sky light, live sun, a fisheye "filmer" lens and tape-style replays.
-import { filesOf } from './local.js';
-import { PLACES } from './places.js';
+// Rendering: the frame. Shadows, one painted scene, a little glow, a fisheye "filmer" lens. How things are painted is in paint.js.
 import * as THREE from 'three';
 import { growTwigs } from './twigs.js';
-/* where pictures called own:<name> come from: the folder of the place that is being loaded */
-let ownDir = 'local/';
+import { T, define } from './tuning.js';
+import { filesOf } from './local.js';
+import { PLACES } from './places.js';
+import { photo } from './paint.js';
+import { hex } from './paint/palette.js';
+import { L, refresh } from './paint/light.js';
+import { Shadows } from './paint/shadows.js';
+import { Sky, PLACE_SKY } from './paint/sky.js';
+import { gather } from './paint/foliage.js';
+import { slim } from './paint/slim.js';
+import { OWN, drawn } from './paint/drawn.js';
+import { clearTracks } from './paint/snow.js';
+import { fsv, blurF, finalF, smoothF } from './paint/post.js';
 export { THREE };
+const V3 = new THREE.Vector3(),
+  srgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255);
 const LIN = new Uint16Array(256);
 for (let i = 0; i < 256; i++) {
   const c = i / 255;
   LIN[i] = Math.round((c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4) * 65535);
 }
 export const G = {
-  amb: { value: new THREE.Vector3(1, 1, 1) },
-  /* what has been done to the snow on the ground: see tracks.js */
-  track: [{ value: null }, { value: null }],
-  trackAt: [{ value: new THREE.Vector4(1e6, 1e6, 0, 0) }, { value: new THREE.Vector4(1e6, 1e6, 0, 0) }],
-  trackOf: [{ value: new THREE.Vector3() }, { value: new THREE.Vector3() }],
-  ambSnow: { value: new THREE.Vector3(1, 1, 1) },
   // shared uniforms
   time: { value: 0 },
   noise: { value: null },
   sun: { value: new THREE.Vector3(0, 1, 0) },
   sunCol: { value: new THREE.Color(1, 0.94, 0.84) },
+  /* what has been done to the snow on the ground: see tracks.js */
+  track: [{ value: null }, { value: null }],
+  trackAt: [{ value: new THREE.Vector4(1e6, 1e6, 0, 0) }, { value: new THREE.Vector4(1e6, 1e6, 0, 0) }],
+  trackOf: [{ value: new THREE.Vector3() }, { value: new THREE.Vector3() }],
 };
 function raw(b64, T) {
   const s = atob(b64),
@@ -30,6 +39,7 @@ function raw(b64, T) {
   for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i);
   return new T(u.buffer);
 }
+const LEAST = 0.75;
 export function decodeGeo(d) {
   const g = new THREE.BufferGeometry(),
     q = raw(d.p, Uint16Array),
@@ -129,30 +139,23 @@ function noiseTex() {
   t.needsUpdate = true;
   return t;
 }
-const fsv = 'out vec2 v; void main(){ v=uv; gl_Position=vec4(position.xy,0.,1.); }';
-const lens = /* glsl */ `
-uniform float uFish, uAsp; // uFish: half-angle bend, 0 = rectilinear
-vec2 bend(vec2 p){ if(uFish<.01) return p; float m=length(vec2(uAsp,1.)); vec2 q=vec2(p.x*uAsp,p.y)/m; float r=length(q); float s=tan(r*uFish)/tan(uFish); q*=s/max(r,1e-4); return vec2(q.x/uAsp,q.y)*m; }`;
-const finalF = /* glsl */ `
-precision highp float; in vec2 v; out vec4 o; uniform sampler2D tA,tB,tN; uniform vec2 uRes; uniform vec2 uLook; uniform float uTime,uTape,uSlow,uExpo,uSat,uFade,uFocus,uPunch; uniform vec3 uFadeC; ${lens}
-vec3 agx(vec3 c){ const mat3 a=mat3(.842479062253094,.0423282422610123,.0423756549057051,.0784335999999992,.878468636469772,.0784336,.0792237451477643,.0791661274605434,.879142973793104);
- const mat3 b=mat3(1.19687900512017,-.0528968517574562,-.0529716355144438,-.0980208811401368,1.15190312990417,-.0980434501171241,-.0990297440797205,-.0989611768448433,1.15107367264116);
- c=a*max(c,vec3(1e-6)); c=clamp((log2(c)+12.47393)/(4.026069+12.47393),0.,1.); vec3 x2=c*c,x4=x2*x2; c=15.5*x4*x2-40.14*x4*c+31.96*x4-6.868*x2*c+.4298*x2+.1191*c-.00232;
- float l=dot(c,vec3(.2126,.7152,.0722)); c=pow(c,vec3(1.16)); c=l+uSat*(c-l); return b*c; }
-vec3 src(vec2 p){ return texture(tA,p*.5+.5).rgb+texture(tB,p*.5+.5).rgb*.75; }
-void main(){ vec2 p=v*2.-1.; vec2 pp=p;
- if(uTape>.0){ float ln=floor(v.y*480.); float j=texture(tN,vec2(ln*.013,uTime*1.3)).a-.5; float tr=smoothstep(.985,1.,sin(v.y*3.+uTime*.7)); p.x+=uTape*(j*.0016+tr*j*.03); }
- vec2 q=bend(p); float r=length(vec2(p.x*uAsp,p.y))/length(vec2(uAsp,1.)); float ca=(.0012+uTape*.0035+uSlow*.0025+uPunch*.011)*r; vec3 c=vec3(src(bend(p*(1.+ca))).r,src(q).g,src(bend(p*(1.-ca))).b);
- if(uPunch>.02){ vec3 zz=c; for(int i=1;i<6;i++) zz+=src(bend(p*(1.-uPunch*.018*float(i)*smoothstep(.15,.9,r)))); c=mix(c,zz/6.,.85); } vec2 t=1.6/uRes; vec3 bl=(src(q+vec2(t.x,t.y))+src(q+vec2(-t.x,t.y))+src(q+vec2(t.x,-t.y))+src(q-t))*.25; c=max(c+(c-bl)*mix(.35,.9,uTape),0.);
- if(uTape>0.){ vec3 y=vec3(0.); for(int i=-3;i<=3;i++) y+=src(q+vec2(float(i)*.006,0.)); y/=7.; float l=dot(c,vec3(.3,.59,.11)); vec3 ch=y-dot(y,vec3(.3,.59,.11)); c=mix(c,l+ch*1.15,uTape*.75); }
- c*=uExpo; c*=mix(1.,.42,smoothstep(.62,1.12,r*(1.+.12*uFish))*(.55+.45*uTape+.5*uSlow)); c=agx(c); c=pow(max(c,0.),vec3(1.)); 
- c=min(c*uLook.x,vec3(1.)); c=mix(c,c*c*(3.-2.*c),uLook.y); c*=mix(vec3(1.),vec3(1.03,1.,.965),.8); 
- float g=texture(tN,gl_FragCoord.xy/256.+fract(uTime*vec2(13.7,7.3))).a-.5; c+=g*(.028+.05*uTape); if(uTape>0.){ c=mix(c,floor(c*48.+.5)/48.,uTape*.25); c*=1.-uTape*.05*sin(v.y*960.*3.1416); }
- float lensR=length(vec2(pp.x*uAsp,pp.y)); if(uTape>.5) c*=1.-smoothstep(1.86,1.93,lensR);
- c=mix(c,uFadeC,uFade); o=vec4(clamp(c,0.,1.),1.); }`;
-const blurF =
-  'precision highp float; in vec2 v; out vec4 o; uniform sampler2D tA; uniform vec2 uD; uniform float uT; void main(){ vec3 s=vec3(0.); float k=0.; for(int i=-5;i<=5;i++){ float w=exp(-float(i*i)/11.); vec3 c=texture(tA,v+uD*float(i)).rgb; c=min(max(c-uT,0.),vec3(12.)); s+=c*w; k+=w; } o=vec4(s/k,1.); }';
-
+/** what setGrade() may hold, and what each goes back to */
+const REST = { sat: 1, contrast: 0, lift: 0, exposure: 1, tint: '#ffffff', vignette: 0, streaks: 0, streakColor: '#fff3d8', impact: 0, impactAt: 0.42, impactColors: ['#1e1b45', '#ff7a59'], center: [0, 0] }; // prettier-ignore
+define(
+  'grade',
+  'Finish',
+  {
+    contrast: [0.24, 0, 1, 'Contrast'],
+    sat: [1.12, 0, 1.6, 'Colour strength'],
+    lift: [0, -1, 1, 'Lift the darks'],
+    ink: ['#0d0a1c', 'color', 'Darkest colour'],
+    touch: [0.85, 0, 1, 'Dark line where forms overlap'],
+    bloom: [0.5, 0, 2, 'Glow on highlights'],
+    vignette: [0.22, 0, 1, 'Darker corners'],
+    sharp: [1.2, 0.6, 1.6, 'Picture size (1 = screen)'],
+  },
+  { note: 'After everything is drawn.' },
+);
 export class Renderer {
   constructor(canvas) {
     const r = (this.r = new THREE.WebGLRenderer({
@@ -169,23 +172,23 @@ export class Renderer {
     r.shadowMap.autoUpdate = false;
     this.scene = new THREE.Scene();
     this.cam = new THREE.PerspectiveCamera(60, 1, 0.05, 1200);
-    this.cam.layers.enable(1); /* see twigs.js */
     this.scale = 1;
     this.fps = 60;
     this.lens = { fov: 62, fish: 0.35 };
     G.noise.value = noiseTex();
     const hf = THREE.HalfFloatType,
       opt = { type: hf, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter };
-    this.rt = new THREE.WebGLRenderTarget(4, 4, { ...opt, samples: 4 });
+    this.rt = new THREE.WebGLRenderTarget(4, 4, { ...opt, samples: 4, depthTexture: new THREE.DepthTexture(4, 4, THREE.UnsignedIntType) }); // prettier-ignore
     this.b1 = new THREE.WebGLRenderTarget(4, 4, { ...opt, depthBuffer: false });
     this.b2 = this.b1.clone();
+    this.last = new THREE.WebGLRenderTarget(4, 4, { minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, depthBuffer: false }); // prettier-ignore
     this.cube = new THREE.WebGLCubeRenderTarget(160, {
       type: hf,
       generateMipmaps: true,
       minFilter: THREE.LinearMipmapLinearFilter,
     });
     this.cubeCam = new THREE.CubeCamera(0.03, 900, this.cube);
-    this.cubeFace = 0;
+    this.cubeFace = 6;
     this.scene.add(this.cubeCam);
     this.fsScene = new THREE.Scene();
     this.fsCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
@@ -193,109 +196,211 @@ export class Renderer {
     this.quad.frustumCulled = false;
     this.fsScene.add(this.quad);
     const m = (f, u) =>
-      new THREE.ShaderMaterial({
-        glslVersion: THREE.GLSL3,
-        vertexShader: fsv,
-        fragmentShader: f,
-        uniforms: u,
-        depthTest: false,
-        depthWrite: false,
-      });
-    this.blur = m(blurF, { tA: { value: null }, uD: { value: new THREE.Vector2() }, uT: { value: 0 } });
+        new THREE.ShaderMaterial({
+          glslVersion: THREE.GLSL3,
+          vertexShader: fsv,
+          fragmentShader: f,
+          uniforms: u,
+          depthTest: false,
+          depthWrite: false,
+        }),
+      f = (v) => ({ value: v }),
+      col = () => f(new THREE.Vector3(1, 1, 1));
+    this.blur = m(blurF, { tA: f(null), uD: f(new THREE.Vector2()), uT: f(0) });
     this.fin = m(finalF, {
-      tA: { value: this.rt.texture },
-      tB: { value: this.b1.texture },
-      tN: G.noise,
-      uRes: { value: new THREE.Vector2() },
+      tA: f(this.rt.texture),
+      tB: f(this.b1.texture),
+      tD: f(this.rt.depthTexture),
+      uCam: f(new THREE.Vector4()),
+      uTouch: L.uTouch,
+      uRes: f(new THREE.Vector2()),
       uTime: G.time,
-      uTape: { value: 0 },
-      uSlow: { value: 0 },
-      uExpo: { value: 1 },
-      uSat: { value: 1.12 },
-      uLook: { value: new THREE.Vector2(1, 0.22) },
-      uFish: { value: 0.35 },
-      uAsp: { value: 1 },
-      uFade: { value: 0 },
-      uFadeC: { value: new THREE.Color(0, 0, 0) },
-      uFocus: { value: 0 },
-      uPunch: { value: 0 },
+      uTape: f(0),
+      uSlow: f(0),
+      uExpo: f(1),
+      uBase: f(1),
+      uSat: f(1.12),
+      uFish: f(0.35),
+      uAsp: f(1),
+      uFade: f(0),
+      uFadeC: f(new THREE.Color(0, 0, 0)),
+      uFocus: f(0),
+      uPunch: f(0),
+      uBloom: f(0.5),
+      uCon: f(0),
+      uLift: f(0),
+      uVig: f(0),
+      uStreak: f(0),
+      uStreakC: col(),
+      uImp: f(0),
+      uImpT: f(0.42),
+      uImpA: col(),
+      uImpB: col(),
+      uInk: col(),
+      uTint: col(),
+      uMid: f(new THREE.Vector2()),
     });
     this.u = this.fin.uniforms;
-    this.sun = new THREE.DirectionalLight(0xffffff, 4);
-    this.sun.castShadow = true;
-    const s = this.sun.shadow;
-    s.mapSize.set(4096, 4096);
-    s.camera.near = 1;
-    s.camera.far = 90;
-    Object.assign(s.camera, { left: -21, right: 21, top: 21, bottom: -21 });
-    s.bias = -0.00035;
-    s.normalBias = 0.018;
-    s.radius = 1.4;
+    this.smooth = m(smoothF, { tA: f(this.last.texture), uPx: f(new THREE.Vector2()) });
+    this.shadows = new Shadows(this.scene);
+    this.sun = this.shadows.sun;
     this.scene.add(this.sun, this.sun.target);
-    this.pmrem = new THREE.PMREMGenerator(r);
-    addEventListener('resize', () => this.size());
+    this.dome = new Sky();
+    this.env = { texture: null, dispose() {} }; // older code asks for it; painted things don't mirror a photograph
+    this.rich = 0;
+    this.inks = new Map();
+    this.grades = [];
+    this.at = new THREE.Vector3();
+    addEventListener('resize', () => (this.stale = true));
     this.size();
+  }
+  /** somebody stands close, to be looked at: every pixel this screen has, until sharpen(false). Slow computers get less, but never under
+   *  one for one (two on a phone) */
+  sharpen(on) {
+    if (on === !!this.full) return;
+    if (on) this.wasScale = this.scale;
+    this.scale = on ? 1 : this.wasScale;
+    this.full = on;
+    this.adapt = 0;
+    this.stale = true;
   }
   size() {
     const w = innerWidth || 1280,
       h = innerHeight || 720,
-      d = Math.min(devicePixelRatio || 1, 2) * this.scale;
+      d = Math.min(devicePixelRatio || 1, this.full ? 3 : 2) * this.scale,
+      k = this.full ? (d > 1.4 ? 1 : 1.5) : T.grade.sharp * (d > 1.4 ? 0.8 : 1);
     this.r.setPixelRatio(1);
     this.W = Math.max(2, Math.round(w * d));
     this.H = Math.max(2, Math.round(h * d));
     this.r.setSize(this.W, this.H, false);
-    this.rt.setSize(this.W, this.H);
+    this.sharp = T.grade.sharp;
+    this.stale = false;
+    this.rt.setSize(Math.round(this.W * k), Math.round(this.H * k));
+    this.last.setSize(this.W, this.H);
+    this.smooth.uniforms.uPx.value.set(1 / this.W, 1 / this.H);
     this.b1.setSize(this.W >> 3 || 1, this.H >> 3 || 1);
     this.b2.setSize(this.W >> 3 || 1, this.H >> 3 || 1);
     this.u.uRes.value.set(this.W, this.H);
     this.asp = w / h;
     this.u.uAsp.value = this.asp;
   }
-  /** How a place's picture is developed. All optional: expo, sat (colour), white (gain after the film curve), punch (contrast),
-   *  ambient and snowlight (what the baked light is multiplied by, on everything and on snow) */
-  look({ expo = 1, sat = 1.12, white = 1, punch = 0.22, ambient = [1, 1, 1], snowlight = ambient }) {
-    this.u.uExpo.value = expo;
-    this.u.uSat.value = sat;
-    this.u.uLook.value.set(white, punch);
-    G.amb.value.set(...ambient);
-    G.ambSnow.value.set(...snowlight);
+  /** Sky, sun, light and haze of a place, from plain JSON (see paint/sky.js). sun: only for the old places, a direction */
+  setSky(json, sun) {
+    const d = this.dome.set(json, sun);
+    this.scene.background = null;
+    this.scene.environment = null;
+    if (!this.dome.mesh.parent) this.scene.add(this.dome.mesh);
+    this.rich = d.rich ?? 0;
+    this.u.uBase.value = d.expo || this.u.uExpo.value;
+    this.skyExpo = json === 'winter' ? d.expo : 0;
+    this.shadows.reach(d.reach); // `reach` in a sky: metres of shadow round the player, 60 if it says nothing
+    this.shadows.attach(); // before anything is compiled: materials are built for the number of lights they meet
+    this.cubeAt = null;
+    G.sunCol.value.setRGB(1.3, 1.22, 1.06);
+    refresh(G.time.value, G.sun.value);
+    return d;
   }
-  /** Sky from a cube-root encoded panorama: background, reflections and ambient all come from it. */
-  async sky(url, range, sun, power = 4.4, color = [1, 0.93, 0.82]) {
-    const im = await loadImage(url),
-      c = document.createElement('canvas');
-    c.width = im.width;
-    c.height = im.height;
-    const x = c.getContext('2d', { willReadFrequently: true });
-    x.drawImage(im, 0, 0);
-    const d = x.getImageData(0, 0, c.width, c.height).data,
-      o = new Uint16Array(c.width * c.height * 4),
-      lut = new Uint16Array(256);
-    for (let i = 0; i < 256; i++) lut[i] = THREE.DataUtils.toHalfFloat((i / 255) ** 3 * range);
-    const one = THREE.DataUtils.toHalfFloat(1),
-      H = c.height,
-      W = c.width;
-    for (let y = 0; y < H; y++)
-      for (let q = 0; q < W; q++) {
-        const a = (y * W + q) * 4,
-          b = ((H - 1 - y) * W + q) * 4;
-        o[b] = lut[d[a]];
-        o[b + 1] = lut[d[a + 1]];
-        o[b + 2] = lut[d[a + 2]];
-        o[b + 3] = one;
+  /** How bright a place is. A place made from photographs also brings numbers for developing its picture like the phone did (white, punch, sat,
+   *  ambient, snowlight). They belong to the older, realistic picture: here the sky decides, and a snowy place gets the winter one */
+  look({ expo }) {
+    this.u.uExpo.value = this.skyExpo || expo || 1.75;
+  }
+  /** A look for a moment: { sat, contrast, lift, exposure, bloom, tint, vignette 0..1, streaks 0..1, streakColor, impact 0..1,
+   *  impactColors: [dark, light], impactAt 0..1, center: [x, y] -1..1, in: seconds, hold: seconds, out: seconds }.
+   *  It comes in, holds and fades by itself. Returns { stop() }. Several can run at once */
+  setGrade(o = {}) {
+    const g = { in: 0.06, hold: 0.25, out: 0.4, ...o, t: 0, stop: () => (g.t = Math.max(g.t, g.in + g.hold)) };
+    this.grades.push(g);
+    if (this.grades.length > 12) this.grades.shift();
+    return g;
+  }
+  grade(dt) {
+    const u = this.u,
+      q = T.grade,
+      n = {
+        sat: q.sat,
+        contrast: q.contrast,
+        lift: q.lift - this.rich,
+        exposure: 1,
+        bloom: q.bloom,
+        vignette: q.vignette,
+        streaks: 0,
+        impact: 0,
+      };
+    let tint = 0;
+    u.uTint.value.set(1, 1, 1);
+    for (let i = this.grades.length - 1; i >= 0; i--) {
+      const g = this.grades[i];
+      g.t += dt;
+      const k = g.t < g.in ? g.t / Math.max(g.in, 1e-3) : 1 - (g.t - g.in - g.hold) / Math.max(g.out, 1e-3),
+        a = Math.min(1, k) * Math.min(1, k) * (3 - 2 * Math.min(1, k));
+      if (k <= 0) {
+        this.grades.splice(i, 1);
+        continue;
       }
-    const t = new THREE.DataTexture(o, W, H, THREE.RGBAFormat, THREE.HalfFloatType);
-    t.mapping = THREE.EquirectangularReflectionMapping;
-    t.magFilter = t.minFilter = THREE.LinearFilter;
-    t.needsUpdate = true;
-    this.scene.background = t;
-    this.env?.dispose();
-    this.env = this.pmrem.fromEquirectangular(t);
-    this.scene.environment = this.env.texture;
-    G.sun.value.set(...sun).normalize();
-    this.sun.color.setRGB(...color);
-    this.sun.intensity = power;
-    G.sunCol.value.setRGB(...color).multiplyScalar(power / 3.14);
+      if (g.sat !== undefined) n.sat *= 1 + (g.sat - 1) * a;
+      if (g.exposure !== undefined) n.exposure *= 1 + (g.exposure - 1) * a;
+      if (g.bloom !== undefined) n.bloom *= 1 + (g.bloom - 1) * a;
+      for (const f of ['contrast', 'lift']) if (g[f] !== undefined) n[f] += g[f] * a;
+      for (const f of ['vignette', 'streaks', 'impact']) if (g[f]) n[f] = Math.max(n[f], g[f] * a);
+      if (g.tint) {
+        tint = Math.max(tint, a);
+        V3.set(...hex(g.tint));
+        u.uTint.value.lerp(V3, a);
+      }
+      if (g.streaks) u.uStreakC.value.set(...srgb(g.streakColor || REST.streakColor));
+      if (g.impact) {
+        const c = g.impactColors || REST.impactColors;
+        u.uImpA.value.set(...srgb(c[0]));
+        u.uImpB.value.set(...srgb(c[1]));
+        u.uImpT.value = g.impactAt ?? REST.impactAt;
+      }
+      if (g.streaks || g.impact) u.uMid.value.set(...(g.center || REST.center));
+    }
+    u.uCon.value = n.contrast;
+    u.uLift.value = n.lift;
+    u.uVig.value = n.vignette;
+    u.uStreak.value = n.streaks;
+    u.uImp.value = n.impact;
+    u.uBloom.value = n.bloom;
+    u.uTint.value.multiplyScalar(n.exposure);
+    this.satWas = u.uSat.value;
+    u.uSat.value *= n.sat;
+    const key = [q.contrast, q.sat, q.ink, q.lift - this.rich].join();
+    if (key !== this.inkKey) {
+      this.inkKey = key;
+      u.uInk.value.set(...srgb(q.ink));
+      for (const [h, c] of this.inks) this.mix(h, c);
+    }
+  }
+  /** What to draw in the scene so that it is seen as this colour (#rrggbb): the last touch of paint/post.js, backwards, without
+   *  looks from setGrade(). The very brightest come out a little softer. Shared, and kept right when the place changes: don't change it */
+  ink(h) {
+    let c = this.inks.get(h);
+    if (!c) this.inks.set(h, this.mix(h, (c = new THREE.Color())));
+    return c;
+  }
+  mix(h, c) {
+    const q = T.grade,
+      rich = this.rich - q.lift,
+      dark = srgb(q.ink),
+      tone = (v) => {
+        v += (v * v * (3 - 2 * v) - v) * q.contrast;
+        return v + (v * Math.sqrt(v) - v) * rich;
+      };
+    let p = srgb(h).map((v, i) => {
+      const to = (v - dark[i]) / (1 - dark[i]);
+      let lo = 0,
+        hi = 1;
+      for (let n = 0; n < 24; n++) tone((lo + hi) / 2) < to ? (lo = (lo + hi) / 2) : (hi = (lo + hi) / 2);
+      return (lo + hi) / 2;
+    });
+    const l = p[0] * 0.3 + p[1] * 0.55 + p[2] * 0.15;
+    p = p.map((v) => Math.min(1, Math.max(0, l + (v - l) / Math.max(q.sat, 0.1))));
+    p = p.map((v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+    const m = Math.max(...p),
+      up = m > 0.92 ? Math.min(1.3, 0.92 - Math.log(Math.max(1e-3, 1 - (m - 0.92) / 0.08)) / 2.2) / m : 1;
+    return c.setRGB(...p.map((v) => v * up));
   }
   /** Screen position (0..1) of a world point, accounting for the fisheye. z<0 when behind. */
   project(p, out = new THREE.Vector3()) {
@@ -314,51 +419,47 @@ export class Renderer {
     out.set(out.x * 0.5 + 0.5, 0.5 - out.y * 0.5, beh);
     return out;
   }
-  /** Photograph the finished street once, and light people and puddles with it. */
-  captureEnv(p, hide = []) {
-    const e = this.photo(p, hide);
-    this.env?.dispose();
-    this.env = e;
-    this.scene.environment = e.texture;
-    /* streets round the corner have a photograph of their own for their puddles: see NOOKS */
-    this.nookEnv?.forEach((q) => q.dispose());
-    this.nookEnv = [];
-    this.scene.traverse((o) => {
-      const at = o.isMesh && o.name.includes('wet') && NOOKS[o.name]?.[2];
-      if (!at) return;
-      const q = this.photo(at, hide);
-      this.nookEnv.push(q);
-      o.material.envMap = q.texture;
-      o.material.needsUpdate = true;
-    });
-  }
-  photo(p, hide) {
-    const v = hide.map((o) => o.visible);
-    hide.forEach((o) => (o.visible = false));
-    const rt = new THREE.WebGLCubeRenderTarget(512, {
-        type: THREE.HalfFloatType,
-        generateMipmaps: true,
-        minFilter: THREE.LinearMipmapLinearFilter,
-      }),
-      cc = new THREE.CubeCamera(0.1, 900, rt);
-    cc.position.set(...p);
-    this.scene.add(cc);
-    cc.updateMatrixWorld(true);
-    this.r.shadowMap.needsUpdate = true;
-    cc.update(this.r, this.scene);
-    this.scene.remove(cc);
-    const e = this.pmrem.fromCubemap(rt.texture);
-    rt.dispose();
-    hide.forEach((o, i) => (o.visible = v[i]));
-    return e;
+  /** older code: photograph the street to light people with. Painted people take their light from the sky and the lamps */
+  captureEnv() {
+    this.cubeAt = null;
   }
   setLens(fov, fish) {
     this.lens.fov = fov;
     this.lens.fish = fish;
   }
+  /** what the ball mirrors. The street stands still, so one picture is enough until you have gone somewhere else */
+  mirror(ball) {
+    const { r } = this;
+    if (!this.cubeAt || (this.cubeFace > 5 && this.cubeAt.distanceTo(ball.position) > 7)) {
+      this.cubeFace = this.cubeAt ? 0 : -1;
+      (this.cubeAt ||= new THREE.Vector3()).copy(ball.position);
+      this.cubeCam.position.copy(ball.position);
+      this.cubeCam.updateMatrixWorld(true);
+      this.cubeCam.coordinateSystem = r.coordinateSystem;
+    }
+    if (this.cubeFace > 5) return;
+    const vis = ball.visible,
+      sky = this.dome.mesh.position.clone();
+    ball.visible = false;
+    if (this.cubeFace < 0) {
+      this.cubeCam.update(r, this.scene);
+      this.cubeFace = 6;
+    } else {
+      const k = this.cubeFace++,
+        gm = this.cube.texture.generateMipmaps;
+      this.cube.texture.generateMipmaps = k === 5;
+      r.setRenderTarget(this.cube, k);
+      r.render(this.scene, this.cubeCam.children[k]);
+      this.cube.texture.generateMipmaps = gm;
+    }
+    this.dome.mesh.position.copy(sky);
+    ball.visible = vis;
+  }
   render(dt, ball) {
     const { r, u, cam } = this,
       f = Math.max(this.lens.fish, 0.0101);
+    // a new size wipes the canvas, so it only ever happens here, just before drawing: done after, it shows one black frame
+    if (this.stale || this.sharp !== T.grade.sharp) this.size();
     r.info.reset();
     // the scene is drawn wide and flat, then bent; fov is what you see top to bottom through the middle
     const m = Math.hypot(this.asp, 1),
@@ -368,36 +469,25 @@ export class Renderer {
     cam.fov = Math.min(cam.fov, 135);
     cam.aspect = this.asp;
     cam.updateProjectionMatrix();
+    cam.updateMatrixWorld();
     u.uFish.value = this.lens.fish;
+    L.uPix.value = (2 * half) / this.H;
     G.time.value += dt;
+    refresh(G.time.value, G.sun.value);
+    this.grade(dt);
+    u.uCam.value.set(1 / cam.near, 1 / cam.near - 1 / cam.far, Math.tan((cam.fov * Math.PI) / 360), T.grade.touch);
+    this.shadows.update(this.at.copy(ball ? ball.position : cam.position), cam);
     r.shadowMap.needsUpdate = true;
-    const vis = ball?.visible;
     r.setRenderTarget(this.rt);
     r.render(this.scene, cam);
-    if (ball) {
-      ball.visible = false;
-      this.cubeCam.position.copy(ball.position);
-      this.cubeCam.updateMatrixWorld(true);
-      this.cubeCam.coordinateSystem = r.coordinateSystem;
-      if (!this.cubeInit) {
-        this.cubeInit = true;
-        this.cubeCam.update(r, this.scene);
-      } else {
-        const k = (this.cubeFace = (this.cubeFace + 1) % 6);
-        const gm = this.cube.texture.generateMipmaps;
-        this.cube.texture.generateMipmaps = k === 5;
-        r.setRenderTarget(this.cube, k);
-        r.render(this.scene, this.cubeCam.children[k]);
-        this.cube.texture.generateMipmaps = gm;
-      }
-      ball.visible = vis;
-    }
+    this.shadows.show();
+    if (ball && (!this.shadows.full || !(this.cubeFace >= 0))) this.mirror(ball);
     const q = this.quad,
       B = this.blur.uniforms;
     q.material = this.blur;
     B.tA.value = this.rt.texture;
     B.uD.value.set(1.6 / this.b1.width, 0);
-    B.uT.value = 1.5;
+    B.uT.value = 1.02;
     r.setRenderTarget(this.b2);
     r.render(this.fsScene, this.fsCam);
     B.tA.value = this.b2.texture;
@@ -406,19 +496,25 @@ export class Renderer {
     r.setRenderTarget(this.b1);
     r.render(this.fsScene, this.fsCam);
     q.material = this.fin;
+    r.setRenderTarget(this.last);
+    r.render(this.fsScene, this.fsCam);
+    q.material = this.smooth;
     r.setRenderTarget(null);
     r.render(this.fsScene, this.fsCam);
+    u.uSat.value = this.satWas;
     if (dt > 0 && dt < 0.2 && document.visibilityState === 'visible') {
       this.fps += (1 / dt - this.fps) * 0.04;
       this.adapt = (this.adapt || 0) + dt;
       if (this.adapt > 2.5) {
         this.adapt = 0;
-        if (this.fps < 42 && this.scale > 0.5) {
-          this.scale *= 0.85;
-          this.size();
+        // never blockier than three quarters of the screen
+        const least = this.full ? Math.min(1, 2 / (devicePixelRatio || 1)) : LEAST;
+        if (this.fps < 42 && this.scale > least) {
+          this.scale = Math.max(least, this.scale * 0.85);
+          this.stale = true;
         } else if (this.fps > 58 && this.scale < 1 && !this.settled) {
           this.scale = Math.min(1, this.scale * 1.08);
-          this.size();
+          this.stale = true;
           this.settled = this.fps < 59;
         }
       }
@@ -443,7 +539,9 @@ export const loadImage = (url) =>
     i.onerror = () => no(new Error('could not load ' + url));
     i.src = pack.get(url) || url;
   });
-const texCache = new Map();
+const texCache = new Map(),
+  DOT = document.createElement('canvas');
+DOT.width = DOT.height = 1;
 let maxAni = 8;
 export function tex(url, srgb = false) {
   if (texCache.has(url)) return texCache.get(url);
@@ -451,282 +549,120 @@ export function tex(url, srgb = false) {
   t.wrapS = t.wrapT = THREE.RepeatWrapping;
   t.anisotropy = maxAni;
   if (srgb) t.colorSpace = THREE.SRGBColorSpace;
-  t.ready = loadImage(url).then((i) => {
-    t.image = i;
-    t.needsUpdate = true;
-  });
+  // every file is a photograph, and photographs only lend their average colour. The pictures themselves never reach the graphics card
+  const flat = srgb && photo(t, url);
+  t.ready = !srgb
+    ? Promise.resolve()
+    : loadImage(url).then((i) => {
+        flat(i);
+        t.image = DOT;
+        t.needsUpdate = true;
+      });
   texCache.set(url, t);
   return t;
 }
-export const texturesReady = () => Promise.all([...texCache.values()].map((t) => t.ready));
+/** a picture that is missing leaves its thing grey; it never stops the game */
+export const texturesReady = () => Promise.allSettled([...texCache.values()].map((t) => t.ready));
 
-const FLAT = {
-  neon: [1, 0],
-  metal: [0.42, 0.85],
-  paint: [0.5, 0],
-  glass: [0.06, 0],
-  plastic: [0.4, 0],
-  matte: [0.9, 0],
-  chrome: [0.18, 1],
-  leaf: [0.8, 0],
-  snow: [0.82, 0],
-  glow: [1, 0],
-  linen: [0.92, 0],
-  vault: [0.9, 0],
-  chain: [0.45, 0.7],
+/** what the old streets are made of, in paint: [kind, more] */
+const STREET = {
+  metal: ['metal', { metal: 0.35, gloss: 0.5 }],
+  chrome: ['metal', { metal: 0.95 }],
+  chain: ['metal', { metal: 0.2, gloss: 0 }],
+  glass: ['prop', { gloss: 0.9, drift: 0.5, stroke: 2.2 }],
+  leaf: ['leaf', {}],
+  glow: ['prop', {}],
+  plastic: ['prop', { gloss: 0.5 }],
+  paint: ['wall', { gloss: 0.15, stroke: 2.4 }],
+  matte: ['wall', {}],
+  linen: ['wall', { gloss: 0 }],
+  snow: ['ground', { gloss: 0 }],
+  vault: ['wall', { drift: 0 }],
+  wet: ['ground', { wet: true }],
+  marble: ['ground', { gloss: 0.4 }],
+  wood: ['prop', { gloss: 0, drift: 0.5 }],
+  snow: ['snow', {}],
+  linen: ['prop', { gloss: 0 }],
+  banner: ['prop', { gloss: 0 }],
 };
-/* materials with stripes: which way they are counted, and how many there are in one picture */
-const RIBS = { corr: ['x', 28], wcorr: ['x', 16], shutter: ['y', 30], roof: ['x', 23] };
-const METALLIC = new Set(['rust', 'corr', 'wcorr', 'shutter']);
-/** What is behind the windows, drawn per pixel: a dark room you can see into, and in front of it curtains, a blind, plants or a cat. No two in a row
- *  are the same, and it costs no triangles. Panes carry their number in uv.x: 1000 + number + how far across. See pane() in assets-src/place.py */
-const glassy = (s, night) => {
+const GROUND = /asphalt|floor|pave|cobble|slabs|cotto|conc$|marble|wet/;
+/** small painted things: signs, flags. The second number of uv says how freely a corner moves in the wind (0 = nailed down). A few
+ *  centimetres at most, so the still shape that balls bounce off stays true */
+function sway(s) {
   s.vertexShader = s.vertexShader
-    .replace('#include <common>', '#include <common>\nvarying vec2 vPu;')
-    .replace('#include <begin_vertex>', '#include <begin_vertex>\nvPu=uv;');
-  s.fragmentShader = s.fragmentShader
     .replace(
       '#include <common>',
-      `#include <common>
-      varying vec2 vPu; ${night ? 'uniform float uT;' : ''}
-      float ph(float n){ return fract(sin(n*12.9898)*43758.5453); }
-      vec3 dye(float h){ return h<.2?vec3(.62,.16,.09):h<.4?vec3(.75,.50,.13):h<.6?vec3(.13,.38,.36):h<.8?vec3(.72,.66,.54):vec3(.42,.20,.33); }`,
+      '#include <common>\nuniform vec4 uWind; vec2 swayAt(){ float a=uWind.y*2.3+position.y*3.2-position.x*5.5, b=uWind.y*3.7+position.x*9.; return vec2(sin(a)*.7+sin(b)*.3, cos(a))*uv.y*uWind.z; }',
     )
-    .replace(
-      '#include <emissivemap_fragment>',
-      `#include <emissivemap_fragment>
-      if(vPu.x>999.){
-        float id=floor(vPu.x), a=ph(id), b=ph(id+.37), c=ph(id+.71), px=fwidth(vPu.y)*2.;
-        vec2 w=vec2(vPu.x-id,vPu.y);
-        vec3 V=normalize(vWp-cameraPosition), N=normalize(cross(dFdx(vWp),dFdy(vWp))); if(dot(N,V)>0.) N=-N;
-        vec3 T=normalize(cross(vec3(0.,1.,0.),N)), d=vec3(dot(V,T),V.y/1.5,max(.04,-dot(V,N)));
-        /* the room: a back wall, side walls, a floor and a ceiling */
-        vec3 r=vec3((d.x>0.?1.7-w.x:-.7-w.x)/(abs(d.x)<1e-4?1e-4:d.x),((d.y>0.?1.2:-.55)-w.y)/(abs(d.y)<1e-4?1e-4:d.y),1.5/d.z);
-        float t=min(r.x,min(r.y,r.z)); vec3 q=vec3(w,0.)+d*t, wall=mix(dye(b),vec3(.55,.5,.42),.55), col;
-        if(t==r.z){ col=wall; vec2 f=abs(q.xy-vec2(.2+.6*c,.62)); if(f.x<.2&&f.y<.14) col=f.x<.17&&f.y<.115?dye(fract(c*7.)):vec3(.3,.2,.12); if(a>.6&&abs(q.x-1.25)<.24&&q.y<.75) col=vec3(.9,.75,.5); }
-        else if(t==r.x) col=wall*.75; else col=q.y<.3?vec3(.20,.13,.09):vec3(.62,.6,.55);
-        float lamp=step(${night ? '.40' : '.80'},b); col*=mix(${night ? '.05' : '.13'},.42,lamp)*(1.-.35*q.z/1.5); vec3 glow=lamp*col*vec3(1.,.72,.38)*1.1;
-        ${
-          night
-            ? `vec3 bulb=c<.55?vec3(1.,.66,.32):c<.78?vec3(.70,.95,1.):c<.9?vec3(1.,.38,.62):vec3(.45,.6,1.)*(.7+.3*sin(uT*7.+id)*sin(uT*3.1)); glow=lamp*col*bulb*2.4;`
-            : ''
-        }
-        /* what hangs or stands right behind the glass */
-        float k=floor(a*12.), on=0.; if(id>1999.) k=id>2999.?5.:b<.62?5.:99.; /* from 2000: only blinds or nothing. From 3000: blinds built into the glass, let down */ vec3 m=vec3(0.); float fold=.82+.18*sin(w.x*62.+3.*sin(w.y*3.+id))*smoothstep(.05,.015,px);
-        if(k>50.) on=0.; else if(k<3.){ float e=.17+.13*c+.02*sin(w.y*9.+id); on=max(smoothstep(e+px,e-px,w.x),smoothstep(e+px,e-px,1.-w.x)); m=dye(c)*fold; }
-        else if(k<5.){ on=.62+.2*smoothstep(.16,.10,abs(fract(w.x*7.)-.5)+max(0.,w.y-.12)*3.); m=vec3(.80,.78,.72)*fold; }
-        else if(k<7.){ float e=id>2999.?.02:id>1999.?.08+.6*c*c:.30+.45*c, sl=id>1999.?34.:13.; vec3 bc=id>1999.?vec3(1.32,1.31,1.26):mix(vec3(.76,.70,.56),dye(c),.35); on=smoothstep(e-px,e+px,w.y); m=bc*(id>1999.?mix(.80,.62+.38*smoothstep(.02,.34,abs(fract(w.y*sl)-.5)),smoothstep(.5,.2,px*sl*.5)):.9+.1*smoothstep(.0,.1,abs(fract(w.y*13.)-.5)))*(w.y<e+.035?.6:1.); }
-        else if(k<8.){ on=1.; m=dye(c)*fold; if(abs(w.x-.5)<.012) m*=.3; }
-        else if(k<9.){ on=smoothstep(.46+px,.46-px,w.y+.012*cos(w.x*50.)); m=mix(vec3(.82,.78,.7),dye(c),.5*step(.5,fract(w.x*9.))+.5*step(.5,fract(w.y*13.)))*fold; }
-        else if(k<11.){ for(int i=0;i<3;i++){ float x=.2+.3*float(i), h=ph(id+float(i)*.13); vec2 g=w-vec2(x,.13); if(abs(g.x)<.07-.02*g.y&&w.y<.13){ on=1.; m=vec3(.45,.17,.09); }
-            float l=atan(g.x,g.y+.02), rr=length(g*vec2(1.,1.4)); if(g.y>-.02&&rr<(.14+.16*h)*(.55+.45*abs(sin(l*6.+h*9.)))){ on=1.; m=mix(vec3(.10,.22,.06),vec3(.24,.38,.12),h); if(h>.55&&rr>.12+.1*h) m=vec3(.72,.16,.24); } } }
-        else { vec2 g=(w-vec2(.3+.4*c,.0))*vec2(1.,1.5); float cat=min(length((g-vec2(0.,.15))*vec2(1.25,.85))-.13,length(g-vec2(.0,.34))-.085); cat=min(cat,max(abs(abs(g.x)-.052)-.03+(g.y-.40)*.55,abs(g.y-.415)-.045)); cat=min(cat,length(vec2(max(abs(g.x-.16)-.10,0.),g.y-.03))-.028);
-          on=smoothstep(px,-px,cat); m=b<.5?vec3(.045,.04,.05):vec3(.62,.32,.11); if(length(vec2(abs(g.x)-.034,g.y-.35))<.013) m=vec3(.75,.75,.25); }
-        ${
-          night
-            ? `/* after dark: somebody at home, against the light. They shift from foot to foot */
-        if(lamp>.5&&k>4.&&fract(a*37.)<.55){ float sx=w.x-(.25+.5*fract(c*13.))-.035*sin(uT*.6+id), hd=length(vec2(sx,(w.y-.56)*1.3))-.082, bd=min(max(abs(sx)-.21+.13*smoothstep(.36,.47,w.y)+.05*smoothstep(.30,.0,w.y),w.y-.475),max(abs(sx)-.035,abs(w.y-.48)-.05)); float who=smoothstep(px,-px,min(hd,bd)); m=mix(m,dye(fract(c*5.))*.10,who); on=max(on,who); bulb*=1.-who; }
-        totalEmissiveRadiance+=lamp*m*bulb*on*.42;`
-            : ''
-        }
-        diffuseColor.rgb=mix(col,m*.62,on); totalEmissiveRadiance+=glow*(1.-on);
-      }`,
-    );
-};
-/** wet ground round a corner: the box it reflects, two corners and where its photograph is taken. 'wet2' is Bangkok's crossing */
-const NOOKS = {
-  wet2: [
-    [-24, 0, -33],
-    [-15, 9, 33],
-    [-19.4, 2, -5],
-  ],
-};
-/** Street materials: tiled PBR + vertex tint + baked light, with large-scale staining so tiling never shows. */
-export function streetMat(name, lm, lmRange, clean = false, box = null, panes = 0) {
+    .replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\n objectNormal.x += swayAt().y*.55;')
+    .replace('#include <begin_vertex>', '#include <begin_vertex>\n transformed += vec3(.35,0.,1.)*(swayAt().x*.045);');
+}
+/** where pictures called own:<name> come from: the folder of the place that is being loaded */
+let ownDir = 'local/';
+/** One material of an old street: its photograph becomes a flat colour, its baked light says where it is closed in or lit by lamps */
+export function streetMat(name, lm, lmRange, thin) {
   if (name === 'neon') {
     const m = new THREE.MeshBasicMaterial({ vertexColors: true });
-    m.color.setScalar(box ? 3.1 : 1.6);
+    m.color.setScalar(1.5);
     return m;
   }
+  if (OWN[name.slice(4)] && name.startsWith('own:')) return ownMat(name.slice(4), lm, lmRange, thin);
   const ph = name.startsWith('ph:'),
-    own = name.startsWith('own:') /* a picture that belongs to one place, next to its other files */,
-    base = ph ? name.slice(3).split('/')[1] : name;
-  let o = { vertexColors: true, envMapIntensity: 1 };
-  if (ph) {
-    const p = `data/ph/${base}`;
-    Object.assign(o, {
-      map: tex(p + '_c.jpg', true),
-      normalMap: tex(p + '_n.jpg'),
-      roughnessMap: tex(p + '_r.jpg'),
-      roughness: 1,
-      metalness: 1,
-    });
-    o.metalnessMap = o.roughnessMap;
-    o.aoMap = o.roughnessMap;
-  } else if (own) {
-    const p = `${ownDir}tex/${name.slice(4)}`;
-    Object.assign(o, {
-      map: tex(p + '_c.jpg', true),
-      normalMap: tex(p + '_n.jpg'),
-      roughnessMap: tex(p + '_r.jpg'),
-      roughness: 1,
-      metalness: 0,
-    });
-    o.aoMap = o.roughnessMap;
-  } else if (FLAT[name]) {
-    [o.roughness, o.metalness] = FLAT[name];
-  } else {
-    const p = `data/tex/${{ marble: 'plaster', wet: 'asphalt', wet2: 'asphalt' }[name] || name}`;
-    Object.assign(o, {
-      map: tex(p + '_c.jpg', true),
-      normalMap: tex(p + '_n.jpg'),
-      roughnessMap: tex(p + '_r.jpg'),
-      roughness: name === 'marble' ? 0.42 : 1,
-      metalness: METALLIC.has(name) ? 0.25 : 0,
-    });
-    o.aoMap = o.roughnessMap;
-    if (METALLIC.has(name)) o.metalnessMap = null;
-  }
-  if (name === 'leaf' || name === 'linen') o.side = THREE.DoubleSide;
+    own = name.startsWith('own:'),
+    base = ph ? name.slice(3).split('/')[1] : name,
+    [kind, more] = STREET[name] || [ph ? 'prop' : GROUND.test(name) ? 'ground' : 'wall', ph ? { gloss: 0.1 } : {}],
+    o = { vertexColors: true };
+  if (ph) o.map = tex(`data/ph/${base}_c.jpg`, true);
+  else if (own) o.map = tex(`${ownDir}tex/${name.slice(4)}_c.jpg`, true);
+  else if (!STREET[name] || /wood|wet|marble/.test(name))
+    o.map = tex(`data/tex/${{ marble: 'plaster', wet: 'asphalt', wet2: 'asphalt' }[name] || name}_c.jpg`, true);
+  o.map?.ready?.catch(() => console.warn('no picture for ' + name));
+  if (name === 'leaf' || name === 'linen' || name === 'banner') o.side = THREE.DoubleSide;
   if (name === 'chain') {
     o.alphaTest = 0.4;
     o.side = THREE.DoubleSide;
   }
-  const m = new THREE.MeshStandardMaterial(o);
-  if (name === 'glow') {
-    m.emissive.set(0xffe2a8);
-    m.emissiveIntensity = 1.2;
-  }
+  const m = new THREE.MeshLambertMaterial(o);
+  m.userData = { kind, brush: 1, ...more };
+  if (thin) m.userData.thin = m.transparent = true;
+  if (name === 'glow') m.emissive.set(0xffd58a);
+  if (name === 'banner') m.onBeforeCompile = sway;
   if (lm) {
     m.lightMap = lm;
     lm.channel = 1;
-    m.lightMapIntensity = lmRange * Math.PI;
+    m.lightMapIntensity = lmRange;
   }
-  m.onBeforeCompile = (s) => {
-    s.uniforms.uNz = G.noise;
-    s.uniforms.uAmb = name === 'snow' ? G.ambSnow : G.amb;
-    s.vertexShader = s.vertexShader
-      .replace('#include <common>', '#include <common>\nvarying vec3 vWp;')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvWp=(modelMatrix*vec4(position,1.)).xyz;');
-    s.fragmentShader = s.fragmentShader
-      .replace('#include <common>', '#include <common>\nvarying vec3 vWp; uniform sampler2D uNz; uniform vec3 uAmb;')
-      .replace(
-        '#include <color_fragment>',
-        `#include <color_fragment>
-        { vec2 q=abs(vWp.x*.7+vWp.z*.7)*vec2(.0)+vec2(vWp.x+vWp.y*.37,vWp.z-vWp.y*.73); vec4 a=texture2D(uNz,q*.031),b=texture2D(uNz,q*.13+.4); float st=a.r*.62+b.g*.38; ${own ? 'diffuseColor.rgb*=mix(.86,1.10,smoothstep(.2,.8,st)); diffuseColor.rgb*=1.-.05*smoothstep(.58,.80,texture2D(uNz,vec2(vWp.x*.9+vWp.z*.9,vWp.y*.045)).g);' : ph || clean || FLAT[name] ? '' : 'diffuseColor.rgb*=mix(.70,1.16,smoothstep(.22,.74,st)); float drip=texture2D(uNz,vec2(vWp.x*.9+vWp.z*.9,vWp.y*.045)).g; diffuseColor.rgb*=1.-.22*smoothstep(.58,.80,drip)*smoothstep(.5,2.5,vWp.y);'} }`,
-      )
-      .replace(
-        '#include <roughnessmap_fragment>',
-        `#include <roughnessmap_fragment>\n ${ph || clean || FLAT[name] ? '' : 'roughnessFactor*=mix(.80,1.08,texture2D(uNz,vWp.xz*.09+vWp.y*.05).g);'}`,
-      );
-    if (name === 'snow') {
-      /* soft lumps, a grain you can see up close, blue hollows, glints that come and go as you move, light that seeps through thin edges.
-         On level ground also what people and cars have done to it, and wet ground where it is gone (tracks.js) */
-      for (const i of [0, 1])
-        Object.assign(s.uniforms, { ['uTr' + i]: G.track[i], ['uTa' + i]: G.trackAt[i], ['uTg' + i]: G.trackOf[i] });
-      s.fragmentShader = s.fragmentShader
-        .replace(
-          'uniform sampler2D uNz;',
-          `uniform sampler2D uNz,uTr0,uTr1; uniform vec4 uTa0,uTa1; uniform vec3 uTg0,uTg1;
-          float lumps(vec2 p){ return texture2D(uNz,p*.043).r*.5+texture2D(uNz,p*.21+.3).g*.13+texture2D(uNz,p*.83).r*.045+texture2D(uNz,p*3.1).g*.012; }
-          vec4 tr_; float bare_, near_, up_, press_; vec2 slope_;`,
-        )
-        .replace(
-          '#include <color_fragment>',
-          `#include <color_fragment>
-          { near_=1.-smoothstep(5.,38.,length(cameraPosition-vWp)); vec3 fn=normalize(cross(dFdx(vWp),dFdy(vWp))); up_=smoothstep(.3,.75,abs(fn.y)); float flat_=smoothstep(.985,.998,abs(fn.y)), slope_ok=smoothstep(.84,.90,abs(fn.y));
-            vec2 a=(vWp.xz-uTa0.xy)*uTa0.zw, b=(vWp.xz-uTa1.xy)*uTa1.zw; vec3 of=uTg0; tr_=vec4(.502,.502,.627,0.);
-            if(vWp.y<.35){ if(all(greaterThan(a,vec2(.001)))&&all(lessThan(a,vec2(.999)))) tr_=texture2D(uTr0,a); else if(all(greaterThan(b,vec2(.001)))&&all(lessThan(b,vec2(.999)))){ tr_=texture2D(uTr1,b); of=uTg1; } }
-            /* tracks also run down a hill, but it stays white */ tr_.a*=flat_*smoothstep(.9988,.9996,abs((vec4(normalize(vNormal),0.)*viewMatrix).y)); /* only the ground itself: snow lying on things has normals that lean */ tr_=mix(vec4(.502,.502,.627,0.),tr_,slope_ok);
-            vec4 n1=texture2D(uNz,vWp.xz*.37), n2=texture2D(uNz,vWp.xz*1.9+.3), n3=texture2D(uNz,vWp.xz*7.3);
-            float e=tr_.a+((n1.r-.5)*.20+(n2.g-.5)*.26+(n3.r-.5)*.16)*step(.02,tr_.a)*(.3+.7*near_); bare_=smoothstep(.44,.52,e); press_=(.627-tr_.b)*1.6; slope_=(tr_.rg-.502)*5.*(1.-bare_*.8);
-            float rim=smoothstep(.30,.46,e)*(1.-bare_), wet=smoothstep(.46,.86,e+(n1.g-.5)*.5); /* slush at the edge, wet next to it, drying further in */
-            float l=lumps(vWp.xz); vec3 sn=diffuseColor.rgb*mix(vec3(.82,.89,1.),vec3(1.),smoothstep(.18,.44,l))*(1.-.10*clamp(press_,0.,1.))*mix(vec3(1.),vec3(.80,.86,.95),clamp(press_*.8,0.,1.)); sn*=mix(vec3(1.),vec3(.66,.70,.76),rim); sn*=.96+.08*(n3.g-.5)*near_*2.;
-            vec3 gd=of*(.72+.5*n1.r+.34*(n2.r-.5)+.30*(n3.g-.5)+.16*(texture2D(uNz,vWp.xz*17.).b-.5)); gd*=mix(.42,1.05,wet*wet);
-            diffuseColor.rgb=mix(sn,gd,bare_); }`,
-        )
-        .replace(
-          '#include <normal_fragment_maps>',
-          `#include <normal_fragment_maps>
-          { float e=.02, k=up_*4.6*(.35+.65*near_)*(1.-bare_*.85); vec2 p=vWp.xz; float a=lumps(p); vec2 g=vec2(a-lumps(p+vec2(e,0.)),a-lumps(p+vec2(0.,e)))*k; vec4 q1=texture2D(uNz,p*11.), q2=texture2D(uNz,p*11.+vec2(.021,0.)), q3=texture2D(uNz,p*11.+vec2(0.,.021));
-            g+=vec2(q1.r-q2.r,q1.r-q3.r)*.55*near_*up_; g-=slope_; normal=normalize(normal+(viewMatrix*vec4(g.x,0.,g.y,0.)).xyz); }`,
-        )
-        .replace(
-          '#include <roughnessmap_fragment>',
-          `#include <roughnessmap_fragment>
-          roughnessFactor=mix(roughnessFactor,mix(.42,.92,smoothstep(.5,.9,tr_.a)),bare_);`,
-        )
-        .replace(
-          '#include <opaque_fragment>',
-          `{ /* glints: single grains that catch the sun, each for one direction only */
-            float d=length(cameraPosition-vWp); vec3 v=normalize(cameraPosition-vWp); float cell=mix(85.,34.,smoothstep(2.,14.,d)); vec3 g=floor(vWp*cell); float r=fract(sin(dot(g,vec3(12.99,78.23,37.7)))*43758.5), h=fract(r*917.3);
-            float tw=smoothstep(.93,1.,sin(h*400.+dot(v,vec3(61.,47.,53.))*(3.+h*4.))); outgoingLight+=(1.-bare_)*step(.986,r)*tw*(1.-smoothstep(9.,26.,d))*min(length(reflectedLight.directDiffuse),1.)*vec3(3.2,3.3,3.6);
-            outgoingLight-=bare_*.55*totalSpecular; /* thin edges and the far side of heaps glow a little */
-            outgoingLight+=(1.-bare_)*pow(1.-max(dot(normal,normalize(vViewPosition)),0.),3.)*vec3(.018,.035,.075)*uAmb; }
-          #include <opaque_fragment>`,
-        );
-    }
-    if (RIBS[name])
-      /* Corrugated iron and shutters are fine even stripes. Once a stripe is only a few pixels wide it beats against the pixels, and again when the
-         finished picture is bent like a lens and sharpened: that drew the false rings. So stripes fade to their own average before they get that thin */
-      s.fragmentShader = s.fragmentShader
-        .replace(
-          '#include <map_fragment>',
-          `float ribs=1.-.9*smoothstep(.06,.16,length(vec2(dFdx(vMapUv.${RIBS[name][0]}),dFdy(vMapUv.${RIBS[name][0]})))*${RIBS[name][1].toFixed(1)});
-          { vec4 fine=texture2D(map,vMapUv), flat_=textureLod(map,vMapUv,6.5); diffuseColor*=mix(flat_,fine,ribs); }`,
-        )
-        .replace(
-          '#include <normal_fragment_maps>',
-          THREE.ShaderChunk.normal_fragment_maps.replace(
-            /vec3 mapN = [^;]+;/,
-            (q) => q + ' mapN=mix(vec3(0.,0.,1.),mapN,ribs);',
-          ),
-        );
-    s.fragmentShader = s.fragmentShader.replace(
-      '#include <lights_fragment_begin>',
-      THREE.ShaderChunk.lights_fragment_begin.replace(/#if \( NUM_POINT_LIGHTS > 0 \)[^\n]*/, '#if 0'),
-    ); // lamps are already baked in
-    if (name === 'glass' && panes) {
-      s.uniforms.uT = G.time;
-      glassy(s, panes > 1);
-    }
-    if (name === 'linen') {
-      /* washing: it moves in the wind, more the further it hangs down (uv.y, in metres), and the sun shines through it */
-      s.uniforms.uT = G.time;
-      s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform float uT;').replace(
-        '#include <begin_vertex>',
-        `#include <begin_vertex>
-          { float w=.55+.45*sin(uT*.43+position.x*.21+position.z*.17); transformed+=vec3(normal.x,0.,normal.z)*uv.y*w*(.05+.055*sin(uT*2.1+position.x*2.3+position.z*2.9)+.022*sin(uT*4.7+uv.x*6.+uv.y*5.)); }`,
-      );
-      s.fragmentShader = s.fragmentShader.replace(
-        '#include <emissivemap_fragment>',
-        '#include <emissivemap_fragment>\n totalEmissiveRadiance+=diffuseColor.rgb*.24;',
-      );
-    }
-    if (name === 'wet' || name === 'wet2')
-      s.fragmentShader = s.fragmentShader.replace(
-        '#include <normal_fragment_maps>',
-        '#include <normal_fragment_maps>\n { float w=texture2D(uNz,vWp.xz*.085).r*.7+texture2D(uNz,vWp.xz*.31+.2).g*.3; float pud=smoothstep(.50,.60,w); roughnessFactor=mix(.46,.045,pud); diffuseColor.rgb*=mix(.62,.34,pud); normal=normalize(mix(normal,normalize((viewMatrix*vec4(0.,1.,0.,0.)).xyz),mix(.35,.97,pud))); }',
-      );
-    if (box)
-      s.fragmentShader = s.fragmentShader.replace(
-        '#include <envmap_physical_pars_fragment>',
-        THREE.ShaderChunk.envmap_physical_pars_fragment.replace(
-          'reflectVec = inverseTransformDirection( reflectVec, viewMatrix );',
-          `reflectVec = inverseTransformDirection( reflectVec, viewMatrix ); { vec3 rr=reflectVec+vec3(1e-5), t1=(vec3(${box[1].map((v) => v.toFixed(2))})-vWp)/rr, t2=(vec3(${box[0].map((v) => v.toFixed(2))})-vWp)/rr, tm=max(t1,t2); float f=max(min(min(tm.x,tm.y),tm.z),0.); reflectVec=normalize(vWp+rr*f-vec3(${box[2].map((v) => v.toFixed(2))})); }`,
-        ),
-      );
-    if (lm)
-      s.fragmentShader = s.fragmentShader.replace(
-        '#include <lights_fragment_maps>',
-        THREE.ShaderChunk.lights_fragment_maps
-          .replace(/iblIrradiance \+= getIBLIrradiance\([^)]*\);/, '')
-          .replace('lightMapTexel.rgb * lightMapIntensity', 'lightMapTexel.rgb * lightMapIntensity * uAmb') +
-          `\n { float occ=clamp(dot(texture2D(lightMap,vLightMapUv).rgb*lightMapIntensity,vec3(.33))*1.5,0.,1.); radiance*=${name.startsWith('wet') ? 'mix(1.,occ,.25)' : 'occ'}; }`,
-      );
-  };
-  m.customProgramCacheKey = () => name + (lm ? 1 : 0) + clean + (box ? 'b' : '') + (panes ? 'p' + panes : '');
   return m;
+}
+/** What a place brought its own photograph for (own:<name>): a flat colour, and lines where they say what it is. The photographs stay unused */
+function ownMat(name, lm, lmRange, thin) {
+  const [color, lines] = OWN[name] || ['#c9c0c4'],
+    m = new THREE.MeshLambertMaterial({ vertexColors: true, map: drawn(lines), color });
+  m.userData = { kind: 'wall', brush: 1, drift: name === 'stucco' ? 0 : 0.5, stucco: name === 'stucco' };
+  if (thin) m.userData.thin = m.transparent = true;
+  if (lm) {
+    m.lightMap = lm;
+    lm.channel = 1;
+    m.lightMapIntensity = lmRange;
+  }
+  return m;
+}
+/** without the faces of one exact colour: the dark cones that stood inside the older firs would show through the new ones */
+function without(geo, [r, g, b]) {
+  const c = geo.attributes.color.array,
+    k = geo.attributes.color.itemSize,
+    I = geo.index.array,
+    q = [LIN[r], LIN[g], LIN[b]],
+    on = (i) => q.every((v, j) => c[i * k + j] === v);
+  const keep = [];
+  for (let i = 0; i < I.length; i += 3) if (!on(I[i])) keep.push(I[i], I[i + 1], I[i + 2]);
+  geo.setIndex(keep);
+  return geo;
+}
+/** pale plaster with dirt baked into its corners (the birches of the snow house): one flat tone */
+function flat(geo) {
+  const c = geo.attributes.color;
+  for (let i = 0; i < c.count; i++) if (Math.min(c.getX(i), c.getY(i), c.getZ(i)) > 0.4) c.setXYZ(i, 0.86, 0.81, 0.76);
 }
 /** look: another set of files for the same place, such as data/perugia_blocks.json. The sky is shared */
 export async function loadPlace(R, id, look = '', onProgress = () => {}) {
@@ -742,41 +678,39 @@ export async function loadPlace(R, id, look = '', onProgress = () => {}) {
   /* a place made in code brings no files: see transit/box.js */
   const made = PLACES[id]?.make?.();
   const d = made || (await get(`${filesOf(id)}${file}.json`, 0.3));
+  /* where hands can hold on. A place without the file has no holds, and is otherwise the same */
+  d.holds = made ? null : await get(`${filesOf(id)}holds_${id}.json`, 0.3).catch(() => null);
   const g = new THREE.Group();
-  const lm = new THREE.Texture(made ? null : await loadImage(`${filesOf(id)}lm_${file}.jpg`));
-  lm.colorSpace = THREE.SRGBColorSpace;
-  lm.flipY = true;
-  lm.anisotropy = 4;
-  if (!made) lm.needsUpdate = true;
+  const lm = d.lm ? new THREE.Texture(await loadImage(`${filesOf(id)}lm_${file}.jpg`)) : null;
+  if (lm) {
+    lm.colorSpace = THREE.SRGBColorSpace;
+    lm.flipY = true;
+    lm.anisotropy = 4;
+    lm.needsUpdate = true;
+  }
   onProgress(0.5);
-  await R.sky(`${d.sky ? 'data/' : filesOf(id)}sky_${d.sky || id}.jpg`, d.skyRange || 8, d.sun, d.sunPower, d.sunColor);
+  R.setSky(d.look || PLACE_SKY[d.name] || (d.mesh.snow ? 'winter' : 'gold'), d.sun);
+  clearTracks();
   onProgress(0.65);
   for (const [k, m] of Object.entries(d.mesh)) {
     const far = k.startsWith('far:'),
       name = far ? k.slice(4) : k,
-      geo = decodeGeo(m);
-    const o = new THREE.Mesh(
-      geo,
-      streetMat(
-        name,
-        far || !m.uv1 ? null : lm,
-        d.lm,
-        id === 'chapel',
-        NOOKS[name] && d.lights
-          ? NOOKS[name]
-          : d.lights
-            ? [
-                [-15.2, 0, -5.4],
-                [13.6, 13, 12.9],
-                [-0.8, 2.0, 0.4],
-              ]
-            : null,
-        d.panes,
-      ),
-    );
+      geo = name === 'matte' && d.cards ? without(decodeGeo(m), [34, 48, 29]) : decodeGeo(m),
+      light = far || !m.uv1 ? null : lm,
+      fine = /^(ph:|neon|glow|leaf|chain|glass|snow|banner)/.test(name) ? null : slim(geo);
+    if (d.cards && name === 'plaster') flat(geo);
+    const bush = name === 'leaf' && gather(geo);
+    if (bush) g.add(bush);
+    if (fine) {
+      const w = new THREE.Mesh(fine, streetMat(name, light, d.lm, true));
+      w.name = k + ' lines';
+      w.matrixAutoUpdate = false;
+      g.add(w);
+    }
+    const o = new THREE.Mesh(geo, streetMat(name, light, d.lm));
     if (name === 'neon') o.castShadow = o.receiveShadow = false;
-    o.castShadow = (!far && name !== 'leaf') || name === 'linen';
-    o.receiveShadow = !far || name === 'linen';
+    o.castShadow = !far && name !== 'leaf';
+    o.receiveShadow = !far;
     o.name = k;
     o.matrixAutoUpdate = false;
     if (name === 'chain') o.castShadow = false;
