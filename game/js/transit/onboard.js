@@ -13,6 +13,7 @@ import { makeRide, words } from './ride.js';
 import { chain } from './trouble.js';
 import { LINES, LINE_PLACES, lineId, cityOf, doorsOf, reachOf, openWindow, custom, DOOR_H, DEEP, GAP } from './lines.js';
 import { Crowd } from './people.js';
+import { Guard, SAY, VOICE } from './guard.js';
 import { wearOf, moodOf, doesOf, GUARD } from './folk.js';
 import { ART, drawn as picture } from '../map/pictures.js';
 Object.assign(PLACES, LINE_PLACES);
@@ -20,8 +21,6 @@ const SPEED = 1.1, /* m/s2, setting off */
   STOP = 1.25, /* and braking */
   RAMP = 4, /* seconds of setting off */
   WAIT = 9, /* seconds the doors stay open where you can get out, 5 elsewhere */
-  LOOK = 2.1, /* seconds a look up lasts */
-  WARN = 0.8, /* and how long before you can tell */
   NEAR = 1.6; /* metres from somebody that is beside them */
 /* how far a bounce carries, by what it is on */
 const LOUD = { cloth: 0, plastic: 0.5, wood: 0.7, plaster: 0.7, tin: 1.2, glass: 1.2, metal: 1.4, bell: 2.5 };
@@ -35,7 +34,7 @@ export class Onboard {
     const city = cityOf(g.place.name),
       N = LINES[city];
     if (next?.city !== city) next = { city, to: null, seed: 1 + Math.floor(Math.random() * 1e6) };
-    Object.assign(this, { g, city, N, C: CITIES[city], trip: next, t: 0, km: 0, v: 0, strikes: 0, log: [], look: null, lookT: 6, went: 0, dark: 0, done: 0 });
+    Object.assign(this, { g, city, N, C: CITIES[city], trip: next, t: 0, km: 0, v: 0, strikes: 0, log: [], lookT: 6, went: 0, dark: 0, done: 0 });
     this.S = size(this.C);
     this.ride = makeRide(city, this.trip.seed, { from: N.from, to: N.to, only: Object.keys(PLAYED), custom: custom(city).i, animals: false });
     this.A = ATTENTION[this.ride.guard.level];
@@ -115,11 +114,11 @@ export class Onboard {
         guard: 1,
         name: G.name,
         at: [0.12, 0, C.fixed === 'cabin' ? z : a],
-        yaw: C.fixed === 'cabin' ? Math.PI : 0,
+        yaw: C.fixed === 'cabin' ? 0 : Math.PI,
         greets: 0,
         risk: 3.5,
         hat: `${G.name}’s ${G.hat}`,
-        does: C.fixed === 'cabin' ? [['idle_guard', 20]] : [[/driver/.test(G.role) ? 'idle_guard' : '', 0, /driver/.test(G.role) ? {} : { to: [0.12, z], face: Math.PI }], ['idle_guard', 7], ...(/driver/.test(G.role) ? [] : [['', 0, { to: [0.12, a], face: 0 }], ['idle_guard', 7]])].map((q) => (q[0] === 'idle_guard' && !q[1] ? ['idle_guard', 20] : q)),
+        does: C.fixed === 'cabin' ? [['idle_guard', 20]] : [[/driver/.test(G.role) ? 'idle_guard' : '', 0, /driver/.test(G.role) ? {} : { to: [0.12, z], face: 0 }], ['idle_guard', 7], ...(/driver/.test(G.role) ? [] : [['', 0, { to: [0.12, a], face: Math.PI }], ['idle_guard', 7]])].map((q) => (q[0] === 'idle_guard' && !q[1] ? ['idle_guard', 20] : q)),
         wear: GUARD,
         says: { hit: ['That is my hat.', 'You. Yes, you.', 'I am writing this down.'], near: ['I felt that go by.'] },
       });
@@ -133,6 +132,7 @@ export class Onboard {
     g.teo.leave();
     this.stage();
     this.crowd = new Crowd(this);
+    this.watch = new Guard(this);
     this.panel();
   }
   now() {
@@ -375,7 +375,7 @@ export class Onboard {
     this.g.locals.later(T, () => {
       this.falling = 0;
       const f = this.folk.find((q) => q.p === c.who.at(-1));
-      if (c.end === 'guard') this.glance(true, c.steps.length > c.who.length ? '' : null);
+      if (c.end === 'guard') this.glance(true, f || l);
       if (c.end === 'taken' && f) this.snatch(f);
       if (c.end === 'joined' && f) this.join(f);
       if (c.end === 'forgiven' && this.strikes > 0) {
@@ -448,49 +448,18 @@ export class Onboard {
   seat() {
     return this.guard ? this.guard.pos : { x: 0, y: this.S[2] - 1.6, z: 0 };
   }
-  glance(now, say = '') {
-    if (this.look) return;
-    this.look = { t: now ? -0.35 : -WARN, seen: 0 };
-    const n = this.ride.guard.name;
-    if (say !== null) this.tell(this.ride.guard.remote ? `${n} breathes in` : `${n} looks up`);
-    this.guard?.notice(this.g.you.a, now ? 0.1 : 0.3);
-    this.drawPanel();
+  /** the guard looks up. at: somebody who called, or the place of a noise */
+  glance(now, at) {
+    this.watch?.turn(now, at?.pos || at);
   }
-  sees() {
-    if (this.dark > 0.5) return false;
-    const g = this.g,
-      p = this.seat(),
-      q = g.you.a.pos,
-      k = this.loose(),
-      s = k ? k.sim : q,
-      l = Math.hypot(s.x - p.x, s.z - p.z);
-    if (!this.inside(q, 0.3) || !k || k.rest || this.held) return false;
-    /* bouncing it quietly beside you is nothing, unless they are close. It is what you do here, so nobody sees that from the other end */
-    if (k.st === 'dribble' && l > (this.ride.guard.level < 4 ? 2.4 : 3.5)) return false;
-    if (k.st === 'loose' && Math.hypot(k.sim.vx, k.sim.vy, k.sim.vz) < 1) return false;
-    if (l > 11) return false;
-    const y = p.y + 1.6,
-      d = [s.x - p.x, s.y - y, s.z - p.z],
-      n = Math.hypot(...d) || 1;
-    return g.phys.ray(p.x, y, p.z, d[0] / n, d[1] / n, d[2] / n, n, this.now(), 0, 'crew') > n - 0.3;
-  }
+  /** now and then by themselves */
   guardStep(dt) {
-    const L = this.look;
-    if (!L) {
-      if (this.state === 'go' && (this.lookT -= dt) <= 0) this.glance();
-      return;
+    const W = this.watch;
+    if (this.state === 'go' && !W.turned && W.eye !== 'on' && (this.lookT -= dt) <= 0) {
+      this.lookT = this.A.looks * (0.75 + Math.random() * 0.5) * (W.walks ? 1.6 : 1);
+      this.glance();
     }
-    L.t += dt;
-    if (L.t > 0 && !L.seen && this.sees()) {
-      L.seen = 1;
-      this.strike();
-    }
-    if (L.t > LOOK) {
-      this.look = null;
-      this.lookT = this.A.looks * (0.75 + Math.random() * 0.5);
-      if (this.guard) this.guard.notice(null, 0.1);
-      this.drawPanel();
-    }
+    W.frame(dt);
   }
   strike() {
     const G = this.ride.guard;
@@ -605,9 +574,9 @@ export class Onboard {
     if (e.s === custom(this.city).s && !(this.t - (this.toyAt ?? -9) < 0.25)) (this.toyAt = this.t), this.reached('custom');
     if (!person && e.v > 1.5 && !(this.t - (this.fuss ?? -9) < 0.4)) (this.fuss = this.t), this.crowd.near(by, 1, true);
     const p = this.seat();
-    if (this.state === 'go' && loud * this.A.hears > 6 + Math.hypot(e.x - p.x, e.z - p.z) * 1.1 && !this.look && !(this.t - (this.heard ?? -9) < 5)) {
+    if (this.state === 'go' && loud * this.A.hears > 6 + Math.hypot(e.x - p.x, e.z - p.z) * 1.1 && !this.watch.turned && !(this.t - (this.heard ?? -9) < 5)) {
       this.heard = this.t;
-      this.glance(true);
+      this.glance(true, { x: e.x, z: e.z });
     }
   }
   of(p) {
@@ -656,7 +625,7 @@ export class Onboard {
       },
       /* one tip: for whoever you stand next to, or else the first thing on the list */
       tip = this.how ? null : open.find((o) => o.q.a && o.q.a === this.crowd.next?.p) || open[0];
-    this.el.innerHTML = `<div class="todo"><b>To do</b><ul>${this.goals.map(row).join('')}</ul>${tip ? `<p class="tip">${esc(tip.w.how)}</p>` : ''}</div><div class="eye${this.look ? (this.look.t > 0 ? ' on' : ' soon') : ''}"><b>${this.look ? (G.remote ? 'Guard is listening' : 'Guard is looking!') : 'Guard'}</b><span>${this.look ? '' : this.strikes ? 'has seen you' : 'hasn’t noticed'}</span><em>${'●'.repeat(this.strikes)}${'○'.repeat(Math.max(0, A.strikes - this.strikes))}</em></div><p class="log" role="status">${this.log.map((q) => esc(q.t) + '.').join('<br>')}</p>`;
+    this.el.innerHTML = `<div class="todo"><b>To do</b><ul>${this.goals.map(row).join('')}</ul>${tip ? `<p class="tip">${esc(tip.w.how)}</p>` : ''}</div><div class="eye ${this.watch?.eye || 'back'}"><b>${(G.remote ? VOICE : SAY)[this.watch?.eye || 'back'][0]}</b><span></span><em>${'●'.repeat(this.strikes)}${'○'.repeat(Math.max(0, A.strikes - this.strikes))}</em></div><p class="log" role="status">${this.log.map((q) => esc(q.t) + '.').join('<br>')}</p>`;
   }
   hints() {
     const h = [];
@@ -751,8 +720,7 @@ export class Onboard {
     this.crowd.frame(dt);
     this.guardStep(dt);
     if (this.log[0] && this.t - this.log[0].at > 9) this.log.shift(), this.drawPanel();
-    const key = `${this.look ? (this.look.t > 0 ? 2 : 1) : 0}`;
-    if (key !== this.eye) (this.eye = key), this.drawPanel();
+    if (this.watch.eye !== this.eye) (this.eye = this.watch.eye), this.drawPanel();
   }
   setOff(now) {
     const k = this.g.you;
@@ -776,7 +744,7 @@ export class Onboard {
     this.ready = 0;
     this.v = this.dark = 0;
     this.noisy = false;
-    this.look = null;
+    this.watch.done();
     this.signs();
     const n = this.station(),
       b = this.N.built[n];

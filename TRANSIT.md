@@ -5,6 +5,7 @@ From Joice's design talk, 24 December 2026. **In the game now:** a ride out of e
 ## Decided
 - A bus and a subway are the same game: mischief on board, in the spirit of Untitled Goose Game. Annoying people is the temptation, not simply a failure
 - **Keep it simple** (Joice's first try, 24 December: the list was too complex, she couldn't tell who was who or how to get a reaction). One rule for everybody: bounce near somebody and they look, then speak up, then crack, each in their own way (`people.js`). A to-do is a person and one thing to do to them, in about five words. Names, moods and speech are over people's heads, gold for whoever is on the list, with an arrow at the edge of the screen when they are out of sight
+- **The guard sees what is in front of their eyes, and nothing else** (`guard.js`): 60 degrees to each side, 6 to 7.5 metres, not through things, not in the dark. The card and the label only report that. They turn round now and then, or at a noise, and you have half a second to catch the ball. Never put a timer behind it that the body doesn't show
 - A short to-do list of petty goals. Passengers, guard and goals are different every ride, and come from who is aboard, the city's silly customs, and how attentive the guard is that day and in that city
 - Rules are the same in every city. People, sounds, layout, obstacles and the rhythm of stops are not
 - Stereotypes only of the silly, affectionate kind

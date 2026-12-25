@@ -5,6 +5,7 @@ import { THREE } from '../render.js';
 import { esc } from '../ui.js';
 import * as Snd from '../audio.js';
 import { custom } from './lines.js';
+import { SAY, VOICE } from './guard.js';
 const COOL = 0.12 /* heat lost a second, after */,
   PEACE = 4 /* seconds of peace */,
   CLOSE = 3 /* metres from which you can read a name */,
@@ -40,6 +41,8 @@ export class Crowd {
     for (const l of on.folk) Object.assign(l, { heat: 0, at: -9 });
     this.tags = new Map();
     const c = custom(on.city);
+    /* a guard without a body is the loudspeaker in the ceiling */
+    this.voice = on.guard ? null : { toy: 1, voice: 1, name: on.ride.guard.name, pos: on.seat() };
     this.toy = { toy: 1, name: c.label.replace(/^the (little )?/, ''), pos: { x: c.c[0], y: c.c[1], z: c.c[2] } };
   }
   // ---------- being a nuisance ----------
@@ -105,7 +108,7 @@ export class Crowd {
     l.mood('stern', 5);
     O.reached('annoy', l);
     O.bother(l, true, k);
-    if (t === 'mad') O.glance(true);
+    if (t === 'mad') O.glance(true, l);
   }
   /** the fuss next to them got to them too */
   stir(l) {
@@ -139,7 +142,7 @@ export class Crowd {
     if (next !== this.next) (this.next = next), O.drawPanel();
     const show = new Set();
     for (const l of all) if (goal.has(l.p) || l === next || l.heat > 0.4 || l.saysT > O.t || l.d_ < CLOSE) show.add(l);
-    if (O.guard) show.add(O.guard);
+    show.add(O.guard || this.voice);
     if (open.some((o) => o.q.rule.id === 'custom')) show.add(this.toy);
     for (const [l, e] of this.tags) if (!show.has(l)) e.remove(), this.tags.delete(l);
     const here = O.inside(me, 0.8),
@@ -147,11 +150,11 @@ export class Crowd {
       Q = g.ui.H || innerHeight,
       box = O.el?.getBoundingClientRect(),
       taken = box ? [[box.left, box.top, box.right, box.bottom]] : [],
-      rank = (l) => (l.saysT > O.t ? 0 : goal.has(l.p) || l.toy ? 1 : l === next ? 2 : l === O.guard ? 3 : 4 + (l.d_ || 0));
+      rank = (l) => (l.saysT > O.t ? 0 : goal.has(l.p) || l === this.toy || (l === O.guard && O.watch.eye !== 'back') ? 1 : l === next ? 2 : l === O.guard || l.voice ? 3 : 4 + (l.d_ || 0));
     /* whoever matters most is placed first. The others make room, or wait */
     for (const l of [...show].sort((a, b) => rank(a) - rank(b))) {
-      const guard = l === O.guard,
-        star = l.toy || goal.has(l.p) || (guard && open.some((o) => o.q.rule.id === 'service'));
+      const guard = l === O.guard || l === this.voice,
+        star = l === this.toy || goal.has(l.p) || (guard && open.some((o) => o.q.rule.id === 'service'));
       let e = this.tags.get(l);
       if (!e) this.tags.set(l, (e = document.createElement('div'))), this.el.append(e);
       const h = l.toy ? 0.25 : (l.d.sits ? 1.42 : (l.d.wear?.body?.height || 1.7) + 0.14) + 0.1,
@@ -190,12 +193,12 @@ export class Crowd {
       const heat = Math.min(3, Math.floor((l.heat || 0) + 0.01)),
         sleeps = l.p && asleep(l),
         face = l.p && !sleeps ? (heat < 1 ? 'calm' : heat < 2 ? 'look' : playful(l) ? 'glad' : 'cross') : '',
-        look = guard && O.look ? (O.look.t > 0 ? 'on' : 'soon') : '',
+        look = guard ? O.watch.eye : '',
         key = [l.name, star, heat, says, side, sleeps, face, look].join('|');
       if (e.key !== key) {
         e.key = key;
         e.className = `head ${star ? 'star' : ''} ${side} ${look} ${heat > 1 ? 'hot' : ''}`;
-        e.innerHTML = `${says ? `<q>${esc(says)}</q>` : ''}<b>${side === 'l' ? '‹ ' : ''}${face ? `<svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="7.5"/><path d="M5.6 5.8v1M10.4 5.8v1M0 0"/><path d="${FACE[face]}"/></svg>` : ''}${esc(l.name)}${sleeps ? ' <small>zzz</small>' : ''}${guard ? ` <small>${look === 'on' ? 'is looking' : 'guard'}</small>` : ''}${side === 'r' ? ' ›' : ''}</b>${l.p && !sleeps && !side ? `<i>${[1, 2, 3].map((n) => `<s class="${heat >= n || (says && says === l.p.line) ? 'x' : ''}"></s>`).join('')}</i>` : ''}`;
+        e.innerHTML = `${says ? `<q>${esc(says)}</q>` : ''}<b>${side === 'l' ? '‹ ' : ''}${face ? `<svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="7.5"/><path d="M5.6 5.8v1M10.4 5.8v1M0 0"/><path d="${FACE[face]}"/></svg>` : ''}${esc(l.name)}${sleeps ? ' <small>zzz</small>' : ''}${guard ? ` <small>${(l.voice ? VOICE : SAY)[look][1]}</small>` : ''}${side === 'r' ? ' ›' : ''}</b>${l.p && !sleeps && !side ? `<i>${[1, 2, 3].map((n) => `<s class="${heat >= n || (says && says === l.p.line) ? 'x' : ''}"></s>`).join('')}</i>` : ''}`;
       }
       e.style.display = '';
       e.style.zIndex = says ? 3 : star ? 2 : 1;
