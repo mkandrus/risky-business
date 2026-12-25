@@ -979,7 +979,7 @@ export class Game {
       }
     }
     if (this.mode === 'play' && !this.editing) {
-      this.scan(this.charge >= 0 ? 9 : 3);
+      this.scan(this.charge >= 0 ? 9 : 3, this.charge >= 0 ? 6 : 2);
       this.dareStep(rdt);
     }
     if (this.mode === 'play' && !this.ui.open && !this.net) this.luckStep(rdt);

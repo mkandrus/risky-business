@@ -7,6 +7,31 @@ import { D } from './detail.js';
 const KEY = 'risky-speed';
 const SHARP = [1, 1.5, 2, 2.5, 3];
 
+/** how fast this device runs a program at all, whatever the game does: about 0.15 ms on an M4 laptop, 8 when a browser may not compile */
+function pace() {
+  const a = new Float64Array(3000),
+    o = Array.from({ length: 300 }, (_, i) => ({ x: i, y: i * 2, z: 1 }));
+  const work = () => {
+    let s = 0;
+    for (let k = 0; k < 60; k++) {
+      for (let i = 0; i < 3000; i++) {
+        a[i] = a[(i * 7) % 3000] * 0.5 + i;
+        s += Math.sqrt(a[i]);
+      }
+      for (const p of o) {
+        p.x += p.y * 0.01;
+        s += p.x * p.z;
+      }
+    }
+    return s;
+  };
+  const till = performance.now() + 60;
+  while (performance.now() < till) work(); // warm
+  const t = performance.now();
+  let n = 0;
+  while (performance.now() - t < 80) work(), n++;
+  return (performance.now() - t) / n;
+}
 export function speed(game, R) {
   const took = {}, // ms spent in each part since the panel was last written
     ready = performance.now();
@@ -15,6 +40,8 @@ export function speed(game, R) {
     last = 0,
     since = ready,
     steps = 0,
+    beats = 0, // how often the screen asks for a picture: 30 a second means the phone is saving power
+    device = pace(),
     stats = null,
     report = '',
     testing = false;
@@ -159,6 +186,7 @@ export function speed(game, R) {
         undo?.();
       }
     R.adapt = 0;
+    device = pace();
     const mid = took.map((v) => v.sort((a, b) => a - b)[2]);
     report = parts
       .map(
@@ -188,6 +216,7 @@ export function speed(game, R) {
     if (stats === false) return;
     requestAnimationFrame(loop);
     watch();
+    beats++;
     /* count the game's pictures, not the screen's: on a phone at 120 a second only every other one is drawn */
     const n = R.r.info.render.frame;
     if (n !== loop.n) {
@@ -214,12 +243,13 @@ export function speed(game, R) {
       `${(frames / secs).toFixed(0)} pictures a second, slowest ${slow.toFixed(0)} ms\n` +
       `program ${js.toFixed(1)} ms: game ${ms('game')} (sim ${ms('sim')}, green ${ms('green')}, story ${ms('story')}, kids ${ms('kids')}, rays ${ms('rays')}), drawing ${ms('draw')}\n` +
       `scene ${R.rt.width}x${R.rt.height} (${sharpness(R.rt.width)}x), shown ${R.W}x${R.H} (${sharpness(R.W)}x) on a ${devicePixelRatio}x screen, shrunk to ${R.scale.toFixed(2)}, ${D.light ? 'light' : 'full'}\n` +
-      `${info.calls} draw calls, ${(info.triangles / 1e6).toFixed(2)}M triangles, ready in ${(ready / 1000).toFixed(1)} s` +
+      `${info.calls} draw calls, ${(info.triangles / 1e6).toFixed(2)}M triangles, ready in ${(ready / 1000).toFixed(1)} s\n` +
+      `device ${device.toFixed(2)} ms (laptop 0.15), screen asks ${(beats / secs).toFixed(0)} a second` +
       online +
       (report ? `\n${report}` : '');
     send(t);
     for (const k in took) took[k] = 0;
-    frames = steps = slow = 0;
+    frames = steps = slow = beats = 0;
     since = t;
   };
   requestAnimationFrame(loop);
