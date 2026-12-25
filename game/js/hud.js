@@ -579,7 +579,7 @@ export const Hud = {
                 ? ['<kbd>X</kbd>No line. Cancel']
                 : []),
             ...(H.want('back') ? ['<kbd>F</kbd>Behind the back'] : []),
-            ...(this.hadLine && H.want('cancel') ? ['<kbd>X</kbd>Cancel'] : []),
+            ...(this.hadLine && ui.device !== 'touch' && H.want('cancel') ? ['<kbd>X</kbd>Cancel'] : []),
           );
         else {
           const pocket = this.save.balls.filter((b) => b.state === 'pocket').length,

@@ -27,6 +27,12 @@ const CSS = `#touch{position:fixed;left:0;top:0;right:env(safe-area-inset-right)
 #touch .trick{right:112px;bottom:112px;width:76px;height:76px;font-size:14px;background:#ffd56b;color:#1e1b45}#touch [hidden]{display:none}
 #touch .sig{right:26px;bottom:226px;width:76px;height:76px;font-size:34px;background:#ffd56b;color:#1e1b45}#touch .sig.lit{background:#f2552c;color:#fff1d6}
 #touch .side{right:112px;bottom:186px;width:52px;height:52px;font-size:14px}
+/* a throw you think better of: slide the thumb up here and lift, or tap it with the other hand. The arc and the shoulder make room */
+#touch .no{right:112px;bottom:148px;width:84px;height:84px;font-size:16px;background:#1e1b45e6;display:none}
+#touch .no.on{background:#f2552c;transform:scale(1.18)!important}
+#touch:has(.no.on) .act{opacity:.35}
+body.winding #touch .no{display:grid}body.winding #touch :is(.lob,.side){display:none}
+#touch .act span{max-width:80px;text-align:center}body.winding #touch .act span{font-size:17px}
 #touch .menu{left:calc(env(safe-area-inset-left) + 10px);top:calc(env(safe-area-inset-top) + 8px);width:48px;height:48px;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:5px}
 #touch span{pointer-events:none}
 body.calling #touch button:not(.menu){display:none}
@@ -51,7 +57,7 @@ export function touchControls(g, ui, start) {
   document.body.classList.add('touch');
   const el = document.createElement('div');
   el.id = 'touch';
-  el.innerHTML = `<i class="base"></i><i class="nub"></i><button class="act" aria-label="Throw or catch"><span>Throw</span></button><button class="jump">Jump</button><button class="slide">Slide</button><button class="lob">Arc</button><button class="trick" hidden></button><button class="sig" aria-label="Signature move" hidden>★</button><button class="side" aria-label="Look over the other shoulder">Side</button><button class="menu" aria-label="Bag, or the room"><i></i><i></i><i></i></button>`;
+  el.innerHTML = `<i class="base"></i><i class="nub"></i><button class="act" aria-label="Throw or catch"><span>Throw</span></button><button class="jump">Jump</button><button class="slide">Slide</button><button class="lob">Arc</button><button class="trick" hidden></button><button class="sig" aria-label="Signature move" hidden>★</button><button class="side" aria-label="Look over the other shoulder">Side</button><button class="no" aria-label="Cancel the throw">Cancel</button><button class="menu" aria-label="Bag, or the room"><i></i><i></i><i></i></button>`;
   document.querySelector('#ui').before(el);
   const q = (s) => el.querySelector(s),
     base = q('.base'),
@@ -139,6 +145,13 @@ export function touchControls(g, ui, start) {
     if (look?.id === e.pointerId) look = null;
   };
   for (const n of ['pointerup', 'pointercancel']) el.addEventListener(n, up);
+  const no = q('.no');
+  /* a little wider than it looks: a thumb hides what it is on */
+  const onNo = (e) => {
+    const r = no.getBoundingClientRect(); // empty while it isn't shown
+    return r.width > 0 && Math.hypot(e.clientX - r.x - r.width / 2, e.clientY - r.y - r.height / 2) < r.width / 2 + 8;
+  };
+  no.addEventListener('pointerdown', () => g()?.cancel());
   const button = (s, on, off) => {
     const b = q(s);
     let drag = null;
@@ -154,14 +167,16 @@ export function touchControls(g, ui, start) {
       const k = T.look.touch / T.look.mouse;
       g()?.turnCam((e.clientX - drag.x) * k, (e.clientY - drag.y) * k, 'touch');
       drag = { x: e.clientX, y: e.clientY };
+      no.classList.toggle('on', onNo(e));
     });
     for (const n of ['pointerup', 'pointercancel'])
-      b.addEventListener(n, () => {
+      b.addEventListener(n, (e) => {
         if (!drag) return;
         drag = null;
         b.classList.remove('on');
         /* taken away by the phone, not let go: that is never a throw */
-        if (n === 'pointercancel') g()?.cancel();
+        if (n === 'pointercancel' || (s === '.act' && onNo(e))) g()?.cancel();
+        no.classList.remove('on');
         off(g());
       });
   };
@@ -230,9 +245,16 @@ export function touchControls(g, ui, start) {
     }
     if (on) {
       const c =
-        G.charge >= 0 ? 'Let go' : G.me.st === 'fly' || G.me.st === 'loose' ? 'Catch' : G.editing ? 'Pick' : 'Throw';
+        G.charge >= 0
+          ? 'Lift to throw'
+          : G.me.st === 'fly' || G.me.st === 'loose'
+            ? 'Catch'
+            : G.editing
+              ? 'Pick'
+              : 'Throw';
       const b = q('.act span'); // the word, not the button: changing what a finger rests on can end the touch
       if (b.textContent !== c) b.textContent = c;
+      document.body.classList.toggle('winding', G.charge >= 0);
       document.body.classList.toggle('calling', !!G.editing);
       if (!G.editing) document.body.classList.remove('twists');
       // the ball's trick takes the place of the arc while it flies, if it has one
