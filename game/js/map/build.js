@@ -9,6 +9,7 @@ import { dress } from './life.js';
 import { drawn } from './pictures.js';
 import { plant } from '../paint/foliage.js';
 import { limbsOf, lumpMesh } from './plants.js';
+import { D } from '../detail.js';
 import { SKIES } from '../paint/sky.js';
 import * as exact from '../sim/dmath.js'; // the same to the last bit in every browser
 const MARK = { polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 },
@@ -173,7 +174,7 @@ export function buildMap(doc) {
           for (const c of i) b.i.push(c + n);
         };
       for (const l of lumps) {
-        const { v, i } = lumpMesh(l, q.far);
+        const { v, i } = lumpMesh(l, q.far || D.plain);
         add(v, i);
       }
       for (const [a, c, r0, r1] of limbs) {

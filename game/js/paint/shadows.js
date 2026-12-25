@@ -122,10 +122,11 @@ export class Shadows {
     const late = this.fresh > 0 && this.fresh-- % 8 === 1,
       far = late || this.farAt.distanceTo(at) > 24 || this.farDir.dot(d) < 0.99999;
     // never all three in one frame: the one from above waits
-    const above = !this.taken || (!far && this.n++ % 2 === 0);
+    const above = !this.taken || (!far && this.n++ % (D.stagger ? 6 : 2) === 0),
+      rest = D.stagger && this.taken && this.n % 2 === 1; // a phone: every other frame keeps the near picture it has
     if (above) this.aim(this.over, this.mid, UP, 40, (OVER * 2) / OVER_N);
-    /* a phone takes the near picture only when the one from above is not being taken: who moves casts a frame late, at most */
-    if (!D.stagger || !above || !this.taken) this.aim(this.sun, this.mid, d, 60, (NEAR * 2) / NEAR_N);
+    /* so on a phone who moves casts a frame late, at most */
+    if (!rest) this.aim(this.sun, this.mid, d, 60, (NEAR * 2) / NEAR_N);
     this.taken = true;
     this.full = above || far; // this frame has its one extra picture: the ball's mirror waits for the next
     if (far) {

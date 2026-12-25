@@ -283,5 +283,7 @@ The owner liked it, and it is now one of two looks: `perugia_stone.py` dresses t
 
 **First real iPhone (25 December, Chrome on iOS 27, `speed.log`).** 16 to 24 pictures a second, 3 to 12 at the worst. Every part of the program ran 8 to 12 times slower than on the Mac (simulation 0.6 ms, drawing calls 10 to 16 ms for about 210), which is more than the chip explains: Low Power Mode, heat or a browser without its compiler. The panel now times the device itself and says how often the screen asks. The green was the worst: 4 to 15 ms, up to 180 with an exact part called. It has a time limit now (`scan` in `loop.js`, `landing` in `dares.js`). Drawing test at 1x: 32 ms, of which town and people 28, shadows 6, last pass 4, half as sharp saves 5. Ready after 32 s.
 
+**Lighter on phones (25 December).** Nearly half of all drawing was shadows. The one from above is taken every sixth frame, plants are built from lumps with fewer corners (`D.plain`), townspeople are drawn up to 38 m. In Valparaíso: 1.03M triangles down to 0.79M, 260 draw calls down to 223. The owner compared the pictures: fine. The owner's phone (an iPhone 12, hot, no Low Power Mode) had not loaded this or the green's time limit yet: look for a `device` line in `speed.log`.
+
 **Next.** Read the panel from the phone. If the drawing is the limit: fewer shadow triangles (leaves), then a 9-tap shadow filter. If the program is: a time budget for the searches (`scan`, scouts, kids, risk). Loading: `slim()` in the Blender towns (0.25 s), plants and pieces of the built town.
 

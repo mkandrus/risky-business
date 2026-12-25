@@ -16,6 +16,7 @@ import { L, LUT_N, NEAR_N, FAR_N, OVER_N, OVER_FAR, dabTex } from './light.js';
 import { LIGHT } from './glsl.js';
 import { dice } from './brush.js';
 import { hex, toHex } from './palette.js';
+import { D } from '../detail.js';
 
 const TOP = /* glsl */ `
 attribute vec4 iPos, iRot, iNor, iCol; attribute vec2 iTip;
@@ -124,7 +125,7 @@ class Bed {
   }
   /** a solid lump, a little uneven. mid: the heart of the whole plant. Its light follows the plant more than the lump */
   lump(c, rad, color, r, mid = c, far = false) {
-    const g = new THREE.IcosahedronGeometry(1, far ? 1 : 2),
+    const g = new THREE.IcosahedronGeometry(1, far || D.plain ? 1 : 2),
       p = g.attributes.position,
       s = r() * 9;
     for (let i = 0; i < p.count; i++) {
