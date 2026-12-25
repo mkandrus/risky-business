@@ -122,7 +122,7 @@ export const Luck = {
   roll(k, how) {
     const d = k.data,
       L = luckOf(d);
-    if (!SAID[this.place.name]) return null;
+    if (!this.rules.luck || !SAID[this.place.name]) return null;
     if (how === 'gutter' || how === 'crushed' || wantsToGo(d, how)) return null; // its dream: let it go
     if (/lil['’]?\s*wayne|weezy/i.test(d.name) && !d.found) return 'puddle';
     if (Math.random() > ODDS[L]) return null;

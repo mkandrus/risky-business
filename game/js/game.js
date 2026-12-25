@@ -53,6 +53,7 @@ import { after as dogAfter } from './sim/dogs.js';
 import { Locals } from './locals.js';
 import { Onboard, Transit } from './transit/onboard.js';
 import { Stranger } from './transit/stranger.js';
+import { rulesOf } from './modes.js';
 import { Terminal } from './transit/terminal.js';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const fallOf = (b) => T.ball.gravity * b.grav; // how hard gravity pulls on this ball
@@ -288,7 +289,12 @@ export class Game {
     this.transit?.begin();
     if (place.name === 'airport') this.terminal = new Terminal(this);
   }
+  /** what holds in this way to play: modes.js */
+  get rules() {
+    return rulesOf(this);
+  }
   coins(n = 0) {
+    if (n > 0 && !this.rules.coins) n = 0;
     this.save.coins = Math.max(0, this.save.coins + n);
     if (n) this.persist();
     return this.save.coins;
@@ -731,7 +737,10 @@ export class Game {
       c = e.code;
     if (this.mode !== 'play' || this.cine) return;
     if (this.net?.press(c)) return;
-    if (c === 'KeyE' && !this.net && (this.relicUse() || this.netCan() || this.drainUse())) return;
+    if (c === 'KeyE') {
+      const R = this.rules;
+      if ((R.story && this.relicUse()) || (R.search && (this.netCan() || this.drainUse()))) return;
+    }
     if (this.transit?.press(c) || this.terminal?.press(c)) return;
     if (this.sneak && c !== 'KeyJ' && c !== 'Tab' && c !== 'KeyM' && this.sneak.press(c)) return;
     if (this.editing) {

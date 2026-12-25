@@ -784,7 +784,7 @@ export const Transit = {
   /** leave town: by the line, if there is one, or straight to the airport */
   depart(to) {
     const city = this.save.at;
-    if (!LINES[city] || to === 'chapel' || PLACES[to]?.through || this.transit || this.net?.room || this.match || to === city) return this.travel(to);
+    if (!LINES[city] || to === 'chapel' || PLACES[to]?.through || this.transit || !this.rules.journeys || this.match || to === city) return this.travel(to);
     const N = LINES[city];
     this.openSheet(
       `<div><h2>To ${esc(PLACES[to].title)}</h2><p>${esc(N.from)} to ${esc(N.to)}, and then ${esc(N.then)}.</p><div class="row"><button class="hot" data-a="ride" autofocus>${esc(N.board)}</button><button data-a="skip">Skip to the airport</button></div><button class="txt" data-a="close">Stay a bit</button></div>`,

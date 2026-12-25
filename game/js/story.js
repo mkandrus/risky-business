@@ -29,8 +29,6 @@ import {
 import * as Snd from './audio.js';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const MOST = 5; /* risky shots remembered */
-/* does a ball that hardly knows you stay behind when you travel? Off for now: the owner's choice, 24 December */
-export const SHY = false;
 
 export const knows = (d) => level(d.bond) >= 1;
 export const inBag = (save) => save.balls.filter((b) => b.state === 'pocket');
@@ -42,7 +40,7 @@ export const Story = {
   riskThrow(k) {
     k.risk = null;
     k.bounced = 0;
-    if (!k.human || !k.data || !k.sim) return;
+    if (!this.rules.lose || !k.human || !k.data || !k.sim) return;
     const S = (this.spotRisk ||= new Spot(this.phys, this.cf));
     k.risk = new Danger(this.phys, this.cf, k.sim, S.finish(k.a.pos, k.spec()), this.aimRisk?.wide);
     this.aimRisk = null;
@@ -59,20 +57,26 @@ export const Story = {
     for (const k of this.kids) if (k.risk && k.st === 'fly') k.risk.think(2);
     if (this.charge < 0 && this.aimRisk && !this.me.pend) this.aimRisk = null;
     if (this.mode !== 'play') return;
-    const me = this.me;
+    const me = this.me,
+      R = this.rules;
     if (me.human && me.data) {
-      storyOf(me.data).secs += dt;
-      grow(me.data, { known: (EVERYDAY.minute * dt) / 60 });
-      this.tellStep(dt, me);
-      if (me.st === 'hand' && !me.pk) (this.spotRisk ||= new Spot(this.phys, this.cf)).think(me.a.pos, me.spec());
+      if (R.story) {
+        storyOf(me.data).secs += dt;
+        grow(me.data, { known: (EVERYDAY.minute * dt) / 60 });
+        this.tellStep(dt, me);
+      }
+      if (R.lose && me.st === 'hand' && !me.pk)
+        (this.spotRisk ||= new Spot(this.phys, this.cf)).think(me.a.pos, me.spec());
     }
     this.familyBack();
     this.waitStep(dt);
-    this.watchStep(dt);
-    this.reachStep();
+    if (R.search) {
+      this.watchStep(dt);
+      this.reachStep();
+    }
     this.drainStep(dt);
     this.markStep(dt);
-    this.homeStep();
+    if (R.story) this.homeStep();
     this.riseStep(dt);
     this.relicStep(dt);
   },
@@ -82,7 +86,7 @@ export const Story = {
     /* touching the street over a hole, however briefly. e.v: how hard */
     if (!e.m && k.sim && !k.fell) this.drainCheck(k, { ...k.sim, vy: -e.v });
     if (k.st === 'loose' && !e.m) k.landed = true;
-    if (!k.human || !k.data || e.v < 0.8) return;
+    if (!this.rules.story || !k.human || !k.data || e.v < 0.8) return;
     const s = storyOf(k.data),
       id = this.place.name,
       been = countries(k.data).length,
@@ -124,7 +128,7 @@ export const Story = {
     k.risk = null;
     k.danger = danger;
     if (k.how) k.how.danger = danger;
-    if (!d) return;
+    if (!d || !this.rules.story) return;
     if (ok) storyOf(d).far = Math.max(storyOf(d).far || 0, k.far || 0);
     const s = storyOf(d),
       t = sentence(did, this.phys.surf);
@@ -189,7 +193,7 @@ export const Story = {
       this.cine
     )
       return;
-    if (this.ui.open || this.charge >= 0 || this.editing || this.net) return (this.tellT = Math.max(this.tellT, 1));
+    if (this.ui.open || this.charge >= 0 || this.editing) return (this.tellT = Math.max(this.tellT, 1));
     if (this.tellT > 0) return;
     const said = s.said || 0;
     if (l > s.lvl) {
@@ -312,7 +316,7 @@ export const Story = {
   },
   /** something happened that a dream might have been waiting for */
   wishEvent(d, e) {
-    if (!d || !d.dream || d.dreamed || d.house) return;
+    if (!this.rules.story || !d || !d.dream || d.dreamed || d.house) return;
     if (met(dreamOf(d), { place: this.place.name, ...e })) this.dreamTrue(d);
   },
   wishShot(k, did) {
@@ -365,7 +369,7 @@ export const Story = {
   },
   /** quiet things you two did, that take care and could have gone wrong. Two of them open a secret as surely as danger does */
   quiet(d, kind, t) {
-    if (!d || d.house) return;
+    if (!this.rules.story || !d || d.house) return;
     const s = storyOf(d),
       key = ['found', 'walk'].includes(kind) ? `${kind}@${this.place.name}` : kind;
     if ((s.quiet ||= {})[key]) return;
@@ -416,7 +420,8 @@ export const Story = {
   photoStep() {
     const k = this.me,
       d = k.data;
-    if (this.mode !== 'play' || this.ui.open || this.match || this.run || this.sneak || this.cine || this.net) return;
+    if (this.mode !== 'play' || this.ui.open || this.match || this.run || this.sneak || this.cine || !this.rules.story)
+      return;
     if (
       k !== this.you ||
       !d ||
@@ -468,7 +473,7 @@ export const Story = {
   // ---------- balls that wait in a town ----------
   /** balls that don't know you yet stay behind when you go somewhere else */
   strangers(to) {
-    return !SHY || to === 'chapel' || to === this.save.at ? [] : inBag(this.save).filter((b) => !knows(b));
+    return !this.rules.shy || to === 'chapel' || to === this.save.at ? [] : inBag(this.save).filter((b) => !knows(b));
   },
   /** nobody leaves a ball in the road: it waits at the nearest curb instead */
   offRoad(p) {
@@ -568,7 +573,7 @@ export const Story = {
     });
   },
   waitStep(dt) {
-    if (this.sneak || this.net) return;
+    if (this.sneak || !this.rules.story) return;
     if (this.waitFor !== this.save) this.waitSet();
     const me = this.me.a.pos;
     for (const w of [...this.waiting]) {

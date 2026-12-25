@@ -6,6 +6,7 @@ Read when needed, not up front:
 - `HANDOFF.md`: where each piece stands, the roadmap, open questions
 - `docs/levels/README.md`: before making or changing any place. The notes on each town are next to it
 - `TRANSIT.md`: before working on travel, buses or trains
+- `game/js/modes.js`: before adding a rule that isn't the same in every way to play
 - `TINY.md`: the next place, a sketch
 - `PERUGIA.md`: before working on Perugia
 - `RELATIONSHIPS.md`: before touching attachment, risk, dreams or the scrotum (the bag)

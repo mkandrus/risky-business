@@ -32,7 +32,7 @@ Branch `swarm/both`: everything of `main` at `9ad840c`, with our versions leadin
 
 **Speed:** `tools/scenes/speed.mjs` measures loading and frames. On the owner's laptop at 1920x1080: Valparaíso loads in about 9 s, then 90 to 130 pictures a second, once 46 while other programs ran.
 
-**The plan from here (25 December):** `docs/plans/adventure-and-freeplay.md`: Transit is merged (step 1, done), then Freeplay, Adventure, and Adventure together as a group. Next: step 2, the table of rules in `game/js/modes.js`.
+**The plan from here (25 December):** `docs/plans/adventure-and-freeplay.md`: Transit is merged (step 1, done), then Freeplay, Adventure, and Adventure together as a group. The rules of each mode are one table, `game/js/modes.js` (step 2, done): ask `game.rules`, never which mode it is. Next: step 3, Freeplay.
 
 ## Where things stand
 

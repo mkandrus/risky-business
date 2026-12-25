@@ -77,7 +77,7 @@ const SAYS = {
 export const Marks = {
   /** p: where, if not under your feet */
   markPlace(kind, d, p, line = '') {
-    if (!d?.name || d.house || this.net || this.sneak) return;
+    if (!d?.name || d.house || !this.rules.story || this.sneak) return;
     const q = p || this.you.a.pos,
       y = this.phys.ground(q.x, q.y + 0.6, q.z, 0, 'crew');
     if (!Number.isFinite(y) || Math.abs(y - q.y) > 3) return;
@@ -148,7 +148,7 @@ export const Marks = {
       });
   },
   markStep(dt) {
-    if (this.sneak || this.net) return;
+    if (this.sneak || !this.rules.story) return;
     if (this.chalkFor !== this.save) (this.chalked = this.chalked || []), this.markSet();
     const k = this.you,
       d = k.data,

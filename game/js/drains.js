@@ -131,7 +131,7 @@ export const Drains = {
       k.join ||
       k.gift ||
       this.sneak ||
-      this.net ||
+      !this.rules.lose ||
       !['fly', 'loose', 'dribble'].includes(k.st)
     )
       return false;
@@ -191,7 +191,7 @@ export const Drains = {
     return true;
   },
   drainStep(dt) {
-    if (this.sneak || this.net) return;
+    if (this.sneak || !this.rules.lose) return;
     if (!this.holes) this.drainSet();
     if (this.hookFor !== this.save) this.hookSet();
     const k = this.you,

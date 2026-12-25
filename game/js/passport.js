@@ -9,7 +9,7 @@ import { dangerWord, dangerStep } from './danger.js';
 import { PLACES } from './places.js';
 import { canAscend } from './relics.js';
 import { feeling } from './machine.js';
-import { knows, inBag, isRelic, placeName, SHY } from './story.js';
+import { knows, inBag, isRelic, placeName } from './story.js';
 import * as Snd from './audio.js';
 const day = (t) => new Date(t).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }),
   n1 = (n, w, many = w + 's') => `${n} ${n === 1 ? w : many}`,
@@ -76,7 +76,7 @@ export const Passport = {
   /** the list of balls inside the scrotum sheet */
   ballList() {
     const S = this.save,
-      busy = this.sneak || this.match || this.run || this.net,
+      busy = this.sneak || this.match || this.run || !this.rules.story,
       pocket = inBag(S).reverse(),
       left = S.balls.filter((b) => b.state === 'left').reverse(),
       gone = S.balls.filter((b) => b.state !== 'pocket' && b.state !== 'left').reverse(),
@@ -116,7 +116,7 @@ export const Passport = {
       S = this.save,
       with_ = d.state === 'pocket',
       rolling = this.you.data === d && this.searching(),
-      busy = this.sneak || this.match || this.run || this.net,
+      busy = this.sneak || this.match || this.run || !this.rules.story,
       D = dreamOf(d),
       been = Object.entries(s.places).sort((a, b) => a[1].first - b[1].first),
       mins = Math.round(s.secs / 60),
@@ -180,7 +180,7 @@ export const Passport = {
         this.ui.sheet('');
         return f();
       };
-    if (SHY && to === 'chapel' && this.you.data && !knows(this.you.data))
+    if (this.rules.shy && to === 'chapel' && this.you.data && !knows(this.you.data))
       return this.openSheet(
         `<div><h2>${esc(this.you.data.name)} hardly knows you</h2><p>Nobody goes to Rome with a stranger. Bounce it around first, or do one really risky thing together.</p><div class="row"><button class="hot" data-a="close" autofocus>Back to the street</button></div></div>`,
       );

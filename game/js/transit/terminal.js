@@ -51,7 +51,7 @@ export function throughHall(g, to, { tape, direct } = {}) {
   }
   if (to === 'chapel' || here === 'chapel' || !PLACES[to] || PLACES[to].through || to === here) return { stop: to };
   if (to === S.at) return { stop: to }; /* the last town, also while you are on board */
-  if (tape || g.net?.room) {
+  if (tape || !g.rules.journeys) {
     comeBack(S);
     return { stop: to };
   }

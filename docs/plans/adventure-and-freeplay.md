@@ -1,6 +1,6 @@
 # Plan: merge Transit, then Freeplay, Adventure, and Adventure together
 
-Written 25 December 2026, after reading pull request 5 (`transit`, Joice). What McKane has decided stands under "Decided". Everything else is a proposal. **Step 1 is done** (25 December); steps 2 to 9 have no code yet.
+Written 25 December 2026, after reading pull request 5 (`transit`, Joice). What McKane has decided stands under "Decided". Everything else is a proposal. **Steps 1 and 2 are done** (25 December); steps 3 to 9 have no code yet.
 
 ## Why two modes
 Transit makes a ball's life on the road the heart of the game: rides, a guard, lost property, strangers who play you for a ball you left. That is wonderful when you play your own story, and in the way when four people on a sofa want to throw at the snow house. The code already has two games in it: `if (!this.net)`, `if (this.match)`, `d.house`, `SHY`. Say it out loud instead.
@@ -57,8 +57,10 @@ What makes it hard: online, everything must happen in the shared simulation (`ga
 ## Steps
 Each one ends in something playable on `main`.
 1. **Done. Merge Transit** on a branch: fix 1 and 2, run all tests (also `mover`, `net`, `map`, `solid`), one trip out of each town and one stranger's match in the browser, one online join from another town
-2. **`game/js/modes.js`:** one table of rules (`lose`, `search`, `journeys`, `luck`, `story`, `coins`, `group`) and `game.rules`. Every scattered check asks it. No change you can see; tests stay green. Write it so that a rule can hold online too, or step 6 starts by undoing it
+2. **Done. `game/js/modes.js`:** one table of rules (`lose`, `search`, `journeys`, `luck`, `story`, `coins`, `group`) and `game.rules`. Every scattered check asks it. No change you can see; tests stay green. Write it so that a rule can hold online too, or step 6 starts by undoing it
+   As built: `lose, search, journeys, luck, story, coins, shy`, with a row for `adventure` and one for `online` (as it was: it still pays coins). `group` waits for step 6, when something can ask for it. `this.net` stayed wherever the reason is technical
 3. **Freeplay:** the button, a page to pick place, character and ball (family balls and copies of your own), no save touched. Local and online move onto the same rules
+   For whoever builds it: add a row `freeplay` and let `rulesOf` pick it. Give it a save of its own that is never written, or dares, landed shots, climbing coins and what the ball remembers would still reach the real one: the rule `coins` only stops coins being paid. With every rule off the game was tried in the browser: a ball lost in the gutter or the sea comes home, a miss is thrown back, travel is direct
 4. **Adventure gets its own weight:** journeys on, the 70% rule, and the question whether new balls stay behind (`SHY` in `story.js`, off since 24 December) is asked again
 5. **Joice's list** in `TRANSIT.md`: stations, rewards for to-dos, more in the airport. Can run beside the others
 6. **Together, first part: travel as a group.** A running room goes from town to town through the hall; the gate waits for everybody. Freeplay rules for balls. Already fun, and it tests the hard part of the network early

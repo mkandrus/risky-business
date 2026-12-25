@@ -25,9 +25,9 @@ export function about(g, b) {
   const i = infoOf(b),
     l = level(b.bond),
     here = b.state === 'pocket',
-    busy = g.sneak || g.match || g.run || g.net,
+    busy = g.sneak || g.match || g.run || !g.rules.story,
     D = dreamOf(b),
-    lying = g.you.data === b && !g.net && g.searching(),
+    lying = g.you.data === b && g.searching(),
     side = sides(b),
     half = (t, v, c) =>
       `<div><b>${t}</b><span class="bar"><i class="${c}" style="width:${Math.min(100, (v / 70) * 100)}%"></i></span></div>`;

@@ -186,7 +186,7 @@ export const Players = {
   /** a ball of the family is never lost: it turns up in your hand again. True if this was one */
   familyHome(k) {
     const d = k.data;
-    if (!k.human || !d?.house) return false;
+    if (!k.human || !d || (this.rules.lose && !d.house)) return false;
     this.luck = null;
     this.seaT = 0;
     this.ui.chase('');
@@ -194,7 +194,7 @@ export const Players = {
     k.equip(d);
     k.a.hold = 1;
     Snd.sfx.catch();
-    this.ui.stamp(d.name, 'Came home. Family balls always do', 'good', 2.6);
+    this.ui.stamp(d.name, d.house ? 'Came home. Family balls always do' : 'Came home', 'good', 2.6);
     return true;
   },
   /** the match is over: the family has its ball back, and you have your own */

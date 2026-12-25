@@ -291,7 +291,7 @@ export const Hud = {
     } else w.setDots([]);
     // how likely this throw is to lose the ball, in a word over the ring. It says more, sooner, than any meter
     let risky = null;
-    if (!this.net && play && this.charge > 0.03 && me.human && me.data && !this.sneak) {
+    if (this.rules.lose && play && this.charge > 0.03 && me.human && me.data && !this.sneak) {
       const h = this.aimHand(),
         at = (this.aim || this.aimPoint()).p,
         spec = me.spec();
@@ -589,12 +589,12 @@ export const Hud = {
         );
       else if (me.st === 'loose' && !me.tossed && H.want('ask')) h.push('<kbd>E</kbd>Ask for it');
       /* these are about something right next to you, so they come first, known or not */
-      if (!this.net) {
+      if (this.rules.search) {
         const drain = this.drainHint();
         if (this.netCan()) h.unshift('<kbd>E</kbd>Hold: bug net');
         else if (drain) h.unshift(drain);
-        if (this.transit || this.terminal) h.unshift(...(this.transit || this.terminal).hints());
       }
+      if (this.transit || this.terminal) h.unshift(...(this.transit || this.terminal).hints());
     }
     const say = this.net ? this.net.hints(h, list) : h;
     ui.hint(

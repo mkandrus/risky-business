@@ -88,7 +88,7 @@ export const Stranger = {
   /** Play whoever has `claimed` for it. claimed: a ball you left. stake: one from your bag that knows you. to: the town you go on to.
    *  Says 'refused' (the stake hardly knows you) or 'busy' at once and does nothing. Otherwise, when you are in that town: 'won', 'lost', 'even' or 'left' */
   async strangerMatch(claimed, stake, to = claimed?.wait?.at || this.save.at, more = {}) {
-    if (!claimed || !stake || claimed === stake || this.match || this.run || this.net?.room || this.save.stranger)
+    if (!claimed || !stake || claimed === stake || this.match || this.run || !this.rules.journeys || this.save.stranger)
       return 'busy';
     const who = strangerFor(claimed);
     if (stake.state !== 'pocket' || stake.house || !knows(stake)) {
@@ -115,7 +115,7 @@ export const Stranger = {
   strangerResume() {
     const R = this.save.stranger,
       of = (id) => this.save.balls.find((b) => b.id === id);
-    if (this.net?.room) return false;
+    if (!this.rules.journeys) return false;
     /* no match, but on the way: the hall is as you left it */
     if (!R && TOWNS.includes(this.save.flight?.to)) {
       if (this.place.name !== 'airport') this.travel('airport');
@@ -370,7 +370,7 @@ export const Stranger = {
   tryStranger(n) {
     const S = this.save,
       made = [];
-    if (S.stranger || this.match || this.run || this.net?.room) return 'busy';
+    if (S.stranger || this.match || this.run || !this.rules.journeys) return 'busy';
     const make = (o) => {
         const d = { ...rollBall(Math.floor(Math.random() * 1e6), 'Valparaíso, Chile'), ...o };
         d.id = `try${Math.random().toString(36).slice(2, 8)}`;

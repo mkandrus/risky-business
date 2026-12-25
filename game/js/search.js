@@ -1,7 +1,7 @@
 // A ball you don't catch is not thrown back to you. It bounces off, rolls, comes to rest somewhere, and lies there until you find it.
 // E asks around. Only somebody it bounced past, or who stands near where it lies, can tell you, then point, and hand it over if it is
 // at their feet. If nobody saw it, nobody knows.
-// Not in matches, dare runs, online rooms or Rome, where waiting for you would spoil it: there it still comes back by itself.
+// Not in matches, dare runs or Rome, where waiting for you would spoil it, nor where the rules say no (modes.js): there it still comes back by itself.
 // Mixed into Game.prototype by game.js, so `this` is the game.
 import { clamp, pick } from './util.js';
 import { grow, storyOf } from './bond.js';
@@ -16,14 +16,14 @@ const POINT = 5 /* seconds somebody points */,
 export const Search = {
   searching(k = this.me) {
     return (
+      this.rules.search &&
       k === this.you &&
       k.st === 'loose' &&
       !!k.data &&
       !this.match &&
       !this.run &&
       !this.sneak &&
-      !this.tut &&
-      !this.net
+      !this.tut
     );
   },
   /** find out where one can stand in this town: a little every frame, so that it is known before the first ball is missed */

@@ -27,7 +27,7 @@ export const Machine = {
   buy(token) {
     if (!this.pull || this.pull.on) return;
     this.scoutDrop();
-    if (!token && !this.net && this.save.tokens?.length && !this.save.pending?.length) return this.tokenSheet();
+    if (!token && this.rules.story && this.save.tokens?.length && !this.save.pending?.length) return this.tokenSheet();
     if (token === 'coin') token = null;
     if (token) {
       if (this.pull.room() < 1) return this.ui.say(this.teo.name, 'Your scrotum is full.');
@@ -38,7 +38,7 @@ export const Machine = {
       if (this.save.coins < T.odds.price) return this.ui.say(this.juno.name, 'No coin. Do a dare.');
       if (this.pull.room() < 1) return this.ui.say(this.teo.name, 'Your scrotum is full.');
     }
-    if (!this.net) this.stopLooking();
+    if (this.rules.search) this.stopLooking();
     this.pull.begin();
   },
   crankStep(dt) {
