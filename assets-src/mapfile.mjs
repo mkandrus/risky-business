@@ -10,6 +10,7 @@ export async function readPlace(name, first = false) {
   return place;
 }
 async function walls(name, first) {
+  if (PLACES[name]?.make) return PLACES[name].make(); // made in code, without files: the baggage hall (transit/box.js)
   const map = new URL(`../game/data/maps/${name}.json`, import.meta.url);
   if (first || !PLACES[name]?.map || !fs.existsSync(map)) return read(`../game/${filesOf(name)}${name}.json`);
   const { assemble } = await import('../game/js/map/core.js'),
