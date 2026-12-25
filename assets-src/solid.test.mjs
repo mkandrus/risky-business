@@ -3,7 +3,7 @@
 // Points are spread over the visible triangles a throw could reach, and measured against the real colliders; then the other way round.
 import fs from 'node:fs'; import { Physics, newBall, DT } from '../game/js/physics.js'; import { PLACES } from '../game/js/places.js'; import { readPlace } from './mapfile.mjs';
 const args = process.argv.slice(2), loud = args.includes('-v'), only = args.filter(a => a[0] !== '-' && !a.endsWith('.json')), TOP = 14, GAP = .04, AIR = .06;
-const LIMIT = { snowhouse: [.2, .5], valparaiso: [.1, .5], bangkok: [.1, .5], chapel: [.1, .2], perugia: [.2, .5], perugia_blocks: [.2, .5], alley: [.2, .5], mexico: [.2, .5], orem: [.2, .5], malibu: [.2, .5], anatolia: [.2, .5] }; /* per cent of the area allowed to be wrong: [not solid, invisible]. A second look of a place has its own file */
+const LIMIT = { snowhouse: [.2, 2] /* his sofas and shelves are plain boxes a hand wider than they look */, valparaiso: [.1, .5], bangkok: [.1, .5], chapel: [.1, .2], perugia: [.2, .5], perugia_blocks: [.2, .5], house: [.2, .5], alley: [.2, .5], mexico: [.2, .5], orem: [.2, .5], malibu: [.2, .5], anatolia: [.2, .5] }; /* per cent of the area allowed to be wrong: [not solid, invisible]. A second look of a place has its own file */
 /* invisible on purpose. railing: a net between bars, so balls do not all slip through. window: the glass of the chapel */
 const NET = { railing: 1, window: 1, fence: 1, sand: 1 /* Malibu's beach is drawn by a shader of its own, sea.js */ };
 const read = p => JSON.parse(fs.readFileSync(new URL(p, import.meta.url))), raw = (b, T) => { const u = Uint8Array.from(Buffer.from(b, 'base64')); return new T(u.buffer); };

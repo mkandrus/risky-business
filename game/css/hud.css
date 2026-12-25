@@ -47,7 +47,9 @@
 /* ---- the next step, and trouble ---- */
 #task,#chase{position:absolute;left:50%;top:1.35rem;max-width:92vw;padding:.4rem 1.2rem .46rem .9rem;font:600 1.1rem/1.3 var(--text);white-space:nowrap;opacity:0;transform:translateX(-50%);transition:opacity var(--quick)}
 #hud #chase{top:17%;background:var(--no);color:var(--ink);font-weight:700;--kb:var(--ink);--kf:var(--c0)}
-#task.on,#chase.on{opacity:1}
+#task.on,#chase.on,#ask.on{opacity:1}
+#ask{position:absolute;left:50%;top:22%;max-width:92vw;padding:.7rem 1.4rem .8rem 1.1rem;font:600 1.1rem/1.35 var(--text);text-align:center;background:var(--plate);opacity:0;visibility:hidden;transform:translateX(-50%);transition:opacity var(--quick)}
+#ask.on{visibility:visible;pointer-events:auto}#ask p{margin:0 0 .5rem}#ask>div{display:inline-block;margin:0 .7rem;cursor:pointer;white-space:nowrap}
 /* words and numbers in the street: no plate */
 #labels div,#runbox b,#runbox em{color:var(--c0);-webkit-text-stroke:.26em var(--ink);paint-order:stroke fill;stroke-linejoin:round}
 #labels div{position:absolute;left:0;top:0;font-weight:700;font-size:1rem;white-space:nowrap;will-change:transform}

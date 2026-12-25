@@ -4,4 +4,5 @@ import mexico from './bounce/mexico.js';
 import orem from './bounce/orem.js';
 import malibu from './bounce/malibu.js';
 import anatolia from './bounce/anatolia.js';
-export default [alley, mexico, orem, malibu, anatolia];
+import house from './bounce/house.js';
+export default [house, alley, mexico, orem, malibu, anatolia];

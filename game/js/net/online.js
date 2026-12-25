@@ -180,6 +180,21 @@ class NetKid {
     scrap(this.mesh);
   }
 }
+/** where people stand who have come in by a door together: in it, beside it and behind, wherever the floor goes on and nothing is in the way */
+const byDoor = (phys, { at: [x, y, z], yaw }, slot) => {
+  const s = Math.sin(yaw),
+    c = Math.cos(yaw),
+    free = [];
+  for (const out of [0, 0.75, 1.5, 2.25, 3])
+    for (const side of [0, -0.7, 0.7]) {
+      const X = x + s * out + c * side,
+        Z = z + c * out - s * side,
+        Y = phys.ground(X, y + 1.2, Z, 0, 'crew');
+      if (Math.abs(Y - y) < 0.3 && [0.5, 1, 1.6].every((h) => phys.near(X, Y + h, Z, 0, 'feet').d > 0.3))
+        free.push({ x: X, y: Y, z: Z, yaw });
+    }
+  return free.length ? free[slot % free.length] : { x, y, z, yaw };
+};
 export class Online {
   constructor(game, room) {
     Object.assign(this, { game, room, session: null, kids: [], rule: { mode: room.mode, turn: -1, phase: '' } });
@@ -200,6 +215,8 @@ export class Online {
       safe: cf.safe,
       callable: (id) => !!phys.surf[id]?.call,
       spawn: (slot) => {
+        const G = cf.gates?.[room.gate];
+        if (G) return byDoor(phys, G, slot);
         const [x, z, yaw] = cf.start[slot % cf.start.length],
           k = Math.floor(slot / cf.start.length);
         return { x: x - k * 0.9, y: phys.ground(x - k * 0.9, 1.5, z + k * 0.8, 0, 'crew'), z: z + k * 0.8, yaw };

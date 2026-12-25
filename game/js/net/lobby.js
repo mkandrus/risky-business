@@ -9,6 +9,7 @@ import { Table } from '../ui/table.js';
 import { traitOf, specOf } from '../ball.js';
 import { T } from '../tuning.js';
 import { PLACES, TOWNS } from '../places.js';
+import { behind } from '../gates.js';
 import { isOpen, HOME } from '../fares.js';
 import { Room, SIZES } from './room.js';
 import { RtcLink, Mail, hasRooms, canConnect, toInvite, fromInvite, worsen } from './transport.js';
@@ -22,7 +23,9 @@ const CODE = /^[A-Z]{4,5}$/, // four letters. Five: from an older server
   DIRECT = 12000; // ms to try without a detour through the server
 /** where a new room plays: here, or the last town if you are on board, in the baggage hall or in Rome */
 const roomFor = (g) =>
-  [g.place.name, g.save.at].find((id) => PLACES[id] && !PLACES[id].through && id !== 'chapel') || TOWNS[0];
+  [PLACES[g.place.name]?.inside || g.place.name, g.save.at].find(
+    (id) => PLACES[id] && !PLACES[id].through && id !== 'chapel',
+  ) || TOWNS[0];
 export class Lobby {
   /** game: () => the Game that is running now */
   constructor(game) {
@@ -136,7 +139,7 @@ export class Lobby {
       place: R?.place,
       placeName: PLACES[R?.place]?.title || (R?.place ? 'A private place' : undefined),
       places: Object.keys(PLACES)
-        .filter((id) => id !== 'chapel' && !PLACES[id].wip && !PLACES[id].through)
+        .filter((id) => id !== 'chapel' && !PLACES[id].wip && !PLACES[id].through && !PLACES[id].inside)
         .map((id) => ({ id, name: PLACES[id].title })),
       mode: R?.mode,
       modes: MODES.map((id) => ({ id, name: MODE_NAMES[id] })),
@@ -305,6 +308,7 @@ export class Lobby {
       me: this.me(),
       place: roomFor(this.game()),
       load: (id) => this.load(id),
+      behind,
       spare: (slot, signal, first) => {
         const l = worsen(new RtcLink({ signal }));
         if (first) l.call().catch((e) => console.warn('net:', e.message));
@@ -527,9 +531,9 @@ export class Lobby {
   // ---------- playing ----------
   /** get the place ready. Goes there first if we are somewhere else */
   async load(id) {
-    this.table.take();
-    this.net?.detach();
+    this.net?.detach(); // first: a room may move on while everybody plays (gates.js), and take() is about who you are when you don't
     this.net = null;
+    this.table.take();
     let g = this.game();
     if (g.place.name !== id) {
       if (!PLACES[id]) throw new Error('A private place. Ask the host for the whole invite link.');
@@ -584,6 +588,9 @@ export class Lobby {
         removed: `${n} was removed`,
         waiting: 'It begins when somebody else is here',
         different: `${n} has another version`,
+        'shut-no': `${n} wants to stay here`,
+        'shut-late': 'Not everybody answered. You all stay here',
+        'shut-gone': `${n} is gone. You all stay here`,
         hostgone: `${n} left. Finding a new host`,
         newhost: `${d.slot === this.room.slot ? 'You are' : (this.room.seats[d.slot]?.name || 'Somebody') + ' is'} host now`,
       }[d.what];

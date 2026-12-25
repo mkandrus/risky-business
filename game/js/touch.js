@@ -167,7 +167,7 @@ export function touchControls(g, ui, start) {
     G.press({ code });
     addEventListener('pointerup', () => ((G.keys[code] = 0), G.unpress({ code })), { once: true });
   };
-  for (const s of ['#hint', '#chase', '#task']) {
+  for (const s of ['#hint', '#chase', '#task', '#ask']) {
     const e = document.querySelector(s);
     if (e) {
       e.style.pointerEvents = 'auto';

@@ -363,6 +363,7 @@ export class Party {
         ball: { name: 'Ball ' + n, kind: 'swirl', trait: 'true', col: ['#ff0000', '#00ff00', '#0000ff'] },
         people: this.o.people?.(n),
       },
+      behind: this.o.behind,
       load: async () => {
         await this.o.slow?.(n); // a slow computer
         return {

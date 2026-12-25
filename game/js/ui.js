@@ -180,6 +180,19 @@ export class UI {
         on = null;
       });
   }
+  /** a question to everybody, with its two buttons: gates.js. Empty: none */
+  ask(h) {
+    if (this.qs === h + this.device) return;
+    this.qs = h + this.device;
+    let e = $('#ask');
+    if (!e) {
+      if (!h) return;
+      $('#hud').append((e = Object.assign(document.createElement('div'), { id: 'ask' })));
+      e.setAttribute('role', 'status');
+    }
+    if (h) e.innerHTML = this.ink(h);
+    e.className = h ? 'slab on' : 'slab';
+  }
   chase(h) {
     if (this.ch === h + this.device) return;
     this.ch = h + this.device;

@@ -18,7 +18,10 @@ const been = (s) =>
   );
 export const opened = (s) => (s.open ||= been(s));
 export const fareOf = (id) => (TOWNS.includes(id) ? (FARE[id] ?? 0) : 0);
-export const isOpen = (s, id) => s.free || !fareOf(id) || opened(s).includes(id);
+export const isOpen = (s, id) => {
+  id = PLACES[id]?.inside || id; // whoever may be in the garden may go into the house
+  return s.free || !fareOf(id) || opened(s).includes(id);
+};
 export function openTown(s, id) {
   if (isOpen(s, id)) return true;
   if (s.coins < fareOf(id)) return false;
