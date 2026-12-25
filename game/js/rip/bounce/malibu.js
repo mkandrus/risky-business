@@ -85,7 +85,7 @@ const zuma = town({
   /* each wave brings it in a little and takes it out more */
   drift: (s, dt, t, L) => {
     s.x = max(-20, min(16.4, s.x + s.vx * dt * 0.25));
-    s.z = max(-24, s.z + (sin(t * 2.3) * 0.7 - 0.5 + L * 0.12) * dt);
+    s.z = max(-21.2, s.z + (sin(t * 2.3) * 0.7 - 0.5 + L * 0.12) * dt);
     s.y += (SEA + 0.03 - s.y) * min(1, dt * 6);
   },
   danger: (s) => s.z < -9.5 && s.vz < -0.6,

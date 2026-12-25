@@ -49,7 +49,7 @@ export const locals = [
       clap: ['AGAIN! Do it again before the wave!', 'That one counts double. I decide.'],
       miss: ['The castle wins.', 'It went plop. That is the worst noise.'],
       hello: [
-        'Where the sand is soft, things go all the way in. I lost a sandwich.',
+        'Where the sand is soft, things just stop. Thud. Ask my sandwich.',
         'The wet sand bounces. I checked with a potato.',
       ],
       keep: ['It lives in the castle now. It is the king.'],
