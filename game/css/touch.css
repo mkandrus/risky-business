@@ -38,3 +38,11 @@ body.touch #call.edit .keys{gap:.35rem}
   #sheet.title .menu .big{grid-column:1/-1;font-size:2rem;min-height:4rem}
   #sheet.title .yours .pod{width:5.6rem;height:5.6rem}
 }
+/* letters and names: under your ball on the left, the hints stay on the right */
+body.touch #score{top:calc(env(safe-area-inset-top) + 3.7rem);left:calc(env(safe-area-inset-left) + .6rem);transform:none;flex-direction:column;align-items:flex-start;max-width:60vw;gap:.2rem}
+@media(max-aspect-ratio:1/1){
+  body.touch:has(#score>*) #stamp,body.touch:has(#score>*) #task{top:calc(env(safe-area-inset-top) + 12rem)}
+}
+@media(max-height:32rem) and (min-aspect-ratio:1/1){
+  body.touch:has(#score>*) #say{top:auto;bottom:calc(env(safe-area-inset-bottom) + .6rem)}
+}
