@@ -7,7 +7,7 @@ import { esc } from '../ui.js';
 import { clamp, smooth, damp } from '../util.js';
 import { CITIES } from './cities.js';
 import { ATTENTION } from './rules.js';
-import { size } from './plan.js';
+import { size, furniture } from './plan.js';
 import { makeRide, words } from './ride.js';
 import { chain } from './trouble.js';
 import { LINES, LINE_PLACES, lineId, cityOf, doorsOf, reachOf, openWindow, custom, DOOR_H, DEEP, GAP } from './lines.js';
@@ -26,7 +26,7 @@ const LOUD = { cloth: 0, plastic: 0.5, wood: 0.7, plaster: 0.7, tin: 1.2, glass:
 let next = null; /* the trip that is being taken: { city, to, seed } */
 
 /** goals the game itself can recognise, out of those in rules.js, and how many it takes */
-export const PLAYED = { fullstop: 5, drummer: 8, holdon: 9, lull: 8, hat: 1, wake: 1, blame: 1, between: 4, oops: 3, applause: 1, doors: 1, service: 1, custom: 0 };
+export const PLAYED = { fullstop: 5, drummer: 8, holdon: 6, lull: 8, hat: 1, wake: 1, blame: 1, between: 4, oops: 3, applause: 1, doors: 1, service: 1, custom: 0 };
 
 export class Onboard {
   constructor(g) {
@@ -52,36 +52,41 @@ export class Onboard {
     const [W, L] = this.S,
       C = this.C,
       X = W / 2,
+      things = furniture(C),
+      /* every seat there is, and every patch of floor with nothing on it: [x, z, facing] */
+      seats = [],
+      floor = [];
+    const across = (z, yaw) => {
+      for (let x = -X + 0.62; x <= X - 0.6; x += 0.58) seats.push([x, z, yaw]);
+    };
+    if (C.fixed === 'rows') {
+      across(L / 2 - 0.42, Math.PI);
+      for (const s of [-1, 1])
+        /* on the right the first row is a door, and so is one further back */
+        for (let n = s > 0 ? 1 : 0, z; (z = -L / 2 + 2.06 + n * 1.15) < L / 2 - 1.3; n++) if (s < 0 || Math.abs(z - L * 0.26) >= 0.85) seats.push([s * (X - 0.5), z, Math.PI]);
+    } else if (C.fixed === 'benches') {
+      const h = L / 8 - 1.1,
+        n = Math.floor((2 * h) / 0.58);
+      for (const s of [-1, 1]) for (const m of [-1, 0, 1]) for (let k = 0; k <= n; k++) seats.push([s * (X - 0.24), (m * L) / 4 - h + (k * 2 * h) / n, s > 0 ? -Math.PI / 2 : Math.PI / 2]);
+    } else for (const s of [-1, 1]) across(s * (L / 2 - 0.24), s > 0 ? Math.PI : 0);
+    for (let x = -X + 0.45; x <= X - 0.44; x += 0.2)
+      for (let z = -L / 2 + 0.6; z <= L / 2 - 0.59; z += 0.2) if (things.every((b) => Math.hypot(Math.max(0, Math.abs(b.c[0] - x) - b.h[0]), Math.max(0, Math.abs(b.c[2] - z) - b.h[2])) > 0.3)) floor.push([x, z]);
+    /* the nearest free one to where the ride wanted them: nobody on anybody's lap */
+    const spot = (p, i, s, sits) => {
+        const [px, pz] = p.at,
+          by = this.ride.people.slice(0, i).filter((q) => q.on <= p.off && p.on <= q.off),
+          near = (l) => l.map((c) => [Math.hypot(c[0] - px, c[1] - pz), c]).sort((a, b) => a[0] - b[0]);
+        const l = near(sits ? seats : floor);
+        let best;
+        for (const room of sits ? [0.55] : [0.85, 0.6, 0.45]) if ((best = l.find(([, c]) => by.every((q) => Math.hypot(q.at[0] - c[0], q.at[1] - c[1]) >= room)))) break;
+        const [x, z, yaw] = (best || l[0])[1];
+        return [x, z, yaw ?? (s > 0 ? -Math.PI / 2 : Math.PI / 2)];
+      },
       out = this.ride.people.map((p, i) => {
         const sits = !p.tags.includes('standing'),
           s = Math.sign(p.at[0]) || 1;
-        let [x, z] = p.at,
-          yaw = s > 0 ? -Math.PI / 2 : Math.PI / 2;
-        if (sits && C.fixed === 'rows') {
-          if (z > L / 2 - 1.3) (z = L / 2 - 0.42), (yaw = Math.PI), (x = clamp(x, -X + 0.4, X - 0.4));
-          else {
-            const n = Math.round((z - (-L / 2 + 2)) / 1.15);
-            z = -L / 2 + 2 + Math.max(0, n) * 1.15 + 0.06;
-            x = s * (X - 0.5);
-            yaw = Math.PI;
-            if (s > 0 && Math.abs(z - L * 0.26) < 0.85) z -= 1.15;
-          }
-        } else if (sits && C.fixed === 'benches') {
-          const bay = L / 4,
-            m = Math.round(z / bay);
-          x = s * (X - 0.24);
-          z = clamp(z, clamp(m, -1, 1) * bay - bay / 2 + 1.1, clamp(m, -1, 1) * bay + bay / 2 - 1.1);
-        } else if (sits) {
-          yaw = z > 0 ? Math.PI : 0;
-          z = Math.sign(z || 1) * (L / 2 - 0.24);
-          x = clamp(x, -X + 0.62, X - 0.62);
-        }
-        /* nobody on anybody's lap */
-        for (let n = 0; n < 6; n++)
-          for (const q of this.ride.people.slice(0, i))
-            if (q.set && q.on <= p.off && p.on <= q.off && Math.hypot(q.at[0] - x, q.at[1] - z) < (sits ? 0.55 : 0.85)) C.fixed === 'rows' ? (z += z > 0 ? -1.15 : 1.15) : C.fixed === 'benches' ? (z += 0.58) : (x += x > 0 ? -0.58 : 0.58);
+        const [x, z, yaw] = spot(p, i, s, sits);
         p.at = [x, z];
-        p.set = 1;
         const child = p.tags.includes('child');
         return {
           id: 'r' + i,
@@ -598,7 +603,7 @@ export class Onboard {
       if (['fullstop', 'drummer', 'holdon', 'lull'].includes(id) && tapped && by.some((l) => is(a, l))) {
         if (id === 'lull' && !a.tags.includes('asleep')) continue;
         this.score(o);
-        if (id === 'holdon' && o.n % 3 === 0 && !o.done) this.tell(`${a.name}: “Hold on.”`);
+        if (id === 'holdon' && o.n % 2 === 0 && !o.done) this.tell(`${a.name}: “Hold on.”`);
       }
       if (id === 'hat' && e.p === `lo_${this.of(a)?.d.id}.hat`) this.score(o);
       if (id === 'wake' && a.tags.includes('asleep') && by.some((l) => is(a, l)) && e.v > 4 && loud > 4 && e.s !== `lo_${this.of(a)?.d.id}`) {
@@ -677,7 +682,7 @@ export class Onboard {
     document.querySelector('#ride')?.remove();
     const e = (this.el = document.createElement('div'));
     e.id = 'ride';
-    document.querySelector('#hud').append(e);
+    document.querySelector('#hud').prepend(e);
     this.drawPanel();
   }
   drawPanel() {

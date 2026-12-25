@@ -121,7 +121,9 @@ function build(city) {
   /* a bench, a bin and the way out */
   box('bench', far - 0.55, far - 0.1, 0.38, 0.46, 0.4, 2.2, '#5a6a72', m);
   for (const z of [0.5, 2.1]) box('bench', far - 0.5, far - 0.15, 0, 0.38, z - 0.04, z + 0.04, '#5a6a72', m);
-  box('exit', far - 1.5, far - 0.3, 2.35, 2.75, R - 0.12, R, '#2f7f5a', m);
+  box('exit', far - 1.7, far - 0.3, 2.4, 2.8, R - 0.12, R, '#2f7f5a', m);
+  box('exit', far - 1.6, far - 0.4, 0, 2.3, R - 0.03, R, '#26343a', { ...m, solid: false });
+  for (const x of [far - 1.65, far - 0.35]) box('exit', x - 0.05, x + 0.05, 0, 2.4, R - 0.08, R, '#2f7f5a', { ...m, solid: false });
   return boxes({
     name: lineId(city),
     list,
