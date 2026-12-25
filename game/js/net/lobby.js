@@ -10,6 +10,7 @@ import { traitOf, specOf } from '../ball.js';
 import { T } from '../tuning.js';
 import { PLACES, TOWNS } from '../places.js';
 import { isOpen, HOME } from '../fares.js';
+import { restartIn, arrived } from '../restart.js';
 import { Room, SIZES } from './room.js';
 import { RtcLink, Mail, hasRooms, canConnect, toInvite, fromInvite, worsen } from './transport.js';
 import { Relay } from './relay.js';
@@ -45,7 +46,13 @@ export class Lobby {
     };
     this.name = text(this.save.netName, 16);
     this.look = looks.includes(this.save.netLook) ? this.save.netLook : ''; // '': whatever the seat gives, so that people differ
-    addEventListener('pagehide', () => this.room?.leave());
+    /* on the way to another town the page only loads again: our seat waits (restart.js) */
+    addEventListener('pagehide', () => {
+      if (this.moving) return;
+      this.closing = true;
+      this.room?.leave();
+      this.closing = false;
+    });
     this.act = {
       close: () => this.close(),
       name: (v) => this.setMe({ name: v }),
@@ -562,10 +569,19 @@ export class Lobby {
     let g = this.game();
     if (g.place.name !== id) {
       if (!PLACES[id]) throw new Error('A private place. Ask the host for the whole invite link.');
+      /* whoever hosts can't leave for a moment: the room would be gone */
+      if (
+        !this.room?.hosting &&
+        this.s.code &&
+        new URL(location.href).searchParams.get('room') === this.s.code &&
+        (this.moving = restartIn(id))
+      )
+        return new Promise(() => {});
       await g.travel(id, { direct: true }); // not by way of the airport: the others are waiting
       g = this.game();
       if (g.place.name !== id) throw new Error('could not get there');
     } else if (g.sneak) throw new Error('Leave the chapel first.');
+    arrived();
     if (g.match) g.dropMatch();
     if (g.run) g.run = g.dare = null;
     this.net = new Online(g, this.room);
@@ -645,8 +661,11 @@ export class Lobby {
     if (this.shown) this.redraw();
     /* friends took you to a town you haven't opened yet: the visit is over */
     const g = this.game();
-    if (g.mode === 'play' && g.rules.fares && !isOpen(g.save, g.place.name) && !PLACES[g.place.name].through)
-      g.travel(TOWNS.includes(g.save.at) ? g.save.at : HOME, { direct: true });
+    if (this.closing) return;
+    if (g.mode === 'play' && g.rules.fares && !isOpen(g.save, g.place.name) && !PLACES[g.place.name].through) {
+      const to = TOWNS.includes(g.save.at) ? g.save.at : HOME;
+      restartIn(to) || g.travel(to, { direct: true });
+    }
   }
   // ---------- a plain screen ----------
   draw(s, act) {

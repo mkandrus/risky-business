@@ -25,6 +25,7 @@ import { touchControls } from './touch.js';
 import { firstTap } from './fullscreen.js';
 import { D } from './detail.js';
 import { trace, reports } from './trace.js';
+import { startIn, arrived } from './restart.js';
 const ui = new UI(),
   R = new Renderer(document.getElementById('c'));
 R.u.uExpo.value = 1.75;
@@ -203,7 +204,9 @@ try {
   ui.progress(0.02, 'Concrete');
   await loadTextures();
   const home = () => (TOWNS.includes(save.at) ? save.at : 'valparaiso');
-  await enter(home());
+  const told = startIn(); // a phone on its way to friends in another town
+  await enter(PLACES[told] ? told : home());
+  if (told) arrived();
   const cv = document.getElementById('c');
   let locked = false,
     lx = null,

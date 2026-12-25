@@ -550,7 +550,8 @@ export const Hud = {
       if (m && m.cur !== me) {
         if (list) h.push(`${esc(m.cur.name)}'s turn`);
       } else if (this.nearDisp() && !m && me.st !== 'fly' && !offer) {
-        if (this.save.free) H.want('use') && h.push('<kbd>E</kbd>Pick a ball');
+        if (this.net) this.net.canSwap && h.push('<kbd>E</kbd>Pick a ball');
+        else if (this.save.free) H.want('use') && h.push('<kbd>E</kbd>Pick a ball');
         else if (H.want('use') || this.save.tokens?.length)
           h.push(
             `<kbd>E</kbd>${this.save.tokens?.length ? 'Golden token' : this.save.coins > 0 ? 'Ball: 1 coin' : 'Ball: no coin'}`,

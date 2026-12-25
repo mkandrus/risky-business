@@ -231,6 +231,7 @@ snow.locals = [
   },
   {
     id: 'marge',
+    wear: 'jeanette', // ../js/cast/locals.js
     name: 'Jeanette',
     at: [11.4, 0, 8.5],
     yaw: -2.39,
@@ -303,6 +304,7 @@ snow.locals = [
   },
   {
     id: 'otis',
+    wear: 'gooch',
     name: 'Gooch',
     at: [-5.6, LOW, 11.9],
     yaw: 0.2,
