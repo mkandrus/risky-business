@@ -1494,7 +1494,8 @@ export class World {
     }
     if (this[place.name]) this[place.name]();
     else (place.dress || LOCAL[place.name]?.dress)?.(this, THREE, { Tracks, growTwigs, glitter });
-    if (place.mesh?.snow) {
+    /* a town built from a map has no snow of this kind, and asking it makes it list every triangle first */
+    if (!place.map && place.mesh?.snow) {
       packed(place, PLACES[place.name]);
       sprout(g, place.group, PLACES[place.name]?.patches?.ground);
     }
