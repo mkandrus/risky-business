@@ -32,3 +32,13 @@ In this order. Blocks and play first, dressing last: `README.md` in this folder.
 | Where can people walk? | `node assets-src/survey.mjs <id>` |
 
 **In the game:** `PORT=<yours> node serve.mjs` in the background, open `http://127.0.0.1:<yours>/` in a browser tab of your own, then `const m = await import('/review-boot.js'); await m.go('<id>', [])`. Reload after every edit. Errors: read the console with a small `limit`.
+
+## Lessons from the first three towns
+- Small round targets: `cyl`. A `sphere` is silently nothing, and tools aim badly at `ball`
+- His `people.js` looks work as they are: `wear:`
+- Things his `life.js` draws (animals, bells) have no shape: put one where they stand, and don't draw a second
+- His floor decoration is paint only: put a plate under every deck, or the ball feels what is below
+- A name with a dot is a part of a picture. For dares use names without one
+- One of his names often covers a whole piece: rename single shapes by place, after `make`
+- `ride` conditions are asked every step, so they can also push a ball (a current). Sounds only if `game.kids.some((k) => k.sim === s)`
+- A flag put on `k.sim` stays for the next throw: stamp it with the time

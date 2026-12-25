@@ -48,6 +48,7 @@ function finish(place, outs, { names = {}, skip }, cf) {
     if (s) c.s = s;
   }
   place.holds = outs.flatMap((o) => o.holds || []);
+  place.seaY ??= cf.seaY; // where a ball gets wet
   return place;
 }
 export function town(own) {

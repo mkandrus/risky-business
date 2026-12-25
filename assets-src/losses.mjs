@@ -21,7 +21,7 @@ function follow(who, catches) {
     near = toys.filter((c) => Math.hypot(c.c[0] - h.x, c.c[2] - h.z) < 9 && Math.abs(c.c[1] - h.y) < 5);
   if (R() < 0.7 && near.length) {
     const c = near[Math.floor(R() * near.length)],
-      e = Array.isArray(c.h) ? c.h : [c.r, c.h, c.r];
+      e = Array.isArray(c.h) ? c.h : [c.r, c.h ?? c.r, c.r];
     d = aimAt(h, { x: c.c[0] + (R() * 2 - 1) * Math.min(e[0], 1.5), y: c.c[1] + (R() * 2 - 1) * Math.min(e[1], 1.5), z: c.c[2] + (R() * 2 - 1) * Math.min(e[2], 1.5) }, v, R() < 0.25);
   } else {
     const a = R() * 6.283,
