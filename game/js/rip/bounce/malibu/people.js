@@ -1,0 +1,176 @@
+// Who is at Zuma Beach: his people, with the looks he gave them (cities/malibu/people.js), standing in our format with new things to say.
+import { LOCALS, HERO, OTHERS } from '../../cities/malibu/people.js';
+const whose = (id) => [...LOCALS, HERO, ...OTHERS].find((p) => p.id === 'malibu-' + id).look,
+  who = (id, name, his, at, face, does, says, more) => {
+    const l = whose(his);
+    return { id, name, at, yaw: face, does, says, ...more, wear: { ...l, body: { light: 1, ...l.body }, does: {} } };
+  },
+  PI = Math.PI;
+export const locals = [
+  who(
+    'june',
+    'June',
+    'hero',
+    [-2.3, 0.015, 1.2],
+    PI / 2 + 0.4,
+    [
+      ['listen', 7],
+      ['talk', 6],
+      ['hand', 2.3],
+    ],
+    {
+      hit: ['I have been stung by worse. Not much worse.', 'That is one free hit. The second one I keep.'],
+      near: ['Past my ear!', 'It wants to swim. I can tell.'],
+      clap: ['Oh, that was lovely. Do it where the boards are old.', 'Ha! I saw all of it.'],
+      miss: ['The sand has it. The sand is greedy.', 'Breathe out and go again.'],
+      hello: [
+        'Boards bounce. Dry sand does not. I have been telling people since 1981.',
+        'Do not throw at the sea unless you can run.',
+      ],
+      keep: ['I will float it back to you later. Possibly.'],
+      back: ['There you go. Still dry. Mostly.'],
+    },
+  ),
+  who(
+    'pip',
+    'Pip',
+    '1',
+    [1.6, 0, -8.4],
+    2.2,
+    [
+      ['hand', 2.3],
+      ['hand', 2.3],
+      ['listen', 4],
+      ['talk', 6],
+    ],
+    {
+      hit: ['Ow! I am a civilian!', 'You hit the builder. The castle remembers.'],
+      near: ['Mind the moat!', 'Not the flag! It took ages.'],
+      clap: ['AGAIN! Do it again before the wave!', 'That one counts double. I decide.'],
+      miss: ['The castle wins.', 'It went plop. That is the worst noise.'],
+      hello: [
+        'Where the sand is soft, things go all the way in. I lost a sandwich.',
+        'The wet sand bounces. I checked with a potato.',
+      ],
+      keep: ['It lives in the castle now. It is the king.'],
+      back: ['The king has let it go.'],
+    },
+    { size: 1 },
+  ),
+  who(
+    'sol',
+    'Sol',
+    '4',
+    [-4.6, 0, -6.2],
+    0.6,
+    [
+      ['listen', 9],
+      ['talk', 5],
+      ['phone', 6],
+    ],
+    {
+      hit: ['That is a yellow flag for you.', 'I am fine. Drink some water.'],
+      near: ['I saw that. I see all of them.', 'Careful with the people.'],
+      clap: ['Strong. Very strong.', 'I almost rang the bell for that.'],
+      miss: ['Nobody was hurt. That is a good throw, to me.'],
+      hello: [
+        'The sea takes what you give it. If it goes in, run. I will not judge how you run.',
+        'The pelican is not a trash can. He disagrees.',
+      ],
+      keep: ['Lost property. Come and describe it.'],
+      back: ['Is this yours? It was heading for Japan.'],
+    },
+  ),
+  who(
+    'bea',
+    'Bea',
+    '5',
+    [3.45, 0.03, 11.75],
+    PI,
+    [
+      ['hand', 2.3],
+      ['talk', 7],
+      ['hand', 2.3],
+      ['listen', 4],
+    ],
+    {
+      hit: ['I have hot oil back here!', 'Order first, then hit the cook.'],
+      near: ['Not in my kitchen!', 'That nearly got battered.'],
+      clap: ['That one is on the house!', 'Table two is clapping. So am I.'],
+      miss: ['Have some chips. Think about it.'],
+      hello: ['Anything that lands in my kitchen, I assume I ordered.', 'Ring the lunch bell if you are good enough.'],
+      keep: ['Today’s special.'],
+      back: ['Back you go. You were not on the menu.'],
+    },
+  ),
+  who(
+    'ada',
+    'Ada',
+    '3',
+    [14.4, 0, -0.2],
+    -2.0,
+    [
+      ['hand', 2.3],
+      ['hand', 2.3],
+      ['listen', 5],
+      ['talk', 5],
+    ],
+    {
+      hit: ['I drove a bus for thirty years. I have been hit by a melon.', 'Right in the apron.'],
+      near: ['Mind the varnish!', 'Steady on, driver.'],
+      clap: ['Right on time.', 'Now that is a proper stop.'],
+      miss: ['Missed your stop, love.'],
+      hello: [
+        'That pelican has taken two hats and a sandwich. Aim somewhere else.',
+        'The shed roof sends things back. Usually.',
+      ],
+      keep: ['I’ll put it with the oars.'],
+      back: ['Found it in the boat. Don’t ask which boat.'],
+    },
+  ),
+  who(
+    'theo',
+    'Theo',
+    '2',
+    [-14.4, 0, -10.7],
+    -1.9,
+    [
+      ['listen', 6],
+      ['hand', 2.3],
+      ['talk', 5],
+    ],
+    {
+      hit: ['I am writing that down.', 'Shh! You will upset the crab.'],
+      near: ['The limpets felt that.', 'Please. There is science happening.'],
+      clap: ['Remarkable!', 'I will name a barnacle after you.'],
+      miss: ['Gravity: still working.'],
+      hello: [
+        'The sealion thinks everything in her pool is a present.',
+        'Rocks bounce very well. I tested a great many pencils.',
+      ],
+      keep: ['A specimen!'],
+      back: ['Specimen released.'],
+    },
+  ),
+  who(
+    'kit',
+    'Kit',
+    'kit',
+    [-0.5, 0, -11.0],
+    PI,
+    [
+      ['hand', 2.3],
+      ['hand', 2.3],
+      ['talk', 4],
+    ],
+    {
+      hit: ['You got me! I was digging!', 'Do that again. I liked it.'],
+      near: ['Whoosh!', 'Not in my hole!'],
+      clap: ['My hole is impressed!'],
+      miss: ['I can dig it up. For a price.'],
+      hello: ['This hole goes to China. So far it goes to my knee.'],
+      keep: ['Treasure!'],
+      back: ['I dug it up. You owe me one shell.'],
+    },
+  ),
+];
