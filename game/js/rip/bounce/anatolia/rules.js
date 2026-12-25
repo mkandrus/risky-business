@@ -30,7 +30,7 @@ export const surf = {
   tandir: t('the bread oven in the floor', 'brick', 4),
   drain: t('the drain', 'metal', 4),
   well: t('the old air shaft', 'planks', 4),
-  loom: t('the loom', 'cloth', 4),
+  loom: t('the loom', 'cloth', 4, false),
   door: t('the yellow door', 'wood', 4),
 };
 /** piece id -> what its surfaces are called here */
