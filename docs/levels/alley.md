@@ -18,7 +18,7 @@ Gratings with no lid (lane, yard, bath end), the three cats, the noodle pot, the
 ## Measured (25 December)
 - `losses.mjs`, nobody catching: lane 10-13%, yard 5-10%, deck 9-13%, bath end 12-21% (the two spots nearest the bath are the 21%)
 - `dares.mjs alley 400`: 15 of 15 found. Hard ones: ping-pong left right left (1 in 1000), the great top (5 in 1000)
-- `level.mjs`: FALL 0, HOLE 0, FIGHT 0, PINCH 0
+- `level.mjs alley 16 40`: FALL 0, HOLE 0, FIGHT 0, PINCH 1: a walker can wedge on the bicycle inside the repair shop (-3.0, 0.9, 5.6), which is all his shapes
 - `solid.test.mjs`: nothing unsolid. Invisible walls 0.82% (0.51% before the adaptation, already over the limit). The added part is mostly shapes for things the test does not see drawn: lanterns, the great top, the tree and the vines
 
 ## Weak

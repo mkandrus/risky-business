@@ -21,8 +21,8 @@ const drain = (out, w, d) => {
   for (let z = -d / 2; z < d / 2 + 0.01; z += d / 5)
     out.span([-w / 2, 0.02, z - 0.02], [w / 2, 0.045, z + 0.02], WALL('#7b7fa8'));
 };
-/** a round shape for a thing that moves or is drawn by somebody else. Short drums: the throwing sums want a height */
-const round = (out, p, r, s) => out.hard({ t: 'cyl', c: out.P(...p), r, h: r * 0.9 }, { s });
+/** a round shape for a thing that moves or is drawn by somebody else, for balls only. Short drums: the throwing sums want a height */
+const round = (out, p, r, s) => out.hard({ t: 'cyl', c: out.P(...p), r, h: r * 0.9, airy: 1 }, { s });
 
 /** where his paper lanterns hang: drawn by his layer.js, so a ball needs a shape for each */
 function lanterns() {
@@ -37,11 +37,11 @@ export const items = () => [
   // ---------- what his life.js draws, so that a ball feels it ----------
   piece('hung', [0, 0, 0], 0, (out) => {
     const [bx, by, bz] = HUNG.bell;
-    out.hard({ t: 'cyl', c: [bx, by - 0.2, bz], r: 0.16, h: 0.17 }, { s: 'hallbell' });
+    out.hard({ t: 'cyl', c: [bx, by - 0.2, bz], r: 0.16, h: 0.17, airy: 1 }, { s: 'hallbell' });
     for (const [x, y, z] of HUNG.chimes) round(out, [x, y - 0.2, z], 0.13, 'chimes');
     const [tx, ty, tz] = HUNG.top;
-    out.hard({ t: 'cyl', c: [tx, ty + 0.72, tz], r: 0.97, h: 0.2 }, { s: 'bigtop' });
-    out.hard({ t: 'cyl', c: [tx, ty + 0.36, tz], r: 0.3, h: 0.3 }, { s: 'bigtop' });
+    out.hard({ t: 'cyl', c: [tx, ty + 0.72, tz], r: 0.97, h: 0.2, airy: 1 }, { s: 'bigtop' });
+    out.hard({ t: 'cyl', c: [tx, ty + 0.36, tz], r: 0.3, h: 0.3, airy: 1 }, { s: 'bigtop' });
     round(out, [2.28, 2.16, -3.35], 0.2, 'wallcat');
     round(out, [1.35, 0.17, -6.75], 0.22, 'gardencat');
     round(out, [2.75, 0.98, 16], 0.2, 'lanecat');
