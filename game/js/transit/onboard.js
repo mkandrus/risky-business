@@ -1,6 +1,6 @@
 // On board: a ride between two stations, played. People get on and off, a guard looks up now and then, the floor pulls at the ball, and there is a
 // short list of petty things to do. Who and what: makeRide in ride.js. The vehicle: lines.js. Made by Game when the place is a line, as `transit`.
-import { THREE, decodeGeo, streetMat } from '../render.js';
+import { THREE } from '../render.js';
 import { PLACES } from '../places.js';
 import * as Snd from '../audio.js';
 import { esc } from '../ui.js';
@@ -13,7 +13,7 @@ import { makeRide, words } from './ride.js';
 import { chain } from './trouble.js';
 import { LINES, LINE_PLACES, lineId, cityOf, doorsOf, reachOf, openWindow, custom, DOOR_H, DEEP, GAP } from './lines.js';
 import { wearOf, moodOf, doesOf, GUARD } from './folk.js';
-import { pack } from './box.js';
+import { ART, drawn as picture } from '../map/pictures.js';
 Object.assign(PLACES, LINE_PLACES);
 const SPEED = 1.1, /* m/s2, setting off */
   STOP = 1.25, /* and braking */
@@ -183,17 +183,12 @@ export class Onboard {
       [W, , H] = this.S,
       X = W / 2,
       D = doorsOf(this.C),
-      P = this.N.paint,
-      draw = (list) => new THREE.Mesh(decodeGeo(pack(list)), streetMat('matte', null));
+      place = g.place;
     this.halves = [];
     for (const s of [-1, 1]) {
       const h = D.w / 2,
-        list = D.z.map((z) => ({ s: 'door', c: [X + 0.045, DOOR_H / 2, z + s * h], h: [0.035, DOOR_H / 2, h], col: P.low }));
-      const o = draw([
-        ...D.z.map((z) => ({ c: [X + 0.045, 0.5, z + s * h], h: [0.035, 0.5, h - 0.01], col: P.low })),
-        ...D.z.flatMap((z) => [-1, 1].map((k) => ({ c: [X + 0.045, 1.6, z + s * h + k * (h - 0.05)], h: [0.035, 0.75, 0.05], col: P.low }))),
-        ...D.z.map((z) => ({ c: [X + 0.045, 2.25, z + s * h], h: [0.035, 0.1, h - 0.01], col: P.low })),
-      ]);
+        list = D.z.map((z) => ({ s: 'door', c: [X + 0.045, DOOR_H / 2, z + s * h], h: [0.035, DOOR_H / 2, h] })),
+        o = place.model({ kind: 't_doors', city: this.city, half: s });
       g.R.scene.add(o);
       const at = { x: 0, y: 0, z: 0, yaw: 0, vx: 0, vy: 0, vz: 0 };
       g.phys.addMover({
@@ -206,29 +201,19 @@ export class Onboard {
       });
       this.halves.push([o, s]);
     }
-    /* what goes by outside. Every 60 m it begins again */
-    const out = [];
-    let r = 7;
-    const rnd = () => ((r = (r * 48271) % 2147483647) / 2147483647);
-    for (const s of [-1, 1])
-      for (let i = 0; i < 12; i++) {
-        const h = 2 + rnd() * 6,
-          d = 9 + rnd() * 9,
-          y = this.city === 'bangkok' ? -6 : -1.5;
-        for (const k of [0, 60]) out.push({ c: [s * d, y + h / 2, i * 5 + k - 60], h: [1.5 + rnd() * 1.5, h / 2 + 1.5, 1.6 + rnd()], col: P.out[Math.floor(rnd() * 4)] });
-      }
-    for (let i = 0; i < 24; i++) out.push({ c: [-X - 2.6, 1.4, i * 5 - 60], h: [0.06, 2.9, 0.06], col: '#5a5f66' });
-    out.push({ c: [0, -4, 0], h: [40, 0.1, 90], col: this.city === 'bangkok' ? '#5d6468' : '#7d7a62' });
-    this.outside = draw(out);
-    g.R.scene.add(this.outside);
-    this.paint = g.place.group.children.filter((m) => m.name === 'paint');
+    /* the station isn't there between stops, and what goes by outside begins again every 60 m */
+    this.paint = [place.parts[1]];
+    this.outside = place.parts[2];
     /* the name of the station, on the wall and over the doors */
     this.sign = this.board(3.6, 0.7);
-    this.sign.position.set(X + 0.09 + GAP + DEEP - 0.02, 2.7, 1.2);
+    this.sign.position.set(X + 0.09 + GAP + DEEP - 0.09, 3.2, 1.2);
     this.sign.rotation.y = -Math.PI / 2;
     this.map = this.board(Math.min(3.4, this.S[1] * 0.5), 0.34);
     this.map.position.set(X - 0.02, DOOR_H + 0.3, D.z.length > 2 ? 0 : D.z[0]);
     this.map.rotation.y = -Math.PI / 2;
+    /* what this station has on its end wall */
+    this.mural = this.board(2.08, 1.5);
+    this.mural.position.set(X + 0.09 + GAP + DEEP / 2, 2.05, -reachOf(this.C) + 0.06);
     this.dress();
     this.signs();
   }
@@ -259,6 +244,11 @@ export class Onboard {
     x.fillText(n, c.width / 2, c.height / 2, c.width * 0.92);
     q.tx.needsUpdate = true;
     this.mapped = null;
+    const art = ART['st_' + n] ? 'st_' + n : { valparaiso: 't_boat', bangkok: 't_ad0', perugia: 't_choc' }[this.city],
+      w = this.mural,
+      p = w.cv.getContext('2d');
+    p.drawImage(picture(art, 2.08, 1.5), 0, 0, w.cv.width, w.cv.height);
+    w.tx.needsUpdate = true;
   }
   /** the line, a dot for every stop, and a light where you are. Only for looking at */
   drawMap(k) {
@@ -793,9 +783,8 @@ export class Onboard {
     const show =
       near || u < 1.4 || u > T - 1.6;
     for (const m of this.paint) m.visible = show;
-    this.sign.visible = show;
+    this.sign.visible = this.mural.visible = show;
     this.outside.position.z = this.km % 60;
-    this.outside.updateMatrixWorld?.();
     this.drawMap(this.state === 'go' ? this.leg + clamp(u / T) : this.at);
     g.R.u.uExpo.value = g.cf.expo * (1 - 0.72 * this.dark);
     this.heldStep();

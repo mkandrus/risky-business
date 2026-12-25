@@ -8,3 +8,10 @@
 #ride .log{margin:7px 0 0;padding:0 12px;text-shadow:0 1px 4px #000,0 0 2px #000}
 @media(max-width:820px){#ride{font-size:12.5px;width:min(250px,56vw)}}
 #ride .todo b,#ride .eye b{font-family:var(--show);font-weight:400}#ride .todo>b{font-size:17px}
+/* a list of balls on a sheet: lost property, the unclaimed baggage office, what you put up */
+#sheet ul.balls{list-style:none;margin:12px 0;padding:0;display:grid;gap:12px}
+#sheet ul.balls li{display:grid;grid-template-columns:64px minmax(0,1fr);gap:4px 16px;align-items:start}
+#sheet ul.balls img{width:64px;height:64px;margin:0}
+#sheet ul.balls li>div{grid-column:2}
+#sheet ul.balls p{margin:0}
+#sheet ul.balls .row{margin:6px 0 2px}

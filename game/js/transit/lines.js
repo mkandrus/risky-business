@@ -1,8 +1,10 @@
-// The real lines, as places to play in: one grey-box vehicle and platform for each city, made in code from plan.js. Who rides and what happens
+// The real lines, as places to play in: one vehicle and platform for each city, made in code from plan.js. Here is what a ball touches; clay.js draws
+// it, piece for piece in the same place, and art.js has the lettering. Who rides and what happens
 // is in onboard.js. A line is a place you pass through (`through`): never where you live, never in a menu.
 import { CITIES } from './cities.js';
 import { size, furniture } from './plan.js';
-import { boxes } from './box.js';
+import { assemble } from '../map/core.js';
+import { STYLE } from './clay.js';
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 /** a town you can leave by bus or train: where you get on, where you change, and what comes after. built: the stations that are places of their own */
 export const LINES = {
@@ -124,8 +126,7 @@ function build(city) {
   box('exit', far - 1.7, far - 0.3, 2.4, 2.8, R - 0.12, R, '#2f7f5a', m);
   box('exit', far - 1.6, far - 0.4, 0, 2.3, R - 0.03, R, '#26343a', { ...m, solid: false });
   for (const x of [far - 1.65, far - 0.35]) box('exit', x - 0.05, x + 0.05, 0, 2.4, R - 0.08, R, '#2f7f5a', { ...m, solid: false });
-  return boxes({
-    name: lineId(city),
+  return {
     list,
     surf: {
       ground: { label: 'the floor', mat: 'plastic', call: false, risk: 0 },
@@ -150,10 +151,32 @@ function build(city) {
       bench: { label: 'the bench', mat: 'wood', call: true, risk: 1.5 },
       exit: { label: 'the way out sign', mat: 'tin', call: true, risk: 2.5 },
     },
-    sky: city,
-    sun: [-0.45, 0.78, 0.35],
-  });
+  };
 }
+/** what it looks like, for stage.js: the vehicle, the station (which isn't there between stops), and what goes by outside */
+function drawn(city) {
+  const S = STYLE[city],
+    C = CITIES[city],
+    [, L] = size(C),
+    hole = openWindow(C),
+    shade = [[-5, -1, -L / 2 - 2], [size(C)[0] / 2 + DEEP + 1.5, 6, L / 2 + 2]],
+    it = (kind, o) => ({ kind, id: kind, city, cell: 'all', ...o });
+  return {
+    sky: S.sky,
+    light: S.light,
+    docs: [
+      { items: [it('t_car', { hole, toy: custom(city) }), it('t_panes', { hole })], shade },
+      { items: [it('t_station')], shade },
+      { items: [it('t_out')], shade: [[0, 0, 0], [1, 1, 1]] },
+    ],
+  };
+}
+/** what a ball touches, in the form every place has it */
+const feel = (city) => {
+  const { list, surf } = build(city);
+  return assemble({ id: lineId(city), light: { sun: STYLE[city].light.sun }, surf, items: [{ kind: 't_bones', list }, ...drawn(city).docs.flatMap((d) => d.items).filter((q) => q.kind !== 't_out')] }).place;
+};
+
 /** the small thing on board that a custom of the city is about. id: which custom in cities.js, n: how many hits */
 export function custom(city) {
   const C = CITIES[city], [W, L, H] = size(C), D = doorsOf(C), X = W / 2;
@@ -176,10 +199,11 @@ function place(city) {
     loading: 'Waiting on the yellow line',
     arrive: '',
     blurb: '',
-    make: () => build(city),
+    make: () => feel(city),
+    drawn: () => drawn(city),
     skins: {},
     patches: {},
-    expo: city === 'bangkok' ? 2.1 : 1.5,
+    expo: 1.85,
     seaY: -40,
     deepY: -0.6,
     maxClimb: 1.2,

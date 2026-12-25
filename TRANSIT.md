@@ -1,13 +1,13 @@
 # Transit: the plan
 
-From Joice's design talk, 24 December 2026. **In the game now:** a ride out of each town, in grey blocks; lost property; the airport as a loading screen; and a match by the carousel for a ball you left. Nobody has played it yet. Read before working on travel.
+From Joice's design talk, 24 December 2026. **In the game now:** a ride out of each town, in painted vehicles and stations; lost property; a baggage hall you walk through between towns; and a match by the carousel for a ball you left. Nobody has played it yet. Read before working on travel.
 
 ## Decided
 - A bus and a subway are the same game: mischief on board, in the spirit of Untitled Goose Game. Annoying people is the temptation, not simply a failure
 - A short to-do list of petty goals. Passengers, guard and goals are different every ride, and come from who is aboard, the city's silly customs, and how attentive the guard is that day and in that city
 - Rules are the same in every city. People, sounds, layout, obstacles and the rhythm of stops are not
 - Stereotypes only of the silly, affectionate kind
-- Other legs of a trip, such as the way to the airport and flights, are a loading screen
+- Other legs of a trip, such as the way to the airport and flights, are a loading screen. The baggage hall in between is a place in the world, not a screen
 - **Passengers react to each other,** not only to you. The story you tell afterwards matters more than ticking off the list
 - **Going wrong mostly means losing the ball,** not only disapproval: a dog, a child, the guard or the person themselves takes it, or somebody is called over. Some disapproval stays
 - **A ride can take a ball forever,** in every city. It should be rare and get a real goodbye: `farewell` in `catching.js`, with a line of its own for how it went
@@ -20,11 +20,11 @@ From Joice's design talk, 24 December 2026. **In the game now:** a ride out of e
 - Every vehicle has a ceiling. The exception would be the top of an open double-decker in London, if London is ever added
 - **Real transit maps,** so that you learn the city by playing. Two or three stations a city are places you can walk around in; the others are names you pass
 - The map is mostly for looking at. Dreams, a ball in lost property and a missed stop give you reasons to look, but it never becomes a puzzle or a menu
-- **One airport terminal, slightly unreal, the same one between all cities.** It is where the game loads and where you look at your balls and their memories
+- **One airport terminal, slightly unreal, the same one between all cities.** You walk through it, and it is where you look at your balls and their memories
 - The airport's baggage carousel goes round with suitcases and, now and then, a ball that isn't yours
 - **Balls that are lost for good show up at the airport,** in passing. Relics stay in Rome
-- **Somebody else can claim a ball you left behind,** at the baggage claim. A left ball is still in its place 70% of the time you go back. Only some of the times it isn't, you see it claimed
-- **You can play that person for it:** HORSE, by the carousel, for keeps. You stake a ball from your bag, and you choose which, but they only accept one that knows you (`knows` in `story.js`): "That one? You two just met." With no such ball there is no match. Win and you have both, lose and both are gone
+- **Somebody else can claim a ball you left behind,** at the baggage claim. A left ball is still in its place 70% of the time you go back (settled with McKane). On about 40% of the trips somebody has one of yours
+- **You can play that person for it:** HORSE, by the carousel, for keeps. You stake a ball from your bag, and you choose which, but they only accept one that knows you (`knows` in `story.js`): "That one? You two just met." With no such ball there is no match. Win and you have both, lose and both are gone. McKane likes playing for keeps
 - **An unclaimed baggage office** by the carousel, with the balls you abandoned. You can only look: giving a ball up is for good
 - **Dreams about a thing in another city** ("to bounce off a tuk-tuk, in Bangkok", told in Valparaíso), to see the ocean and come home, and to ride something with you. `ELSEWHERE` and `RIDE` in `secrets.js`: a short list by hand, because other towns aren't loaded. Between a quarter and a third of dreams
 - No mending balls, no practice mode on board, and balls don't tell you where to go next
@@ -51,7 +51,7 @@ Leave a town (the scrotum, "Set off") and you get the choice: take the line, or 
 **Grey on purpose:** the vehicles and stations are boxes with a sign, a map, a bench, a counter and a machine. No recorded sounds of their own, no real textures.
 
 ## The generator (a sketch in words)
-`game/js/transit/`: `rules.js` (20 kinds of goal, the same everywhere), `cities.js` (people, things, customs, guards), `ride.js` (makes one ride). `box.js` makes grey-box places in code. The commands below print things.
+`game/js/transit/`: `rules.js` (20 kinds of goal, the same everywhere), `cities.js` (people, things, customs, guards), `ride.js` (makes one ride). `lines.js` and `hall.js` say what a ball touches, `clay.js` and `hallclay.js` draw it with the map kit (`map/shape.js`), `art.js` has every sign and poster, `stage.js` puts it on the screen. Change a shape in the first two and the drawing has to follow by hand: it may stand out no more than a finger from what is solid. The commands below print things.
 ```bash
 node assets-src/transit/ride.mjs perugia 4
 ```
@@ -83,17 +83,19 @@ Simulated throws that come back to the hand, from three places in the aisle: 45%
 Sizes are outside sizes of the real ones, made a little smaller for the walls. The bus is measured from a sister bus in the USA; how wide and high the Perugia cabin is, is a guess. Nobody rides along to guard the real Perugia cabins, hence The Voice in the ceiling: it has no hands and has to ask passengers to take your ball.
 
 ## Balls at the airport
-**Built** (`airport.js` the screen, `baggage.js` the rules, `game/css/airport.css`). It covers the loading screen on a trip to another town, straight or after a ride, and `board()` waits for the button. Pressing early is allowed: it then leaves as soon as the town is ready. Not for Rome, places you pass through, online rooms, tapes, or the same town. Check: `node assets-src/transit/airport.test.mjs`
+**Built** (`hall.js` the room, `terminal.js` what you do in it, `baggage.js` the rules). `throughHall` in `terminal.js` sends every trip to another town through the hall, straight or after a ride. Not for Rome, online rooms, tapes, or the same town. You come in by the carousel and leave by gate 25; G goes straight to the gate. In between: the belt (now and then with a ball on it), the office of unclaimed baggage behind its glass, a desk where you declare your ball, the board, the loudspeaker. Your friends are not there. Check: `node assets-src/transit/airport.test.mjs`
+- `save.flight`: where you are going and what you will find. Close the page in the hall and you are back in the hall
 - `wait.away`: moved, missing for this visit only. `wait.office`: in a station's lost property, so never at the airport and never in the street
-- State `claimed`: somebody else has it (`claim` in `baggage.js`; winning it back is `settle` in `stranger.js`)
-- Whoever has it on the airport screen is who you play: `strangerFor(ball)` in `strangers.js`. Choosing to play goes from the gate to the hall (`strangerMatch(claimed, stake, to)`), and from there to the town
-`game/js/transit/baggage.js` decides on the way to a town what became of the balls you left there: 70% still in place, 20% missing this time ("Somebody moved it. Maybe next time"), 10% claimed by somebody else, for good. The 10% is a guess to try out. At most one claim a trip. Of balls lost for good you meet at most two a trip, and often none.
+- State `claimed`: somebody else has it. That is only written down when it is over: until you let go, lose or board, the ball is still `left`
+- Whoever stands at the carousel is who you play: `strangerFor(ball)` in `strangers.js`. Boarding while they still have it asks once more
+
+**How often** (`terminal` in `baggage.js`): 70% of the balls are where you left them (`STAYS`). On 40% of the trips somebody has one of yours (`KEEPS`), from any town, as long as you have a ball lying somewhere. One exception: if the only one lies exactly where you are going, it is 30%, because it can't be in its place and in somebody's hand. The rest of the missing ones are back next time. Of balls lost for good you meet at most two a trip, and often none.
 
 **The match, first version** (`transit/hall.js`, `stranger.js`, `strangers.js`). Try it with `game.tryStranger()` in the console: a rehearsal, your balls come back. Three letters, B-A-G, five minutes from the first called throw, then last call: fewer letters wins, and if it is even each keeps the ball in their hand. Before that first throw you may walk away with your stake; after it leaving is losing. Waiting a minute with the ball in your hand costs your turn. Nothing in the save moves until it is over, so a reload goes on where you were. The hall is easy: nearly every toy can be hit from everywhere.
 
 `docs/playtest/PROPOSALS.md` already says that playing for keeps needs a talk of its own: June wants it, Wren would hate it. So walking away must be possible too.
 
-**To settle with McKane:** the 70% rule (`THERE` in `story.js`) was in his version until `ee04245`, 24 December, which took it out: "Balls never vanish by themselves". This branch brings it back, so merging it undoes that decision. To switch it off, make `terminal` in `baggage.js` return every ball under `stays`.
+**Settled with McKane, 24 December:** the 70% rule comes back when you leave a ball (his `ee04245` had taken it out), and playing for keeps stays.
 
 ## Real maps
 Draw our own from facts (order, names, colours of lines, where you change). Don't copy an operator's map or logo: that artwork is theirs. OpenStreetMap needs its credit.
@@ -122,8 +124,8 @@ An idea for which stations to build, not decided: the ones where something **cha
 ## Still open
 - Nobody has played it. Difficulty, length and fun are guesses
 - All looking so far was with a stand-in for three.js, so without real light, brush strokes or shadows
-- The next town loads after the ride, not during it. Going to a match loads the town twice
+- Every trip now loads twice: the hall, which is quick, and then the town. The town could load while you look round
 - The aiming ring doesn't know that the car brakes
 - Rides with other people online: not made, not tried
-- Vehicles and stations are still grey boxes, and now stand out against the painted towns
+- The painted vehicles, stations and hall have only been seen through a stand-in for three.js with flat light. Look at them in the real game first: light, shadows, how dark the ceilings are
 - Don't call it `ride` in the game: `cf.ride` already means ways to lose a ball

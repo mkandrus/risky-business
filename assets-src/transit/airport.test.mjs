@@ -27,50 +27,61 @@ const ball = (o = {}) => ({
   left = (o = {}, w = {}) => ball({ state: 'left', wait: { at: 'bangkok', p: [0, 0, 0], ...w }, ...o }),
   save = (...balls) => ({ v: 1, balls, fav: null, at: 'valparaiso', stats: {} });
 
-/* the three fates */
+/* what can have become of it. Draws: is it still there? is somebody at the carousel with one? which? */
 let b = left(),
   S = save(b),
   r = B.setOut(S, 'bangkok', say(0.1));
 assert(r.stays[0] === b && b.state === 'left' && !b.wait.away);
-r = B.setOut(S, 'bangkok', say(0.9, 0.9));
-assert(r.moved[0] === b && b.wait.away && b.state === 'left', 'missing this time');
-B.setOut(S, 'perugia', say());
-assert(!b.wait.away, 'back in its place once you are somewhere else');
-B.setOut(S, 'bangkok', say(0.9, 0.9));
-B.setOut(S, 'bangkok', say(0.1));
-assert(!b.wait.away, 'or on the next visit');
-S.fav = b.id;
+const two = [left(), left()];
+r = B.setOut(save(...two), 'bangkok', say(0.9, 0.9, 0.99));
+assert(r.moved.length === 2 && two.every((q) => q.wait.away && q.state === 'left') && !r.claimed.length, 'missing this time');
+B.setOut(save(...two), 'perugia', say(0.99, 0.99));
+assert(!two[0].wait.away, 'back in its place once you are somewhere else');
 r = B.setOut(S, 'bangkok', say(0.9, 0.1));
-assert(
-  r.claimed[0] === b && b.state === 'claimed' && b.lostAt === 'bangkok' && b.left && !b.wait && S.fav === null && r.who,
-);
+assert(r.claimed[0] === b && !r.moved.length && b.state === 'left', 'somebody has it, and nothing is settled yet');
+assert(strangerFor(b).name);
+B.claim(S, b);
+assert(b.state === 'claimed' && b.lostAt === 'bangkok' && b.left && !b.wait);
 assert(/picked it up\. /.test(b.bye) && !/undefined|NaN/.test(b.bye), b.bye);
 assert(B.lostForGood(b) && B.stakes(S).length === 0);
-assert.equal(r.who[0], strangerFor(b).name, 'whoever has it is who you play');
-/* never: a grate's, a lost property's, another town's */
-for (const w of [{ grate: 'g1' }, { office: 1, p: null }, { at: 'perugia' }]) {
+/* a ball in another town can be the one too, and then the balls where you are going have nothing to do with it */
+b = left({}, { at: 'perugia' });
+r = B.setOut(save(b), 'bangkok', say(0.1));
+assert(r.claimed[0] === b);
+/* never: a grate's or a lost property's, wherever it is */
+for (const w of [{ grate: 'g1' }, { office: 1, p: null }, { grate: 'g1', at: 'perugia' }, { office: 1, at: 'perugia' }]) {
   b = left({}, w);
   for (let i = 0; i < 300; i++) {
     r = B.setOut(save(b), 'bangkok', rnd);
-    assert(b.state === 'left' && !b.wait.away, JSON.stringify(w));
-    if (w.office) assert(!r.stays.length && !r.moved.length && !r.claimed.length);
+    assert(b.state === 'left' && !b.wait.away && !r.claimed.length && !r.moved.length, JSON.stringify(w));
   }
 }
-/* 70, 20, 10, and one claim a trip */
-const got = { stays: 0, moved: 0, claimed: 0 };
-for (let i = 0; i < 20000; i++) {
-  r = B.setOut(save(left(), left(), left()), 'bangkok', rnd);
-  assert(r.claimed.length < 2);
-  r = B.setOut(save(left()), 'bangkok', rnd);
-  for (const k in got) got[k] += r[k].length / 20000;
+/* 70% are where you left them, whatever else happens. 40% of the trips somebody has one. Only with a single ball, left exactly where you go, it is 30% */
+const away = () => left({}, { at: 'perugia' });
+for (const [what, make, keeps] of [
+  ['one, where you go', () => [left()], 0.3],
+  ['two, where you go', () => [left(), left()], 0.4],
+  ['five, where you go', () => [left(), left(), left(), left(), left()], 0.4],
+  ['one, somewhere else', () => [away()], 0.4],
+  ['one here, one there', () => [left(), away()], 0.4],
+  ['one here, one under a grate', () => [left(), left({}, { grate: 'g1' })], 0.3],
+]) {
+  let stays = 0,
+    of = 0,
+    met = 0;
+  const N = 20000;
+  for (let i = 0; i < N; i++) {
+    const l = make();
+    r = B.setOut(save(...l), 'bangkok', rnd);
+    assert(r.claimed.length < 2);
+    of += l.filter((q) => q.wait.at === 'bangkok' && !q.wait.grate).length;
+    stays += r.stays.filter((q) => !q.wait.grate).length;
+    met += r.claimed.length;
+  }
+  console.log(`${what}: ${of ? `${Math.round((100 * stays) / of)}% still there, ` : ''}somebody has one on ${Math.round((100 * met) / N)}% of the trips`);
+  assert(!of || Math.abs(stays / of - 0.7) < 0.015, what);
+  assert(Math.abs(met / N - keeps) < 0.015, what);
 }
-console.log(
-  'stays, moved, claimed:',
-  Object.values(got)
-    .map((v) => v.toFixed(2))
-    .join(', '),
-);
-assert(Math.abs(got.stays - 0.7) < 0.02 && Math.abs(got.moved - 0.2) < 0.02 && Math.abs(got.claimed - 0.1) < 0.02);
 /* who passes by: only what is gone, that you knew, and can still roll */
 const gone = (state, o) => ball({ state, lostAt: 'valparaiso', ...o });
 assert(B.lostForGood(gone('sea')) && B.lostForGood(gone('bus')) && B.lostForGood(gone('claimed')));

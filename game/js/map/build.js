@@ -279,7 +279,7 @@ export function buildMap(doc) {
     dress(world) {
       map.painted = 1;
       outs.forEach(showPics);
-      dress(world, doc, model);
+      if (doc.ends) dress(world, doc, model); // what moves in Valparaíso. A place of its own has its own (transit/stage.js)
     },
   };
   map.stats = {

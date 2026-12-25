@@ -1,29 +1,33 @@
 // The airport between all cities: which of your balls you see there on a trip, and what became of the ones you left. Plain data, no drawing.
-// airport.js draws it. node assets-src/transit/baggage.mjs prints how often things happen.
-import { strangerFor } from './strangers.js';
+// terminal.js is the room it happens in. node assets-src/transit/baggage.mjs prints how often things happen.
 import { story } from '../goodbyes.js';
 import { dreamOf, isRelic } from '../secrets.js';
 import { storyOf } from '../bond.js';
 import { level } from '../ui.js';
 import { PLACES } from '../places.js';
 export const STAYS = 0.7 /* how often a ball is still where you left it, each time you go back there */,
-  CLAIMED = 0.33 /* of those that aren't: how often you see somebody else pick it up from the carousel. The others are only missing this time: somebody moved them */,
+  KEEPS = 0.4 /* how often somebody stands at the carousel with one of yours, on a trip while you have a ball lying anywhere */,
   PASSING = 2; /* most balls that were lost for good you come across on one trip */
 
 /** balls: { id, name, state, wait: { at, grate, office } }, as in the save. to: where you are flying. lost(b): is it lost for good? rnd: seeded, please.
- *  Decided here, on the way, so that you may see it leave with somebody before you find its place empty. Under a grate nobody can take it, and what a station keeps in its lost property (office) is no business of the airport */
+ *  stays, moved: the balls in the town you fly to, still there or missing for this visit. claimed: at most one, from any town, in somebody's hand.
+ *  In the town you fly to it is always one of the missing, or STAYS would not be true. So with a single ball left, and left exactly there, it happens
+ *  as often as that ball is missing: 30%. Under a grate nobody can take it, and what a station keeps in its lost property (office) is no business of ours */
 export function terminal(balls, to, lost, rnd) {
-  const seen = { stays: [], moved: [], claimed: [], passing: [] };
-  for (const b of balls)
-    if (b.state === 'left' && b.wait?.at === to && !b.wait.office) {
-      const k =
-        b.wait.grate || rnd() < STAYS
-          ? 'stays'
-          : rnd() < CLAIMED && !seen.claimed.length
-            ? 'claimed'
-            : 'moved'; /* one at a time: it is a moment, not a parade */
-      seen[k].push(b);
-    }
+  const seen = { stays: [], moved: [], claimed: [], passing: [] },
+    out = balls.filter((b) => b.state === 'left' && b.wait && !b.wait.office),
+    here = out.filter((b) => b.wait.at === to),
+    free = here.filter((b) => !b.wait.grate).length,
+    away = out.filter((b) => b.wait.at !== to && !b.wait.grate);
+  for (const b of here) seen[b.wait.grate || rnd() < STAYS ? 'stays' : 'moved'].push(b);
+  const pool = seen.moved.length ? seen.moved : away,
+    /* balls elsewhere can always be the one. Without any, only the trips on which something is missing count, so it must happen more often on those */
+    odds = away.length ? KEEPS : Math.min(1, KEEPS / (1 - STAYS ** free || 1));
+  if (pool.length && rnd() < odds) {
+    const b = pool[Math.floor(rnd() * pool.length)];
+    seen.claimed.push(b);
+    seen.moved = seen.moved.filter((q) => q !== b);
+  }
   const l = balls.filter(lost);
   while (l.length && seen.passing.length < PASSING && rnd() < 0.5)
     seen.passing.push(l.splice(Math.floor(rnd() * l.length), 1)[0]);
@@ -41,20 +45,14 @@ export const lostForGood = (b) =>
   !b.puddle &&
   !isRelic(b);
 
-/** who has it: the same person you would then play for it. [who, what they say, coat, hair, height] */
-const taker = (b) => {
-  const q = strangerFor(b);
-  return [q.name, q.seen[knows(b) ? 0 : 1], q.look.wear.top.colors.stripe || q.look.wear.top.colors.main, q.look.hair.color, 1];
-};
-
-/** You set off for a town: decide what became of the balls there, and write it down. { stays, moved, claimed, passing, who }
- *  wait.away: missing for this visit. It is decided again on every trip, and forgotten as soon as you go anywhere else */
+/** You set off for a town: decide what became of the balls you left, and note it down. { stays, moved, claimed, passing }
+ *  wait.away: missing for this visit. It is decided again on every trip, and forgotten as soon as you go anywhere else.
+ *  The one somebody has is not gone yet: that is up to you, in the hall (terminal.js) */
 export function setOut(save, to, rnd = Math.random) {
   comeBack(save);
   const seen = terminal(save.balls, to, lostForGood, rnd);
   for (const b of seen.moved) b.wait.away = true;
-  for (const b of seen.claimed) claim(save, b);
-  return { ...seen, who: seen.claimed.length ? taker(seen.claimed[0]) : null };
+  return seen;
 }
 /** what somebody moved is back where it was */
 export const comeBack = (save) => save.balls.forEach((b) => b.wait?.away && delete b.wait.away);
@@ -147,7 +145,7 @@ export function flights(save, to, rnd = Math.random, now = { h: 9, m: 25 }) {
         .map((b) => [rnd(), b])
         .sort((a, b) => a[0] - b[0])
         .map((q) => q[1]),
-    rows = [{ time: `${two(now.h)}:${two(now.m)}`, to: town(to), who: 'You', status: 'Boarding soon', kind: 'real' }],
+    rows = [{ time: `${two(now.h)}:${two(now.m)}`, to: town(to), who: 'You', status: 'Now boarding', kind: 'real' }],
     bag = mix(save.balls.filter((b) => b.state === 'pocket' || b.state === 'left')),
     told = bag.filter((b) => dreamOf(b)),
     shy = bag.filter((b) => !b.dream && knows(b) && storyOf(b).said),

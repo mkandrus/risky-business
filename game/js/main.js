@@ -1,13 +1,14 @@
 // Starts everything: loads the place, connects keys and mouse, handles travel, and calls the frame loop.
 import { Renderer, loadPlace, loadTextures, texturesReady } from './render.js';
 import { loadMap } from './map/build.js';
+import { loadBuilt } from './transit/stage.js';
 import { unveil } from './veil.js';
 import { Game } from './game.js';
 import { Locals } from './locals.js';
 import { UI } from './ui.js';
 import * as Snd from './audio.js';
 import { PLACES, TOWNS } from './places.js';
-import { airport } from './transit/airport.js';
+import { throughHall } from './transit/terminal.js';
 import { openSaves } from './saves.js';
 import { openMenu, savesPage } from './ui/menu.js';
 import { door, textSize } from './ui/bag.js';
@@ -62,7 +63,11 @@ try {
       }
     const [wear, place, pr, ...crew] = await Promise.all([
       wearD || json('data/garments.json'),
-      (PLACES[id].map && save.looks?.[id] !== 'first' ? loadMap : loadPlace)(
+      (PLACES[id].drawn
+        ? (R, id, _, on) => loadBuilt(R, id, on)
+        : PLACES[id].map && save.looks?.[id] !== 'first'
+          ? loadMap
+          : loadPlace)(
         R,
         id,
         PLACES[id].looks?.some((q) => q[0] === save.looks?.[id]) ? save.looks[id].replace('first', '') : '',
@@ -97,16 +102,10 @@ try {
     g.travel = async (to, o) => {
       if (trip) return;
       trip = 1;
-      const gate = airport(g, to, o); /* between towns only: null for every other way of going somewhere */
+      const { stop, landed } = throughHall(g, to, o); /* between towns the way goes through the baggage hall */
+      to = stop;
       try {
         await enter(to);
-        /* you play them for it: from the gate to the carousel, and to the town after that */
-        if (await gate?.board()) {
-          trip = 0;
-          const how = await g.strangerMatch(gate.lost, gate.bet, to);
-          if (how === 'busy' || how === 'refused') g.mode = 'play';
-          return void gate.arrived(g);
-        }
         g.mode = 'play';
         g.juno.home = { x: g.cf.homes[0][0], z: g.cf.homes[0][1] };
         g.teo.home = { x: g.cf.homes[1][0], z: g.cf.homes[1][1] };
@@ -130,10 +129,9 @@ try {
             900,
           );
         ui.hud(true);
-        gate?.arrived(g);
+        landed?.(g);
       } catch (e) {
         console.error(e);
-        gate?.close();
         ui.progress(0.99, 'Error: ' + e.message);
       }
       trip = 0;
@@ -498,7 +496,7 @@ try {
     requestAnimationFrame(loop);
     const dt = Math.min(Math.max((t - last) / 1000, 0), 0.05);
     last = t;
-    if (trip) return void (ui.gate && poll(g, ui, dt, back)); /* a controller works at the airport too */
+    if (trip) return;
     if (g.mode === 'play') {
       arrows(dt);
     }

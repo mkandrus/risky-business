@@ -49,7 +49,6 @@ export class UI {
     $('#load .seam i').style.transform = `scaleX(${k})`;
     if (t) $('#lt').textContent = t;
     $('#load').classList.toggle('gone', k >= 1);
-    this.gate?.progress(k, t);
   }
   /** arrows move about any open screen, Q and E turn its pages, Esc leaves it */
   steer(e) {
@@ -119,9 +118,8 @@ export class UI {
       d = Math.min((this.W / 2 - 40) / Math.abs(c || 1e-6), (this.H / 2 - 40) / Math.abs(s || 1e-6));
     return { x: 0.5 + (c * d) / this.W, y: 0.5 + (s * d) / this.H, a };
   }
-  /** gate: the airport, while you are in it (transit/airport.js) */
   get el() {
-    return this.gate?.el || $('#sheet');
+    return $('#sheet');
   }
   /** whatever was touched last decides the pictures, at once. A finger also sends made-up mouse events, so those do not count */
   watchHands() {
@@ -497,7 +495,7 @@ export class UI {
     return e;
   }
   get open() {
-    return !!this.gate || !$('#sheet').hidden;
+    return !$('#sheet').hidden;
   }
   task(h, call) {
     const k = h && h + !!call;

@@ -53,6 +53,7 @@ import { after as dogAfter } from './sim/dogs.js';
 import { Locals } from './locals.js';
 import { Onboard, Transit } from './transit/onboard.js';
 import { Stranger } from './transit/stranger.js';
+import { Terminal } from './transit/terminal.js';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const fallOf = (b) => T.ball.gravity * b.grav; // how hard gravity pulls on this ball
 const MODES = ['none', 'hand', 'fly', 'loose', 'held', 'mouth'];
@@ -285,6 +286,7 @@ export class Game {
     this.tfx = new ThrowFX(this);
     this.dogs = new Dogs(this);
     this.transit?.begin();
+    if (place.name === 'airport') this.terminal = new Terminal(this);
   }
   coins(n = 0) {
     this.save.coins = Math.max(0, this.save.coins + n);
@@ -730,7 +732,7 @@ export class Game {
     if (this.mode !== 'play' || this.cine) return;
     if (this.net?.press(c)) return;
     if (c === 'KeyE' && !this.net && (this.relicUse() || this.netCan() || this.drainUse())) return;
-    if (this.transit?.press(c)) return;
+    if (this.transit?.press(c) || this.terminal?.press(c)) return;
     if (this.sneak && c !== 'KeyJ' && c !== 'Tab' && c !== 'KeyM' && this.sneak.press(c)) return;
     if (this.editing) {
       const q = this.call;
@@ -878,6 +880,7 @@ export class Game {
     if (!(dt > 0)) w.update(0);
     if (this.sneak && this.mode === 'play' && !this.editing) this.sneak.frame(rdt);
     if (this.transit && !this.editing) this.transit.frame(dt);
+    this.terminal?.frame(dt);
     if (this.mode === 'crank') this.crankStep(rdt);
     if (this.mode === 'meet') this.meetStep(rdt);
     const m = this.match;

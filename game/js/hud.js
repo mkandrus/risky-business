@@ -558,7 +558,7 @@ export const Hud = {
           if (call && mine && !this.call) h.push(call); // nothing else counts before that
           if (H.want('wind')) h.push('<kbd>Space</kbd>Throw');
           if (this.run) h.push('<kbd>G</kbd>Stop');
-          else if (!m && !this.transit && H.want('dare', this.place.name)) h.push('<kbd>G</kbd>Dare');
+          else if (!m && !this.transit && !this.terminal && H.want('dare', this.place.name)) h.push('<kbd>G</kbd>Dare');
           if (call && !h.includes(call)) h.push(call);
           if (pocket > 1 && H.want('switch', String(pocket))) h.push('<kbd>B</kbd>Switch ball');
           if (ui.device !== 'touch') {
@@ -592,7 +592,7 @@ export const Hud = {
         const drain = this.drainHint();
         if (this.netCan()) h.unshift('<kbd>E</kbd>Hold: bug net');
         else if (drain) h.unshift(drain);
-        if (this.transit) h.unshift(...this.transit.hints());
+        if (this.transit || this.terminal) h.unshift(...(this.transit || this.terminal).hints());
       }
     }
     const say = this.net ? this.net.hints(h, list) : h;

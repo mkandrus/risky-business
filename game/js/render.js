@@ -3,7 +3,6 @@ import * as THREE from 'three';
 import { growTwigs } from './twigs.js';
 import { T, define } from './tuning.js';
 import { filesOf } from './local.js';
-import { PLACES } from './places.js';
 import { photo } from './paint.js';
 import { hex } from './paint/palette.js';
 import { L, refresh } from './paint/light.js';
@@ -675,11 +674,9 @@ export async function loadPlace(R, id, look = '', onProgress = () => {}) {
     return j;
   };
   ownDir = filesOf(id);
-  /* a place made in code brings no files: see transit/box.js */
-  const made = PLACES[id]?.make?.();
-  const d = made || (await get(`${filesOf(id)}${file}.json`, 0.3));
+  const d = await get(`${filesOf(id)}${file}.json`, 0.3);
   /* where hands can hold on. A place without the file has no holds, and is otherwise the same */
-  d.holds = made ? null : await get(`${filesOf(id)}holds_${id}.json`, 0.3).catch(() => null);
+  d.holds = await get(`${filesOf(id)}holds_${id}.json`, 0.3).catch(() => null);
   const g = new THREE.Group();
   const lm = d.lm ? new THREE.Texture(await loadImage(`${filesOf(id)}lm_${file}.jpg`)) : null;
   if (lm) {

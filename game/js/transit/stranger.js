@@ -39,6 +39,7 @@ function settle(g, R, how) {
       d.bye = `${t} ${g.lastStory(d, 'claimed')}`;
     };
   delete S.stranger;
+  if (S.flight?.claimed === R.claimed) delete S.flight.claimed;
   if (how === 'won') {
     S.stats.wins++;
     if (claimed) {
@@ -75,8 +76,15 @@ function settle(g, R, how) {
 }
 
 export const Stranger = {
+  /** you don't play for it: it leaves with whoever has it. Returns the ball, with its goodbye written */
+  strangerLet(claimed) {
+    const q = settle(this, { who: strangerFor(claimed).name, claimed: claimed.id }, 'left');
+    this.persist();
+    this.flush();
+    return q.claimed;
+  },
   // ---------- getting there ----------
-  /** Play whoever has `claimed` for it. claimed: a ball you left (state 'left', or 'claimed' from the airport screen). stake: one from your bag that knows you. to: the town you go on to.
+  /** Play whoever has `claimed` for it. claimed: a ball you left. stake: one from your bag that knows you. to: the town you go on to.
    *  Says 'refused' (the stake hardly knows you) or 'busy' at once and does nothing. Otherwise, when you are in that town: 'won', 'lost', 'even' or 'left' */
   async strangerMatch(claimed, stake, to = claimed?.wait?.at || this.save.at, more = {}) {
     if (!claimed || !stake || claimed === stake || this.match || this.run || this.net?.room || this.save.stranger)
@@ -106,7 +114,13 @@ export const Stranger = {
   strangerResume() {
     const R = this.save.stranger,
       of = (id) => this.save.balls.find((b) => b.id === id);
-    if (!R || this.net?.room) return false;
+    if (this.net?.room) return false;
+    /* no match, but on the way: the hall is as you left it */
+    if (!R && TOWNS.includes(this.save.flight?.to)) {
+      if (this.place.name !== 'airport') this.travel('airport');
+      return true;
+    }
+    if (!R) return false;
     const c = of(R.claimed),
       waiting = !!c && c.state !== 'pocket' && !!named(R.who);
     if (waiting && of(R.stake)?.state === 'pocket' && TOWNS.includes(R.to)) {
@@ -123,11 +137,14 @@ export const Stranger = {
   strangerBody(who) {
     const k = this.juno,
       p = asPerson(who);
+    if (k.p && k.stranger === who.name) return k; /* already standing there */
+    k.stranger = who.name;
     k.be(p);
     setPlayer(this.sim, k.slot, { stats: p.stats, sig: p.sig, height: p.look.body.height });
     Object.assign(k, { nerve: NERVE, skill: 0.02 });
-    k.a.pos.set(1.1, 0, 0.2);
-    k.a.yaw = k.a.face = 0.4;
+    k.a.pos.set(1.2, 0, -2.9);
+    k.a.yaw = k.a.face = -0.2;
+    k.home = { x: 1.2, z: -2.7 };
     this.teo.leave();
     return k;
   },
@@ -149,9 +166,17 @@ export const Stranger = {
       c = esc(claimed.name),
       s = esc(stake.name);
     this.openSheet(
-      `<div><h2>${N} has ${c}</h2><p>${esc(who.hello)} ${esc(who.seen[knows(claimed) ? 0 : 1])}</p><p>You hold up ${s}. ${esc(who.stake)}</p><p><b>Win, and you leave with both. Lose, and both leave with ${N}, for good.</b></p><p>Three letters: B-A-G. ${LIMIT / 60} minutes, then fewer letters wins. Even: you each keep the ball in your hand.</p><p>Until your first called throw you can still walk away with ${s}. After that, leaving is losing.</p><div class="row"><button class="hot" data-a="play" autofocus>Play ${N} for ${c}</button><button data-a="walk">Walk away</button></div></div>`,
-      { play: () => this.strangerPlay(), walk: () => this.strangerQuit() },
+      `<div><h2>${N} has ${c}</h2><p>${esc(who.hello)}${this.terminal?.lost ? '' : ` ${esc(who.seen[knows(claimed) ? 0 : 1])}`}</p><p>You hold up ${s}. ${esc(who.stake)}</p><p><b>Win, and you leave with both. Lose, and both leave with ${N}, for good.</b></p><p>Three letters: B-A-G. ${LIMIT / 60} minutes, then fewer letters wins. Even: you each keep the ball in your hand.</p><p>Until your first called throw you can still walk away with ${s}. After that, leaving is losing.</p><div class="row"><button class="hot" data-a="play" autofocus>Play ${N} for ${c}</button><button data-a="walk">${this.terminal?.lost ? 'Not yet' : 'Walk away'}</button></div></div>`,
+      { play: () => this.strangerPlay(), walk: () => (this.terminal?.lost ? this.strangerNotYet() : this.strangerQuit()) },
     );
+  },
+  /** back to the hall as it was: they still have it, and you still have yours */
+  strangerNotYet() {
+    delete this.save.stranger;
+    this.versus = null;
+    over?.('busy');
+    over = null;
+    this.persist();
   },
   strangerPlay() {
     const R = structuredClone(this.save.stranger),
@@ -294,7 +319,9 @@ export const Stranger = {
           : pic(d);
     this.cancel();
     if (this.match) this.dropMatch();
-    this.world.board.clock = 'GATE CLOSED';
+    /* on a trip you are still in the hall afterwards, and walk to the gate yourself. A rehearsal ends here */
+    const stay = !R.pretend && this.save.flight && this.terminal;
+    this.world.board.clock = stay ? '' : 'GATE CLOSED';
     if (how === 'lost') {
       Object.assign(me, { data: null, st: 'none', sim: null });
       me.ball.visible = false;
@@ -325,11 +352,12 @@ export const Stranger = {
       left: [`Goodbye, ${c}`, face(claimed), `<p>${esc(who.walk)}</p>${bye(claimed)}`],
     }[how];
     this.openSheet(
-      `<div><h2>${title}</h2><div class="row">${pics}</div>${clock ? '<p>Last call. You both count the letters, twice.</p>' : ''}${text}<div class="row"><button class="hot" data-a="go" autofocus>On to ${town}</button></div></div>`,
+      `<div><h2>${title}</h2><div class="row">${pics}</div>${clock ? '<p>Last call. You both count the letters, twice.</p>' : ''}${text}<div class="row"><button class="hot" data-a="go" autofocus>${stay ? 'Right' : `On to ${town}`}</button></div></div>`,
       {
         go: async () => {
           if (R.pretend) this.strangerUndo(R.pretend);
-          await this.travel(R.to);
+          if (stay) this.terminal.parted(who, how);
+          else await this.travel(R.to);
           over?.(how);
           over = null;
         },
