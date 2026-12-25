@@ -10,7 +10,7 @@ export default town({
   edge: P.EDGE,
   title: 'The mall in Orem',
   from: 'Orem, Utah',
-  trip: 'Travelling to The mall in Orem',
+  trip: 'Driving to the mall',
   blurb: 'A mall on a winter afternoon. The mountain stands behind the glass.',
   scout: 'juno',
   arrive: 'The floor is hard and there is a roof on everything, so it will keep going. Watch the open doors.',
@@ -53,6 +53,10 @@ export default town({
   where: 'The machine is on its striped rug in the hall by the doors, under the big gumball.',
   help: ['A man with shopping bags', 'Heads up! It bounced right past me.'],
   look: 2.98,
+  /** the van from the snow house waits outside */
+  gates: {
+    doors: { at: [0, 0, 15.2], yaw: Math.PI, r: 1.5, to: 'snowhouse', gate: 'car', say: 'Drive to the snow house' },
+  },
   gone: [
     'went up into the rafters',
     'It went up among the beams and did not come down again. There is a lot of roof up there.',

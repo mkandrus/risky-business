@@ -39,7 +39,7 @@ for (const [id, cf] of Object.entries(PLACES)) {
     n++;
   }
 }
-assert.equal(n, 4);
+assert.equal(n, 6);
 assert.equal(behind('snowhouse', 'constructor'), null);
 assert.equal(behind('nowhere', 'front'), null);
 assert.ok(!TOWNS.includes('house') && inside(PLACES.house.edge, { x: 0, z: 0 }));
