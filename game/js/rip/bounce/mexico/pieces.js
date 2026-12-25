@@ -148,10 +148,10 @@ const lane = at('mx lane', (out) => {
   out.box([-3.0, 0.5, -24.3], [0.8, 0.025, 0.07], W('#b9703f', { s: null }));
 });
 const shutter = piece('mx shutter', G.nw2.at, G.nw2.rot, (out) => {
-  flat(out, rect(-1.9, 0, -0.5, 0.3), 0.012, '#141228');
-  for (const x of [-1.93, -0.47]) out.box([x, 0.16, 0.03], [0.07, 0.32, 0.05], W('#4a6f9f'));
-  out.box([-1.2, 0.335, 0.035], [1.53, 0.07, 0.07], W('#7f9fcf'));
-  out.hardBox([-1.2, 0.15, 0.022], [1.4, 0.3, 0.025], { s: 'gap' });
+  flat(out, rect(-2.3, 0, -0.1, 0.3), 0.012, '#141228');
+  for (const x of [-2.33, -0.07]) out.box([x, 0.16, 0.03], [0.07, 0.32, 0.05], W('#4a6f9f'));
+  out.box([-1.2, 0.335, 0.035], [2.33, 0.07, 0.07], W('#7f9fcf'));
+  out.hardBox([-1.2, 0.15, 0.022], [2.2, 0.3, 0.025], { s: 'gap' });
 });
 
 /** the last square of the hopscotch, called the sky */
