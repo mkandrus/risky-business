@@ -16,13 +16,14 @@ Arrival (machine, start, the moored balloon, tea stall, sheepdog), bowl terrace,
 | Lamp room | hanging lamps, cushions, tray, the air shaft | stone all round, one way in |
 
 ## Ways to lose a ball
-- **The valley** (the main one): a solid slab nobody sees, 10 m down under the whole town. Past the low walls a ball falls a long way and is gone. It can be caught before it goes over
+- **The valley** (the main one): a solid slab nobody sees, 7 m down under the whole town, above his drawn valley floor. Past the low walls a ball falls a long way and is gone. It can be caught before it goes over
 - The basket over the garden (it goes up at sunrise), a pigeon, the sheepdog, the bread oven, the drain, the air shaft, the loom, the yellow door
 
 ## Measured (25 December)
 - `losses.mjs anatolia 200`, nobody catching: 5 to 19% from every spot; caught 85% of the reachable ones, 2 to 9%. The valley is most of it
 - `dares.mjs anatolia 400`: 15 of 15 found. "Copper tray into the top bowl" is very hard (under 1 in 1000)
 - `level.mjs`: FALL 0, HOLE 0, FIGHT 0, PINCH 0. FLOOR 21 and GHOST 1 are mostly his sofas, walls and doors, as before the work
+- `solid.test.mjs`: 0.06% not solid (29% with the valley floor counted). It still says FAILED, for invisible walls, 8.1%: the valley slab is one of them, by design, and some are his walls
 - In the browser: the valley, the basket over the garden, the oven, the drain, the dog, the door and the air shaft each took a ball; the fat jar and the moored basket held one. No console errors
 
 ## Weak

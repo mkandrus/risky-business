@@ -54,8 +54,8 @@ const balloons = [
   piece('balloon', G.balloon.at, G.balloon.rot, openBasket(moored, 'basket')),
   piece('hanging balloon', [HANG.x, HANG.y, HANG.z], 0, openBasket(hanging, 'skybasket')),
 ];
-/** the valley: nothing to see, his drawing is already there. Far under the whole town: whatever gets down here has left it */
-const valley = at('an valley', (out) => out.hardBox([0, -10.5, 0], [76, 0.4, 70], { s: 'valley' }));
+/** the valley: nothing to see, his drawing is already there. Under the whole town, above his drawn floor: whatever gets down here has left it */
+const valley = at('an valley', (out) => out.hardBox([0, -7.2, 0], [76, 0.4, 70], { s: 'valley' }));
 /** carpets hung out to air: big soft catchers. One before the drop at the arrival, one at the garden's edge */
 const carpets = at('an carpets', (out) => {
   for (const [x, y, z, turn, w, k] of [
