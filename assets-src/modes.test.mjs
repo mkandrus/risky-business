@@ -9,7 +9,8 @@ for (const [mode, r] of Object.entries(RULES)) {
   for (const n of names) assert.equal(typeof r[n], 'boolean', `${mode}.${n}`);
 }
 assert.equal(rulesOf({}), RULES.adventure);
-assert.equal(rulesOf({ net: {} }), RULES.online);
+assert.equal(rulesOf({ net: {} }), RULES.freeplay);
+assert.equal(rulesOf({ save: { free: true } }), RULES.freeplay);
 const asked = new Set();
 for (const f of fs.readdirSync(js, { recursive: true }).filter((f) => f.endsWith('.js') && !f.startsWith('net'))) {
   const s = fs.readFileSync(new URL(f, js), 'utf8');

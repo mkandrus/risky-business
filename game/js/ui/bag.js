@@ -31,9 +31,9 @@ export function about(g, b) {
     side = sides(b),
     half = (t, v, c) =>
       `<div><b>${t}</b><span class="bar"><i class="${c}" style="width:${Math.min(100, (v / 70) * 100)}%"></i></span></div>`;
-  return `<div class="big">${pod(b, i.rarity)}<div>${badge(i.rarity)}</div></div><h2>${b.id === g.save.fav ? '★ ' : ''}${esc(b.name)}</h2>${bond(l, relation(b))}<div class="sides">${half('Risk', side.risk, '')}${half('Familiarity', side.known, 'known')}</div>${
+  return `<div class="big">${pod(b, i.rarity)}<div>${badge(i.rarity)}</div></div><h2>${b.id === g.save.fav ? '★ ' : ''}${esc(b.name)}</h2>${b.house ? `<p>${b.copy ? 'A copy. Yours is safe at home' : "The family's"}</p>` : `${bond(l, relation(b))}<div class="sides">${half('Risk', side.risk, '')}${half('Familiarity', side.known, 'known')}</div>`}${
     here ? (lying ? '<p>Lying around somewhere</p>' : '') : `<p>${whereabouts(b)}</p>`
-  }<div class="row">${here && g.you.data !== b && !g.sneak ? `<button class="hot" data-b="${b.id}">Play</button>` : ''}<button data-p="${b.id}">Passport</button>${lying ? '<button data-stop>Stop looking</button>' : ''}${here && D?.cost === 'chapel' && !b.dreamed && l >= 2 && !busy ? `<button data-r="${b.id}">To Rome</button>` : ''}${b.state === 'left' && !busy ? `<button data-x="${b.id}">Abandon</button>` : ''}</div>${here ? bars(i.stats) : ''}${here && ABILITY[i.ability] ? `<div class="power"><b>${ABILITY[i.ability][0]}</b><br>${ABILITY[i.ability][1]}</div>` : here && ABILITY[i.later] ? `<div class="power later"><b>${ABILITY[i.later][0]}</b><br>${D ? `Dream first: ${esc(D.t)}` : knows(b) && untold(b).length ? 'It has a dream it has not told you' : 'Needs a dream first'}</div>` : ''}${
+  }<div class="row">${here && g.you.data !== b && !g.sneak ? `<button class="hot" data-b="${b.id}">Play</button>` : ''}${b.house ? '' : `<button data-p="${b.id}">Passport</button>`}${lying ? '<button data-stop>Stop looking</button>' : ''}${here && D?.cost === 'chapel' && !b.dreamed && l >= 2 && !busy ? `<button data-r="${b.id}">To Rome</button>` : ''}${b.state === 'left' && !busy ? `<button data-x="${b.id}">Abandon</button>` : ''}</div>${here ? bars(i.stats) : ''}${here && ABILITY[i.ability] ? `<div class="power"><b>${ABILITY[i.ability][0]}</b><br>${ABILITY[i.ability][1]}</div>` : here && ABILITY[i.later] ? `<div class="power later"><b>${ABILITY[i.later][0]}</b><br>${D ? `Dream first: ${esc(D.t)}` : knows(b) && untold(b).length ? 'It has a dream it has not told you' : 'Needs a dream first'}</div>` : ''}${
     b.landed ? `<p class="tally"><b>${b.landed}</b> landed${b.bestT ? `<br>Best: ${esc(brief(b.bestT))}` : ''}</p>` : ''
   }`;
 }
@@ -130,7 +130,7 @@ export function bagHtml(g) {
     free = !g.match && !g.run,
     done = g.cf.dares.filter(([id]) => S.dares[id]).length;
   const tab = (id, t, n) => `<button role="tab" data-tab="${id}">${t}${n ? `<small>${n}</small>` : ''}</button>`;
-  return `<div class="bag"><div class="side"><h2 class="top">Scrotum</h2><div class="tabs" role="tablist">${tab('balls', 'Balls', balls.length)}${g.sneak ? '' : tab('places', 'Places')}${tab('dares', 'Dares', `${done}/${g.cf.dares.length}`)}${tab('settings', 'Settings')}${tab('controls', 'Controls')}</div><div class="out"><p class="purse"><span class="money">${coin()}${S.coins}</span><span>${S.stats.landed} landed</span><span>${S.stats.wins} won</span></p>${g.match || g.run || g.sneak ? '' : '<button data-a="tapes">Tapes</button>'}${free && !g.sneak ? doors('bag') : ''}${g.match ? '<button data-a="quit">Leave match</button>' : ''}${g.sneak ? '<button data-a="home">Leave</button>' : ''}<button class="hot" data-a="close" autofocus>Back</button></div><div class="legend"><span><kbd>Q</kbd><kbd>E</kbd>Pages</span><span><kbd>J</kbd>Close</span></div></div>
+  return `<div class="bag"><div class="side"><h2 class="top">Scrotum</h2><div class="tabs" role="tablist">${tab('balls', 'Balls', balls.length)}${g.sneak ? '' : tab('places', 'Places')}${tab('dares', 'Dares', `${done}/${g.cf.dares.length}`)}${tab('settings', 'Settings')}${tab('controls', 'Controls')}</div><div class="out"><p class="purse">${S.free ? '<span>Freeplay</span>' : `<span class="money">${coin()}${S.coins}</span>`}<span>${S.stats.landed} landed</span><span>${S.stats.wins} won</span></p>${g.match || g.run || g.sneak ? '' : '<button data-a="tapes">Tapes</button>'}${free && !g.sneak ? doors('bag') : ''}${g.match ? '<button data-a="quit">Leave match</button>' : ''}${g.sneak ? '<button data-a="home">Leave</button>' : ''}${free && !g.sneak ? '<button data-a="menu">Main menu</button>' : ''}<button class="hot" data-a="close" autofocus>Back</button></div><div class="legend"><span><kbd>Q</kbd><kbd>E</kbd>Pages</span><span><kbd>J</kbd>Close</span></div></div>
 <div class="page"><section data-panel="balls">${
     balls.length
       ? `<div class="tray"><ul>${balls
@@ -146,6 +146,7 @@ export function bagHtml(g) {
     g.sneak
       ? ''
       : `<section data-panel="places"><ul class="trips">${[...TOWNS, 'chapel']
+          .filter((id) => id !== 'chapel' || g.rules.story) // Rome keeps the balls you bring
           .filter((id) => !PLACES[id].wip || id === g.place.name || location.search.includes('wip'))
           .map(
             (id) =>
@@ -153,9 +154,11 @@ export function bagHtml(g) {
           )
           .join('')}</ul></section>`
   }<section data-panel="dares"><ul class="dares">${g.cf.dares
-    .map(
-      ([id, t, d, pay]) =>
-        `<li class="${S.dares[id] ? 'y' : ''}">${sticker(d, S.dares[id])}<span>${t}</span>${S.dares[id] ? '<b class="got slab">Done</b>' : `<span class="money" role="img" aria-label="${some(pay, 'coin')}">${coin()}${pay}</span>`}</li>`,
+    .map(([id, t, d, pay]) =>
+      `<li class="${S.dares[id] ? 'y' : ''}">${sticker(d, S.dares[id])}<span>${t}</span>${S.dares[id] ? '<b class="got slab">Done</b>' : `<span class="money" role="img" aria-label="${some(pay, 'coin')}">${coin()}${pay}</span>`}</li>`.replace(
+        g.rules.coins ? '' : /<span class="money".*<\/span>/,
+        '',
+      ),
     )
     .join(
       '',

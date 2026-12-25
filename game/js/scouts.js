@@ -303,15 +303,15 @@ export const Scouts = {
       if (Math.random() < 0.6) setTimeout(() => this.scoutSay(S.k, 'miss', 2.2), 700);
       return true;
     }
-    const pay = clamp(Math.ceil(S.r / 3), 1, 5) * (S.did ? 1 : 2);
-    this.coins(pay);
+    const pay = clamp(Math.ceil(S.r / 3), 1, 5) * (S.did ? 1 : 2),
+      paid = this.pay(pay);
     this.save.scouted[this.place.name] = this.scoutLevel() + 1;
     this.persist();
     this.call = this.you.call = null;
     S.k.a.emote('clap', 1.4);
     setTimeout(() => {
       Snd.sfx.coin();
-      this.ui.say(S.k.name, `${says(S.k.who, 'land', 'scout')} +${pay} coin${pay > 1 ? 's' : ''}`, 4);
+      this.ui.say(S.k.name, `${says(S.k.who, 'land', 'scout')} ${paid}`, 4);
     }, 1500);
     this.scoutNext(5);
     return true;

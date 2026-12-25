@@ -299,8 +299,14 @@ export class Game {
     if (n) this.persist();
     return this.save.coins;
   }
+  /** what something you did is worth. Pays it, and says so: '+2 coins', or '' where nothing is paid */
+  pay(n) {
+    if (!n || !this.rules.coins) return '';
+    this.coins(n);
+    return `+${n} coin${n > 1 ? 's' : ''}`;
+  }
   persist() {
-    if (!this.you.data?.house) this.save.cur = this.you.data?.id ?? null;
+    if (this.save.free || !this.you.data?.house) this.save.cur = this.you.data?.id ?? null;
     // writing every ball and its picture takes a moment, so wait until the catch is over (see flush in main.js)
     clearTimeout(this.saveT);
     this.saveT = setTimeout(() => this.flush(), 900);

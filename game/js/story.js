@@ -166,6 +166,7 @@ export const Story = {
   },
   /** nearly lost. risk: what it does for the two of you */
   closeCall(d, t, risk = 0) {
+    if (d.house || !this.rules.story) return;
     const s = storyOf(d);
     if (risk) {
       sides(d);

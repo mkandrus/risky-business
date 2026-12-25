@@ -256,9 +256,9 @@ export const Catching = {
       for (const x of DARES)
         if (this.cf.dares.some((q) => q[0] === x.id) && !this.save.dares[x.id] && has(did, x)) {
           this.save.dares[x.id] = 1;
-          this.coins(x.pay);
+          const paid = this.pay(x.pay);
           Snd.sfx.coin();
-          setTimeout(() => this.ui.say('Dare done', `${x.t}. +${x.pay} coin${x.pay > 1 ? 's' : ''}`), 1800);
+          setTimeout(() => this.ui.say('Dare done', `${x.t}. ${paid}`), 1800);
         }
     this.wishShot(k, did);
     this.persist();

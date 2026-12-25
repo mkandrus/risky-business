@@ -1,5 +1,5 @@
-// The opening menu, over the living town: Play, Local multiplayer, Online, Controller, Saves, Settings. Picks up a save's best loved ball and shows it everywhere.
-//   openMenu(M)       M: { game(), saves, go(), local(), online(), swap(slot), erase(slot) }     draws the first page. main.js gives it these
+// The opening menu, over the living town: Play, Freeplay, Local multiplayer, Online, Controller, Saves, Settings. Picks up a save's best loved ball and shows it everywhere.
+//   openMenu(M)       M: { game(), saves, go(), free(pick), local(), online(), swap(slot), erase(slot) }     draws the first page. main.js gives it these
 //   swap(slot)        play that save from now on: main.js builds the street again and comes back here
 import { logo } from './logo.js';
 import { el, esc } from './el.js';
@@ -7,7 +7,11 @@ import { pod, infoOf } from './balls.js';
 import { capsule } from './shapes.js';
 import { settingsHtml, controlsHtml } from './bag.js';
 import { tabs } from './nav.js';
-import { PLACES } from '../places.js';
+import { openSelect } from './stage.js';
+import { POSTER } from './posters.js';
+import { PLACES, TOWNS } from '../places.js';
+import { personOf } from '../cast/index.js';
+import { familyBall, family } from '../balls/family.js';
 import { SLOTS, best, started } from '../saves.js';
 import { canConnect, remembers, status } from '../pads.js';
 /** the ball itself, in its half of the capsule. A shut capsule: nobody has turned the handle yet */
@@ -40,15 +44,73 @@ export function openMenu(M, at = 'go') {
     e = page(
       M,
       'front',
-      `<div>${logo()}<div class="menu"><button class="hot big" id="go">Play${b ? `<span class="yours">${ballOf(b)}<span class="nm slab">${esc(b.name)}</span></span>` : ''}</button><button data-local>Local multiplayer</button><button data-net>Online</button><button data-pads>Controller</button><button data-saves>Saves</button><button data-sets>Settings</button></div></div>`,
+      `<div>${logo()}<div class="menu"><button class="hot big" id="go">Play${b ? `<span class="yours">${ballOf(b)}<span class="nm slab">${esc(b.name)}</span></span>` : ''}</button><button data-free>Freeplay</button><button data-local>Local multiplayer</button><button data-net>Online</button><button data-pads>Controller</button><button data-saves>Saves</button><button data-sets>Settings</button></div></div>`,
     );
   e.querySelector('#go').onclick = M.go;
+  e.querySelector('[data-free]').onclick = () => freePage(M);
   e.querySelector('[data-local]').onclick = M.local;
   e.querySelector('[data-net]').onclick = M.online;
   e.querySelector('[data-pads]').onclick = () => padsPage(M);
   e.querySelector('[data-saves]').onclick = () => savesPage(M);
   e.querySelector('[data-sets]').onclick = () => settingsPage(M);
   e.querySelector(at === 'go' ? '#go' : at).focus({ preventScroll: true });
+}
+/** Freeplay: where, who, with which ball. It remembers what you picked last, and none of it changes your own story */
+function freePage(M, at = '.hot') {
+  const g = M.game(),
+    S = M.saves.save,
+    F = (S.freeplay ||= {}),
+    towns = TOWNS.filter((id) => !PLACES[id].wip);
+  if (!towns.includes(F.at)) F.at = towns.includes(S.at) ? S.at : towns[0];
+  const ball =
+      S.balls.find((b) => b.id === F.ball && b.state === 'pocket') || familyBall(F.ball) || best(S) || family()[0],
+    own = S.balls.includes(ball) && ball.state !== 'pocket' ? family()[0] : ball,
+    who = personOf(F.who || S.who),
+    back = () => openMenu(M, '[data-free]'),
+    e = page(
+      M,
+      '',
+      `<div class="free"><h2 class="top">Freeplay</h2><p>Nothing gets lost, nothing counts</p><ul class="trips">${towns
+        .map(
+          (id) =>
+            `<li><button class="town" data-town="${id}" aria-pressed="${id === F.at}"><span class="poster">${POSTER[id] || ''}</span><b class="slab">${esc(PLACES[id].title)}</b></button></li>`,
+        )
+        .join(
+          '',
+        )}</ul><div class="chips"><button data-who>Character: ${esc(who.name)}</button><button data-ball>Ball: ${esc(own.name)}</button></div><div class="row"><button class="hot" data-play>Play</button></div><button class="txt" data-a="close">Back</button></div>`,
+      back,
+    );
+  e.className = 'wide';
+  F.ball = own.id;
+  F.who = who.id;
+  for (const b of e.querySelectorAll('[data-town]'))
+    b.onclick = () => ((F.at = b.dataset.town), g.persist(), freePage(M, `[data-town="${F.at}"]`));
+  e.querySelector('[data-who]').onclick = () => {
+    /* the page of characters changes who you are. In your own story you stay who you were */
+    const was = S.who;
+    S.who = F.who;
+    openSelect(g, {
+      done: (p) => {
+        S.who = was;
+        g.youAre();
+        if (p) F.who = p.id;
+        g.persist();
+        freePage(M, '[data-who]');
+      },
+    });
+  };
+  e.querySelector('[data-ball]').onclick = () =>
+    g.pickBall({
+      title: 'Pick a ball',
+      now: own,
+      back: (b) => {
+        if (b) F.ball = b.id;
+        g.persist();
+        freePage(M, '[data-ball]');
+      },
+    });
+  e.querySelector('[data-play]').onclick = () => M.free({ ...F });
+  e.querySelector(at).focus({ preventScroll: true });
 }
 /** three capsules in a row. sure: the slot whose Erase was pressed once */
 function savesPage(M, sure = -1, on = M.saves.active) {

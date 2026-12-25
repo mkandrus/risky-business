@@ -202,6 +202,8 @@ function coins(world, doc, model) {
   });
   /** called every frame by the game. Gives back how many were picked up */
   world.pick = (game) => {
+    /* where nothing is earned they aren't there */
+    if (!game.rules.coins) return L.forEach((m) => (m.gone = true)), 0;
     const had = ((game.save.found ||= {})[doc.id] ||= []),
       p = game.me.p;
     let n = 0;

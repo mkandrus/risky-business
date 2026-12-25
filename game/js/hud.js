@@ -47,7 +47,7 @@ export const Hud = {
   askMatch(k) {
     const o = k === this.juno ? this.teo : this.juno;
     this.openSheet(
-      `<div><h2>Play for letters</h2><div class="spell" aria-hidden="true">${[...'RISKY'].map((c, i) => `<i>${capsule(['hot', 'butter', 'mint', 'pink', 'lilac'][i], { base: ['#fffaf0', '#f3cdb0'] })}${c}</i>`).join('')}</div><p>Miss their shot, take a letter. Winner gets 3 coins.</p><div class="row"><button class="hot" data-a="one">Play ${k.name}</button><button data-a="both">Play both</button></div><h3>Same screen</h3><p>2 to 8 players, taking turns</p><div class="row"><button data-a="people">Players</button></div><button class="txt" data-a="close">Back</button></div>`,
+      `<div><h2>Play for letters</h2><div class="spell" aria-hidden="true">${[...'RISKY'].map((c, i) => `<i>${capsule(['hot', 'butter', 'mint', 'pink', 'lilac'][i], { base: ['#fffaf0', '#f3cdb0'] })}${c}</i>`).join('')}</div><p>Miss their shot, take a letter.${this.rules.coins ? ' Winner gets 3 coins.' : ''}</p><div class="row"><button class="hot" data-a="one">Play ${k.name}</button><button data-a="both">Play both</button></div>${this.rules.lose ? '' : '<h3>Same screen</h3><p>2 to 8 players, taking turns</p><div class="row"><button data-a="people">Players</button></div>'}<button class="txt" data-a="close">Back</button></div>`,
       {
         one: () => this.startMatch([k]),
         both: () => this.startMatch([k, o]),
@@ -57,6 +57,7 @@ export const Hud = {
   },
   swapBall() {
     if (this.match?.stranger) return; /* the ball at stake is the ball you play with */
+    if (this.save.free) return this.freeBall(); /* two dozen are too many to go through one by one */
     const k = this.you,
       bag = this.save.balls.filter((b) => b.state === 'pocket');
     if (bag.length < 2 || k.st !== 'hand' || k.pend || this.charge >= 0 || this.editing) return;
@@ -103,6 +104,7 @@ export const Hud = {
           home: () => this.travel(this.save.at || 'valparaiso'),
           quit: () => (this.match?.stranger ? this.strangerQuit() : this.dropMatch()),
           tapes: () => this.shelf(),
+          menu: () => this.leave?.(),
         },
         'wide',
       );
@@ -518,7 +520,8 @@ export const Hud = {
       if (m && m.cur !== me) {
         if (list) h.push(`${esc(m.cur.name)}'s turn`);
       } else if (this.nearDisp() && !m && me.st !== 'fly' && !offer) {
-        if (H.want('use') || this.save.tokens?.length)
+        if (this.save.free) H.want('use') && h.push('<kbd>E</kbd>Pick a ball');
+        else if (H.want('use') || this.save.tokens?.length)
           h.push(
             `<kbd>E</kbd>${this.save.tokens?.length ? 'Golden token' : this.save.coins > 0 ? 'Ball: 1 coin' : 'Ball: no coin'}`,
           );
@@ -601,7 +604,7 @@ export const Hud = {
       (list ? say : say.slice(0, 1)).map((x) => `<div>${x}</div>`).join(''),
       this.charge >= 0 || me.a.speed > 0.6,
     );
-    ui.ball(me.data, `${this.save.coins} coin${this.save.coins === 1 ? '' : 's'}`);
+    ui.ball(me.data, this.rules.coins ? `${this.save.coins} coin${this.save.coins === 1 ? '' : 's'}` : '');
     const cam = P.cam,
       rt = V(1, 0, 0).applyQuaternion(cam.quaternion),
       sp = (p) => {

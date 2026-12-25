@@ -11,6 +11,7 @@ import * as Snd from './audio.js';
 import { PLACES, TOWNS } from './places.js';
 import { throughHall } from './transit/terminal.js';
 import { openSaves } from './saves.js';
+import { freeSave, bringBack } from './freeplay.js';
 import { openMenu, savesPage } from './ui/menu.js';
 import { door, textSize } from './ui/bag.js';
 import { openSelect, ownPerson } from './ui/stage.js';
@@ -96,9 +97,12 @@ try {
     const old = g;
     ownPerson(save);
     g = window.game = new Game(R, place, crewD, props, ui, save);
-    const mine = saves.active; // this street belongs to this save, also when it writes a moment too late
-    g.keep = (s) => saves.write(mine, s);
+    const mine = saves.active, // this street belongs to this save, also when it writes a moment too late
+      real = saves.save;
+    /* Freeplay's own save is stored nowhere. (true: nothing has to be thrown out to make room) */
+    g.keep = (s) => (s.free ? (bringBack(s, real), saves.write(mine, real), true) : saves.write(mine, s));
     g.menu = old?.menu; // back to the opening menu, for whoever covered it
+    g.leave = old?.leave; // out of the street, to the opening menu
     if (old) g.onclose = old.onclose;
     g.travel = async (to, o) => {
       if (trip) return;
@@ -392,25 +396,41 @@ try {
     g.arT = x || y ? Math.min(1, (g.arT || 0.25) + dt * 1.6) : 0;
     if (x || y) g.turnCam(x * 760 * g.arT * dt, y * 520 * g.arT * dt, 'keys');
   };
-  /** into the street. local: several people at this computer, so straight on to who plays */
-  const go = (local) => {
-    local = local === true; // a click hands over its event
-    Snd.start();
-    // the very first time you say who you are. (noReplay: a test is driving)
-    if (!save.who && !g.noReplay) return openSelect(g, { first: true, done: () => go(local) });
+  /** into the street */
+  const street = () => {
     ui.sheet('');
     g.mode = 'play';
     g.juno.home = { x: g.cf.homes[0][0], z: g.cf.homes[0][1] };
     g.teo.home = { x: g.cf.homes[1][0], z: g.cf.homes[1][1] };
     g.you.a.look = null;
     ui.hud(true);
-    if (!local && g.strangerResume()) return;
+  };
+  /** another save from here on */
+  const carry = (s) => {
+    save = s;
+    textSize(save);
+    hints.set(save, () => g?.persist?.());
+  };
+  /** Freeplay. pick: where, who and which ball. Without it: several people at this computer, so straight on to who plays */
+  const free = async (pick) => {
+    if (trip) return;
+    Snd.start();
+    g.flush();
+    carry(freeSave(saves.save, pick));
+    await again();
+    street();
+    g.tut = 0;
+    if (pick) return g.persist();
+    g.lineBack = g.leave;
+    g.lineUp();
+  };
+  const go = () => {
+    Snd.start();
+    // the very first time you say who you are. (noReplay: a test is driving)
+    if (!save.who && !g.noReplay) return openSelect(g, { first: true, done: go });
+    street();
+    if (g.strangerResume()) return;
     const some = save.balls.some((b) => b.state === 'pocket');
-    if (local) {
-      if (!some && save.coins < 1) g.coins(1); // for afterwards. To play together nobody needs a ball of their own
-      g.tut = 0; // whoever shows the game to others doesn't need the lessons in between
-      return g.lineUp();
-    }
     lock();
     /* browsers only allow sound after a click or a key, and a controller that came back by itself is neither */
     setTimeout(() => Snd.waiting() && ui.say(g.juno.name, 'Click for sound.', 6), 600);
@@ -434,16 +454,15 @@ try {
     game: () => g,
     saves,
     go,
-    local: () => go(true),
+    local: () => free(),
+    free,
     online: () => table(),
     // another save: everything in the street is built again, so nothing of the last one stays behind
     async swap(slot) {
       if (trip) return;
       if (slot === saves.active) return openMenu(menu);
       g.flush();
-      save = saves.use(slot);
-      textSize(save);
-      hints.set(save, () => g?.persist?.());
+      carry(saves.use(slot));
       await again();
       openMenu(menu);
     },
@@ -452,9 +471,7 @@ try {
       if (!saves.erase(slot)) return savesPage(menu, -1, slot);
       if (here) g.unsave();
       if (here) {
-        save = saves.save;
-        textSize(save);
-        hints.set(save, () => g?.persist?.());
+        carry(saves.save);
         await again();
       }
       savesPage(menu, -1, slot);
@@ -477,6 +494,19 @@ try {
     if (code) l.join(code);
   };
   g.menu = () => openMenu(menu, '[data-net]');
+  g.leave = async () => {
+    if (trip) return;
+    const from = save.free && (save.picked ? '[data-free]' : '[data-local]');
+    g.persist();
+    g.flush();
+    g.mode = 'title';
+    ui.hud(false);
+    document.querySelectorAll('#ride, #heads').forEach((e) => e.remove());
+    if (save.free) carry(saves.save);
+    await again();
+    document.exitPointerLock?.(); // closing the page before this may have captured it
+    openMenu(menu, from || 'go');
+  };
   openMenu(menu);
   const here = new URL(location.href),
     asked = here.searchParams.get('room') || here.searchParams.get('table');

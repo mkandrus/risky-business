@@ -23,7 +23,8 @@ const changed = (p) => SETS.filter(([k]) => p.set[k]).length + ((p.set.aim ?? 1)
   MORE = (p) => `Options${changed(p) ? ` (${changed(p)})` : ''}`,
   options = (p, i) =>
     `<div class="more" role="group" aria-label="Options for player ${i + 1}" hidden><ul class="sets"><li><div><b>Aim speed</b></div><button data-speed aria-label="Aim speed">${AIM[p.set.aim ?? 1]}</button></li>${SETS.map(([k, t, d]) => `<li><div><b>${t}</b><p>${d}</p></div><button data-k="${k}" role="switch" aria-checked="${!!p.set[k]}" aria-label="${t}">${p.set[k] ? 'On' : 'Off'}</button></li>`).join('')}</ul></div>`;
-const pockets = (g) => g.save.balls.filter((b) => b.state === 'pocket');
+/* your own. In Freeplay the family's are in the save as well, and they have a shelf of their own */
+const pockets = (g) => g.save.balls.filter((b) => b.state === 'pocket' && !familyBall(b.id));
 export const Players = {
   /** the settings of whoever is playing right now */
   prefs() {
@@ -94,12 +95,13 @@ export const Players = {
       room = MOST - P.length,
       ks = kids.slice(0, Math.max(0, room));
     const e = this.openSheet(
-      `<div class="lineup"><h2>Players</h2><p>Lost balls stay lost</p><ol>${P.map(
+      `<div class="lineup"><h2>Players</h2>${this.rules.lose ? '<p>Lost balls stay lost</p>' : ''}<ol>${P.map(
         (p, i) =>
           `<li data-i="${i}"><div class="top"><input maxlength="12" value="${esc(p.name)}" placeholder="Player ${i + 1}" aria-label="Name of player ${i + 1}" autocomplete="off">${P.length > 2 ? `<button data-out aria-label="Remove player ${i + 1}">Remove</button>` : ''}</div><div class="chips"><button data-who aria-label="Character">Character: ${esc(whoOf(p, i).name)}</button><button data-ball>${ballOf(p)?.thumb ? `<img src="${ballOf(p).thumb}" alt="">` : ''}Ball: ${esc(ballOf(p)?.name || 'none')}</button><button data-more aria-expanded="false">${MORE(p)}</button></div>${options(p, i)}</li>`,
       ).join(
         '',
       )}</ol><div class="row">${P.length + ks.length < MOST ? '<button data-add>Add player</button>' : ''}${['juno', 'teo'].map((k) => (ks.includes(k) || P.length + ks.length < MOST ? `<button data-kid="${k}" aria-pressed="${ks.includes(k)}">${this[k].name}: ${ks.includes(k) ? 'In' : 'Out'}</button>` : '')).join('')}</div><div class="row"><button class="hot" data-go>Play</button></div><button class="txt" data-a="close">Back</button></div>`,
+      { close: () => this.lineBack?.() },
     );
     const redo = (to, kk = ks) => (this.persist(), Snd.sfx.tick(), this.lineUp(kk, to));
     const shut = () => {
@@ -172,6 +174,7 @@ export const Players = {
         }),
     );
     e.querySelector('[data-go]').onclick = () => {
+      this.lineBack = null;
       this.persist();
       this.startMatch(
         ks.map((k) => this[k]),
@@ -200,7 +203,16 @@ export const Players = {
   /** the match is over: the family has its ball back, and you have your own */
   familyBack() {
     const k = this.you;
-    if (!k.data?.house || this.match || this.net || !['hand', 'none'].includes(k.st) || k.pend || k.join) return;
+    if (
+      this.save.free ||
+      !k.data?.house ||
+      this.match ||
+      this.net ||
+      !['hand', 'none'].includes(k.st) ||
+      k.pend ||
+      k.join
+    )
+      return;
     k.data = null;
     k.st = 'none';
     k.ball.visible = false;
@@ -210,8 +222,8 @@ export const Players = {
     else this.nextBall();
     this.persist();
   },
-  /** every ball in the bag and the family's, for one player to pick from. has(ball): the names of the others who have it. back(ball), or back() for none */
-  pickBall({ name, now, has, back }) {
+  /** every ball in the bag and the family's, for one player to pick from. title: instead of their name. has(ball): the names of the others who have it. back(ball), or back() for none */
+  pickBall({ name, title = `${name}'s ball`, now, has = () => [], back }) {
     const own = pockets(this),
       bag = [...own, ...family()],
       shelf = (title, list) =>
@@ -225,13 +237,13 @@ export const Players = {
               .join('')}</ul>`
           : '',
       e = this.openSheet(
-        `<div class="pickball"><h2>${esc(name)}'s ball</h2><div class="tray"><div>${shelf('Your balls', own)}${shelf('Family balls', family())}</div><div class="about" aria-live="polite"></div></div><button class="txt" data-a="close">Back</button></div>`,
+        `<div class="pickball"><h2>${esc(title)}</h2><div class="tray"><div>${shelf('Your balls', own)}${shelf('Family balls', family())}</div><div class="about" aria-live="polite"></div></div><button class="txt" data-a="close">Back</button></div>`,
       ),
       side = e.querySelector('.about'),
       show = (b) => {
         const q = infoOf(b),
           a = ABILITY[q.ability];
-        side.innerHTML = `${badge(q.rarity)}<h2>${esc(b.name)}</h2><p>${b.house ? "The family's. It can't be lost" : relation(b)}</p>${bars(q.stats)}${a ? `<div class="power"><b>${a[0]}</b><br>${a[1]}</div>` : ''}`;
+        side.innerHTML = `${badge(q.rarity)}<h2>${esc(b.name)}</h2><p>${b.copy ? 'A copy. Yours is safe at home' : b.house ? "The family's. It can't be lost" : relation(b)}</p>${bars(q.stats)}${a ? `<div class="power"><b>${a[0]}</b><br>${a[1]}</div>` : ''}`;
       };
     e.querySelectorAll('[data-pick]').forEach((q) => {
       const b = bag[+q.dataset.pick];
@@ -241,6 +253,25 @@ export const Players = {
     e.querySelector('[data-a="close"]').onclick = () => back();
     show(now || bag[0]);
     (e.querySelector('[aria-pressed="true"]') || e.querySelector('[data-pick]')).focus();
+  },
+  /** Freeplay: any ball, whenever you like. Also in the middle of a match, when it is your turn */
+  freeBall() {
+    const k = this.you;
+    if (k.st !== 'hand' || k.pend || k.join || this.charge >= 0 || this.editing) return;
+    this.pickBall({
+      title: 'Pick a ball',
+      now: k.data,
+      back: (b) => {
+        if (b && b !== k.data) {
+          k.equip(b);
+          k.a.hold = 1;
+          this.zone = null;
+          if (this.match?.pl.human) this.match.pl.ball = b;
+          this.persist();
+        }
+        this.closeSheet();
+      },
+    });
   },
   /** give the next player their own body, move and ball, once the last one is safely back in a hand */
   handOver() {

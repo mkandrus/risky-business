@@ -275,13 +275,13 @@ export const Match = {
       this.you.a.cheer = 2;
       Snd.sfx.land(14);
       if (w.name === 'You') {
-        this.coins(3);
+        const paid = this.pay(3);
         this.save.stats.wins++;
-        if (this.you.data) {
+        if (this.you.data && !this.you.data.house) {
           this.you.data.bond += 8;
           this.wishEvent(this.you.data, { type: 'win' });
         }
-        this.ui.stamp('You win', '+3 coins', 'win', 3);
+        this.ui.stamp('You win', paid, 'win', 3);
         this.ui.say(this.teo.name, `${this.you.data?.name || 'That ball'} carried you.`, 5);
       } else {
         if (w.ball && !w.ball.house) w.ball.bond += 8;

@@ -91,9 +91,9 @@ export class Dogs {
       x = g.cf.dares.find((q) => q[2].dog === id);
     if (!x || g.save.dares[x[0]]) return;
     g.save.dares[x[0]] = 1;
-    g.coins(x[3]);
+    const paid = g.pay(x[3]);
     sfx.coin();
-    setTimeout(() => g.ui.say('Dare done', `${x[1]}. +${x[3]} coin${x[3] > 1 ? 's' : ''}`), 1500);
+    setTimeout(() => g.ui.say('Dare done', `${x[1]}. ${paid}`), 1500);
   }
   /** which ball of the simulation is drawn as the one of this person */
   ballOf(k) {

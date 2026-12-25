@@ -416,12 +416,11 @@ export const Loop = {
     const S = this.save.stats,
       best = r.score > (S.run || 0);
     if (best) S.run = r.score;
-    const coin = Math.floor(r.score / 120);
-    if (coin) this.coins(coin);
+    const paid = this.pay(Math.floor(r.score / 120));
     this.persist();
     this.ui.stamp(
       best && r.score ? `${r.score}. New best!` : `${r.score} points`,
-      `${r.n} landed${coin ? `, +${coin} coin${coin > 1 ? 's' : ''}` : ''}. Best ${S.run || 0}. Press G to retry`,
+      `${r.n} landed${paid && `, ${paid}`}. Best ${S.run || 0}. Press G to retry`,
       best ? 'yes' : 'good',
       3,
     );

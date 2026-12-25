@@ -92,6 +92,13 @@
 .trips .here{align-self:flex-start;padding:.3rem .7rem .36rem .8rem;font:400 1rem/1.3 var(--show);--s:var(--slab-mint)}
 .trips .no{font-weight:700}
 .trips .row{margin:auto 0 0}
+/* Freeplay: the poster itself is the button */
+.free .trips{grid-template-columns:repeat(auto-fill,minmax(14rem,1fr));margin:.6rem 0 1.6rem}
+.free .town{--s:none;display:flex;flex-direction:column;width:100%;min-height:0;padding:0;text-align:left}.free .town::after{display:none}
+.free .town:is(:hover,:focus-visible) b{--s:var(--slab-butter)}
+.free .town[aria-pressed=true] b{--s:var(--slab-mint)}
+.free .town[aria-pressed=true] .poster{box-shadow:inset 0 0 0 .4rem var(--hot)}.free .town[aria-pressed=true] .poster svg{inset:.4rem;width:calc(100% - .8rem);height:calc(100% - .8rem)}
+.free .chips{margin:0 0 1.2rem}
 
 /* dares: a sticker book. Stuck in when you have done it, an empty place until then */
 .dares{list-style:none;margin:0;padding:.2rem 0 0;display:grid;grid-template-columns:repeat(auto-fill,minmax(10.4rem,1fr));gap:1.3rem 1.1rem}
