@@ -29,3 +29,12 @@ body.touch #call.edit .keys{gap:.35rem}
   body.touch #task,body.touch #stamp{top:calc(env(safe-area-inset-top) + 3.4rem)}
   body.touch #say{top:calc(env(safe-area-inset-top) + 3.6rem);max-width:34vw}
 }
+/* the opening menu on a phone on its side: the buttons beside the name, all of them in sight */
+@media(pointer:coarse) and (max-height:32rem) and (min-aspect-ratio:1/1){
+  #sheet.title>div{display:grid;grid-template-columns:minmax(0,1fr) max-content;align-content:center;align-items:center;column-gap:1rem;padding-block:.5rem}
+  #sheet.title .logo{width:100%;max-width:44vw}
+  #sheet.title>div>.menu{grid-area:1/2/span 4/3;grid-template-columns:auto auto;gap:.5rem 1.6rem;margin:0;justify-content:end}
+  #sheet.title .menu button{font-size:1.1rem;min-height:2.8rem;margin-left:0!important}
+  #sheet.title .menu .big{grid-column:1/-1;font-size:2rem;min-height:4rem}
+  #sheet.title .yours .pod{width:5.6rem;height:5.6rem}
+}
