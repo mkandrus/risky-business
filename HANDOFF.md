@@ -312,5 +312,7 @@ The owner liked it, and it is now one of two looks: `perugia_stone.py` dresses t
 
 **Dare runs in a room (25 December).** In free play everybody presses G for a run of their own, all at once. A dare travels as an ordinary called shot with `dare: 1` (begins a run) or `2` (goes on), thought up on the player's own computer (`dareStep`); points, misses and bests are in the shared rules (`s.runs` in `net/rules.js`), so all computers agree and latecomers have them. Board at the top (`ui.board`). PROTO is 5: everybody has to reload. Tried in two tabs: two runs at once, landed, missed, over. Test: `assets-src/dares-net.test.mjs`. Not in it: the extra for a perfect release or catch, which a run on your own has.
 
+**With the maps of Lil Rippers (25 December).** All seven new places load with a phone's light picture: 0.24 to 0.77M triangles, no heavier than the snow house. Tried in one room: a computer and a (made-up) phone vote at the front door of the snow house, both arrive inside, the phone by way of its restart; a dare run in the house. PROTO is 6. Not tried: a real phone in the new towns.
+
 **Next.** Read the panel from the phone. If the drawing is the limit: fewer shadow triangles (leaves), then a 9-tap shadow filter. If the program is: a time budget for the searches (`scan`, scouts, kids, risk). Loading: `slim()` in the Blender towns (0.25 s), plants and pieces of the built town.
 
