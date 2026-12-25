@@ -39,6 +39,127 @@ const RIDES = {
   ],
   cat: ["to be the cat's", 'It goes quiet when something purrs.', 'It asked what the cat does with balls.'],
 };
+/** things in the other towns a ball can have heard about: [surface, what it calls it, why, first hint, second hint].
+ *  The other towns aren't loaded, so this is a short list by hand. secrets.test.mjs checks that everything on it is really there */
+export const ELSEWHERE = {
+  valparaiso: [
+    [
+      'bus',
+      'the 802',
+      'I hear it stops for nobody. I would like to be nobody.',
+      'It listens for engines.',
+      'It asked what a trolleybus is.',
+    ],
+    [
+      'ascensor',
+      'the cable car',
+      'A house that goes up and down all day. I have to see it.',
+      'It leans when a street goes uphill.',
+      'It asked if a house can be on rails.',
+    ],
+    [
+      'gull',
+      'the concrete gull',
+      'A bird that stays. You can trust a bird like that.',
+      'It is polite to pigeons.',
+      'It asked if there are birds that never leave.',
+    ],
+    [
+      'whale',
+      'the whale wall',
+      'I have only ever met small animals.',
+      'It wants to know the biggest thing there is.',
+      'It asked if a whale would notice.',
+    ],
+    [
+      'hull',
+      'an upturned boat',
+      'It is having a rest. I would knock politely.',
+      'It asks what boats do on their day off.',
+      'It asked if a boat floats upside down.',
+    ],
+  ],
+  bangkok: [
+    [
+      'tuk',
+      'a tuk-tuk',
+      'Three wheels. I have one side. We should talk.',
+      'It hums like a small engine.',
+      'It asked what has three wheels and never stops talking.',
+    ],
+    [
+      'boat',
+      'a longtail boat',
+      'Somebody said they are louder than they are long.',
+      'It asks which way a river goes.',
+      'It asked if boats get out of the way.',
+    ],
+    [
+      'elephant',
+      'a stone elephant',
+      'They say it never forgets. I would like somebody to not forget me.',
+      'It is trying to remember everything.',
+      'It asked if stone can have a trunk.',
+    ],
+    [
+      'drum',
+      'a temple drum',
+      'One bounce, and everybody knows.',
+      'It taps on things and waits.',
+      'It asked what the deepest sound is.',
+    ],
+    [
+      'cart',
+      'a pad thai cart',
+      'I hear everything there is thrown in the air and caught.',
+      'It gets restless before dinner.',
+      'It asked what tamarind is.',
+    ],
+  ],
+  perugia: [
+    [
+      'fountain',
+      'a fountain',
+      'Water that stays where it is. That I would trust.',
+      'It likes a square with nothing to do.',
+      'It asked who left the water on.',
+    ],
+    [
+      'griffin',
+      'a griffin',
+      'Half this and half that, and nobody asks which.',
+      'It does not mind being two things.',
+      'It asked what you get if a lion has wings.',
+    ],
+    [
+      'vespa',
+      'a scooter',
+      'It is named after a wasp and nobody runs away.',
+      'It makes a small noise going round corners.',
+      'It asked if wasps can be parked.',
+    ],
+    [
+      'olive',
+      'an olive tree',
+      'It is older than every ball there has ever been.',
+      'It is quiet near anything old.',
+      'It asked how long a tree remembers.',
+    ],
+    [
+      'clock',
+      'a town clock',
+      'I want to be on time for once.',
+      'It asks what time it is, and then why.',
+      'It asked who winds up a whole town.',
+    ],
+  ],
+};
+/** going somewhere on board, together. Met by { type: 'rode', place }, sent when a ride ends with the ball still yours */
+export const RIDE = {
+  valparaiso: ['the 802', 'It likes to sit at the back.', 'It asked what one says to a bus driver.'],
+  bangkok: ['the skytrain', 'It wants to see over the wires.', 'It asked if a train can be above the traffic.'],
+  perugia: ['the MiniMetrò', 'It likes small rooms.', 'It asked who drives when nobody drives.'],
+};
 /** a name that means something: [pattern, deeds or rides it pulls towards, what the ball says about it] */
 const NAMES = [
   [
@@ -48,7 +169,7 @@ const NAMES = [
   ],
   [
     /sea|wave|nemo|moby|marin|ocean|\bmar\b|fish|splash|titanic|river|swim|sail/i,
-    ['sea', 'boat'],
+    ['sea', 'boat', 'ocean'],
     'You named me after it, you know.',
   ],
   [
@@ -69,7 +190,7 @@ const NAMES = [
   ],
   [
     /speed|flash|turbo|zoom|bolt|rapid|racer|vroom|taxi|driver|bus\b/i,
-    ['moving', 'far', 'bus', 'tuk'],
+    ['moving', 'far', 'bus', 'tuk', 'rode'],
     'I have a name to live up to.',
   ],
   [
@@ -80,7 +201,7 @@ const NAMES = [
   [/tiny|mini|peque|little|small|pip\b|dot\b|speck/i, ['far', 'high', 'count'], 'Small name. Big plans.'],
   [
     /marco|polo|magellan|gulliver|travel|passport|columb|amelia/i,
-    ['see', 'back', 'mobile'],
+    ['see', 'back', 'mobile', 'there', 'rode'],
     'Guess who I am named after.',
   ],
   [/sleep|nap|lazy|zen|calm|dozy|pillow/i, ['walk', 'stroll', 'home'], 'I am not in a hurry. It is my whole name.'],
@@ -110,7 +231,7 @@ const KINDS = {
   critter: ['found', 'pond'],
   starry: ['high'],
 };
-const QUIET = ['walk', 'stroll', 'home', 'back', 'found', 'see', 'mark', 'parent'];
+const QUIET = ['walk', 'stroll', 'home', 'back', 'found', 'see', 'mark', 'parent', 'ocean', 'rode'];
 
 /** Every dream this ball could have right now.
  *  c: { place, surf, here: surfaces of this town, moving, cups, roofs, stairs, marks, parent, balls, wins } */
@@ -329,6 +450,34 @@ export function options(d, c) {
       why: 'Somebody in the machine came from there. They never stopped talking about it.',
       hints: ['It asked what is behind the hills.', `It has started saying "${town(p)}" for no reason.`],
     });
+  /* things it has only heard about, in towns you would have to go to */
+  for (const [p, things] of Object.entries(ELSEWHERE).filter(([p]) => p !== P))
+    for (const [id, it, why, ...hints] of things)
+      if (!s.seen?.[p]?.[id])
+        add('there', 4 / things.length, {
+          deed: 'touch',
+          id,
+          place: p,
+          t: `to bounce off ${it}, in ${town(p)}`,
+          why,
+          hints,
+        });
+  if (P !== 'valparaiso')
+    add('ocean', 0.9, {
+      deed: 'ocean',
+      place: 'valparaiso',
+      t: `to see the ocean, in ${town('valparaiso')}, and come home again`,
+      why: 'Everybody who went to look stayed there. I only want to look.',
+      hints: ['It thinks puddles are a start.', 'It asked how much water there is, all together.'],
+    });
+  for (const [p, [it, ...hints]] of Object.entries(RIDE))
+    add('rode', 0.45, {
+      deed: 'rode',
+      place: p,
+      t: `to ride ${it} with you, in ${town(p)}`,
+      why: 'Sitting next to each other, going somewhere, not saying much.',
+      hints,
+    });
   add('found', 0.5, {
     deed: 'found',
     secs: 30,
@@ -498,6 +647,13 @@ const OLD = {
 };
 /** the dream it has told you, or null */
 export const dreamOf = (d) => (d.dream ? d.wish || OLD[d.dream] || null : null);
+/** a dream that costs you the ball makes it a relic. Somebody picking it up from a carousel is not what it dreamed of */
+export const isRelic = (d) =>
+  d.state === 'relic' ||
+  (!!d.dreamed &&
+    (['sea', 'chapel'].includes(dreamOf(d)?.cost)
+      ? d.state === dreamOf(d).cost
+      : dreamOf(d)?.cost === 'bus' && !['pocket', 'left', 'abandoned', 'claimed', 'sea', 'chapel'].includes(d.state)));
 /** does going like this cost you the ball and make its dream come true? how: 'sea', or what it left on */
 export const wantsToGo = (d, how) => {
   const w = !d.dreamed && dreamOf(d);
@@ -511,7 +667,8 @@ export const wantsToGo = (d, how) => {
 
 /** did this make the dream come true?
  *  e: { type: 'shot', place, hits, back, air, far, steps, from, into, moving } | { type: 'walk', n, m } | { type: 'found', secs }
- *     | { type: 'bounce', place } | { type: 'near', what: 'machine' | 'mark' | 'parent', id, kind, place } | { type: 'win' } */
+ *     | { type: 'rode', place }: you two came off a bus or a train together
+ *     | { type: 'bounce', place } | { type: 'near', what: 'machine' | 'mark' | 'parent' | 'ocean', id, kind, place } | { type: 'win' } */
 export function met(w, e) {
   if (!w || w.cost) return false;
   const has = (id) => e.hits.some((h) => covers(id, h) || parent(h) === id),
@@ -555,6 +712,10 @@ export function met(w, e) {
       return e.type === 'near' && e.what === 'mark' && e.id === w.mark && e.kind === (w.kind || 'lost');
     case 'parent':
       return e.type === 'near' && e.what === 'parent' && e.id === w.id;
+    case 'ocean':
+      return e.type === 'near' && e.what === 'ocean' && here;
+    case 'rode':
+      return e.type === 'rode' && here;
     case 'win':
       return e.type === 'win';
   }

@@ -27,6 +27,7 @@ export class UI {
     $('#load .bar i').style.width = k * 100 + '%';
     if (t) $('#lt').textContent = t;
     $('#load').classList.toggle('gone', k >= 1);
+    this.gate?.progress(k, t);
   }
   /** people wait for each other to finish, within reason */
   say(who, text, s = 3.6) {
@@ -49,8 +50,9 @@ export class UI {
     e.className = 'on ' + kind;
     this.stampT = s;
   }
+  /** gate: the airport, while you are in it (transit/airport.js) */
   get el() {
-    return $('#sheet');
+    return this.gate?.el || $('#sheet');
   }
   /** show controller buttons in the hints, or keys, whichever was touched last */
   usePad(on) {
@@ -332,7 +334,7 @@ export class UI {
     return e;
   }
   get open() {
-    return !$('#sheet').hidden;
+    return !!this.gate || !$('#sheet').hidden;
   }
   spec(info, onReact) {
     const e = $('#spec');

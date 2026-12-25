@@ -7,7 +7,7 @@ import { sentence } from './shots.js';
 import { Danger, Spot, Aim, dangerWord, dangerStep } from './danger.js';
 import { level } from './ui.js';
 import { PLACES } from './places.js';
-import { dreamUp, dreamOf, met, notYetDone } from './secrets.js';
+import { dreamUp, dreamOf, met, notYetDone, isRelic } from './secrets.js';
 import { story, how as howLost, last } from './goodbyes.js';
 import { solve } from './shots.js';
 import {
@@ -31,13 +31,7 @@ const MOST = 5; /* risky shots remembered */
 
 export const knows = (d) => level(d.bond) >= 1;
 export const inBag = (save) => save.balls.filter((b) => b.state === 'pocket');
-/** a dream that costs you the ball makes it a relic */
-export const isRelic = (d) =>
-  d.state === 'relic' ||
-  (!!d.dreamed &&
-    (['sea', 'chapel'].includes(dreamOf(d)?.cost)
-      ? d.state === dreamOf(d).cost
-      : dreamOf(d)?.cost === 'bus' && !['pocket', 'left', 'abandoned', 'sea', 'chapel'].includes(d.state)));
+export { isRelic };
 
 export const Story = {
   // ---------- risk ----------
@@ -101,6 +95,8 @@ export const Story = {
       s.met[id] = 1;
       this.wishEvent(k.data, { type: 'bounce', place: id });
     }
+    /* down by the water, close enough to smell it */
+    if (k.data.wish?.deed === 'ocean' && this.byWater(k.a.pos)) this.wishEvent(k.data, { type: 'near', what: 'ocean' });
     /* one throw is only worth so much, however long the ball rattles about. Bouncing along is counted in bouncing.js */
     k.bounced = (k.bounced || 0) + EVERYDAY.bounce;
     if (k.st !== 'dribble' && k.bounced <= EVERYDAY.throwMost) grow(k.data, { known: EVERYDAY.bounce });
@@ -112,6 +108,10 @@ export const Story = {
       if (s.days === 3) this.quiet(k.data, 'days', `A third day with ${k.data.name}.`);
       s.taps = 0;
     }
+  },
+  /** standing on something with the sea right below it */
+  byWater(p) {
+    return !!this.cf.sea && this.cf.seaY > -20 && Math.abs(p.y - this.cf.seaY) < 2.5;
   },
   /** a throw is over: what it did for the two of you, and what is worth remembering */
   storyShot(k, did, { style, called, ok }) {
@@ -512,7 +512,11 @@ export const Story = {
       d.lostAt = d.wait?.at;
       d.bye = `You let it go. ${this.lastStory(d, 'abandoned')}`;
       delete d.wait;
-    } else this.save.balls = this.save.balls.filter((b) => b !== d);
+    } else {
+      /* no name left, but it still lies in the pile at the airport */
+      this.save.balls = this.save.balls.filter((b) => b !== d);
+      this.save.strangers = (this.save.strangers || 0) + 1;
+    }
     if (this.save.fav === d.id) this.save.fav = null;
     this.waitClear(d);
     this.persist();
@@ -527,12 +531,17 @@ export const Story = {
       }
     this.waiting = (this.waiting || []).filter((w) => !w.off);
   },
-  /** once per visit: put them out where you left them. They are always there, until you come back or abandon them */
+  /** once per visit: put them out where you left them. Not the ones somebody moved this time (away, decided on
+   *  the way here: transit/baggage.js), nor the ones a station keeps in its lost property (office) */
   waitSet(just) {
     if (!just) this.waitClear();
     this.waitFor = this.save;
     /* just: only this one, put down a moment ago. It stays put until you have walked away and come back */
-    const here = just ? [just] : this.save.balls.filter((b) => b.state === 'left' && b.wait?.at === this.place.name);
+    const here = just
+      ? [just]
+      : this.save.balls.filter(
+          (b) => b.state === 'left' && b.wait?.at === this.place.name && !b.wait.away && !b.wait.office,
+        );
     here.forEach((d, i) => {
       const r = traitOf(d).r,
         s = this.cf.start[0],
