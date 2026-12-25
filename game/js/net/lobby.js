@@ -18,6 +18,7 @@ import { MODES, HERE, text } from './clean.js';
 import { all, known, carry, find } from './cast.js';
 import { family, familyBall } from '../balls/family.js';
 export const MODE_NAMES = { free: 'Free play', catch: 'Catch', horse: 'R-I-S-K-Y' };
+const homely = (h) => /^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(h);
 const CODE = /^[A-Z]{4,5}$/, // four letters. Five: from an older server
   DIRECT = 12000; // ms to try without a detour through the server
 /** where a new room plays: here, or the last town if you are on board, in the baggage hall or in Rome */
@@ -391,7 +392,7 @@ export class Lobby {
     if (/^https:\/\/[\w.-]+$/.test(q?.url || '') && /^[\w-]+$/.test(q.key || ''))
       return { url: `${q.url}/?room=${code}&key=${q.key}`, reach: 'away' };
     if (own && this.s.lan?.length) return { url: `${this.s.lan[0]}/?room=${code}`, reach: 'home' };
-    const near = /^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(h);
+    const near = homely(h);
     return { url: `${location.origin}/?room=${code}`, reach: own ? 'here' : near ? 'home' : 'away' };
   }
   async copy() {
@@ -480,7 +481,8 @@ export class Lobby {
           mail.close();
           f(v);
         },
-        t = setTimeout(() => (end(no, new Error('No answer.')), l.close()), DIRECT); // in this order: closing it says 'left'
+        // at home a direct connection is there at once or not at all
+        t = setTimeout(() => (end(no, new Error('No answer.')), l.close()), homely(location.hostname) ? 4000 : DIRECT); // in this order: closing it says 'left'
       mail.on = (_, m) => l.hear(m).catch((e) => console.warn('net:', e.message));
       mail.onend = (w) => ((mail.gone = true), l.open || end(no, new Error(w)));
       l.onclose = (w) => end(no, new Error(w === 'could not connect' ? 'Your networks block a direct connection.' : w));
@@ -504,9 +506,19 @@ export class Lobby {
       } catch {}
       this.sit(l, { again: () => this.dial(code), token: kept?.code === code ? kept.token : null });
       this.s.code = code;
+      this.address(code); // a phone that throws the page away while locked opens it again, and is back in the room
     } catch (e) {
       this.fail(e.message);
     }
+  }
+  /** the room I am a guest in stands in the address, and leaves it with me */
+  address(code) {
+    const u = new URL(location.href);
+    if (!code && !u.searchParams.has('room')) return;
+    if (code) u.searchParams.set('room', code);
+    else u.searchParams.delete('room');
+    u.searchParams.delete('table');
+    history.replaceState(history.state, '', u);
   }
   sit(l, o) {
     this.newRoom({ host: false, ...o });
@@ -627,6 +639,7 @@ export class Lobby {
     this.far = false;
     this.waiting?.close();
     this.waiting = null;
+    this.address('');
     Object.assign(this.s, { screen: 'home', busy: '', code: '', links: [], link: null, invite: '', error: why || '' });
     if (why) this.shown = true;
     if (this.shown) this.redraw();

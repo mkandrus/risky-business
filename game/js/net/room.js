@@ -623,20 +623,32 @@ export class Room {
         G.alone = true;
       }
     }
-    if (!G.tried && this.o.again && G.why !== 'bye' && (!this.o.spare || now - G.at > 2500 || G.still || G.alone)) {
+    // a phone that just woke has no network yet: keep trying for a while
+    if (
+      !G.tried &&
+      this.o.again &&
+      now >= (G.next || 0) &&
+      G.why !== 'bye' &&
+      (!this.o.spare || now - G.at > 2500 || G.still || G.alone)
+    ) {
+      // prettier-ignore
       G.tried = true;
       this.o.again().then(
         (l) => {
           if (this.over || this.hosting) return l?.close();
           if (!l) return G.alone || this.finish('The connection to the host was lost.');
+          if (this.gone !== G) return l.close();
           this.gone = null;
           this.session && (this.session.paused = false);
           this.link(l);
         },
-        () => G.alone || this.finish('The connection to the host was lost.'),
+        () => {
+          if (this.clock() - G.at < 25000) (G.tried = false), (G.next = this.clock() + 2000);
+          else if (!G.alone) this.finish('The connection to the host was lost.');
+        },
       );
     }
-    if (now - G.at > (G.tried ? 30000 : 7000))
+    if (now - G.at > (G.tried || G.next ? 30000 : 7000))
       this.finish(G.why === 'bye' ? 'The host ended the game.' : 'The connection to the host was lost.');
   }
   /** numbers the host has changed from normal, for the lobby to show */
