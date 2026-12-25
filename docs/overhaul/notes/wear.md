@@ -49,6 +49,7 @@ One person is one file, `game/js/cast/pNN.js`. This work owns `hair`, `body` (no
 - Cloth thinner than a piece's `cell` vanishes
 - The hem of a cropped jacket is as high as the wrists: `make()` in `tops.js` keeps it from cutting the cuffs
 - Above 1.37 m the head keeps its own shape: `shape()` in `rig.js`. Without that, broad shoulders dent a bald head
+- The arm part of `shape()` fades out between 1.30 and 1.34 m. Without that, broad shoulders pull the corners of the jaw out into spikes, worst on p09 (25 mm). See it with `PACK=1 node tools/body/view.js out.png heads p09`
 
 ## Next
 - The street still draws the three old figures (`people.js`). The new people appear there once `swarm/motion` is joined; until then only the select screen shows them

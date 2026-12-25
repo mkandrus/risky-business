@@ -22,6 +22,8 @@ Branch `swarm/both`: everything of `main` at `9ad840c`, with our versions leadin
 **Keys:** Z slides and lets go of an edge, Q only bounces, E asks who saw your ball. In the snow garden a dog may bring a lost ball before anybody has to ask.
 **Climbing (`sim/mover.js`):** a low wall is a wall until you jump at it or sprint. Hanging, Space goes up onto the edge, over a thin wall if there is ground within 5 m, or on to the next edge up to 1.7 m above. Nothing pulls you up by itself. About three edges in four in the towns are window sills with nowhere to go; there the hint says only "Let go".
 
+**Lou's jaw (25 December, branch `lou-jaw`):** the spikes beside the jaw of p09 are gone, and the smaller ones on p06, Raul and Lucho. One line in `shape()`, `body/rig.js`. Clothes of the players did not move. Checked: pictures, Lou in the game in a browser. Pictures of the five townspeople it moved most look right too.
+
 **Open tests:** `clear.test` (arms and sleeves a little too close to the body for six of the first eight people on this Mac). `tools/look.mjs` needs Chrome: set `CHROME` to its path.
 
 **Next:** wall runs, wall kicks, poles, climbing camera · dogs: tug and digging · an editor in the game and a gym · the new look for Bangkok, Perugia and the chapel · catch grades.

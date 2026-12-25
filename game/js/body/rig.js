@@ -336,7 +336,8 @@ export function shape(P, i, { weight: b = 0, shoulders: sh = 0, neck: nk = 0 }) 
   if (y < 0.12 || y > 1.37) return;
   const [s] = arm(x, y),
     [d] = armSide(X, y),
-    a = smooth(-0.03, 0.03, d);
+    // up at the jaw this fades out: its corner is as far out as a shoulder, and broad shoulders tore it into spikes (p09, p06)
+    a = smooth(-0.03, 0.03, d) * smooth(1.34, 1.3, y);
   let ax = 0,
     az = 0,
     ay = y,
