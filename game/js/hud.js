@@ -11,6 +11,7 @@ import * as Snd from './audio.js';
 import { esc } from './ui.js';
 import { seeing } from './bond.js';
 import { PLACES } from './places.js';
+import { fareOf, openTown } from './fares.js';
 import { clamp } from './util.js';
 import { spots } from './parts.js';
 import { bagHtml, bindControls, about, lookOf, textSize, SIZES, DOORS } from './ui/bag.js';
@@ -93,7 +94,8 @@ export const Hud = {
     this.bindRows(e);
     bindControls(e);
   },
-  journal() {
+  /** at: the page to open it on */
+  journal(at) {
     hints.did('bag');
     if (this.net) return this.net.menu();
     if (this.sneak?.done || (this.me.data && this.me.st !== 'hand' && !this.searching()) || this.me.pend) return;
@@ -108,7 +110,7 @@ export const Hud = {
         },
         'wide',
       );
-    tabs(e, 'bag');
+    tabs(e, 'bag', typeof at === 'string' ? at : undefined);
     const show = (id) => {
       const b = S.balls.find((q) => q.id === id),
         a = e.querySelector('.about');
@@ -148,6 +150,23 @@ export const Hud = {
         }),
     );
     this.bindSettings(e);
+    // paying for the way to a new town, once. The second press pays
+    e.querySelectorAll('[data-open]').forEach(
+      (b) =>
+        (b.onclick = () => {
+          const id = b.dataset.open;
+          if (!b.dataset.sure) {
+            b.dataset.sure = 1;
+            b.textContent = `Pay ${fareOf(id)}?`;
+            return void Snd.sfx.tick();
+          }
+          if (!openTown(S, id)) return;
+          this.persist();
+          Snd.sfx.coin();
+          this.journal('places');
+          this.ui.el.querySelector(`[data-t="${id}"]`)?.focus();
+        }),
+    );
     e.querySelectorAll('[data-t]').forEach(
       (b) =>
         (b.onclick = () => {

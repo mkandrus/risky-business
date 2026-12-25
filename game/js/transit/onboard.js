@@ -649,7 +649,7 @@ export class Onboard {
   }
   leave() {
     if (this.held) return void this.tell(`${this.held.l.p.name} still has your ball`);
-    const to = this.trip.to || Object.keys(LINES).find((c) => c !== this.city);
+    const to = this.trip.to || this.city; /* no trip: a script put you here */
     this.g.setOff(to, (pack) => {
       pack();
       next = null;

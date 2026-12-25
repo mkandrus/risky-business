@@ -54,6 +54,7 @@ import { Locals } from './locals.js';
 import { Onboard, Transit } from './transit/onboard.js';
 import { Stranger } from './transit/stranger.js';
 import { rulesOf } from './modes.js';
+import { within } from './fares.js';
 import { Terminal } from './transit/terminal.js';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const fallOf = (b) => T.ball.gravity * b.grav; // how hard gravity pulls on this ball
@@ -306,7 +307,19 @@ export class Game {
   /** what something you did is worth. Pays it, and says so: '+2 coins', or '' where nothing is paid */
   pay(n) {
     if (!n || !this.rules.coins) return '';
+    const was = this.save.coins;
     this.coins(n);
+    const id = this.rules.fares && within(this.save, was);
+    if (id)
+      setTimeout(
+        () =>
+          this.ui.say(
+            this.voices()[0]?.name || 'Kieran',
+            `You could pay for ${PLACES[id].title} now. It is under Places.`,
+            5,
+          ),
+        4200,
+      );
     return `+${n} coin${n > 1 ? 's' : ''}`;
   }
   persist() {
@@ -822,7 +835,7 @@ export class Game {
         k.st = 'hand';
         k.a.hold = 1;
         k.sim = null;
-        this.closeCall(d, 'Pulled out of the water by hand', this.rescue(d, 12));
+        this.closeCall(d, 'You reached into the water and got it', this.rescue(d, 12));
         this.luck = null;
         this.persist();
         Snd.sfx.splash(1, 0);

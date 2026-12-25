@@ -11,33 +11,53 @@ const town = (id) => PLACES[id]?.title || 'that place',
   LOOK = ['mural', 'whale', 'catfish', 'griffin', 'elephant', 'naga', 'gull', 'cat', 'gallo', 'clock', 'fish'];
 /** ways to go that cost you the ball: [what it wants, first hint, second hint] */
 const RIDES = {
-  gutter: ['to find out what is under the city', 'It likes the sound of dripping.', 'It asked where the gutters go.'],
-  bus: ['to ride the 802 to the last stop', 'It waves at drivers.', 'It asked where the 802 goes at night.'],
+  gutter: [
+    'to find out what is under the city',
+    'It listens at every drain you pass.',
+    'It asked where the rain goes.',
+  ],
+  bus: ['to ride the 802 to the last stop', 'It always hears the bus before you do.', 'It asked where the 802 sleeps.'],
   larder: [
     'to find out what is inside an empanada',
-    'It sniffs at lunchtime.',
-    'It keeps asking what Rosa puts in them.',
+    'It gets restless when the snack stand opens.',
+    'It asked what Rosa puts in them, and who taught her.',
   ],
-  chute: ['to go through the wash, just once', 'It likes warm socks.', 'It asked where the laundry chute comes out.'],
+  chute: [
+    'to go through the wash, just once',
+    'It likes to lie on something warm.',
+    'It asked who all the socks belong to.',
+  ],
   tuk: [
-    'to leave in a tuk-tuk and never look back',
-    'It hums like a small engine.',
-    'It asked if the tuk-tuk takes passengers this size.',
+    'to get into a tuk-tuk and go as far as it goes',
+    'It turns towards small engines.',
+    'It asked how far a tuk-tuk goes before it comes back.',
   ],
-  boat: ['to take the longtail up the river', 'It listens to outboard motors.', 'It asked how far the longtail goes.'],
-  pond: ['to live with the temple turtles', 'It admires anybody slow.', 'It asked what turtles do all day.'],
-  soup: ['to be mistaken for a fish ball', 'It says it feels at home in soup.', 'It asked how hot the noodle soup is.'],
+  boat: [
+    'to take the longtail up the river',
+    'It can tell the boats apart by their engines.',
+    'It asked where the river was before it got here.',
+  ],
+  pond: [
+    'to live with the temple turtles',
+    'It likes to be put down in the shade.',
+    'It asked how old the biggest turtle is.',
+  ],
+  soup: [
+    'to end up in the noodle soup',
+    'It rolls towards the kitchen when it can.',
+    'It asked who comes to eat here so late.',
+  ],
   cellar: [
     'to spend a hundred years in a wine cellar',
-    'It likes the dark.',
-    'It asked what happens to things in cellars.',
+    'It likes the dark at the bottom of your pocket.',
+    'It asked how long wine has to wait.',
   ],
   mobile: [
     'to take the escalator and see where it stops',
-    'It stares at stairs that move.',
-    'It asked where the escalator ends.',
+    'It watches the people who come up the escalator.',
+    'It asked what is down there.',
   ],
-  cat: ["to be the cat's", 'It goes quiet when something purrs.', 'It asked what the cat does with balls.'],
+  cat: ["to be the cat's", 'It lies very still when the cat walks by.', 'It asked if the cat has anybody.'],
 };
 /** things in the other towns a ball can have heard about: [surface, what it calls it, why, first hint, second hint].
  *  The other towns aren't loaded, so this is a short list by hand. secrets.test.mjs checks that everything on it is really there */
@@ -46,175 +66,195 @@ export const ELSEWHERE = {
     [
       'bus',
       'the 802',
-      'I hear it stops for nobody. I would like to be nobody.',
-      'It listens for engines.',
-      'It asked what a trolleybus is.',
+      'It has gone up and down the same street for more than seventy years. I want to have touched it.',
+      'It listens when something big drives past.',
+      'It asked what a trolleybus holds on to.',
     ],
     [
       'ascensor',
       'the cable car',
-      'A house that goes up and down all day. I have to see it.',
-      'It leans when a street goes uphill.',
-      'It asked if a house can be on rails.',
+      'People ride it home when the hill is too steep for them. I like that somebody built that.',
+      'It gets heavier in your hand when you walk uphill.',
+      'It asked how old people get home up a hill.',
     ],
     [
       'gull',
       'the concrete gull',
-      'A bird that stays. You can trust a bird like that.',
-      'It is polite to pigeons.',
-      'It asked if there are birds that never leave.',
+      'It has sat out there in all that wind. Somebody should go and see it.',
+      'It watches birds until they are gone.',
+      'It asked if any of them stay.',
     ],
     [
       'whale',
       'the whale wall',
-      'I have only ever met small animals.',
-      'It wants to know the biggest thing there is.',
-      'It asked if a whale would notice.',
+      'I want to see how small you look next to it.',
+      'It likes it when you stand next to something tall.',
+      'It asked how many steps long a whale is.',
     ],
     [
       'hull',
       'an upturned boat',
-      'It is having a rest. I would knock politely.',
-      'It asks what boats do on their day off.',
-      'It asked if a boat floats upside down.',
+      'It took people out and brought them home, and now it lies in the sun. I want to say hello to it.',
+      'It likes to be set down on old wood.',
+      'It asked what happens to a boat that is too old to go out.',
     ],
   ],
   bangkok: [
     [
       'tuk',
       'a tuk-tuk',
-      'Three wheels. I have one side. We should talk.',
-      'It hums like a small engine.',
-      'It asked what has three wheels and never stops talking.',
+      'Whole families go by in them, laughing. I want to touch one while it goes past.',
+      'It turns towards small engines.',
+      'It asked how many people fit on three wheels.',
     ],
     [
       'boat',
       'a longtail boat',
-      'Somebody said they are louder than they are long.',
+      'Somebody ties fresh flowers to the front of every one. I want to see that from close by.',
       'It asks which way a river goes.',
-      'It asked if boats get out of the way.',
+      'It asked who the flowers on a boat are for.',
     ],
     [
       'elephant',
       'a stone elephant',
-      'They say it never forgets. I would like somebody to not forget me.',
-      'It is trying to remember everything.',
-      'It asked if stone can have a trunk.',
+      'They say elephants remember everybody. I would like to be one of the ones it remembers.',
+      'It likes things that a lot of hands have touched.',
+      'It asked if you can wear out a stone by stroking it.',
     ],
     [
       'drum',
       'a temple drum',
-      'One bounce, and everybody knows.',
+      'You feel it in your stomach before you hear it. I want to be the one who does that.',
       'It taps on things and waits.',
-      'It asked what the deepest sound is.',
+      'It asked how far away you can hear a drum.',
     ],
     [
       'cart',
       'a pad thai cart',
-      'I hear everything there is thrown in the air and caught.',
-      'It gets restless before dinner.',
-      'It asked what tamarind is.',
+      'They throw it up and catch it, all night long. I know somebody like that.',
+      'It wakes up when something is frying.',
+      'It asked what tamarind tastes like.',
     ],
   ],
   perugia: [
     [
       'fountain',
       'a fountain',
-      'Water that stays where it is. That I would trust.',
-      'It likes a square with nothing to do.',
-      'It asked who left the water on.',
+      'People sit there when they are waiting for somebody. I want to sit there with you.',
+      'It likes it when you sit down.',
+      'It asked where people wait for each other.',
     ],
     [
       'griffin',
       'a griffin',
-      'Half this and half that, and nobody asks which.',
-      'It does not mind being two things.',
-      'It asked what you get if a lion has wings.',
+      'It has watched over that town for hundreds of years. I want to see its face.',
+      'It holds still when somebody walks past at night.',
+      'It asked who looks after a town when everybody is asleep.',
     ],
     [
       'vespa',
       'a scooter',
-      'It is named after a wasp and nobody runs away.',
-      'It makes a small noise going round corners.',
-      'It asked if wasps can be parked.',
+      'Somebody rides it to work, and it waits for them all day in the same spot.',
+      'It looks at scooters that are parked by themselves.',
+      'It asked what a scooter does all day.',
     ],
     [
       'olive',
       'an olive tree',
-      'It is older than every ball there has ever been.',
-      'It is quiet near anything old.',
-      'It asked how long a tree remembers.',
+      'It was there before the road. I want to lie under it for a bit, with you next to me.',
+      'It gets quiet near trees.',
+      'It asked how old a tree can get.',
     ],
     [
       'clock',
       'a town clock',
-      'I want to be on time for once.',
-      'It asks what time it is, and then why.',
-      'It asked who winds up a whole town.',
+      'The whole town looks up at it. I want to look up at it with you.',
+      'It asks what time it is when you put it away.',
+      'It asked who climbs up there to wind it.',
     ],
   ],
 };
 /** going somewhere on board, together. Met by { type: 'rode', place }, sent when a ride ends with the ball still yours */
 export const RIDE = {
-  valparaiso: ['the 802', 'It likes to sit at the back.', 'It asked what one says to a bus driver.'],
-  bangkok: ['the skytrain', 'It wants to see over the wires.', 'It asked if a train can be above the traffic.'],
-  perugia: ['the MiniMetrò', 'It likes small rooms.', 'It asked who drives when nobody drives.'],
+  valparaiso: ['the 802', 'It likes to be near the window.', 'It asked where everybody is going with those bags.'],
+  bangkok: ['the skytrain', 'It wants to see over the wires.', 'It asked what the street looks like from above.'],
+  perugia: ['the MiniMetrò', 'It likes a small room with you in it.', 'It asked who is driving when nobody is.'],
 };
 /** a name that means something: [pattern, deeds or rides it pulls towards, what the ball says about it] */
 const NAMES = [
   [
     /michel|sistin|leonard|raphael|raffael|botticel|donatel|pope|papa\b/i,
     ['chapel'],
-    'With a name like mine, where else?',
+    'Somebody with my name has been there. I want to see what they saw.',
   ],
   [
     /sea|wave|nemo|moby|marin|ocean|\bmar\b|fish|splash|titanic|river|swim|sail/i,
     ['sea', 'boat', 'ocean'],
-    'You named me after it, you know.',
+    'You named me after water, and I have only ever looked at it.',
   ],
   [
     /moon|star|luna|\bsol\b|planet|cosm|rocket|space|astro|jupiter|saturn|sky|cloud|bird/i,
     ['high', 'far'],
-    'It is in the name.',
+    'You named me after something up there. I want to be nearer to it, for once.',
   ],
   [
     /pickle|empanad|plum|tofu|bun\b|taco|noodle|bean|loaf|biscuit|crumb|olive|avocad|dumpling|berry|melon|tangerine|mango|cookie|potato|cheese|egg|soup|pepper/i,
     ['food', 'larder', 'soup'],
-    'You named me after food. What did you expect?',
+    'I think you were hungry when you named me. I have been curious ever since.',
   ],
-  [/captain|capit|pirate|sailor|admiral/i, ['bell', 'sea', 'boat'], 'A captain needs one of those.'],
+  [
+    /captain|capit|pirate|sailor|admiral/i,
+    ['bell', 'sea', 'boat'],
+    'You called me a captain. I want to do one thing a captain does.',
+  ],
   [
     /jefa|contessa|king|queen|duke|\bsir\b|se[ñn]or|princ|lady|baron|empress|royal/i,
     ['bell', 'look'],
-    'Somebody of my rank should be announced.',
+    'You gave me a big name. I want to stand up straight in front of somebody with it.',
   ],
   [
     /speed|flash|turbo|zoom|bolt|rapid|racer|vroom|taxi|driver|bus\b/i,
     ['moving', 'far', 'bus', 'tuk', 'rode'],
-    'I have a name to live up to.',
+    'You named me after something fast. I want to show you.',
   ],
   [
     /ghost|casper|shadow|ninja|houdini|spy|secret|waldo|wally/i,
     ['found', 'cellar'],
-    'Somebody called that should be hard to find.',
+    'You named me after somebody who hides. I want to know if you would still find me.',
   ],
-  [/tiny|mini|peque|little|small|pip\b|dot\b|speck/i, ['far', 'high', 'count'], 'Small name. Big plans.'],
+  [
+    /tiny|mini|peque|little|small|pip\b|dot\b|speck/i,
+    ['far', 'high', 'count'],
+    'You gave me a small name. I want to do something big with it while you watch.',
+  ],
   [
     /marco|polo|magellan|gulliver|travel|passport|columb|amelia/i,
     ['see', 'back', 'mobile', 'there', 'rode'],
-    'Guess who I am named after.',
+    'The one you named me after went everywhere. I have been as far as your pocket.',
   ],
-  [/sleep|nap|lazy|zen|calm|dozy|pillow/i, ['walk', 'stroll', 'home'], 'I am not in a hurry. It is my whole name.'],
-  [/whisker|gato|kitty|\bcat\b|paws|meow/i, ['look', 'cat'], 'Family matters.'],
-  [/sock|soap|bubble|wash/i, ['chute'], 'It would be like going home.'],
-  [/elvis|disco|mozart|\bdj\b|bach|beyonc|music|song|melod|bell/i, ['bell', 'noise'], 'I was made for a stage.'],
+  [
+    /sleep|nap|lazy|zen|calm|dozy|pillow/i,
+    ['walk', 'stroll', 'home'],
+    'You gave me a slow name, and it fits. I want a slow day with you.',
+  ],
+  [/whisker|gato|kitty|\bcat\b|paws|meow/i, ['look', 'cat'], 'You named me after a cat. I want to meet one.'],
+  [/sock|soap|bubble|wash/i, ['chute'], 'You named me after washing. I want to know what it is like in there.'],
+  [
+    /elvis|disco|mozart|\bdj\b|bach|beyonc|music|song|melod|bell/i,
+    ['bell', 'noise'],
+    'You named me after music. I want to make some.',
+  ],
   [
     /champ|winner|ali\b|rocky|pel[eé]|messi|ace\b|lucky|lucero/i,
     ['win', 'again'],
-    'Look at my name and tell me I am wrong.',
+    'You named me after somebody who wins. I want to try it with you.',
   ],
-  [/shy|quiet|silent|hush/i, ['stroll', 'home', 'back'], 'I would rather not make a fuss about it.'],
-  [/turtle|slow|snail/i, ['pond', 'walk'], 'You will understand when you are older.'],
+  [
+    /shy|quiet|silent|hush/i,
+    ['stroll', 'home', 'back'],
+    'You saw that I am quiet, and you called me that. I liked it.',
+  ],
+  [/turtle|slow|snail/i, ['pond', 'walk'], 'You named me after somebody slow. I have time, if you do.'],
 ];
 const KINDS = {
   eyeball: ['look', 'high', 'chapel'],
@@ -258,8 +298,8 @@ export function options(d, c) {
         id,
         place: P,
         t: `to bounce off ${L(id)} in ${T} once more`,
-        why: `It happened ${n === 1 ? 'once' : 'twice'}, and I still think about it.`,
-        hints: ['It keeps looking back at something.', `It keeps looking at ${L(id)}.`],
+        why: `It happened ${n === 1 ? 'once' : 'twice'}. I want it to happen again before we go.`,
+        hints: ['It keeps turning towards something behind you.', `It keeps turning towards ${L(id)}.`],
       });
     add('back1', 0.35, {
       deed: 'touch',
@@ -267,11 +307,8 @@ export function options(d, c) {
       back: 1,
       place: P,
       t: `to go off ${L(id)} in ${T}, thrown behind your back`,
-      why: `I have seen ${L(id)} from the front.`,
-      hints: [
-        'It wants to know what is behind you.',
-        `It asked if ${L(id)} looks different when you can't see it coming.`,
-      ],
+      why: 'You would not be able to see me. We would both have to trust it.',
+      hints: ['It likes it behind your back.', `It asked if you could find ${L(id)} without looking.`],
     });
     add('air', 0.3, {
       deed: 'touch',
@@ -280,8 +317,11 @@ export function options(d, c) {
       prove: { hits: [id], air: true },
       place: P,
       t: `to go off ${L(id)} in ${T} and be caught before touching the ground`,
-      why: 'The ground gets all the credit.',
-      hints: ['It holds its breath when it flies.', `It thinks ${L(id)} would be enough, without the ground.`],
+      why: `Only ${L(id)}, and then you.`,
+      hints: [
+        'It likes the part before it comes down.',
+        `It asked if there is a way from ${L(id)} straight back to you.`,
+      ],
     });
   }
   for (const id of fresh
@@ -293,8 +333,8 @@ export function options(d, c) {
       id,
       place: P,
       t: `to find out what ${L(id)} in ${T} feels like`,
-      why: `We have thrown at everything in ${T}, and never once at that.`,
-      hints: ['It says you keep missing something.', `It asked if ${L(id)} is hard or soft.`],
+      why: 'We walk past it every time.',
+      hints: ['It looks at something you always walk past.', `It asked what ${L(id)} feels like.`],
     });
   for (let i = 0; i < Math.min(4, known.length); i++) {
     const [a, b] = known.slice().sort(() => Math.random() - 0.5);
@@ -305,8 +345,8 @@ export function options(d, c) {
         prove: { hits: [a, b] },
         place: P,
         t: `to touch ${L(a)} and ${L(b)} in one throw`,
-        why: 'I like them both. They should meet.',
-        hints: ['It is trying to introduce two friends of it.', `It thinks ${L(a)} and ${L(b)} would get along.`],
+        why: 'When we are somewhere else, I want to remember them together.',
+        hints: ['There are two things here it likes, and it can not choose.', `It asked if ${L(a)} can see ${L(b)}.`],
       });
   }
   const best = s.shots.find((q) => q.h?.length && q.place && q.danger >= 3);
@@ -316,10 +356,10 @@ export function options(d, c) {
       ids: best.h,
       place: best.place,
       t: `to do it one more time in ${town(best.place)}: ${best.t}`,
-      why: 'That was the best day of my life, and it took four seconds.',
+      why: 'It took four seconds, and I still know all of it.',
       hints: [
-        'It hums when it thinks about one of your throws.',
-        `It keeps saying "${town(best.place)}" in its sleep.`,
+        'It goes back to one of your throws, again and again.',
+        `It asked if you remember that throw in ${town(best.place)}.`,
       ],
     });
   const bells = c.here.filter((id) => BELLS.includes(id));
@@ -328,16 +368,16 @@ export function options(d, c) {
       deed: 'thing',
       ids: BELLS,
       t: 'to ring something so loud the whole street looks up',
-      why: 'Everybody should know I was here.',
-      hints: ['It goes very still when a bell rings.', 'It asked what the loudest thing in town is.'],
+      why: 'I want them to look up and see the two of us.',
+      hints: ['It goes very still when a bell rings.', 'It asked who the bells are for.'],
     });
   if (c.here.includes('boombox'))
     add('noise', 0.4, {
       deed: 'thing',
       ids: ['boombox'],
       t: 'to hit the boombox right on the beat',
-      why: 'I have been counting it in.',
-      hints: ['It bounces in time with something.', 'It asked who chooses the music.'],
+      why: 'I have heard that song so often. I want to be in it once.',
+      hints: ['It bounces in time with the music.', 'It asked who chooses the songs.'],
     });
   const food = c.here.filter((id) => ok(id) && FOOD.includes(id)),
     look = c.here.filter((id) => ok(id) && LOOK.includes(id));
@@ -347,8 +387,8 @@ export function options(d, c) {
       id: food[0],
       place: P,
       t: `to bounce off ${L(food[0])} in ${T} and smell of it for a week`,
-      why: 'It smells wonderful from the pocket.',
-      hints: ['It gets restless before lunch.', `It asked what they sell at ${L(food[0])}.`],
+      why: 'I smell it from your pocket every time we go by.',
+      hints: ['It gets restless before lunch.', `It asked what they are making at ${L(food[0])}.`],
     });
   if (look.length) {
     const id = look[Math.floor(Math.random() * look.length)];
@@ -357,8 +397,8 @@ export function options(d, c) {
       id,
       place: P,
       t: `to say hello to ${L(id)} in ${T}, up close`,
-      why: 'We have been looking at each other for days.',
-      hints: ['It thinks somebody is watching you two.', `It is sure ${L(id)} winked.`],
+      why: 'We see each other every day, and nobody has said anything yet.',
+      hints: ['It thinks somebody is watching the two of you.', `It asked if ${L(id)} can see it from there.`],
     });
   }
   for (const id of c.moving)
@@ -366,8 +406,8 @@ export function options(d, c) {
       deed: 'thing',
       ids: [id],
       t: `to bounce off ${L(id)} while it is moving`,
-      why: 'Standing still is for walls.',
-      hints: ['It watches everything that drives past.', `It asked if ${L(id)} ever stops.`],
+      why: 'It never stops for anybody. I want it to notice me, just once.',
+      hints: ['It watches everything that drives past.', `It asked where ${L(id)} is always going.`],
     });
   for (const id of c.cups.filter(ok))
     add('into', 0.5 / c.cups.length, {
@@ -375,8 +415,8 @@ export function options(d, c) {
       id,
       place: P,
       t: `to drop into ${L(id)} in ${T} and be fished out again`,
-      why: 'I like it when you come and get me.',
-      hints: ['It looks into everything that is open at the top.', `It asked how deep ${L(id)} is.`],
+      why: 'I like the moment when your hand comes in to get me.',
+      hints: ['It looks into everything that is open at the top.', `It asked if your arm is long enough for ${L(id)}.`],
     });
   const far = Math.min(24, Math.max(14, Math.round((s.far || 0) * 1.25)));
   add('far', 0.9, {
@@ -385,32 +425,32 @@ export function options(d, c) {
     t: `to fly ${far} metres and come home`,
     why:
       s.far > 5
-        ? `${Math.round(s.far)} is my best so far. I can feel there is more.`
-        : 'I have never been properly far away.',
-    hints: ['It likes the long way round.', `It asked how far ${far} metres is.`],
+        ? `${Math.round(s.far)} metres is the farthest I have been from you. I want to know if I can come back from more.`
+        : 'I have never been far away from you. I want to know what coming back is like.',
+    hints: ['It likes a long street.', `It asked if you could still see it from ${far} metres.`],
   });
   add('count', 0.6, {
     deed: 'count',
     n: known.length > 7 ? 4 : 3,
     t: `to touch ${known.length > 7 ? 'four' : 'three'} different things before being caught`,
-    why: 'One wall is just an appointment.',
-    hints: ['It never wants to stop at one wall.', 'It is making a list of things to touch.'],
+    why: 'I want to have met them all by the time I get back to you.',
+    hints: ['It never wants to stop at one wall.', 'It remembers everything it has touched today.'],
   });
   if (c.stairs)
     add('steps', 0.6, {
       deed: 'steps',
       n: 12,
       t: 'to go down twelve steps in one throw, and still be caught',
-      why: 'I counted them on the way up.',
-      hints: ['It keeps looking at the stairs.', 'It counted the steps. Twice.'],
+      why: 'You always carry me down. I want to go by myself, with you at the bottom.',
+      hints: ['It keeps looking at the stairs.', 'It counted the steps while you walked up.'],
     });
   if (c.roofs)
     add('high', 0.9, {
       deed: 'high',
       y: 4,
       t: 'to be thrown from up on a roof, and caught',
-      why: 'Everything I know, I know from below.',
-      hints: ['It looks up a lot, for a ball.', 'It asked who lives on the roofs.'],
+      why: 'I know this street from your hand. I want to see all of it at once.',
+      hints: ['It looks up a lot.', 'It asked what you can see from the roofs.'],
     });
   /* quiet ones */
   const row = Math.min(120, Math.max(25, Math.round((s.rhythm || 0) * 1.3)));
@@ -420,8 +460,8 @@ export function options(d, c) {
     t: `to be bounced ${row} times in a row, on a walk`,
     why:
       s.rhythm > 9
-        ? `We did ${s.rhythm} once. I was so close to falling asleep.`
-        : 'It is the only time I can hear myself think.',
+        ? `We did ${s.rhythm} once. I didn't want you to stop.`
+        : 'When you walk and bounce me I always know where you are.',
     hints: ['It likes it when nothing much happens.', 'It taps along when you walk.'],
   });
   const way = Math.max(80, Math.min(200, Math.round(((s.stroll || 0) * 1.4) / 10) * 10));
@@ -429,8 +469,8 @@ export function options(d, c) {
     deed: 'stroll',
     m: way,
     t: `to be walked ${way} metres without once getting away`,
-    why: 'Not everything has to be a throw.',
-    hints: ['It asked if you two could just walk.', 'It knows a long street when it sees one.'],
+    why: 'No walls and nobody watching. Only going somewhere with you.',
+    hints: ['It asked if the two of you could just walk.', 'It is calm when you have nowhere to be.'],
   });
   const born = d.born && PLACES[d.born]?.disp ? d.born : null;
   if (born)
@@ -438,8 +478,8 @@ export function options(d, c) {
       deed: 'home',
       place: born,
       t: `to go back to the machine in ${town(born)}, where it all began`,
-      why: 'I want to show the others how far one can get for a coin.',
-      hints: ['It remembers being one of many.', 'It asked if the machine misses it.'],
+      why: 'The others are still in there. I want them to see that somebody came for me.',
+      hints: ['It remembers being one of many.', 'It asked who has its place in the machine now.'],
     });
   const unseen = ['valparaiso', 'bangkok', 'perugia'].filter((p) => !s.places[p]);
   for (const p of unseen)
@@ -447,8 +487,8 @@ export function options(d, c) {
       deed: 'see',
       place: p,
       t: `to bounce in ${town(p)}`,
-      why: 'Somebody in the machine came from there. They never stopped talking about it.',
-      hints: ['It asked what is behind the hills.', `It has started saying "${town(p)}" for no reason.`],
+      why: 'Somebody in the machine came from there. They told us about it when it was dark.',
+      hints: ['It asks what comes after the last street.', `It says "${town(p)}" to itself, to hear how it sounds.`],
     });
   /* things it has only heard about, in towns you would have to go to */
   for (const [p, things] of Object.entries(ELSEWHERE).filter(([p]) => p !== P))
@@ -467,8 +507,8 @@ export function options(d, c) {
       deed: 'ocean',
       place: 'valparaiso',
       t: `to see the ocean, in ${town('valparaiso')}, and come home again`,
-      why: 'Everybody who went to look stayed there. I only want to look.',
-      hints: ['It thinks puddles are a start.', 'It asked how much water there is, all together.'],
+      why: 'Everybody who goes to look at it stays there. I want to look, and then go home with you.',
+      hints: ['It stops at every puddle.', 'It asked how much water there is, all together.'],
     });
   for (const [p, [it, ...hints]] of Object.entries(RIDE))
     add('rode', 0.45, {
@@ -484,9 +524,9 @@ export function options(d, c) {
     t: 'to be lost properly, and found by you',
     why:
       s.long > 10
-        ? `The last time you looked for me, it took ${Math.round(s.long)} seconds. I counted.`
-        : 'I would like to know if you would look.',
-    hints: ['It rolls behind things on purpose.', 'It asked how long you would look for it.'],
+        ? `The last time, you looked for ${Math.round(s.long)} seconds. I could hear your feet.`
+        : 'I want to know if you would come.',
+    hints: ['It likes to lie behind things.', 'It asked how long you would look.'],
   });
   const marks = (c.marks || []).filter((m) => m.kind === 'lost' && m.id !== d.id && m.name);
   if (marks.length) {
@@ -496,8 +536,8 @@ export function options(d, c) {
       mark: m.id,
       place: m.place,
       t: `to stand for a while where ${m.name} was lost, in ${town(m.place)}`,
-      why: `You never talk about ${m.name}.`,
-      hints: ['It asked who had its place before.', `It asked what ${m.name} was like.`],
+      why: `You never talk about ${m.name}. I would listen.`,
+      hints: ['It asked who was in your pocket before.', `It asked what ${m.name} was like.`],
     });
   }
   const old = (c.marks || []).find((m) => m.kind === 'left' && m.id === d.id);
@@ -508,8 +548,11 @@ export function options(d, c) {
       kind: 'left',
       place: old.place,
       t: `to go back to the spot in ${town(old.place)} where it waited for you`,
-      why: 'I want to see it now that I know how it ends.',
-      hints: ['It still knows how long it waited.', `It asked if the floor in ${town(old.place)} is still cold.`],
+      why: 'I lay there and did not know if you were coming. I want to stand there with you.',
+      hints: [
+        'There is one place it remembers better than the others.',
+        `It asked if you still know the spot in ${town(old.place)}.`,
+      ],
     });
   if (c.parent)
     add('parent', 3, {
@@ -517,13 +560,15 @@ export function options(d, c) {
       id: c.parent.id,
       t: `to meet ${c.parent.name}, in Rome`,
       why: 'Everybody says I bounce like somebody I have never met.',
-      hints: ['It asked whose scuff it was born with.', `It asked what ${c.parent.name} was like.`],
+      hints: ['It asked who it looks like.', `It asked what ${c.parent.name} was like.`],
     });
   add('win', 0.5, {
     deed: 'win',
     t: 'to win a match with you',
-    why: c.wins ? 'You did it with somebody else. I heard.' : 'I want to see their faces.',
-    hints: ['It has opinions about Juno.', 'It asked what the letters are for.'],
+    why: c.wins
+      ? 'You have won before, without me. I want to be the one in your hand.'
+      : 'I want to be in your hand when you win.',
+    hints: ['It goes quiet when somebody gets a letter.', 'It asked what you do when you win.'],
   });
   /* and the ones that cost you the ball */
   if (c.water)
@@ -531,8 +576,8 @@ export function options(d, c) {
       cost: 'sea',
       t: 'to float away and find out where the water goes',
       why: s.saved
-        ? `You pulled me out ${s.saved === 1 ? 'once' : `${s.saved} times`}. It was warm, you know.`
-        : 'It never comes back. It must be good there.',
+        ? `You pulled me out ${s.saved === 1 ? 'once' : `${s.saved} times`}. It was quiet in there, and I keep thinking about it.`
+        : 'I hear it all day long. I want to go where it goes.',
       hints: ['It listens to the water.', 'It asked where the water goes.'],
     });
   for (const r of c.rides.filter((q) => RIDES[q]))
@@ -541,14 +586,14 @@ export function options(d, c) {
       ride: r,
       place: P,
       t: `${RIDES[r][0]}, in ${T}`,
-      why: 'You would know where I am. Mostly.',
+      why: 'You would have to let me go. I know that.',
       hints: RIDES[r].slice(1),
     });
   add('chapel', 0.08, {
     cost: 'chapel',
     t: 'to be left in the Sistine Chapel',
-    why: 'I hear it has the best ceiling in the world.',
-    hints: ['It keeps looking up.', 'It asked if ceilings can be famous.'],
+    why: 'Somebody stood up there with their head back and painted for four years. I want to stay and look at it.',
+    hints: ['It keeps looking up.', 'It asked how you paint a ceiling.'],
   });
   return out;
 }
@@ -588,7 +633,7 @@ export function notYetDone(w, d, place) {
       ...w,
       n,
       t: `to be bounced ${n} times in a row, on a walk`,
-      why: `We did ${s.rhythm} once. I was so close to falling asleep.`,
+      why: `We did ${s.rhythm} once. I didn't want you to stop.`,
     };
   }
   if (w.deed === 'stroll' && (s.stroll || 0) >= w.m) {
@@ -601,14 +646,14 @@ export function notYetDone(w, d, place) {
       ...w,
       n,
       t: `to fly ${n} metres and come home`,
-      why: `${Math.round(s.far)} is my best so far. I can feel there is more.`,
+      why: `${Math.round(s.far)} metres is the farthest I have been from you. I want to know if I can come back from more.`,
     };
   }
   if (w.deed === 'found' && (s.long || 0) >= w.secs)
     return {
       ...w,
       secs: more(s.long, 1.2, 90, 5),
-      why: `The last time you looked for me, it took ${Math.round(s.long)} seconds. I counted. I can do better.`,
+      why: `The last time, you looked for ${Math.round(s.long)} seconds. I could hear your feet.`,
     };
   if (w.deed === 'see' && s.places[w.place]) {
     const other = ['valparaiso', 'bangkok', 'perugia'].find((p) => !s.places[p]);
@@ -620,7 +665,7 @@ export function notYetDone(w, d, place) {
         deed: 'home',
         place: d.born,
         t: `to go back to the machine in ${town(d.born)}, where it all began`,
-        why: 'I have seen the rest now.',
+        why: 'We have been everywhere now. I want to see where it started.',
       };
     return {
       ...w,
@@ -629,7 +674,7 @@ export function notYetDone(w, d, place) {
       m: 100,
       place: undefined,
       t: 'to be walked 100 metres without once getting away',
-      why: 'I have seen everything. Now I would like to see it slowly.',
+      why: 'We went everywhere so fast. I want to go slowly now, with you.',
     };
   }
   return w;

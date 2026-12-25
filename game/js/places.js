@@ -124,17 +124,22 @@ export const PLACES = {
     where: 'The machine is on your right, by the brick house.',
     help: ['Neighbour', '¡Cuidado, cabros! Here.'],
     ride: {
-      bus: ['left on the 802', 'It rode off on the roof, down past the port. Somebody will find it.', 'z', 40],
+      bus: [
+        'left on the 802',
+        'It landed on the roof of the trolleybus, and the trolleybus drove on, down past the port.',
+        'z',
+        40,
+      ],
       larder: [
         'went in the empanadas',
-        'Through the hatch and into the kitchen of the snack stand. Rosa has not noticed. Somebody is going to bite it at lunch.',
+        'It went through the hatch, into the kitchen of the snack stand. Rosa was folding empanadas and did not see it.',
         'z',
         9,
         (s) => s.x < 0.93 && s.x > -0.5 && s.y > 0.9 && s.y < 2.2 && s.z > 9.8 && s.z < 12.2,
       ],
       chute: [
         'is in the wash',
-        'Down the laundry chute with somebody’s socks. Forty degrees, a long spin, and then a line in the sun over the port.',
+        'It went down the laundry chute with somebody’s socks. Later they will hang on a line in the sun, over the port.',
         'z',
         29,
         (s) => s.x > -9.2 && s.x < -8 && s.y < 0.9 && s.y > -1,
@@ -144,7 +149,7 @@ export const PLACES = {
     sea: 'the sea',
     dash: 'Run down the steps!',
     reach: (s) => s.z < 37.5,
-    lost: ['is at sea', 'The current took it out between the ships. It floats. It always floated.'],
+    lost: ['is at sea', 'The current took it out between the ships. You could see it for a while.'],
     grab: [3.4, -8],
     drift: (s, dt, t, L) => {
       s.x += s.vx * dt * 0.3;
@@ -248,23 +253,28 @@ export const PLACES = {
     where: 'Under the pink sign',
     help: ['Noodle auntie', 'ระวังหน่อยลูก! Here, take it.'],
     ride: {
-      tuk: ['left in a tuk-tuk', 'It is somewhere on Sukhumvit by now, seeing everything.', 'z', 27],
+      tuk: [
+        'left in a tuk-tuk',
+        'It dropped onto the back seat, and the driver pulled out into the traffic without looking round.',
+        'z',
+        27,
+      ],
       boat: [
         'took the longtail',
-        'It sat down in the boat like it had a ticket. Off down the canal, all the way to the river.',
+        'It came down in the longtail as the boat was leaving. You could see it on the floor boards until the bend.',
         'x',
         27,
       ],
       pond: [
         'belongs to the temple turtles',
-        'It sank between the lily pads and a turtle sat on it. She looks comfortable. She looks like she has always had it.',
+        'It sank between the lily pads. A turtle swam over and lay down on top of it, and stayed.',
         'x',
         14,
         (s) => Math.hypot(s.vx, s.vy, s.vz) < 1.2,
       ],
       soup: [
         'is in the noodle soup',
-        'Down the kitchen hatch, past the fish balls. Somebody downstairs is about to order the special.',
+        'It went down the hatch into the kitchen, where the big pots stand. Nobody down there heard you call.',
         'y',
         6.5,
         (s) => Math.abs(s.x + 9.9) < 0.75 && Math.abs(s.z + 7.5) < 0.75 && s.y < 7.5,
@@ -274,11 +284,8 @@ export const PLACES = {
     sea: 'the canal',
     dash: 'Get to the water steps!',
     reach: (s) => Math.abs(s.x) < 15,
-    lost: [
-      'went down the canal',
-      'Past the temples, under the bridges, out to the big river. It floats. It always floated.',
-    ],
-    over: ['went over the houses', ''],
+    lost: ['went down the canal', 'The canal took it past the temples and under the bridges, out to the big river.'],
+    over: ['went over the houses', 'It cleared the last roof. You waited, and did not hear it come down.'],
     grab: [2.9, 9],
     drift: (s, dt, t, L) => {
       s.z = damp(s.z, 6.7 - L * 0.22, 0.8, dt);
@@ -402,49 +409,49 @@ export const PLACES = {
     ride: {
       steps: [
         'went down to the valley',
-        'Under the little gate and on down the steps, one at a time, all the way to the olive trees. You could hear it for quite a while.',
+        'It went under the little gate and on down the steps, one at a time. You could hear it nearly to the olive trees.',
         'x',
         22.4,
         (s) => s.x < 0 && s.y < -4,
       ],
       cellar: [
         'went into the cellar',
-        'Twenty-eight steps and straight through the hatch. It is down among the wine barrels now, rolling slowly, in the dark, quite happy.',
+        'It went down twenty-eight steps and through the hatch. You heard it roll in the dark between the barrels, and stop.',
         'y',
         5,
         (s) => s.y < 0,
       ],
       valley: [
         'went over the wall',
-        'Off the terrace and into the valley. It is lying in a field now, looking up at Perugia. Not a bad view.',
+        'It is lying in one of the fields below the town. From up here you can’t see which.',
         'y',
         8,
         (s) => s.y < 0,
       ],
       mobile: [
         'took the escalator',
-        'Perugia really has escalators inside the hill. It stood on the right, like a local, and rode down to the bus station.',
+        'It rolled onto the escalator and rode down through the inside of the hill, all the way to the bus station.',
         'x',
         16.5,
         (s) => s.x > 0,
       ],
       drain: [
         'went down the drain',
-        'One plop, a long way down. These drains are older than most countries. It is somewhere under the town now.',
+        'It fell between the bars. It took a long time until you heard it land.',
         'y',
         1.2,
         (s) => s.y < 0,
       ],
       cat: [
         'belongs to the cat now',
-        'It rolled up against a paw. The paw closed. The cat looked at you the whole time.',
+        'It rolled up against the cat’s paw, and the cat put the paw on it. The cat looked at you the whole time.',
         'x',
         2.6,
         (s) => Math.hypot(s.vx, s.vy, s.vz) < 1.6,
       ],
       fumo: [
         'is in the soup',
-        'Down the chimney and into the convent kitchen. Thursday is bean soup. Today the beans are very round.',
+        'It went down the chimney, into the convent kitchen. On Thursdays they make bean soup there.',
         'y',
         6.6,
         (s) => s.y < 7.7 && s.x > 0,
@@ -455,7 +462,7 @@ export const PLACES = {
     dash: 'Run down the stair!',
     reach: () => false,
     lost: ['is gone', 'Nobody saw where it went.'],
-    over: ['went over the houses', ''],
+    over: ['went over the houses', 'It cleared the last roof. You waited, and did not hear it come down.'],
     grab: [0, -99],
     drift: () => {},
     danger: (s) =>
@@ -521,7 +528,7 @@ export const PLACES = {
     ride: {
       laundry: [
         'went out with the washing',
-        'Sixty degrees, two hours, with forty pairs of striped socks. Somewhere in this city is a very clean ball.',
+        'It landed in the basket, among forty pairs of striped socks, and somebody carried the basket away.',
         'z',
         18.7,
         (s) => s.y < 0.42 /* it is in the basket, not on the rim */,

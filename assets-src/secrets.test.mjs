@@ -2,8 +2,9 @@
 //   node assets-src/secrets.test.mjs          add `list` to read a page of dreams
 import assert from 'node:assert';
 import fs from 'node:fs';
-const { options, dreamUp, met, wantsToGo, dreamOf, notYetDone, isRelic, ELSEWHERE, RIDE } =
-    await import('../game/js/secrets.js'),
+const { options, dreamUp, met, wantsToGo, dreamOf, notYetDone, isRelic, ELSEWHERE, RIDE } = await import(
+    '../game/js/secrets.js'
+  ),
   { story, how, last } = await import('../game/js/goodbyes.js'),
   { PLACES } = await import('../game/js/places.js');
 const world = (id, o = {}) => {
@@ -207,28 +208,38 @@ if (process.argv.includes('list'))
 /* goodbyes */
 const say = (d, c, k) => [how(d, k), story(d, c), last(d, k)].join(' ');
 const stroll = say(lived(), { how: 'sea', place: 'valparaiso' }, { kind: 'stroll', n: 9, danger: 0 });
-assert(/only walking/.test(stroll) && !/knew the risk/.test(stroll), stroll);
+assert(/walking along together/.test(stroll), stroll);
 assert(
-  /knew the risk/i.test(
+  /off the drum and catch it/.test(
     say(lived(), { how: 'sea', place: 'bangkok' }, { kind: 'throw', danger: 6, shot: 'off the drum and catch it' }),
   ),
 );
-assert(!/knew the risk/i.test(say(lived(), { how: 'sea', place: 'bangkok' }, { kind: 'throw', danger: 1 })));
+assert(/three times/.test(story(lived({ saved: 3 }), { how: 'sea', place: 'bangkok' })));
+assert(!/out of the water/.test(story(lived({ saved: 3 }), { how: 'bus', place: 'bangkok' })), 'only where it is true');
 assert(
-  /three times|3 times/.test(story(lived({ saved: 3 }), { how: 'sea', place: 'bangkok' })) &&
-    /fourth/.test(story(lived({ saved: 3 }), { how: 'sea', place: 'bangkok' })),
-);
-assert(
-  /never told you/.test(
+  /hadn't told you yet\. It keeps looking up\./.test(
     story(lived({ secret: { t: 'x' }, said: 1, hint: 'It keeps looking up.' }), { how: 'bus', place: 'bangkok' }),
   ),
 );
 assert(
-  /same way/.test(
+  /Pa was lost here too/.test(
     story(lived(), { how: 'sea', place: 'bangkok', parent: { name: 'Pa', state: 'sea', lostAt: 'bangkok' } }),
   ),
 );
-assert(/only just met/.test(story(ball({ bond: 0 }), { how: 'sea', place: 'bangkok' })));
+assert(/only just got it/.test(story(ball({ bond: 0 }), { how: 'sea', place: 'bangkok' })));
+/* what docs/WRITING.md asks for: nothing that could be said about any ball, no comfort, no verdict */
+for (const place of ['valparaiso', 'bangkok', 'perugia'])
+  for (const q of [
+    ball({ bond: 0 }),
+    ball({ bond: 12 }),
+    lived(),
+    lived({ saved: 2, days: 6, waited: 'perugia', long: 40 }),
+  ])
+    for (const kind of ['stroll', 'dare', 'match', 'throw'])
+      for (const danger of [0, 6]) {
+        const t = say(q, { how: 'sea', place }, { kind, danger, n: 9, touched: 'the mural' });
+        assert(!/undefined|NaN|null|knew the risk|other balls|the point|Nobody|always|\.\./i.test(t), t);
+      }
 console.log(
   say(
     lived({ saved: 3 }),

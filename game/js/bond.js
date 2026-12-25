@@ -15,9 +15,9 @@ export function sides(d) {
 }
 /** balls want different things from you. It is in how they were made, so it never changes */
 export const NATURES = [
-  { id: 'easy', t: 'Easygoing. Happy either way', risk: 1, known: 1 },
-  { id: 'daring', t: 'Loves danger. Gets bored in a pocket', risk: 1.35, known: 0.65 },
-  { id: 'homely', t: 'Likes company more than danger', risk: 0.65, known: 1.35 },
+  { id: 'easy', t: 'Comes along, whatever you two do', risk: 1, known: 1 },
+  { id: 'daring', t: 'Wants to be thrown where it matters', risk: 1.35, known: 0.65 },
+  { id: 'homely', t: 'Would rather walk with you than be thrown', risk: 0.65, known: 1.35 },
 ];
 export const natureOf = (d) => NATURES[Math.abs(Math.floor(d.seed || 0)) % NATURES.length];
 export function grow(d, { risk = 0, known = 0 }) {

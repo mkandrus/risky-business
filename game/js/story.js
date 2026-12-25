@@ -33,6 +33,11 @@ const MOST = 5; /* risky shots remembered */
 export const knows = (d) => level(d.bond) >= 1;
 export const inBag = (save) => save.balls.filter((b) => b.state === 'pocket');
 export { isRelic };
+/** the third day you play with a ball */
+const thirdDay = (d) => {
+  const q = (d.scuffs || []).map((q) => q.s).find((s) => s && s !== 'something');
+  return q ? `The third day. ${d.name} still has the mark from ${q}.` : `The third day you took ${d.name} along.`;
+};
 
 export const Story = {
   // ---------- risk ----------
@@ -113,7 +118,7 @@ export const Story = {
       if (s.day) grow(k.data, { known: EVERYDAY.day });
       s.day = today;
       s.days = (s.days || 0) + 1;
-      if (s.days === 3) this.quiet(k.data, 'days', `A third day with ${k.data.name}.`);
+      if (s.days === 3) this.quiet(k.data, 'days', thirdDay(k.data));
       s.taps = 0;
     }
   },
@@ -200,15 +205,15 @@ export const Story = {
     if (l > s.lvl) {
       const more =
         seeing(d) > (s.see ?? 0)
-          ? `You can see further into ${d.name}'s bounces now`
+          ? `You can tell sooner where ${d.name} is going to land`
           : luckOf(d) > (s.luck ?? 0)
-            ? `The world is likelier to give ${d.name} back now`
+            ? `People know ${d.name} by now. They throw it back more often`
             : [
                 '',
-                `${d.name} is starting to trust you`,
-                `${d.name} would go anywhere with you`,
-                `${d.name} would pick you out of a crowd`,
-                `Nothing left to prove to ${d.name}`,
+                `You know the sound ${d.name} makes`,
+                `You could find ${d.name} in a full scrotum without looking`,
+                `You know every mark on ${d.name}`,
+                `You reach for ${d.name} before you think about it`,
               ][l];
       s.lvl = l;
       this.better(d);
@@ -219,8 +224,8 @@ export const Story = {
       this.ui.say(
         d.name,
         s.like > 0.8
-          ? 'You loved me before I even had a name. I noticed.'
-          : 'You shrugged when you met me. Look at us now.',
+          ? "When I came out of the machine you wouldn't stop pressing. I didn't have a name yet."
+          : 'You shrugged when I came out of the machine. And then you took me along.',
         6.5,
       );
     } else if (l >= 1 && !d.dream && said < 2 && l > said) {
@@ -235,9 +240,9 @@ export const Story = {
       d.wish = notYetDone(s.secret, d, this.place.name);
       d.dream = d.wish.cost || 'wish';
       this.markPlace('told', d);
-      this.ui.stamp(d.name, 'told you a secret', 'good', 3);
+      this.ui.stamp(d.name, 'is telling you something', 'good', 3);
       setTimeout(() => {
-        this.ui.say(d.name, `I have a dream. It is ${d.wish.t}.`, 7);
+        this.ui.say(d.name, `There is something I want. I want ${d.wish.t}.`, 7);
         this.ui.say(d.name, d.wish.why, 5);
       }, 900);
       Snd.sfx.land(9);
@@ -351,7 +356,7 @@ export const Story = {
     this.markPlace('true', d);
     const w = dreamOf(d);
     setTimeout(() => {
-      this.ui.stamp('Dream come true', `${d.name} got ${w.t}`, 'big', 4);
+      this.ui.stamp('Dream come true', `${d.name} wanted ${w.t}. You two did it`, 'big', 4);
       Snd.sfx.land(12);
       setTimeout(() => this.learnt(d), 4200); /* now it can do its trick, if it has one */
     }, 2200);
@@ -376,7 +381,7 @@ export const Story = {
     if ((s.quiet ||= {})[key]) return;
     s.quiet[key] = { t, place: this.place.name, at: Date.now() };
     grow(d, { known: 4 });
-    setTimeout(() => this.ui.stamp('A quiet thing', t, 'good', 2.8), 700);
+    setTimeout(() => this.ui.stamp('You two', t, 'good', 2.8), 700);
     this.persist();
   },
   // ---------- goodbyes ----------
@@ -392,13 +397,14 @@ export const Story = {
     };
     this.markThrow();
   },
-  lastStory(d, how) {
+  /** gift: it went where it wanted to go, and the page says so already */
+  lastStory(d, how, gift) {
     const w = !d.dreamed && dreamOf(d),
       p = d.parent && this.save.balls.find((b) => b.id === d.parent.id);
     return story(d, {
       how,
       place: this.place.name,
-      dream: w ? w.t : null,
+      dream: w && !gift ? w.t : null,
       fav: this.save.fav === d.id,
       parent: p || d.parent || null,
     });
@@ -406,12 +412,14 @@ export const Story = {
   goodbye(k, d, how, gift) {
     const h = k.how || {};
     if (k.risk) h.danger = k.risk.finish();
+    const q = k.last !== how && this.phys.surf[k.last];
+    if (q?.call && !q.shy) h.touched = q.label;
     const b = {
       how: howLost(d, h),
-      story: gift ? this.lastStory({ ...d, dreamed: false, dream: null }, how) : this.lastStory(d, how),
+      story: gift ? this.lastStory({ ...d, dreamed: false }, how, true) : this.lastStory(d, how),
       last: last(d, h, gift),
     };
-    d.bye = `${gift ? 'It got what it dreamed of.' : b.how} ${b.story}`;
+    d.bye = `${gift ? 'It went where it had wanted to go.' : b.how} ${b.story}`;
     /* chalk goes where you stood, not where the water is */
     if (knows(d) || gift) this.markPlace(gift ? 'true' : 'lost', d, h.at);
     if (this.save.fav === d.id) this.save.fav = null;
@@ -523,7 +531,7 @@ export const Story = {
     if (knows(d)) {
       d.state = 'abandoned';
       d.lostAt = d.wait?.at;
-      d.bye = `You let it go. ${this.lastStory(d, 'abandoned')}`;
+      d.bye = `You left it in ${placeName(d.lostAt)} and decided not to go back for it. ${this.lastStory(d, 'abandoned')}`;
       delete d.wait;
     } else {
       /* no name left, but it still lies in the pile at the airport */
@@ -607,7 +615,7 @@ export const Story = {
     /* only if you really went away */
     if (trip) {
       d.bond += 3;
-      this.closeCall(d, 'Left behind, and still there when you came back');
+      this.closeCall(d, 'You left it behind, came back, and it was still there');
       storyOf(d).waited = this.place.name;
       this.markPlace('left', d);
       this.quiet(d, 'waited', `You went back for ${d.name}.`);
@@ -619,7 +627,12 @@ export const Story = {
     this.persist();
     Snd.sfx.land(8);
     this.you.a.emote('pump', 1.2);
-    this.ui.stamp(d.name, trip ? 'It waited for you' : 'Back in your hand', trip ? 'big' : 'good', trip ? 3 : 1.6);
+    this.ui.stamp(
+      d.name,
+      trip ? 'Still where you left it' : 'Back in your hand',
+      trip ? 'big' : 'good',
+      trip ? 3 : 1.6,
+    );
   },
   /** the nearest one you could walk to, for the label on screen */
   waitNear() {

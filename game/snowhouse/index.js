@@ -151,7 +151,7 @@ const snow = {
   ride: {
     well: [
       'is down the window well',
-      'Plop, down by the basement window. There is a leaf down there, and a sock from 1998. They have a lot to talk about.',
+      'It dropped down by the basement window. There is a leaf down there, and an old sock, and the bottom is too far for your arm.',
       'y', -99, slow,
     ],
   },
@@ -160,7 +160,7 @@ const snow = {
       well: ['A voice in the basement', 'Is this anybody’s?', 'Up out of the window well, with one very old sock.'],
     },
   },
-  lost: ['is gone', 'Nobody saw where it went. It is very white out here.'],
+  lost: ['is gone', 'Everything out here is white, and nobody saw where it went.'],
   dares: [
     ['s1', 'Off the garage door', { hits: ['gdoor'] }, 1],
     ['s2', 'Into the hoop', { hits: [], into: 'hoop' }, 2],

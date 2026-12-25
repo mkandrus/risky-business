@@ -344,7 +344,7 @@ export const Catching = {
     const [title, story] = this.fate(how) || ['is gone', ''],
       p = (t) => (t ? `<p>${t}</p>` : '');
     this.openSheet(
-      `<div class="bye"><h2>${dream ? `${esc(d.name)} did it` : `${esc(d.name)} ${title}`}</h2><div class="row">${d.story?.pic ? `<img class="byepic" src="${d.story.pic}" width="150" height="150" alt="You and ${esc(d.name)}">` : ''}${d.thumb ? `<img src="${d.thumb}" width="150" height="150" alt="${esc(d.name)}">` : ''}</div>${dream ? p(`All ${esc(d.name)} ever wanted was ${esc(dreamOf(d).t)}. You got it there. It will turn up in Rome, among the relics, and it left you a golden token for the ball machine.`) : p(story) + p(esc(bye.how))}${p(esc(bye.story))}${p(esc(bye.last))}${this.missed(d)}<div class="row"><button class="hot" data-a="close">Say goodbye</button></div></div>`,
+      `<div class="bye"><h2>${dream ? `${esc(d.name)} did it` : `${esc(d.name)} ${title}`}</h2><div class="row">${d.story?.pic ? `<img class="byepic" src="${d.story.pic}" width="150" height="150" alt="You and ${esc(d.name)}">` : ''}${d.thumb ? `<img src="${d.thumb}" width="150" height="150" alt="${esc(d.name)}">` : ''}</div>${dream ? p(`${esc(d.name)} wanted ${esc(dreamOf(d).t)}. That is where it went. You will find it again in Rome, among the relics. It left you a golden token for the ball machine.`) : p(story) + p(esc(bye.how))}${p(esc(bye.story))}${p(esc(bye.last))}${this.missed(d)}<div class="row"><button class="hot" data-a="close">Say goodbye</button></div></div>`,
       {
         close: () => {
           if (!this.save.balls.some((b) => b.state === 'pocket') && this.save.coins < 1) {
@@ -372,7 +372,7 @@ export const Catching = {
     this.persist();
     Snd.sfx.land(12);
     this.openSheet(
-      `<div><h2>${esc(d.name)} lives here now</h2><div class="row">${d.thumb ? `<img src="${d.thumb}" width="150" height="150" alt="${esc(d.name)}">` : ''}</div><p>${d.yard ? 'In the courtyard, with the oranges and the washing. The guard is asleep. He will never know.' : 'Behind a post, under all of that. Nobody will ever look down.'}</p><p>${d.landed ? `${d.landed} landed${d.bestT ? `<br>Best: ${esc(brief(d.bestT))}` : ''}` : ''}</p><p>${dream ? 'That was the dream. You kept your promise. It left you a golden token for the ball machine.' : 'It never asked for this. It has the best ceiling in the world now.'}</p><div class="row"><button class="hot" data-a="go">Walk out quietly</button></div></div>`,
+      `<div><h2>${esc(d.name)} lives here now</h2><div class="row">${d.thumb ? `<img src="${d.thumb}" width="150" height="150" alt="${esc(d.name)}">` : ''}</div><p>${d.yard ? 'You left it in the courtyard, by the orange trees and the washing. The guard is asleep.' : 'You left it behind a post, under the painted ceiling, where people look up.'}</p><p>${d.landed ? `${d.landed} landed${d.bestT ? `<br>Best: ${esc(brief(d.bestT))}` : ''}` : ''}</p><p>${dream ? 'It had asked you for this, and you brought it. It left you a golden token for the ball machine.' : 'You will walk home without it.'}</p><div class="row"><button class="hot" data-a="go">Walk out quietly</button></div></div>`,
       {
         go: () => {
           if (!this.save.balls.some((b) => b.state === 'pocket') && this.save.coins < 1) this.save.coins = 1;

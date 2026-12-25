@@ -43,6 +43,7 @@ Pick who you are: fourteen people, or one you make yourself. Each has their own 
 - **Mash for a ball you like** when the machine gives it to you
 - **Balls can ascend.** When its dream has come true and you are best friends, let it go up. You can visit it in Rome, and it leaves you a golden token for a junior
 - **Play together.** Local multiplayer on the main menu: 2 to 8 people take turns on one computer, each with a name, character and ball of their own. Balls come home by themselves and nothing counts
+- **Other towns are earned.** You begin in Valparaíso. Under Places you pay for the way to a new town, once: Bangkok 20 coins, Perugia 35, the snow house 50. Freeplay and online have everything open
 - **Freeplay.** Also on the main menu: pick a place, a character and a ball, one of the family's or a copy of your own, and throw. Nothing gets lost. B, or E at the ball machine, picks another ball. Main menu, in the scrotum (J), takes you back to your own story
 - **Every ball has a passport.** Where it has bounced, your riskiest shots, close calls and a photo of you two.
 - **Be exact.** While calling, point at the bulb, a window sill or the cat's eye to call just that. X switches to the whole thing. Smaller pays more, and hitting the cheek doesn't count

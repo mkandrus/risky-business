@@ -3,6 +3,7 @@
 import { esc, level, LEVELS } from '../ui.js';
 import { brief } from './el.js';
 import { PLACES, TOWNS } from '../places.js';
+import { fareOf, isOpen } from '../fares.js';
 import { canConnect, remembers, status } from '../pads.js';
 import { ACTIONS, keyName, padName, setKey, setButton, reset, changed, ask, choosing } from '../remap.js';
 import { capsule, coin } from './shapes.js';
@@ -120,6 +121,11 @@ export function bindControls(e) {
   wire();
 }
 
+/** a town you can't go to yet, and somebody in the bag who dreams of it */
+const wanted = (S, id) => {
+  const b = S.balls.find((q) => q.state === 'pocket' && q.dream && !q.dreamed && dreamOf(q)?.place === id);
+  return b ? `<p>${esc(b.name)} dreams of it</p>` : '';
+};
 export function bagHtml(g) {
   const S = g.save,
     rank = (b) => (b.state === 'pocket' ? (b.id === S.fav ? 0 : 1) : b.state === 'left' ? 2 : isRelic(b) ? 3 : 4),
@@ -150,7 +156,7 @@ export function bagHtml(g) {
           .filter((id) => !PLACES[id].wip || id === g.place.name || location.search.includes('wip'))
           .map(
             (id) =>
-              `<li><span class="poster">${POSTER[id] || ''}</span><b class="slab">${PLACES[id].title}</b><div class="row">${id === g.place.name ? '<span class="here slab">Here</span>' : !free ? '' : id === 'chapel' && !g.you.data && !S.balls.some(isRelic) ? '<span class="no">Needs a ball</span>' : `<button class="hot" data-t="${id}" aria-label="Go to ${PLACES[id].title}">Go${id === 'chapel' && g.you.data ? ` with ${esc(g.you.data.name)}` : ''}</button>`}${PLACES[id].looks && free ? `<button data-look="${id}">Look: ${lookOf(S, id)[1]}</button>` : ''}</div></li>`,
+              `<li${g.rules.fares && !isOpen(S, id) ? ' class="shut"' : ''}><span class="poster">${POSTER[id] || ''}</span><b class="slab">${PLACES[id].title}</b>${g.rules.fares && !isOpen(S, id) ? wanted(S, id) : ''}<div class="row">${id === g.place.name ? '<span class="here slab">Here</span>' : !free ? '' : id === 'chapel' && !g.you.data && !S.balls.some(isRelic) ? '<span class="no">Needs a ball</span>' : g.rules.fares && !isOpen(S, id) ? (S.coins >= fareOf(id) ? `<button data-open="${id}" aria-label="Open ${PLACES[id].title} for ${fareOf(id)} coins">Open for <span class="money">${coin()}${fareOf(id)}</span></button>` : `<span class="no"><span class="money">${coin()}${fareOf(id)}</span> to open. You have ${S.coins}</span>`) : `<button class="hot" data-t="${id}" aria-label="Go to ${PLACES[id].title}">Go${id === 'chapel' && g.you.data ? ` with ${esc(g.you.data.name)}` : ''}</button>`}${PLACES[id].looks && free && (!g.rules.fares || isOpen(S, id)) ? `<button data-look="${id}">Look: ${lookOf(S, id)[1]}</button>` : ''}</div></li>`,
           )
           .join('')}</ul></section>`
   }<section data-panel="dares"><ul class="dares">${g.cf.dares

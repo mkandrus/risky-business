@@ -31,15 +31,15 @@ export const HOOK = { valparaiso: [23.6, -3.7, 7.5], bangkok: [22.6, 0, -6.4], p
 const LINES = {
   valparaiso: [
     'went down the gutter',
-    'One hollow little sound, and then running water. Everything down there ends up in the bay, sooner or later. Mostly later.',
+    'You heard it hit the water. The gutters here run down the hill and out into the bay.',
   ],
   bangkok: [
     'went down the gutter',
-    'Plop. There is a second city under this one, for frogs and lost things. It is there now.',
+    'You heard it drop into the water under the street. When you got to the edge it was already moving.',
   ],
   perugia: [
     'went down the gutter',
-    'The Etruscans dug these. Nobody has a map. You could hear it roll for longer than you would think.',
+    'You could hear it rolling for a long time. The channels under this hill are more than two thousand years old.',
   ],
 };
 /* going down a gutter is one more way to leave a town. It never starts by itself like a bus does: drains.js decides */

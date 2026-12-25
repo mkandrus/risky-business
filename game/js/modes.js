@@ -6,13 +6,23 @@
 //   luck      the world may give a lost ball back
 //   story     what you do together counts: getting to know each other, dreams, chalk, tokens, balls that wait in a town
 //   coins     you earn them
+//   fares     other towns have to be paid for, once (fares.js)
 //   shy       a ball that hardly knows you stays behind when you travel
 //
 // A rule says what holds, not who works it out. `if (this.net)` stays where the reason is technical: online every body and ball belongs to
 // the shared simulation (net/), so whatever moves one from outside must keep away. Before a rule can be on online, its code has to live in there.
 // What a single ball may do is on the ball: `house` is one of the family's, which is never lost and has no story in any mode.
 export const RULES = {
-  adventure: { lose: true, search: true, journeys: true, luck: true, story: true, coins: true, shy: true },
-  freeplay: { lose: false, search: false, journeys: false, luck: false, story: false, coins: false, shy: false },
+  adventure: { lose: true, search: true, journeys: true, luck: true, story: true, coins: true, fares: true, shy: true },
+  freeplay: {
+    lose: false,
+    search: false,
+    journeys: false,
+    luck: false,
+    story: false,
+    coins: false,
+    fares: false,
+    shy: false,
+  },
 };
 export const rulesOf = (game) => RULES[game.net || game.save?.free ? 'freeplay' : 'adventure'];

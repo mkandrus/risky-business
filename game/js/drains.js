@@ -245,7 +245,7 @@ export const Drains = {
       a.job = null;
       const d = G.d;
       delete d.wait.grate;
-      this.closeCall(d, 'Hooked out from under a grate', this.rescue(d, 10));
+      this.closeCall(d, 'You hooked it out from under a grate', this.rescue(d, 10));
       this.reunite(d);
       this.quiet(d, 'grate', `You came back with a hook for ${d.name}.`);
       this.ui.stamp(d.name, 'Up from under the street', 'big', 3);

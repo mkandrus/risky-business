@@ -8,6 +8,7 @@ import { isRelic, inBag } from './story.js';
 import { storyOf } from './bond.js';
 import { tokenOf } from './junior.js';
 import { dreamOf } from './secrets.js';
+import { story } from './goodbyes.js';
 import * as Snd from './audio.js';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const UP = V(0, 1, 0),
@@ -74,7 +75,7 @@ export const Relics = {
     const s = storyOf(d);
     this.nextBall();
     this.openSheet(
-      `<div><h2>${esc(d.name)} ascended</h2><div class="row">${d.thumb ? `<img src="${d.thumb}" width="150" height="150" alt="${esc(d.name)}">` : ''}</div><p>${d.landed} shot${d.landed === 1 ? '' : 's'}, ${s.bounces} bounces, and one dream that came true. There was nothing left to teach it.</p><p>It is a relic now. You will find it on a cushion in the courtyard of the Sistine Chapel, where the guard sleeps.</p><p>Something is left in your hand: a warm golden token. It looks like it would fit a ball machine.</p><div class="row"><button class="hot" data-a="on" autofocus>Look up a little longer</button></div></div>`,
+      `<div><h2>${esc(d.name)} ascended</h2><div class="row">${d.thumb ? `<img src="${d.thumb}" width="150" height="150" alt="${esc(d.name)}">` : ''}</div><p>It wanted ${esc(dreamOf(d)?.t || 'one thing')}, and you two did that. You could have kept it. You let it go up.</p><p>${esc(story({ ...d, dreamed: false }, { how: 'relic', place: d.lostAt }))}</p><p>It is on a cushion in the courtyard of the Sistine Chapel now, and you can visit. In your hand there is a golden token, still warm. It fits the ball machine.</p><div class="row"><button class="hot" data-a="on" autofocus>Look up a little longer</button></div></div>`,
       { on: null },
     );
   },
@@ -187,8 +188,8 @@ export const Relics = {
     if (up && Math.hypot(p.x - up.p.x, p.z - up.p.z) < 1.6) {
       if ((this.meetT1 = (this.meetT1 || 0) + dt) > 2 && !up.met) {
         up.met = 1;
-        this.ui.say(up.d.name, `You bounce like me. Sorry about that.`, 5);
-        this.quiet(me, 'parent', `${me.name} met ${up.d.name}.`);
+        this.ui.say(up.d.name, `So it's you. You bounce the way I did.`, 5);
+        this.quiet(me, 'parent', `You brought ${me.name} to meet ${up.d.name}.`);
         this.wishEvent(me, { type: 'near', what: 'parent', id: up.d.id, place: this.place.name });
       }
     } else this.meetT1 = 0;
@@ -212,7 +213,7 @@ export const Relics = {
     k.a.hold = 1;
     Snd.sfx.catch();
     this.fx.burst(q.p, 0.5, GOLD, 0.3);
-    this.ui.stamp(q.d.name, 'It remembers you', 'good', 2.2);
+    this.ui.stamp(q.d.name, 'It still fits your hand', 'good', 2.2);
     return true;
   },
   /** a relic can't be lost. True if this was one */
@@ -230,7 +231,7 @@ export const Relics = {
       this.fx.spray(q.p, UP, 30, 1.6, [GOLD, '#ffffff'], 0.016, 1, 1.4);
     }
     Snd.sfx.pure();
-    this.ui.stamp('A holy return', `${d.name} is back on its cushion. Nobody saw how`, 'good', 3);
+    this.ui.stamp('A holy return', `${d.name} is back on its cushion. The guard was asleep`, 'good', 3);
     this.nextBall();
     return true;
   },

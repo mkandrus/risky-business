@@ -12,6 +12,7 @@ import { PLACES, TOWNS } from './places.js';
 import { throughHall } from './transit/terminal.js';
 import { openSaves, lesson } from './saves.js';
 import { freeSave, bringBack } from './freeplay.js';
+import { isOpen, opened } from './fares.js';
 import { openMenu, savesPage } from './ui/menu.js';
 import { door, textSize } from './ui/bag.js';
 import { openSelect, ownPerson } from './ui/stage.js';
@@ -93,7 +94,9 @@ try {
     R.u.uTape.value = R.u.uSlow.value = 0;
     R.look(PLACES[id]);
     /* on the way somewhere you are not anywhere yet */
-    if (id !== 'chapel' && !PLACES[id].through) save.at = id;
+    /* nor in a town you haven't paid for, where friends online took you */
+    opened(save);
+    if (id !== 'chapel' && !PLACES[id].through && isOpen(save, id)) save.at = id;
     Snd.scene(PLACES[id].night);
     const old = g;
     ownPerson(save);

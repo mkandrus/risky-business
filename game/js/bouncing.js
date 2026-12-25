@@ -113,7 +113,7 @@ export const Bouncing = {
       s.stroll = Math.max(s.stroll || 0, D.m);
       this.wishEvent(k.data, { type: 'walk', n: m > 0.35 || D.m > D.n * 0.5 ? D.n : 0, m: D.m });
       if (D.m >= STROLL)
-        this.quiet(k.data, 'walk', `${Math.round(D.m)} metres, and ${k.data.name} never once got away.`);
+        this.quiet(k.data, 'walk', `You walked ${Math.round(D.m)} metres with ${k.data.name}, and it never got away.`);
     }
     grow(k.data, { known: (m > 0.35 ? EVERYDAY.step : EVERYDAY.tap) / (1 + s.taps / 150) });
     s.rhythm = Math.max(s.rhythm || 0, D.n);

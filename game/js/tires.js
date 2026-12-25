@@ -5,9 +5,9 @@ const CREW = ['juno', 'teo', 'you'],
 const LINES = {
   valparaiso: [
     'was run over by the 802',
-    'One small pop, no louder than a grape. The driver did not notice. He has a timetable, more or less.',
+    'There was a small pop under the wheel. The driver did not hear it, and the bus went on up the street.',
   ],
-  bangkok: ['was run over by a tuk-tuk', 'One small pop under a very small wheel. The tuk-tuk did not even slow down.'],
+  bangkok: ['was run over by a tuk-tuk', 'There was a small pop under the front wheel. The tuk-tuk drove on.'],
 };
 /* one more way to go. Like the gutter it never starts by itself */
 for (const [id, l] of Object.entries(LINES)) if (PLACES[id]?.ride) PLACES[id].ride.crushed ||= [...l, 'x', 1e9];

@@ -68,11 +68,11 @@ function drawing(m) {
   return t;
 }
 const SAYS = {
-  lost: (m) => [`This is where ${m.name} went.`, `Chalk. ${m.name}. I drew that.`, `Careful here. Ask ${m.name}.`],
-  told: (m) => [`${m.name} told you its secret here, right?`],
-  true: (m) => [`Here! ${m.name} did it here!`],
-  up: (m) => [`I still look up when I walk past here. ${m.name}.`],
-  left: (m) => [`${m.name} waited here for you. Right on that spot.`],
+  lost: (m) => [`You threw ${m.name} from here. The last time.`, `I drew that ring for ${m.name}.`],
+  told: (m) => [`This is where ${m.name} told you, isn't it?`],
+  true: (m) => [`${m.name} did it right here. I saw it.`],
+  up: (m) => [`${m.name} went up from here. I still look.`],
+  left: (m) => [`${m.name} lay here until you came back.`],
 };
 export const Marks = {
   /** p: where, if not under your feet */
@@ -176,7 +176,7 @@ export const Marks = {
         if (c.m.id !== d.id && c.m.kind === 'lost' && !s.marks.includes(key)) {
           s.marks = [...s.marks, key].slice(-20);
           grow(d, { known: 1.5 });
-          this.ui.say(d.name, `... So this is where ${c.m.name} went.`, 4.5);
+          this.ui.say(d.name, `So this is where you lost ${c.m.name}.`, 4.5);
           this.quiet(d, 'mark', `You showed ${d.name} where ${c.m.name} was lost.`);
         }
       }
@@ -193,8 +193,8 @@ export const Marks = {
       pick([this.juno, this.teo]).name,
       pick([
         `Here? After ${m.name}?`,
-        `You remember what happened to ${m.name}. Right?`,
-        `${m.name} went from this exact spot. Just saying.`,
+        `This is where you threw ${m.name}.`,
+        `You were standing right here with ${m.name}.`,
       ]),
       3.6,
     );

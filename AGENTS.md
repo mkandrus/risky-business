@@ -10,6 +10,7 @@ Read when needed, not up front:
 - `TINY.md`: the next place, a sketch
 - `PERUGIA.md`: before working on Perugia
 - `RELATIONSHIPS.md`: before touching attachment, risk, dreams or the scrotum (the bag)
+- `docs/WRITING.md`: before writing or changing anything the game says about a ball and you
 - `CLOTHES.md`: before touching cloth, garments or the character bodies
 - `MOVEMENT.md`: before touching how people move
 - `assets-src/PLAYTEST.md`: driving the game from the console

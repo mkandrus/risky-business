@@ -9,6 +9,7 @@ import { Table } from '../ui/table.js';
 import { traitOf, specOf } from '../ball.js';
 import { T } from '../tuning.js';
 import { PLACES, TOWNS } from '../places.js';
+import { isOpen, HOME } from '../fares.js';
 import { Room, SIZES } from './room.js';
 import { RtcLink, Mail, hasRooms, canConnect, toInvite, fromInvite, worsen } from './transport.js';
 import { Relay } from './relay.js';
@@ -612,6 +613,10 @@ export class Lobby {
     Object.assign(this.s, { screen: 'home', busy: '', code: '', links: [], link: null, invite: '', error: why || '' });
     if (why) this.shown = true;
     if (this.shown) this.redraw();
+    /* friends took you to a town you haven't opened yet: the visit is over */
+    const g = this.game();
+    if (g.mode === 'play' && g.rules.fares && !isOpen(g.save, g.place.name) && !PLACES[g.place.name].through)
+      g.travel(TOWNS.includes(g.save.at) ? g.save.at : HOME, { direct: true });
   }
   // ---------- a plain screen ----------
   draw(s, act) {
