@@ -7,6 +7,10 @@ import { esc } from './ui.js';
 import * as Snd from './audio.js';
 /** what is behind a door, or null. Everybody asks this, the host of an online room too: only doors that are listed lead anywhere */
 export const behind = (place, gate) => {
+  // not a door but the map: 'map:perugia', asked for in the menu of the room
+  const id = /^map:(\w+)$/.exec(gate)?.[1],
+    P = id && Object.hasOwn(PLACES, id) && PLACES[id];
+  if (id) return P && id !== place && id !== 'chapel' && !P.wip && !P.through && !P.inside ? { to: id, gate: '', say: `Go to ${P.title}` } : null; // prettier-ignore
   const G = PLACES[place]?.gates,
     g = G && Object.hasOwn(G, gate) ? G[gate] : null;
   return g && PLACES[g.to]?.gates?.[g.gate] ? { to: g.to, gate: g.gate, say: g.say } : null;
@@ -79,7 +83,7 @@ export const Gates = {
     if (v) {
       const who = this.net.room.seats[v.by]?.name || 'Somebody',
         n = `<b>${v.yes.length} of ${v.of}</b>`,
-        what = v.say.toLowerCase();
+        what = v.say[0].toLowerCase() + v.say.slice(1);
       h = v.mine
         ? `<p>${v.by === this.net.room.slot ? `You asked everybody to ${esc(what)}` : `You said yes`}. ${n} ready</p><div data-k="KeyX"><kbd>X</kbd>${v.by === this.net.room.slot ? 'Never mind' : 'Stay here'}</div>`
         : `<p>${esc(who)} wants everybody to ${esc(what)}. ${n} ready</p><div data-k="KeyE"><kbd>E</kbd>${esc(v.say)}</div><div data-k="KeyX"><kbd>X</kbd>Stay here</div>`;

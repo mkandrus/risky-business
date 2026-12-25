@@ -77,6 +77,7 @@ export class Lobby {
       desk: (on) => ((this.desk = on), this.redraw()),
       ready: () => (this.room.set({ ready: !this.room.me.ready }), this.redraw()),
       place: (id) => this.room.choose({ place: id }),
+      travel: (id) => (this.close(), this.room.ask('map:' + id)), // everybody has to agree: gates.js
       mode: (id) => (this.room.phase === 'play' ? this.room.deal(id) : this.room.choose({ mode: id })),
       size: (n) => this.room.choose({ size: +n }),
       start: () => this.room.start(),

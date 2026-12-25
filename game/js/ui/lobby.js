@@ -305,6 +305,7 @@ export function rooms(o) {
           ],
           el('h3', {}, 'Game'),
           S.hosting ? chips('mode', 'Game', S.modes, S.mode, (id) => act.mode(id)) : el('p.set', {}, set.join(' · ')),
+          playing && S.mode === 'free' && [el('h3', {}, 'Travel together'), el('p', {}, 'Everybody is asked first.'), chips('travel', 'Travel together', inOrder(S.places.filter((q) => q.id !== S.place)), '', (id) => act.travel(id))], // prettier-ignore
           S.hosting && !playing && [el('h3', {}, 'Place'), chips('place', 'Place', inOrder(S.places), S.place, (id) => act.place(id))], // prettier-ignore
         ),
       ),
@@ -382,7 +383,8 @@ export function rooms(o) {
     root,
     draw(ui, state) {
       S = state;
-      if (!root.isConnected) {
+      // a closed sheet keeps what was on it: still there does not mean that anybody sees it
+      if (!root.isConnected || !ui.open) {
         const e = ui.sheet('<div></div>');
         e.className = '';
         was = shown = '';
