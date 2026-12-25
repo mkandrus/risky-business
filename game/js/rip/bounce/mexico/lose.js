@@ -18,13 +18,18 @@ const { atan2, hypot, cos, sin, PI, random } = Math,
     s.vz += tz * add;
     return false;
   },
-  /** it keeps what it likes, and pushes the rest back out to whoever threw it */
+  /** it keeps what it likes, and pushes the rest back out to whoever threw it. One ball is one object from throw to
+   *  throw, so what it decided is remembered for a few seconds only */
   keeps = (s) => {
-    if (s.y > 0.62 || speed(s) > 2.6 || s.spat) return false;
-    s.likes ??= random() < 0.6;
-    if (real(s)) axo.peek?.();
+    if (s.y > 0.62 || speed(s) > 2.6) return false;
+    const again = Date.now() - s.asked < 2500;
+    if (!again) {
+      s.asked = Date.now();
+      s.likes = random() < 0.6;
+      if (real(s)) axo.peek?.();
+    }
     if (s.likes) return true;
-    s.spat = 1;
+    if (again) return false;
     const p = globalThis.game?.me?.a?.pos,
       to = p ? atan2(p.z - s.z, p.x - s.x) : PI * 0.25,
       far = p ? hypot(p.x - s.x, p.z - s.z) : 3;
