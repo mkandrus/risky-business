@@ -56,7 +56,7 @@ They are in online games too, the same for everybody, and they carry balls. Digg
 
 **The fetch dare** (`s17`) is back: you throw, Ichi picks it up more than 4 m from you, and it ends up in your hand. `fetch()` in `js/dogs/index.js`, each computer for its own ball. The tug dare stays out until there is a tug.
 
-**Tried in the browser** (24 December, two games in one page): the same dogs in both, petting, Ichi with a ball in his mouth in both, giving it back, HORSE and after, leaving with a ball in a mouth, joining late, Valparaíso without dogs. Once, in one of about fifteen throws, the game reported and repaired a difference in `player 1 yaw` (not a dog's number); it did not come back.
+**Tried in the browser** (24 December, two games in one page): the same dogs in both, petting, Ichi with a ball in his mouth in both, giving it back, HORSE and after, leaving with a ball in a mouth, joining late, Valparaíso without dogs. Once, in one of about fifteen throws, the game reported and repaired a difference in `player 1 yaw` (not a dog's number); it did not come back. Looked for afterwards and not found: about 73,000 ticks of six more simulated games, four minutes of two bots in the browser with a check that nothing outside `sim/` writes to the state, and leaving and joining again a dozen times. All the same.
 
 **Not yet:** tug, digging, the bird, the tug dare. `js/dogs.js`, `js/dogrig.js` and `snowhouse/dogs.json` are the old ones: nothing loads them any more, they are kept to read until the rest is done.
 
