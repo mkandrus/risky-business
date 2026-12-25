@@ -23,5 +23,5 @@ fs.mkdirSync('game/local', { recursive: true });
 fs.writeFileSync(file, JSON.stringify({ url: `https://${name}`, key: crypto.randomBytes(18).toString('base64url') }), {
   mode: 0o600,
 });
-console.log('Sharing. Open Multiplayer, Online room, Host online room, then press "Copy invite link".');
+console.log('Sharing. The link is on the page of your room: in the living room "Copy link for far away", otherwise "Copy link".');
 console.log('Stop with: node share.mjs off');

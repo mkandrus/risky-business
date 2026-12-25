@@ -299,5 +299,7 @@ The owner liked it, and it is now one of two looks: `perugia_stone.py` dresses t
 
 **Also.** What others do in a room fades with distance (`from`, `faint` in `audio.js`). The selection page has its own layout on phones, upright and sideways (end of `select.css`); making your own person sideways was not looked at. Jeanette is about 70 now, with `set` hair (the short waves with more air, made in `body/store.js`). Mercury (painted from the owner's photos of the real one) and Callisto are family balls 25 and 26 (`joined` in the catalogue keeps the others' looks as they were).
 
+**Home and away in one room (25 December).** `Living room.command` hosts, `Invite far away.command` (`share.mjs`, Tailscale Funnel) opens the way in from the internet; the room page then shows "Copy link for far away" (`lookFar` in `net/lobby.js`). Only the hosting computer needs Tailscale. Tried on one Mac with a made-up entrance: host, a phone at home and a far player without any direct connection (all through `relay.mjs`) in one room, walking and changing balls. Not tried: the real Funnel, which the owner's Tailscale account has to allow first.
+
 **Next.** Read the panel from the phone. If the drawing is the limit: fewer shadow triangles (leaves), then a 9-tap shadow filter. If the program is: a time budget for the searches (`scan`, scouts, kids, risk). Loading: `slim()` in the Blender towns (0.25 s), plants and pieces of the built town.
 

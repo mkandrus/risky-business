@@ -111,6 +111,27 @@ export class Lobby {
     if (!this.room) await this.host();
     this.desk = true;
     this.redraw();
+    /* the way in from far away can be opened and closed at any time (share.mjs) */
+    const look = () => this.lookFar();
+    look();
+    this.farBeat ||= setInterval(look, 4000);
+  }
+  /** the link for friends who are not in this house, as long as share.mjs runs. They sit in the same room as the phones on the sofa */
+  async lookFar() {
+    const code = this.room?.hosting ? this.s.code : '',
+      q = code && (await this.sharing()),
+      far = q ? `${q.url}/?room=${code}&key=${q.key}` : '';
+    if (far === this.s.farLink || code !== (this.room?.hosting ? this.s.code : '')) return;
+    this.s.farLink = far;
+    this.redraw();
+  }
+  /** { url, key } while the owner shares this computer, or null */
+  async sharing() {
+    const q = await fetch('/invite').then(
+      (r) => (r.ok ? r.json() : null),
+      () => null,
+    );
+    return /^https:\/\/[\w.-]+$/.test(q?.url || '') && /^[\w-]+$/.test(q.key || '') ? q : null;
   }
   close() {
     this.shown = this.picking = false;
@@ -395,9 +416,8 @@ export class Lobby {
   async linkTo(code) {
     const h = location.hostname,
       own = /^(localhost|127\.0\.0\.1|\[::1\])$/.test(h),
-      q = own && !this.living ? await fetch('/invite').then((r) => (r.ok ? r.json() : null), () => null) : null; // prettier-ignore
-    if (/^https:\/\/[\w.-]+$/.test(q?.url || '') && /^[\w-]+$/.test(q.key || ''))
-      return { url: `${q.url}/?room=${code}&key=${q.key}`, reach: 'away' };
+      q = own && !this.living ? await this.sharing() : null;
+    if (q) return { url: `${q.url}/?room=${code}&key=${q.key}`, reach: 'away' };
     if (own && this.s.lan?.length) return { url: `${this.s.lan[0]}/?room=${code}`, reach: 'home' };
     const near = homely(h);
     return { url: `${location.origin}/?room=${code}`, reach: own ? 'here' : near ? 'home' : 'away' };
