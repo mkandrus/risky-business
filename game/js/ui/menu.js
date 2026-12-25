@@ -1,5 +1,5 @@
-// The opening menu, over the living town: Play, Online, Saves, Settings. Picks up a save's best loved ball and shows it everywhere.
-//   openMenu(M)       M: { game(), saves, go(), online(), swap(slot), erase(slot) }     draws the first page. main.js gives it these
+// The opening menu, over the living town: Play, Local multiplayer, Online, Saves, Settings. Picks up a save's best loved ball and shows it everywhere.
+//   openMenu(M)       M: { game(), saves, go(), local(), online(), swap(slot), erase(slot) }     draws the first page. main.js gives it these
 //   swap(slot)        play that save from now on: main.js builds the street again and comes back here
 import { logo } from './logo.js';
 import { el, esc } from './el.js';
@@ -39,9 +39,10 @@ export function openMenu(M, at = 'go') {
     e = page(
       M,
       'front',
-      `<div>${logo()}<div class="menu"><button class="hot big" id="go">Play${b ? `<span class="yours">${ballOf(b)}<span class="nm slab">${esc(b.name)}</span></span>` : ''}</button><button data-net>Online</button><button data-saves>Saves</button><button data-sets>Settings</button></div></div>`,
+      `<div>${logo()}<div class="menu"><button class="hot big" id="go">Play${b ? `<span class="yours">${ballOf(b)}<span class="nm slab">${esc(b.name)}</span></span>` : ''}</button><button data-local>Local multiplayer</button><button data-net>Online</button><button data-saves>Saves</button><button data-sets>Settings</button></div></div>`,
     );
   e.querySelector('#go').onclick = M.go;
+  e.querySelector('[data-local]').onclick = M.local;
   e.querySelector('[data-net]').onclick = M.online;
   e.querySelector('[data-saves]').onclick = () => savesPage(M);
   e.querySelector('[data-sets]').onclick = () => settingsPage(M);
