@@ -7,8 +7,14 @@ export const finalF = /* glsl */ `
 precision highp float; in vec2 v; out vec4 o; uniform sampler2D tA,tB; uniform highp sampler2D tD; uniform vec4 uCam; uniform vec3 uTouch; uniform vec2 uRes;
 uniform float uTime,uTape,uSlow,uExpo,uSat,uFade,uPunch,uFish,uAsp,uBase,uBloom,uCon,uLift,uVig,uStreak,uImp,uImpT; uniform vec3 uFadeC,uTint,uStreakC,uImpA,uImpB,uInk; uniform vec2 uMid;
 vec2 bend(vec2 p){ if(uFish<.01) return p; float m=length(vec2(uAsp,1.)); vec2 q=vec2(p.x*uAsp,p.y)/m; float r=length(q); float s=tan(r*uFish)/tan(uFish); q*=s/max(r,1e-4); return vec2(q.x/uAsp,q.y)*m; }
+#ifdef CRISP
+// a phone: the picture is made larger here, so no row can be skipped. One look, pushed away from its four neighbours and never past them
+vec3 src(vec2 p){ vec2 u=p*.5+.5, t=1./vec2(textureSize(tA,0)); vec3 c=texture(tA,u).rgb, n=texture(tA,u+vec2(0.,t.y)).rgb, s=texture(tA,u-vec2(0.,t.y)).rgb, e=texture(tA,u+vec2(t.x,0.)).rgb, w=texture(tA,u-vec2(t.x,0.)).rgb;
+  return clamp(c+(c-(n+s+e+w)*.25)*CRISP, min(c,min(min(n,s),min(e,w))), max(c,max(max(n,s),max(e,w)))); }
+#else
 // four looks around each spot, so bending the picture never skips or doubles a row of it
 vec3 src(vec2 p){ vec2 a=.55/uRes, b=vec2(-a.y,a.x)*.45; p=p*.5+.5; return (texture(tA,p+a*.5+b).rgb+texture(tA,p-a*.5-b).rgb+texture(tA,p+vec2(a.x,-a.y)*.5-b*.2).rgb+texture(tA,p-vec2(a.x,-a.y)*.5+b*.2).rgb)*.25; }
+#endif
 vec3 src1(vec2 p){ return texture(tA,p*.5+.5).rgb; }
 vec3 enc(vec3 c){ return mix(c*12.92,1.055*pow(max(c,vec3(1e-5)),vec3(1./2.4))-.055,step(.0031308,c)); }
 float h1(float n){ return fract(sin(n*127.1)*43758.5453); }

@@ -240,6 +240,7 @@ export class Renderer {
       uMid: f(new THREE.Vector2()),
     });
     this.u = this.fin.uniforms;
+    if (D.crisp) this.fin.defines = { CRISP: D.crisp.toFixed(2) };
     this.smooth = m(smoothF, { tA: f(this.last.texture), uPx: f(new THREE.Vector2()) });
     this.shadows = new Shadows(this.scene);
     this.sun = this.shadows.sun;
@@ -268,18 +269,25 @@ export class Renderer {
       h = innerHeight || 720,
       d = Math.min(devicePixelRatio || 1, this.full ? D.close : D.dpr) * this.scale,
       k = D.light ? 1 : this.full ? (d > 1.4 ? 1 : 1.5) : T.grade.sharp * (d > 1.4 ? 0.8 : 1);
+    /* a phone: the last pass fills more of the screen's own pixels than the scene is drawn with, and sharpens on the way. It stays
+       that size when the scene shrinks on a slow one */
+    const o = D.out ? Math.max(d, Math.min(devicePixelRatio || 1, this.full ? D.close : D.out)) : d,
+      sw = Math.max(2, Math.round(w * d * k)),
+      sh = Math.max(2, Math.round(h * d * k));
     this.r.setPixelRatio(1);
-    this.W = Math.max(2, Math.round(w * d));
-    this.H = Math.max(2, Math.round(h * d));
+    this.W = Math.max(2, Math.round(w * o));
+    this.H = Math.max(2, Math.round(h * o));
     this.r.setSize(this.W, this.H, false);
     this.sharp = T.grade.sharp;
     this.stale = false;
-    this.rt.setSize(Math.round(this.W * k), Math.round(this.H * k));
+    this.rt.setSize(sw, sh);
     this.last.setSize(D.smooth ? this.W : 1, D.smooth ? this.H : 1);
     this.smooth.uniforms.uPx.value.set(1 / this.W, 1 / this.H);
-    this.b1.setSize(this.W >> 3 || 1, this.H >> 3 || 1);
-    this.b2.setSize(this.W >> 3 || 1, this.H >> 3 || 1);
-    this.u.uRes.value.set(this.W, this.H);
+    /* the glow is as wide as it was: an eighth of what the scene is drawn with */
+    const g = D.out ? d / o : 1;
+    this.b1.setSize(Math.round(this.W * g) >> 3 || 1, Math.round(this.H * g) >> 3 || 1);
+    this.b2.setSize(this.b1.width, this.b1.height);
+    this.u.uRes.value.set(D.out ? sw : this.W, D.out ? sh : this.H); // how far the last pass looks is counted in these
     this.asp = w / h;
     this.u.uAsp.value = this.asp;
   }
@@ -470,7 +478,7 @@ export class Renderer {
     cam.updateProjectionMatrix();
     cam.updateMatrixWorld();
     u.uFish.value = this.lens.fish;
-    L.uPix.value = (2 * half) / this.H;
+    L.uPix.value = (2 * half) / (D.out ? this.rt.height : this.H); // a pixel of the scene: thin things are widened to it
     G.time.value += dt;
     refresh(G.time.value, G.sun.value);
     this.grade(dt);
