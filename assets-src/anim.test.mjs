@@ -621,7 +621,7 @@ console.log(
           const s = new Stage({ ball: false, size, boxes: [block(-2, 0, 6, 2, h, 6 + th)] });
           s.an.vaults = nth;
           for (let seen = 0; s.t < 4; ) {
-            s.step(1 / 60, { mz: 1, b: sprint ? BTN.SPRINT : 0 });
+            s.step(1 / 60, { mz: sprint ? 1 : 0.75, b: BTN.SPRINT }); // only somebody sprinting vaults without a jump
             if (s.p.mode !== MOVE.VAULT) {
               if (seen) break;
               continue;

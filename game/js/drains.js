@@ -269,7 +269,7 @@ export const Drains = {
     const G = this.grateNear;
     if (!G) return '';
     return this.save.tools?.hook
-      ? 'Hold <kbd>E</kbd>Hook the grate up'
+      ? '<kbd>E</kbd>Hold: hook the grate up'
       : 'The bars are too narrow. This needs a drain hook';
   },
 };

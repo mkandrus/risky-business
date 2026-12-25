@@ -960,7 +960,11 @@ function traffic(peers, ping, loss) {
         k = (n++ + s.slot * 170) % 420,
         go = [k < 60 ? -8 : k < 240 ? -11 : -8, 3 - s.slot * 6],
         d = Math.hypot(go[0] - p.x, go[1] - p.z);
-      return pack({ mz: d > 0.4 ? 1 : 0, yaw: Math.atan2(go[0] - p.x, go[1] - p.z), b: 0 });
+      return pack({
+        mz: d > 0.4 ? 1 : 0,
+        yaw: Math.atan2(go[0] - p.x, go[1] - p.z),
+        b: d > 0.4 && Math.hypot(p.vx, p.vz) < 0.5 && n % 30 < 12 ? BTN.JUMP : 0,
+      }); // there is a barrier on the way
     };
   }
   T.run(26, (q) => {
