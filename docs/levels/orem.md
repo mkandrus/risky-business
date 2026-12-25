@@ -20,7 +20,7 @@ Open door to the car park, cleaner's bag, four open shop doors, stream, fish bow
 - `losses.mjs orem 250`, nobody catching: south 14 to 18%, court 4 to 10%, west 7 to 17%, north 4 to 7%, food 6 to 10%. Catching: 0 to 4%
 - `dares.mjs orem 400`: 14 of 14 found. "Ribbon then an armchair" is very hard (2 hits in all), the skylight is found from one standing place of 13
 - `level.mjs orem 16 40`: FALL 0, HOLE 0, FIGHT 0, GHOST 0, PINCH 0, FLOOR 15 (12 before this work; the new ones are standing on the claw machine and the like)
-- `solid.test.mjs orem`: 0.00% not solid. FAILED for invisible walls, 17.69%, exactly the same without the overlay: it is his big `house` boxes over the shops and up by the ceiling
+- `solid.test.mjs orem`: 0.00% not solid. FAILED for invisible walls, 17.79% (17.69% without the overlay): it is his big `house` boxes over the shops and up by the ceiling
 - Browser: every room looked at, throws into the car park door, curtain, fish bowl and stream all lost the ball, no console errors on a clean load
 
 ## Weak
