@@ -393,7 +393,8 @@ try {
     ui.hud(true);
     if (g.strangerResume()) return;
     const some = save.balls.some((b) => b.state === 'pocket');
-    if (local && some) {
+    if (local) {
+      if (!some && save.coins < 1) g.coins(1); // for afterwards. To play together nobody needs a ball of their own
       g.tut = 0; // whoever shows the game to others doesn't need the lessons in between
       return g.lineUp();
     }
@@ -402,7 +403,6 @@ try {
     setTimeout(() => Snd.waiting() && ui.say(g.juno.name, 'Click for sound.', 6), 600);
     if (!some) {
       if (save.coins < 1) g.coins(1);
-      if (local) ui.say(g.teo.name, 'Get a ball first. Then press E next to me and pick Players.', 8);
       {
         const D = g.world.disp.position,
           q = g.you.a.pos;

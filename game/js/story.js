@@ -66,6 +66,7 @@ export const Story = {
       this.tellStep(dt, me);
       if (me.st === 'hand' && !me.pk) (this.spotRisk ||= new Spot(this.phys, this.cf)).think(me.a.pos, me.spec());
     }
+    this.familyBack();
     this.waitStep(dt);
     this.watchStep(dt);
     this.reachStep();

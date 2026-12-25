@@ -5,6 +5,7 @@ import { esc } from './ui.js';
 import { traitOf } from './ball.js';
 import { infoOf, badge, bars, pod, ABILITY } from './ui/balls.js';
 import { relation } from './bond.js';
+import { family, familyBall } from './balls/family.js';
 import { CAST, LINE, personOf, others } from './cast/index.js';
 import { known } from './net/cast.js';
 export const MOST = 8;
@@ -82,13 +83,14 @@ export const Players = {
     while (P.length < 2) P.push({ name: '', set: {} });
     const bag = pockets(this),
       whoOf = (p, i) => personOf(known(p.who) || (i ? others(this.save.who, i).at(-1).id : this.save.who)),
-      picked = (p) => bag.find((b) => b.id === p.ball),
-      /* who hasn't picked one gets a ball nobody else has, as long as there are enough */
+      picked = (p) => bag.find((b) => b.id === p.ball) || familyBall(p.ball),
+      /* who hasn't picked one gets a ball nobody else has: one of your own, or one of the family's when those run out */
       free = bag
         .filter((b) => !P.some((p) => picked(p) === b))
-        .sort((a, b) => (b === this.you.data) - (a === this.you.data)),
+        .sort((a, b) => (b === this.you.data) - (a === this.you.data))
+        .concat(family().filter((b) => !P.some((p) => picked(p) === b))),
       dealt = new Map(P.filter((p) => !picked(p)).map((p, n) => [p, free[n]])),
-      ballOf = (p) => picked(p) || dealt.get(p) || this.you.data || bag[0],
+      ballOf = (p) => picked(p) || dealt.get(p),
       room = MOST - P.length,
       ks = kids.slice(0, Math.max(0, room));
     const e = this.openSheet(
@@ -125,10 +127,8 @@ export const Players = {
       on('[data-out]', () => P.splice(i, 1));
       on('[data-who]', () => (p.who = LINE[(LINE.indexOf(whoOf(p, i)) + 1) % LINE.length].id));
       li.querySelector('[data-ball]').onclick = () => {
-        if (!bag.length) return;
         this.pickBall({
           name: p.name || `Player ${i + 1}`,
-          bag,
           now: ballOf(p),
           has: (b) => P.flatMap((q, n) => (q !== p && ballOf(q) === b ? [q.name || `Player ${n + 1}`] : [])),
           back: (b) => {
@@ -183,23 +183,55 @@ export const Players = {
       (box?.querySelector(focus[1]) || e.querySelector('[data-go]')).focus();
     }
   },
-  /** every ball in the bag, for one player to pick from. has(ball): the names of the others who have it. back(ball), or back() for none */
-  pickBall({ name, bag, now, has, back }) {
-    const e = this.openSheet(
-        `<div class="pickball"><h2>${esc(name)}'s ball</h2><div class="tray"><ul>${bag
-          .map((b, i) => {
-            const o = has(b);
-            return `<li><button class="ballb" data-pick="${i}" aria-pressed="${b === now}">${o.length ? `<span class="now slab">${esc(o[0])}${o.length > 1 ? ` +${o.length - 1}` : ''}</span>` : ''}${pod(b, infoOf(b).rarity)}<span class="nm">${esc(b.name)}</span></button></li>`;
-          })
-          .join(
-            '',
-          )}</ul><div class="about" aria-live="polite"></div></div><button class="txt" data-a="close">Back</button></div>`,
+  /** a ball of the family is never lost: it turns up in your hand again. True if this was one */
+  familyHome(k) {
+    const d = k.data;
+    if (!k.human || !d?.house) return false;
+    this.luck = null;
+    this.seaT = 0;
+    this.ui.chase('');
+    k.look = k.rest = null;
+    k.equip(d);
+    k.a.hold = 1;
+    Snd.sfx.catch();
+    this.ui.stamp(d.name, 'Came home. Family balls always do', 'good', 2.6);
+    return true;
+  },
+  /** the match is over: the family has its ball back, and you have your own */
+  familyBack() {
+    const k = this.you;
+    if (!k.data?.house || this.match || this.net || !['hand', 'none'].includes(k.st) || k.pend || k.join) return;
+    k.data = null;
+    k.st = 'none';
+    k.ball.visible = false;
+    k.a.hold = 0;
+    const b = this.ownBall?.state === 'pocket' ? this.ownBall : null;
+    if (b) k.equip(b), (k.a.hold = 1);
+    else this.nextBall();
+    this.persist();
+  },
+  /** every ball in the bag and the family's, for one player to pick from. has(ball): the names of the others who have it. back(ball), or back() for none */
+  pickBall({ name, now, has, back }) {
+    const own = pockets(this),
+      bag = [...own, ...family()],
+      shelf = (title, list) =>
+        list.length
+          ? `<h3>${title}</h3><ul>${list
+              .map((b) => {
+                const o = has(b);
+                b.thumb ||= this.thumb(b);
+                return `<li><button class="ballb" data-pick="${bag.indexOf(b)}" aria-pressed="${b === now}">${o.length ? `<span class="now slab">${esc(o[0])}${o.length > 1 ? ` +${o.length - 1}` : ''}</span>` : ''}${pod(b, infoOf(b).rarity)}<span class="nm">${esc(b.name)}</span></button></li>`;
+              })
+              .join('')}</ul>`
+          : '',
+      e = this.openSheet(
+        `<div class="pickball"><h2>${esc(name)}'s ball</h2><div class="tray"><div>${shelf('Your balls', own)}${shelf('Family balls', family())}</div><div class="about" aria-live="polite"></div></div><button class="txt" data-a="close">Back</button></div>`,
       ),
       side = e.querySelector('.about'),
       show = (b) => {
         const q = infoOf(b),
           a = ABILITY[q.ability];
-        side.innerHTML = `${badge(q.rarity)}<h2>${esc(b.name)}</h2><p>${relation(b)}</p>${bars(q.stats)}${a ? `<div class="power"><b>${a[0]}</b><br>${a[1]}</div>` : ''}`;
+        side.innerHTML = `${badge(q.rarity)}<h2>${esc(b.name)}</h2><p>${b.house ? "The family's. It can't be lost" : relation(b)}</p>${bars(q.stats)}${a ? `<div class="power"><b>${a[0]}</b><br>${a[1]}</div>` : ''}`;
       };
     e.querySelectorAll('[data-pick]').forEach((q) => {
       const b = bag[+q.dataset.pick];
@@ -218,7 +250,7 @@ export const Players = {
     if (!m?.pass || !p?.human || m.cur !== k || this.ui.open || k.pend || k.gift || this.charge >= 0) return;
     if (k.st !== 'hand' && !(k.st === 'none' && !k.data)) return;
     const bag = pockets(this),
-      b = bag.includes(p.ball) ? p.ball : k.data || bag[0];
+      b = p.ball?.house || bag.includes(p.ball) ? p.ball : k.data || bag[0];
     if (!b) {
       this.dropMatch();
       this.ui.say(this.teo.name, 'No balls left.', 5);
