@@ -30,14 +30,14 @@ function settle(g, R, how) {
     of = (id) => S.balls.find((b) => b.id === id),
     claimed = of(R.claimed),
     stake = of(R.stake),
-    away = (d, t) => {
+    away = (d) => {
       d.state = 'claimed';
       d.by = who.name;
       d.lostAt = 'airport';
       d.left = Date.now();
       delete d.wait;
       if (S.fav === d.id) S.fav = null;
-      d.bye = `${t} ${g.lastStory(d, 'claimed')}`;
+      d.bye = g.lastStory(d, 'claimed');
     };
   delete S.stranger;
   if (S.flight?.claimed === R.claimed) delete S.flight.claimed;
@@ -63,14 +63,8 @@ function settle(g, R, how) {
       g.closeCall(stake, `You staked it against ${who.name}, for ${claimed?.name || 'another ball'}`, 2);
     }
   } else {
-    if (claimed)
-      away(
-        claimed,
-        how === 'lost'
-          ? `You played ${who.name} for it at the airport, and lost.`
-          : `It left with ${who.name}, from the airport.`,
-      );
-    if (how === 'lost' && stake) away(stake, `You staked it against ${who.name} at the airport, and lost.`);
+    if (claimed) away(claimed);
+    if (how === 'lost' && stake) away(stake);
   }
   if (!inBag(S).length && S.coins < 1) S.coins = 1;
   return { who, claimed, stake };
@@ -347,7 +341,7 @@ export const Stranger = {
         `${c} and ${s} are gone`,
         face(claimed) + face(stake),
         /* two balls with the same history would say the same thing twice */
-        `<p>${esc(who.lost)}</p>${bye(stake)}${claimed.bye?.split('lost. ')[1] === stake.bye?.split('lost. ')[1] ? '' : bye(claimed)}`,
+        `<p>${esc(who.lost)}</p>${bye(stake)}${claimed.bye === stake.bye ? '' : bye(claimed)}`,
       ],
       even: ['Even', pic(claimed) + pic(stake), `<p>${esc(who.even)}</p><p>${s} stays with you.</p>${bye(claimed)}`],
       left: [`Goodbye, ${c}`, face(claimed), `<p>${esc(who.walk)}</p>${bye(claimed)}`],

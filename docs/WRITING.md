@@ -1,4 +1,10 @@
-**Read this second.** The goodbyes were written by an agent that read Le Guin's “The Carrier Bag Theory of Fiction” and the first chapter of bell hooks' “Teaching to Transgress” itself (25 December). A first try, written from the notes below, came out as a list of facts, and McKane sent it back: writing sense doesn't come out of rules. So before you write new lines, read them, read `game/js/goodbye-lines.js` aloud, and write whole pieces first.
+**How the goodbyes got their voice (25 December).** They were written by an agent that read Le Guin's “The Carrier Bag Theory of Fiction” and the first chapter of bell hooks' “Teaching to Transgress” itself. Before McKane said "these goodbyes are solid!", these went back:
+1. Written from the notes below: a list of facts, one sentence each
+2. 220 short variants: "super condensed, stilted style of default AI-writing". Balanced halves, quips, a knowing last line
+3. A narrator in long, kind sentences: better, but it should be the ball that talks, not a narrator
+4. The ball talking, wistfully: "more whimsical and less romantic"
+
+What stayed: the ball speaks, in joined-up sentences, busy with its own odd concerns, sure of things it has wrong. It bothers to tell you all this, and that is the affection. Write whole pages and read them aloud. The notes below are background, not a recipe.
 
 # Writing for you and your ball
 

@@ -42,7 +42,7 @@ assert(r.claimed[0] === b && !r.moved.length && b.state === 'left', 'somebody ha
 assert(strangerFor(b).name);
 B.claim(S, b);
 assert(b.state === 'claimed' && b.lostAt === 'bangkok' && b.left && !b.wait);
-assert(/picked it up\. /.test(b.bye) && !/undefined|NaN/.test(b.bye), b.bye);
+assert(b.bye.length > 40 && !/undefined|NaN/.test(b.bye), b.bye);
 assert(B.lostForGood(b) && B.stakes(S).length === 0);
 /* a ball in another town can be the one too, and then the balls where you are going have nothing to do with it */
 b = left({}, { at: 'perugia' });

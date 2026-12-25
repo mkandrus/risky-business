@@ -57,18 +57,17 @@ export function setOut(save, to, rnd = Math.random) {
 }
 /** what somebody moved is back where it was */
 export const comeBack = (save) => save.balls.forEach((b) => b.wait?.away && delete b.wait.away);
-/** somebody else has it now. how: how that came about, if it didn't just go round until somebody took it */
-export function claim(save, b, how = 'You had left it, and it went round on the belt until somebody picked it up.') {
+/** somebody else has it now */
+export function claim(save, b) {
   b.lostAt = b.wait?.at || save.at;
   const w = !b.dreamed && dreamOf(b);
-  b.bye = `${how} ${story(b, {
+  b.bye = story(b, {
     how: 'claimed',
     heard: (save.heard ||= []),
     place: b.lostAt,
     dream: w ? w.t : null,
     fav: save.fav === b.id,
-    parent: (b.parent && save.balls.find((q) => q.id === b.parent.id)) || b.parent || null,
-  })}`;
+  });
   b.state = 'claimed';
   b.left = Date.now();
   delete b.wait;
