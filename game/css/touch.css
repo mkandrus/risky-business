@@ -18,7 +18,18 @@ body.touch #call.on{pointer-events:none}
 body.touch #call.edit{top:calc(env(safe-area-inset-top) + 4.2rem);bottom:auto}
 body.touch:has(#call.on.edit) #ball{visibility:hidden}
 body.touch #call .keys [data-c]{pointer-events:auto;touch-action:none;padding:.45rem .3rem;background:#ffffff1f}
-body.touch #call.edit .keys{gap:.35rem}
+/* calling a shot: one line at the top, and a row of three. The five twists wait behind a button. You tap on what you want to hit */
+body.touch #call.edit{left:calc(env(safe-area-inset-left) + 4.4rem);right:calc(env(safe-area-inset-right) + .6rem);top:calc(env(safe-area-inset-top) + .5rem);bottom:auto!important;max-width:none!important;width:auto;transform:none;padding:.4rem .8rem .5rem}
+body.touch #call.edit p{font-size:1rem}
+body.touch #call.edit .keys{display:flex;flex-wrap:wrap;gap:.35rem;margin-top:.35rem}
+body.touch #call.edit .keys span{display:inline-flex;align-items:center;min-height:2.4rem;padding:.2rem .8rem}
+body.touch #call.edit .keys kbd{display:none}
+body.touch #call.edit .keys :is(.add,[data-c=KeyX]),body.touch:not(.twists) #call.edit .keys [data-c^=Digit]:not(.yes){display:none}
+body.touch #call.edit .keys{justify-content:flex-start}body.touch #call.edit .go{margin-left:auto;background:var(--hot)!important;color:#fff}
+body.touch.calling :is(#hint,#say,#task){opacity:0;visibility:hidden}
+body:not(.touch) #call .twist{display:none}
+/* the settings while you play with others */
+.quick .row{margin:.2rem 0 1rem}
 @media(max-aspect-ratio:1/1){
   body.touch #say{top:auto;bottom:calc(env(safe-area-inset-bottom) + 300px)}
   body.touch:has(#call.on.edit) #hint{opacity:0;visibility:hidden}

@@ -401,6 +401,22 @@ export class Renderer {
       up = m > 0.92 ? Math.min(1.3, 0.92 - Math.log(Math.max(1e-3, 1 - (m - 0.92) / 0.08)) / 2.2) / m : 1;
     return c.setRGB(...p.map((v) => v * up));
   }
+  /** the other way round: the direction in the world of a point on the screen (0..1), fisheye and all */
+  through(x, y, out = new THREE.Vector3()) {
+    const f = this.u.uFish.value,
+      m = Math.hypot(this.asp, 1);
+    let a = ((x * 2 - 1) * this.asp) / m,
+      b = (1 - y * 2) / m;
+    if (f > 0.01) {
+      const r = Math.hypot(a, b) || 1e-5,
+        s = Math.tan(r * f) / Math.tan(f) / r;
+      a *= s;
+      b *= s;
+    }
+    this.cam.updateMatrixWorld();
+    out.set((a * m) / this.asp, b * m, 0.5).unproject(this.cam);
+    return out.sub(new THREE.Vector3().setFromMatrixPosition(this.cam.matrixWorld)).normalize();
+  }
   /** Screen position (0..1) of a world point, accounting for the fisheye. z<0 when behind. */
   project(p, out = new THREE.Vector3()) {
     out.copy(p).project(this.cam);

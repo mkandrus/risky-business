@@ -393,12 +393,15 @@ export const Hud = {
       });
       if (c.into) hl[c.into] = CREAM;
     }
-    if (this.hover) {
+    if (this.hover && ui.device !== 'touch') {
       hl[this.hover] = MINT;
     }
     if (this.flash) hl[this.flash.s] = '#ffffff';
     w.highlight(hl);
-    if (q) lab.push({ t: this.hover ? this.surf(this.hover).label : 'nothing here', x: 0.5, y: 0.5 + 0.045 });
+    // with a finger you tap on it instead (pickAt), so the middle of the screen means nothing
+    const tapped = ui.device === 'touch' && this.editing;
+    if (q && !tapped)
+      lab.push({ t: this.hover ? this.surf(this.hover).label : 'nothing here', x: 0.5, y: 0.5 + 0.045 });
     if (me.st === 'fly' && me.call?.spin && !me.did.spin) {
       const u = P.project(V(me.a.pos.x, me.a.pos.y + 2.05, me.a.pos.z)),
         n = Math.min(99, Math.round((Math.abs(this.turned || 0) / 5.6) * 100));

@@ -72,6 +72,20 @@ export const Loop = {
       }
     return h;
   },
+  /** a finger on the picture while a shot is being called: add what is there. x and y from 0 to 1, from the top left */
+  pickAt(x, y) {
+    const at = (a, b) => {
+      const q = this.pointed(this.look(this.R.through(a, b)));
+      return q?.id && this.surf(q.id).call ? q.id : null;
+    };
+    /* a finger is thick: right under it first, then close around it */
+    let id = at(x, y);
+    for (let i = 0; i < 8 && !id; i++)
+      id = at(x + (Math.cos(i * 0.785) * 20) / innerWidth, y + (Math.sin(i * 0.785) * 20) / innerHeight);
+    if (!id) return Snd.sfx.tick();
+    this.hover = id;
+    this.addTarget();
+  },
   /** would a throw at this power, with this aim, do the job and come back to somewhere you can reach? */
   works(pw, h, q, call, who) {
     const k = this.me,

@@ -3,6 +3,7 @@
 import { T } from './tuning.js';
 import { stick } from './controls.js';
 import { ABILITIES } from './sim/abilities.js';
+import { settingsHtml } from './ui/bag.js';
 // the screen stays awake where the browser lets a page ask. A plain http page on the home network may not: see the note in net/lobby.js
 let awake = null;
 const stayAwake = () =>
@@ -27,8 +28,21 @@ const CSS = `#touch{position:fixed;left:0;top:0;right:env(safe-area-inset-right)
 #touch .sig{right:26px;bottom:226px;width:76px;height:76px;font-size:34px;background:#ffd56b;color:#1e1b45}#touch .sig.lit{background:#f2552c;color:#fff1d6}
 #touch .side{right:112px;bottom:186px;width:52px;height:52px;font-size:14px}
 #touch .menu{left:calc(env(safe-area-inset-left) + 10px);top:calc(env(safe-area-inset-top) + 8px);width:48px;height:48px;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:5px}
+#touch span{pointer-events:none}
+body.calling #touch button:not(.menu){display:none}
 #touch .menu i{position:static;width:20px;height:3px;border-radius:2px;background:#fffaf0}
 body.touch #hud{z-index:2}`;
+/** the button at the top left. Alone it is the bag. In a room it has what you need while you play: settings, and the way to the room */
+function touchMenu(G) {
+  if (!G) return;
+  if (!G.net) return G.journal();
+  const net = G.net,
+    e = G.openSheet(
+      `<div class="quick"><h2>Settings</h2><div class="row"><button class="hot" data-a="close" autofocus>Back</button><button data-a="room">The room</button></div>${settingsHtml(G)}</div>`,
+      { room: () => net.menu() },
+    );
+  G.bindSettings(e);
+}
 /** g() is the game of this moment: travelling makes a new one */
 export function touchControls(g, ui, start) {
   const css = document.createElement('style');
@@ -37,7 +51,7 @@ export function touchControls(g, ui, start) {
   document.body.classList.add('touch');
   const el = document.createElement('div');
   el.id = 'touch';
-  el.innerHTML = `<i class="base"></i><i class="nub"></i><button class="act" aria-label="Throw or catch">Throw</button><button class="jump">Jump</button><button class="slide">Slide</button><button class="lob">Arc</button><button class="trick" hidden></button><button class="sig" aria-label="Signature move" hidden>★</button><button class="side" aria-label="Look over the other shoulder">Side</button><button class="menu" aria-label="Bag, or the room"><i></i><i></i><i></i></button>`;
+  el.innerHTML = `<i class="base"></i><i class="nub"></i><button class="act" aria-label="Throw or catch"><span>Throw</span></button><button class="jump">Jump</button><button class="slide">Slide</button><button class="lob">Arc</button><button class="trick" hidden></button><button class="sig" aria-label="Signature move" hidden>★</button><button class="side" aria-label="Look over the other shoulder">Side</button><button class="menu" aria-label="Bag, or the room"><i></i><i></i><i></i></button>`;
   document.querySelector('#ui').before(el);
   const q = (s) => el.querySelector(s),
     base = q('.base'),
@@ -63,13 +77,20 @@ export function touchControls(g, ui, start) {
   // no pinching the page bigger, and no menu from a long press
   addEventListener('gesturestart', (e) => e.preventDefault());
   addEventListener('contextmenu', (e) => e.target.tagName !== 'INPUT' && e.target.tagName !== 'TEXTAREA' && e.preventDefault()); // prettier-ignore
+  // An iPhone takes a finger away from the page when it rests somewhere (it wants to select, or look something up). Then a held throw ended by
+  // itself and nobody could aim. Only this keeps the finger ours, and it has to be `touchstart`, not `pointerdown`
+  for (const n of ['touchstart', 'touchmove'])
+    el.addEventListener(n, (e) => e.cancelable && e.preventDefault(), { passive: false });
+  let tap = null; // where a finger went down while a shot is being called: a short touch picks what is under it
   el.addEventListener('pointerdown', (e) => {
     e.preventDefault(); // or the browser plays a mouse click afterwards
     start();
     const G = g();
     if (e.target.tagName === 'BUTTON' || !G) return;
     if (G.mode === 'replay') return G.press({ code: 'Act' });
-    if (e.clientX < innerWidth * 0.45 && !run) {
+    if (G.editing) tap = { id: e.pointerId, x: e.clientX, y: e.clientY, t: performance.now() };
+    /* calling a shot you stand still, so the whole screen turns the view */
+    if (e.clientX < innerWidth * 0.45 && !run && !G.editing) {
       run = { id: e.pointerId, x: e.clientX, y: e.clientY };
       place(base, run.x, run.y, T.look.thumb);
       place(nub, run.x, run.y, 24);
@@ -108,6 +129,12 @@ export function touchControls(g, ui, start) {
     }
   });
   const up = (e) => {
+    const G = g();
+    if (tap?.id === e.pointerId) {
+      const short = performance.now() - tap.t < 350 && Math.hypot(e.clientX - tap.x, e.clientY - tap.y) < 12;
+      tap = null;
+      if (short && e.type === 'pointerup' && G?.editing) G.pickAt(e.clientX / innerWidth, e.clientY / innerHeight);
+    }
     if (run?.id === e.pointerId) drop();
     if (look?.id === e.pointerId) look = null;
   };
@@ -133,6 +160,8 @@ export function touchControls(g, ui, start) {
         if (!drag) return;
         drag = null;
         b.classList.remove('on');
+        /* taken away by the phone, not let go: that is never a throw */
+        if (n === 'pointercancel') g()?.cancel();
         off(g());
       });
   };
@@ -181,11 +210,16 @@ export function touchControls(g, ui, start) {
         k = ev.target.closest?.('[data-c]')?.dataset.c || { Space: 'Act', Shift: 'ShiftLeft', Tab: 'Tab' }[key] || (/^[A-Z]$/.test(key) && 'Key' + key), // prettier-ignore
         G = g();
       if (!k || !G) return;
+      if (k === 'Twist') return void document.body.classList.toggle('twists');
       ev.preventDefault();
       G.press({ code: k });
     });
   }
-  q('.menu').addEventListener('click', () => g()?.journal());
+  button(
+    '.menu',
+    () => {},
+    (G) => touchMenu(G),
+  );
   /** once a frame: only there while you play */
   return () => {
     const G = g(),
@@ -197,8 +231,10 @@ export function touchControls(g, ui, start) {
     if (on) {
       const c =
         G.charge >= 0 ? 'Let go' : G.me.st === 'fly' || G.me.st === 'loose' ? 'Catch' : G.editing ? 'Pick' : 'Throw';
-      const b = q('.act');
+      const b = q('.act span'); // the word, not the button: changing what a finger rests on can end the touch
       if (b.textContent !== c) b.textContent = c;
+      document.body.classList.toggle('calling', !!G.editing);
+      if (!G.editing) document.body.classList.remove('twists');
       // the ball's trick takes the place of the arc while it flies, if it has one
       const t = q('.trick'),
         kind = G.me.st === 'fly' ? G.me.b.kind : 0;
