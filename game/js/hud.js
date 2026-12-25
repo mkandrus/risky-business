@@ -191,7 +191,7 @@ export const Hud = {
       first = this.cf.dares[0]?.[2].hits[0];
     if (this.mode !== 'play' || this.match || this.cine) return null;
     if (!me.data) {
-      if (!this.world.disp) return null;
+      if (!this.world.disp || this.transit?.state === 'go') return null;
       const D = this.world.disp.position;
       return this.nearDisp()
         ? { t: '<kbd>E</kbd> Put your coin in' }
@@ -513,6 +513,7 @@ export const Hud = {
             '<kbd>R</kbd>Ask a friend',
           );
         if (!this.searching(me) && this.netCan()) h.push('Hold <kbd>E</kbd>Bug net');
+        if (this.transit) h.push(...this.transit.hints());
         const drain = this.drainHint();
         if (drain) h.push(drain);
         const dog = this.dogs?.offer();
@@ -556,7 +557,7 @@ export const Hud = {
                   ? [`<kbd>C</kbd>${this.call ? 'Change the call' : 'Call a shot'}`]
                   : this.run
                     ? ['<kbd>G</kbd>Stop the run']
-                    : ['<kbd>G</kbd>Dare me', `<kbd>C</kbd>${this.call ? 'Change the call' : 'Call a shot'}`]),
+                    : [...(this.transit ? [] : ['<kbd>G</kbd>Dare me']), `<kbd>C</kbd>${this.call ? 'Change the call' : 'Call a shot'}`]),
               ...(this.save.balls.filter((b) => b.state === 'pocket').length > 1 ? ['<kbd>B</kbd>Switch ball'] : []),
               `<kbd>X</kbd>${this.lob ? 'High arc' : 'Flat arc'}`,
               ...(m || this.run ? [] : ['<kbd>Q</kbd>Bounce it as you walk']),

@@ -574,9 +574,11 @@ export class Physics {
     const sp0 = Math.hypot(b.vx, b.vy, b.vz),
       k = 0.01 * sp0 * (0.033 / b.r),
       mg = 0.00055 * (b.curve || 1); // drag, Magnus curve
-    const ax = -k * b.vx + mg * (b.wy * b.vz - b.wz * b.vy),
+    /* a floor that is on its way somewhere pulls at the ball: see transit/onboard.js */
+    const f = this.push?.(b);
+    const ax = -k * b.vx + mg * (b.wy * b.vz - b.wz * b.vy) + (f ? f[0] : 0),
       ay = -G - k * b.vy + mg * (b.wz * b.vx - b.wx * b.vz),
-      az = -k * b.vz + mg * (b.wx * b.vy - b.wy * b.vx);
+      az = -k * b.vz + mg * (b.wx * b.vy - b.wy * b.vx) + (f ? f[1] : 0);
     b.vx += ax * dt;
     b.vy += ay * dt;
     b.vz += az * dt;

@@ -115,7 +115,7 @@ try {
           g.teo.a.yaw = g.teo.a.face = 0.3;
         }
         g.persist();
-        if (to !== 'chapel')
+        if (to !== 'chapel' && !PLACES[to].through)
           setTimeout(
             () =>
               ui.say(

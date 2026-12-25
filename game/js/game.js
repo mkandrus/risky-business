@@ -36,6 +36,7 @@ import { NetTool } from './net-tool.js';
 import { Drains } from './drains.js';
 import { Traffic } from './traffic.js';
 import { Passport } from './passport.js';
+import { Onboard, Transit } from './transit/onboard.js';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 class Kid {
   constructor(game, id, name, data, human) {
@@ -181,8 +182,10 @@ export class Game {
     this.ct = V(0, 1.4, 0);
     R.sun.target.position.set(0, 0, 0);
     if (place.name === 'chapel') this.sneak = new Chapel(this);
+    if (cf.city) this.transit = new Onboard(this);
     this.locals = new Locals(this);
     this.dogs = new Dogs(this, cf.dogs);
+    this.transit?.begin();
   }
   coins(n = 0) {
     this.save.coins = Math.max(0, this.save.coins + n);
@@ -297,6 +300,7 @@ export class Game {
     const r = k.judge?.feed(e);
     this.storyHit(k, e);
     this.bounceHit(k, e);
+    this.transit?.touched(k, e);
     this.locals.hit(k, e);
     this.dogs.hit(k, e);
     if (k.st === 'fly' || (e.v > 2 && k.st !== 'dribble')) this.juiceHit(k, e, r);
@@ -561,6 +565,7 @@ export class Game {
       return;
     }
     if (c === 'KeyE' && (this.relicUse() || this.netCan() || this.drainUse())) return;
+    if (this.transit?.press(c)) return;
     if (this.sneak && c !== 'KeyJ' && c !== 'Tab' && c !== 'KeyM' && this.sneak.press(c)) return;
     if (this.editing) {
       const q = this.call;
@@ -701,6 +706,7 @@ export class Game {
     w.t = this.phys.now - dt;
     w.update(dt);
     if (this.sneak && this.mode === 'play' && !this.editing) this.sneak.frame(rdt);
+    if (this.transit && !this.editing) this.transit.frame(dt);
     if (this.mode === 'crank') this.crankStep(rdt);
     if (this.mode === 'meet') this.meetStep(rdt);
     const m = this.match;
@@ -729,6 +735,9 @@ export class Game {
         if (this.mode === 'title') {
           k.a.vel.set(0, 0, 0);
           k.a.look = this.R.cam.position;
+        } else if (this.cf.alone) {
+          /* Juno and Teo stay away */
+          k.a.vel.set(0, 0, 0);
         } else if (this.sneak) {
           k.a.vel.set(0, 0, 0);
           k.a.look = V(Math.sin(this.t * 0.23 + k.a.pos.x) * 3, 7 + Math.sin(this.t * 0.4) * 2, 4);
@@ -852,5 +861,6 @@ for (const o of [
   Drains,
   Traffic,
   Passport,
+  Transit,
 ])
   Object.defineProperties(Game.prototype, Object.getOwnPropertyDescriptors(o));

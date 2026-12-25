@@ -36,7 +36,7 @@ export const apart = (a, b) => Math.hypot(a.at[0] - b.at[0], a.at[1] - b.at[1]);
 
 /** the dominoes: bother one person on a leg and see who it reaches. Always the nearest who hasn't fallen yet */
 export function chain(ride, leg, first, loud = true) {
-  const c = { G: ride.guard.name }, aboard = ride.people.filter((p) => p.on <= leg && leg <= p.off), done = [first], steps = [];
+  const c = { G: ride.guard.name }, aboard = ride.people.filter((p) => p.on <= leg && leg <= p.off), done = [first], steps = [], who = [];
   let a = first, end = 'fades';
   while (steps.length < 6) {
     const near = aboard.filter((p) => !done.includes(p) && apart(p, a) < ride.C.carries).sort((x, y) => apart(x, a) - apart(y, a));
@@ -44,13 +44,14 @@ export function chain(ride, leg, first, loud = true) {
     if (!b) break;
     const r = NEXT.find((n) => (n.is ? b.tags.includes(n.is) : b.temper === n.temper));
     steps.push(r.t(b, a, c));
+    who.push(b);
     done.push(b);
     if (r.end) { end = r.end; break; }
     loud = !!r.loud;
     a = b;
   }
   if (end === 'fades' && steps.length > 2) (end = 'guard'), steps.push(ride.guard.remote ? `${c.G} breathes in` : `${c.G} looks up`);
-  return { first, steps, end };
+  return { first, steps, who, end };
 }
 
 // Ways to lose the ball. who: tags of somebody aboard while the goal lasts ('=' first: it must be the goal's own person). temper: theirs.

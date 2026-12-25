@@ -103,7 +103,7 @@ export const CITIES = {
     unsure: ['whether guards ride in the cars or only stand on platforms', 'food and drink ban wording'],
   },
   perugia: {
-    title: 'Perugia', ride: 'cabin', vehicle: 'The MiniMetrò', aboard: 4, /* fifty may ride the real one, which is five metres long */
+    title: 'Perugia', legs: 3, ride: 'cabin', vehicle: 'The MiniMetrò', aboard: 4, /* fifty may ride the real one, which is five metres long */
     real: [2.05, 5, 2.1], fixed: 'cabin', carries: 2.6, backup: 'somebody’s grandmother',
     fear: 'It is tiny. Whatever you do, you do it to everybody, and there is always a hand in the way.',
     luck: { pocket: 2, child: 1.5, hole: 1.4, voice: 2 },

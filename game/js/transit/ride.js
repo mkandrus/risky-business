@@ -1,5 +1,5 @@
 // One ride, made up from a city and a seed. In words: node assets-src/transit/ride.mjs valparaiso 7
-import { RULES, ATTENTION, LEGS, FAIR, fits } from './rules.js';
+import { RULES, ATTENTION, FAIR, fits } from './rules.js';
 import { CITIES } from './cities.js';
 import { bothered, temper, chain, lossFor } from './trouble.js';
 import { size } from './plan.js';
@@ -18,20 +18,21 @@ function dice(s) {
   return { rnd, mix, int: (a, b) => a + Math.floor(rnd() * (b - a + 1)), pick: (l) => l[Math.floor(rnd() * l.length)] };
 }
 
-export function makeRide(id, seed) {
-  const C = CITIES[id], D = dice(id + '/' + seed);
+/** o.from, o.to: the stations where it begins and ends. o.only: kinds of goal that may be given. o.custom: which custom of the city. o.animals: false leaves them at home */
+export function makeRide(id, seed, o = {}) {
+  const C = CITIES[id], D = dice(id + '/' + seed), at0 = C.stops.indexOf(o.from), at1 = C.stops.indexOf(o.to), LEGS = o.to ? Math.abs(at1 - at0) : C.legs || 4;
   /* the way there: some stops in a row, either direction, and something happening between each two */
   const line = D.rnd() < 0.5 ? C.stops : [...C.stops].reverse(), at = D.int(0, line.length - LEGS - 1);
-  const stops = line.slice(at, at + LEGS + 1), ev = D.mix(C.events);
+  const stops = o.to ? (at0 < at1 ? C.stops.slice(at0, at1 + 1) : C.stops.slice(at1, at0 + 1).reverse()) : line.slice(at, at + LEGS + 1), ev = D.mix(C.events);
   const legs = Array.from({ length: LEGS }, (_, i) => ({ from: stops[i], to: stops[i + 1], secs: D.int(...C.secs), what: ev[i][0], tag: ev[i][1] }));
   /* the guard. The city decides roughly how awake they are, the day decides the rest */
   const [name, role, hat, habit, remote] = D.pick(C.guards), level = Math.max(1, Math.min(5, C.attention + D.pick([-2, -1, 0, 0, 0, 1, 1, 2])));
   const guard = { name, role, hat, habit, remote, level, why: C.why[level] };
-  const custom = D.pick(C.customs);
-  const ride = { id, seed, C, legs, guard, custom, mood: D.pick(C.moods) };
+  const custom = o.custom === undefined ? D.pick(C.customs) : C.customs[o.custom];
+  const ride = { id, seed, o, C, legs, guard, custom, mood: D.pick(C.moods) };
   /* now and then a crowd hasn't got three goals in it. Then that bus was full, and we take the next one */
   do {
-    ride.people = boardAll(C, D);
+    ride.people = boardAll(C, D, o, LEGS);
     ride.slots = pickGoals(ride, D);
   } while (ride.slots.some((s) => !s.length));
   /* about two goals in three go wrong by losing the ball, each in its own way. The rest only cost you your dignity */
@@ -43,8 +44,9 @@ export function makeRide(id, seed) {
 }
 
 /** who rides: `on` and `off` are their first and last leg. Somebody gets on at every stop, in a place that is free, with something nobody else has */
-function boardAll(C, D) {
-  const people = [], free = (l, taken) => l.filter((q) => !taken.includes(q[0])), queue = D.mix(C.people), left = (l, taken) => l.filter((x) => !taken.includes(x));
+function boardAll(C, D, o, LEGS) {
+  const crowd = o.animals === false ? C.people.filter((p) => !p[1].includes('animal')) : C.people;
+  const people = [], free = (l, taken) => l.filter((q) => !taken.includes(q[0])), queue = D.mix(crowd), left = (l, taken) => l.filter((x) => !taken.includes(x));
   const board = (leg) => {
     const [name, tags, does, has, line] = queue.pop(), [doing, more] = D.pick(does), carried = people.map((p) => p.has);
     const mine = D.pick(left(has, carried.filter((h) => h !== 'none'))) || 'none', thing = C.things[mine];
@@ -61,7 +63,8 @@ function boardAll(C, D) {
 /** every way to fill a rule's parts from `leg` on that lasts long enough */
 function castings(ride, rule, leg, busy) {
   if (rule.guard && (ride.guard.level < rule.guard[0] || ride.guard.level > rule.guard[1])) return [];
-  if (rule.staffed && ride.guard.remote) return [];
+  if ((rule.staffed && ride.guard.remote) || (ride.o.only && !ride.o.only.includes(rule.id))) return [];
+  const LEGS = ride.legs.length;
   const who = (needs) => ride.people.filter((p) => p.on <= leg && p.off >= leg + FAIR - 1 && !busy.has(p) && fits(p.tags, needs.replace('@stirs', ride.custom.stirs)));
   let l = rule.a ? who(rule.a).map((a) => ({ a })) : [{}];
   if (rule.b) l = l.flatMap((c) => who(rule.b).filter((b) => b !== c.a).map((b) => ({ ...c, b })));
@@ -77,7 +80,7 @@ function castings(ride, rule, leg, busy) {
 
 /** three goals. When somebody walks out with one, the next in its slot takes over: the same goal with somebody else, or a new one */
 function pickGoals(ride, D) {
-  const used = new Set(), slots = [], all = () => slots.flat();
+  const LEGS = ride.legs.length, used = new Set(), slots = [], all = () => slots.flat();
   const cast = (rule, leg) => {
     const busy = new Set(all().filter((g) => g.to >= leg).flatMap((g) => [g.a, g.b])); /* one goal each: nobody has to be asleep and woken */
     return D.mix(castings(ride, rule, leg, busy))[0];
@@ -105,7 +108,7 @@ function pickGoals(ride, D) {
 
 /** what the player reads */
 export function words(ride, g) {
-  const { C, guard, legs } = ride, last = Math.max(...[g.a, g.b].filter(Boolean).map((p) => p.off), 0);
+  const { C, guard, legs } = ride, LEGS = legs.length, last = Math.max(...[g.a, g.b].filter(Boolean).map((p) => p.off), 0);
   const low = (n) => n?.replace(/^The /, 'the '), up = (s) => s.replace(/(^|[.?!] )the /g, '$1The ');
   const c = { a: low(g.a?.name), b: low(g.b?.name), G: guard.name, hat: guard.hat, ride: C.ride, custom: ride.custom, stop: g.stop, outside: C.outside, open: C.open,
     off: last < LEGS - 1 && g.a && legs[g.a.off].to, of: (r, tag) => (g[r].thing?.[2].split(' ').includes(tag) ? g[r].thing[1] : undefined) };
@@ -116,7 +119,7 @@ export function words(ride, g) {
 }
 
 export function print(ride) {
-  const { C, legs, guard, people } = ride, A = ATTENTION[guard.level], out = [], say = (s = '') => out.push(s);
+  const { C, legs, guard, people } = ride, LEGS = legs.length, A = ATTENTION[guard.level], out = [], say = (s = '') => out.push(s);
   say(`${C.title.toUpperCase()}, ride ${ride.seed}. ${C.vehicle}: ${ride.mood}.`);
   say(`Today: ${ride.custom.n}`);
   const [w, l, h] = size(C);

@@ -158,7 +158,7 @@ export const Passport = {
     });
   },
   /** go somewhere, after saying who can't come. f does the going */
-  setOff(to, f = () => this.travel(to)) {
+  setOff(to, f = () => this.depart(to)) {
     if (this.searching())
       return void (this.openSheet(
         `<div><h2>${esc(this.you.data.name)} is still out there</h2><p>You haven't found it yet. If you go now it stays where it lies, somewhere in ${placeName(this.save.at)}, and it will be there when you come back.</p><div class="row"><button class="hot" data-a="close" autofocus>Keep looking</button><button data-go>Leave it</button></div></div>`,

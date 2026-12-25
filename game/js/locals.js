@@ -2,6 +2,7 @@
 // clap for a great shot and grumble when it hits them. Nobody gets hurt. Who lives where is one list, LOCALS, at the bottom. How to add
 // somebody: docs/levels/README.md. Their bodies are sewn in sew.js, their movements come from data/moves_locals.json and data/moves.json.
 import { LOCAL } from './local.js';
+import { PLACES } from './places.js';
 import { THREE } from './render.js';
 import { Actor } from './people.js';
 import { Clips } from './moves.js';
@@ -459,7 +460,7 @@ export class Locals {
   /** once per visit, before the game is made: fetch what they are made of, if anybody lives here */
   static async load(id) {
     if (LOCAL[id]?.locals) LOCALS[id] ??= LOCAL[id].locals;
-    if (kit || !LOCALS[id]) return;
+    if (kit || !(LOCALS[id] || PLACES[id]?.city)) return;
     const get = async (u) => {
       const r = await fetch(u);
       if (!r.ok) throw new Error('could not load ' + u);
@@ -475,7 +476,7 @@ export class Locals {
   constructor(g) {
     Object.assign(this, { g, t: 0, all: [], list: [], hush: 6, todo: [], ms: 0 });
     this.animals = new Animals(g);
-    const L = LOCALS[g.place.name];
+    const L = g.transit?.people() || LOCALS[g.place.name];
     if (!L || !kit) return;
     kit.parts = unpack(kit.raw);
     for (const d of L) {
@@ -508,6 +509,7 @@ export class Locals {
         id: s,
         crew: true,
         pose: () => {
+          if (p.away) return null; /* not on this train yet, or not any more */
           at.x = p.pos.x;
           at.z = p.pos.z;
           at.yaw = p.yaw;
@@ -606,7 +608,7 @@ export class Locals {
       p.due = (p.due || 0) + dt;
       /* somebody the camera has backed into would fill the whole picture */
       p.root.visible =
-        d < 95 && (!p.ride || p.ride.visible) && !(p.ride ? 0 : Math.hypot(x, z) < 0.62 && y > -1.6 && y < 1.1);
+        !p.away && d < 95 && (!p.ride || p.ride.visible) && !(p.ride ? 0 : Math.hypot(x, z) < 0.62 && y > -1.6 && y < 1.1);
       /* passengers hold still. The others move every frame close by, and less often further away or behind you */
       const every = p.d.extra ? 1e9 : !seen ? 12 : d < 16 ? 1 : d < 34 ? 2 : 4;
       if (p.root.visible && (this.n + i) % every === 0 && p.due > 0) {

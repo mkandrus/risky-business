@@ -1,6 +1,6 @@
 // 2000 rides per city: is every goal possible, is any given twice, and how much variety is there? node check.mjs
 import { makeRide, words, print } from '../../game/js/transit/ride.js';
-import { LEGS, FAIR } from '../../game/js/transit/rules.js';
+import { FAIR } from '../../game/js/transit/rules.js';
 import { CITIES } from '../../game/js/transit/cities.js';
 const N = 2000;
 let bad = 0;
@@ -14,7 +14,7 @@ const has = (p, needs) => {
   return true;
 };
 function faults(r) {
-  const f = [], goals = r.slots.flat(), titles = goals.map((g) => words(r, g).title);
+  const LEGS = r.legs.length, f = [], goals = r.slots.flat(), titles = goals.map((g) => words(r, g).title);
   if (r.slots.length !== 3 || r.slots.some((s) => !s.length)) f.push('fewer than 3 goals');
   if (new Set(titles).size < titles.length) f.push('same goal twice');
   if (new Set(r.slots.map((s) => s[0]?.rule.id)).size < 3) f.push('same kind of goal twice at the start');
@@ -61,6 +61,7 @@ for (const id of Object.keys(CITIES)) {
     if (best >= 3) shut++;
     for (const c of r.chains) links++, count(ends, c.steps.length ? c.end : 'nobody near');
     for (const p of r.people) crowd++, count(mood, p.tags.includes('asleep') ? 'asleep' : p.temper);
+    const LEGS = r.legs.length;
     const first = r.slots.map((x) => x[0]).filter(Boolean), t = first.map((g) => words(r, g).title);
     count(sets, [...t].sort().join(' / '));
     count(kinds, first.map((g) => g.rule.id).sort().join('+'));
@@ -69,7 +70,7 @@ for (const id of Object.keys(CITIES)) {
     twists += first.filter((g) => g.rule.twist?.some(([n]) => has(g.a, n))).length;
     count(levels, r.guard.level);
     for (const [g, n] of r.slots) if (g.to < LEGS - 1) walk++, n ? (n.rule === g.rule ? heir++ : fresh++) : g.to + 1 + FAIR <= LEGS && orphan++;
-    if ([0, 1, 2, 3].every((leg) => r.slots.filter((x) => x.some((g) => g.from <= leg && leg <= g.to)).length === 3)) three++;
+    if (r.legs.every((_, leg) => r.slots.filter((x) => x.some((g) => g.from <= leg && leg <= g.to)).length === 3)) three++;
   }
   const [t] = top(titles), R = top(rules), [k] = top(kinds);
   wrong.forEach((n) => (bad += n));

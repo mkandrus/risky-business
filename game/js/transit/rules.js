@@ -1,7 +1,6 @@
 // The rules of a ride. They hold in every city and never name anybody: a goal asks for TAGS, and whoever has them that day gets the part.
 // needs: 'asleep' has the tag, '!asleep' hasn't, 'open|round' has either. Tags come from the person, what they are doing and what they carry.
 
-export const LEGS = 4; /* stretches between stops */
 export const FAIR = 2; /* a goal stays possible for at least this many legs, or it isn't given */
 
 /** how far the guard looks up and what you get away with. 1: miles away, 5: has heard about you */
