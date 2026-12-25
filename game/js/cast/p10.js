@@ -1,6 +1,6 @@
 export default {
   id: 'p10',
-  name: 'Lorelei',
+  name: 'Lorelie',
   hand: 'right',
   look: {
     face: {
