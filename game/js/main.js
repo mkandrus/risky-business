@@ -485,6 +485,12 @@ try {
     history.replaceState(history.state, '', here);
   }
   if (asked) table(asked);
+  else if (here.searchParams.has('living')) {
+    // "Living room.command" opens this. Gone from the address at once, so a reload doesn't host a second time
+    here.searchParams.delete('living');
+    history.replaceState(history.state, '', here);
+    import('./net/lobby.js').then((m) => m.lobby().livingRoom());
+  }
   recall({
     lost: (k) => {
       say(status());

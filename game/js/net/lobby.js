@@ -15,7 +15,7 @@ import { RtcLink, Mail, hasRooms, canConnect, toInvite, fromInvite, worsen } fro
 import { Relay } from './relay.js';
 import { Online, looks, COLORS } from './online.js';
 import { MODES, HERE, text } from './clean.js';
-import { all, known, carry } from './cast.js';
+import { all, known, carry, find } from './cast.js';
 import { family, familyBall } from '../balls/family.js';
 export const MODE_NAMES = { free: 'Free play', catch: 'Catch', horse: 'R-I-S-K-Y' };
 const CODE = /^[A-Z]{4,5}$/, // four letters. Five: from an older server
@@ -80,16 +80,28 @@ export class Lobby {
   }
   // ---------- opening and closing the screen ----------
   async open() {
-    const g = this.game();
     this.shown = true;
     if (this.s.server === null) {
       this.s.server = false;
-      hasRooms().then((j) => {
-        this.s.server = !!j;
-        this.s.lan = j ? j.lan || [] : [];
-        this.redraw();
-      });
+      this.asking = this.ask();
     }
+    this.redraw();
+    return this.asking;
+  }
+  /** what the server says: does it know rooms, and at which addresses can the home network reach it? */
+  async ask() {
+    const j = await hasRooms();
+    this.s.server = !!j;
+    this.s.lan = j ? j.lan || [] : [];
+    this.s.open = !!j?.open;
+    this.redraw();
+  }
+  /** this computer hosts for the living room: straight to the page with the code to point a phone at */
+  async livingRoom() {
+    this.living = true;
+    await this.open();
+    if (!this.room) await this.host();
+    this.desk = true;
     this.redraw();
   }
   close() {
@@ -166,7 +178,7 @@ export class Lobby {
         ...this.here,
       ].map((p, i) => ({
         i,
-        name: p.name || (i ? `Player ${i + 1}` : 'Somebody'),
+        name: p.name || (i ? `Player ${i + 1}` : ''),
         pick: p.pick || all()[0]?.id || '',
         ball: p.ball || '',
         ballName: this.pocket(p.ball)?.name || 'a loaner',
@@ -194,7 +206,7 @@ export class Lobby {
       own = b?.house ? { ...specOf(b), r: specOf(b).r * T.ball.size } : b && g.you.spec ? g.you.spec() : {},
       { r, e, ex, lop, curve, grav, drag, kind, lvl } = own;
     return {
-      name: this.name || 'Somebody',
+      name: this.called(),
       look: { crew: this.look },
       pick: this.sent(this.save.who),
       ball: b ? { kind: b.kind, col: b.col, trait: b.trait, seed: b.seed, name: b.name } : null,
@@ -207,8 +219,12 @@ export class Lobby {
     if (looks.includes(o.look)) this.look = this.save.netLook = o.look;
     if (this.kept(o.pick)) this.save.who = o.pick;
     this.game().persist();
-    this.room?.set({ name: this.name || 'Somebody', look: { crew: this.look }, pick: this.sent(this.save.who) });
+    this.room?.set({ name: this.called(), look: { crew: this.look }, pick: this.sent(this.save.who) });
     if (o.look || o.pick) this.redraw();
+  }
+  /** what the others call me: my name, or else the name of who I play, so that a sofa full of phones can be told apart */
+  called() {
+    return this.name || find(this.save.who === 'me' ? this.sent('me') : this.save.who)?.name || 'Somebody';
   }
   // ---------- the others at this computer ----------
   /** [{ name, pick, ball }], kept in the saved game. ball: the id of a ball in the pocket */
@@ -285,7 +301,7 @@ export class Lobby {
     if (!p || (i === 0 && this.net?.session)) return;
     this.picking = true;
     g.pickBall({
-      name: p.name,
+      name: p.name || this.called(),
       now: this.pocket(p.ball),
       has: (b) => here.flatMap((q) => (q !== p && q.ball === b.id ? [q.name] : [])),
       back: (b) => {
@@ -329,6 +345,7 @@ export class Lobby {
   async openCode() {
     const R = this.room;
     try {
+      await this.ask(); // the computer may have changed networks since
       const mail = (this.mail = await Mail.host()),
         doors = new Map();
       this.s.code = mail.code;
@@ -370,7 +387,7 @@ export class Lobby {
   async linkTo(code) {
     const h = location.hostname,
       own = /^(localhost|127\.0\.0\.1|\[::1\])$/.test(h),
-      q = own ? await fetch('/invite').then((r) => (r.ok ? r.json() : null), () => null) : null; // prettier-ignore
+      q = own && !this.living ? await fetch('/invite').then((r) => (r.ok ? r.json() : null), () => null) : null; // prettier-ignore
     if (/^https:\/\/[\w.-]+$/.test(q?.url || '') && /^[\w-]+$/.test(q.key || ''))
       return { url: `${q.url}/?room=${code}&key=${q.key}`, reach: 'away' };
     if (own && this.s.lan?.length) return { url: `${this.s.lan[0]}/?room=${code}`, reach: 'home' };
