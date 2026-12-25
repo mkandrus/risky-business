@@ -1,6 +1,7 @@
 // How fast is it, on the machine in front of you? Put ?speed=1 after the address (it is remembered; "off" or ?speed=0 forgets it).
 // A small panel says how long a picture takes and where the time goes. "test drawing" switches parts of the drawing off one at a time and
-// times each, and "picture" changes how sharp it is while you look. Take a screenshot and send it. Only looks: nothing the game reads
+// times each, and "picture" changes how sharp it is while you look. Every ten seconds, and after a test, the numbers also go to the computer
+// that serves the game, which keeps them in speed.log (serve.mjs, home network only). Only looks: nothing the game reads
 import { D } from './detail.js';
 
 const KEY = 'risky-speed';
@@ -81,7 +82,13 @@ export function speed(game, R) {
     b.textContent = `picture: ${next}x`;
   });
   button('test drawing', () => test());
-  button('off', () => {
+  /* one stray thumb must not lose it: it asks first */
+  button('off', (b) => {
+    if (b.textContent === 'off') {
+      b.textContent = 'really off?';
+      setTimeout(() => (b.textContent = 'off'), 3000);
+      return;
+    }
     try {
       localStorage.removeItem(KEY);
     } catch {}
@@ -162,6 +169,20 @@ export function speed(game, R) {
     testing = false;
   }
 
+  let sent = ready,
+    told = '';
+  /* a server that doesn't keep them says no, and that is fine */
+  const send = (t) => {
+    if (t - sent < 10000 && report === told) return;
+    sent = t;
+    told = report;
+    fetch('/speed', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ on: navigator.userAgent, size: `${innerWidth}x${innerHeight}`, text: text.textContent }),
+    }).catch(() => {});
+  };
+
   const ms = (k) => ((took[k] || 0) / Math.max(frames, 1)).toFixed(1);
   const loop = (t) => {
     if (stats === false) return;
@@ -196,6 +217,7 @@ export function speed(game, R) {
       `${info.calls} draw calls, ${(info.triangles / 1e6).toFixed(2)}M triangles, ready in ${(ready / 1000).toFixed(1)} s` +
       online +
       (report ? `\n${report}` : '');
+    send(t);
     for (const k in took) took[k] = 0;
     frames = steps = slow = 0;
     since = t;

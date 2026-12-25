@@ -76,6 +76,7 @@ const inside = (f, dir) => f === dir || f.startsWith(dir + path.sep);
 const table = rooms({ lan: homes, open: lan, from }),
   bridge = relay(table);
 const DEV = /^\/(autoplay|review|review-boot|town-survey|town-shots|walk-page|moves-check|diary|colours)\.js$/;
+const LOG = path.join(import.meta.dirname, 'speed.log');
 const server = http.createServer((q, r) => {
   const no = (n) => (r.writeHead(n), r.end());
   if (q.url.startsWith('/net/')) return void table.handle(q, r);
@@ -90,6 +91,37 @@ const server = http.createServer((q, r) => {
       fs.mkdirSync('previews/review', { recursive: true });
       fs.writeFileSync(`previews/review/${n}.jpg`, Buffer.concat(b));
       r.end('ok');
+    });
+    return;
+  }
+  // the speed panel (game/js/speed.js) of a phone at home: its numbers are kept in speed.log, next to this file. Never from a tunnel, and never much
+  if (
+    q.method === 'POST' &&
+    q.url === '/speed' &&
+    lan &&
+    !q.headers['x-forwarded-for'] &&
+    !q.headers['cf-connecting-ip']
+  ) {
+    if (!/^application\/json/.test(q.headers['content-type'] || '')) return no(415);
+    let b = '';
+    q.setEncoding('utf8');
+    q.on('data', (d) => {
+      b += d;
+      if (b.length > 4000) q.destroy();
+    });
+    q.on('end', () => {
+      try {
+        const { on, size, text } = JSON.parse(b),
+          clean = (s) => String(s).replace(/[^\x20-\x7e\n]/g, '');
+        if ((fs.statSync(LOG, { throwIfNoEntry: false })?.size || 0) < 2e6)
+          fs.appendFileSync(
+            LOG,
+            `--- ${new Date().toISOString()} ${from(q)} ${clean(size)} ${clean(on)}\n${clean(text)}\n`,
+          );
+        no(204);
+      } catch {
+        no(400);
+      }
     });
     return;
   }
