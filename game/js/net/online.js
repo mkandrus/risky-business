@@ -5,6 +5,7 @@ import { Sim } from '../sim/sim.js';
 import { BALL, MAXP } from '../sim/state.js';
 import { BTN, pack } from '../sim/input.js';
 import { wakeDogs } from '../sim/dogs.js';
+import { READY as DOGS } from '../dogs/index.js';
 import { SIGS } from '../sim/signature.js';
 import { STATS } from '../cast/index.js';
 import { ABILITIES } from '../sim/abilities.js';
@@ -188,7 +189,7 @@ export class Online {
     phys.movers = phys.movers.filter((m) => !m.crew);
     for (const i of IDS) phys.surf[i] = { label: 'somebody', mat: 'body', call: false, risk: 2 };
     this.sim = new Sim(phys, { ids: IDS, clamp: cf.walk, respawn: cf.respawn, floorY: Math.max(-14, cf.seaY - 2) });
-    wakeDogs(this.sim, cf.dogs); // before the fingerprint: whoever has another yard does not get in
+    if (DOGS) wakeDogs(this.sim, cf.dogs); // before the fingerprint: whoever has another yard does not get in
     this.ball =
       game.you.data ||
       drawable({ name: 'Loaner', kind: 'swirl', trait: 'true', col: ['#ff5a1f', '#ffd23f', '#fff1d6'] });

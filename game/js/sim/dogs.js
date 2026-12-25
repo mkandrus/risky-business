@@ -325,7 +325,7 @@ export function stepDogs(sim, inputs) {
     if (b.mode === BALL.MOUTH && !(sim.dogs[0].ball === b.slot + 1 || sim.dogs[1].ball === b.slot + 1))
       b.mode = BALL.LOOSE;
   if (!sim.yard) return;
-  for (let i = 0; i < MAXD; i++) if (sim.dogs[i].on) step(sim, sim.dogs[i], sim.pack[i], i, inputs);
+  for (let i = 0; i < MAXD; i++) if (sim.dogs[i].on && sim.pack[i]) step(sim, sim.dogs[i], sim.pack[i], i, inputs);
 }
 function step(sim, d, q, i, inputs) {
   const Y = sim.yard;

@@ -2,7 +2,7 @@
 
 **With the searching of `js/search.js` (24 December):** offline a missed ball is put to rest where it lies; while a dog is on its way it waits up to 5 s, so the dog can take it. The dog holds it for its 12 s and tosses it back; is nobody near enough to catch it, it lies in the garden again and is searched for like any other. Tried only with the person 30 to 50 m away.
 
-**Switched on.** Both whole dogs were passed by the owner on 24 December: **do not change Luna's head**. `READY` in `js/dogs/index.js` switches them off everywhere. Another try at the head, with round bundles of hair, is on `swarm/luna-round3` and is not used.
+**Switched on.** Both whole dogs were passed by the owner on 24 December: **do not change Luna's head**. `READY` in `js/dogs/index.js` switches them off everywhere, online too. Another try at the head, with round bundles of hair, is on `swarm/luna-round3` and is not used.
 
 They are in online games too, the same for everybody, and they carry balls. Digging, tug and the bird are not built.
 
@@ -54,7 +54,11 @@ They are in online games too, the same for everybody, and they carry balls. Digg
 - `horse-dogs.test.mjs` (a minute for 12 games): each game twice, with dogs and without, compared tick by tick. `horse-dogs.test.mjs 1000 250` plays 250 others. Matches begin at three or four letters, or they would hardly ever end
 - Pictures online: `tools/scenes/net-dogs.mjs`, two players side by side
 
-**Not yet:** tug, digging, the bird, the two dares. `js/dogs.js`, `js/dogrig.js` and `snowhouse/dogs.json` are the old ones: nothing loads them any more, they are kept to read until the rest is done.
+**The fetch dare** (`s17`) is back: you throw, Ichi picks it up more than 4 m from you, and it ends up in your hand. `fetch()` in `js/dogs/index.js`, each computer for its own ball. The tug dare stays out until there is a tug.
+
+**Tried in the browser** (24 December, two games in one page): the same dogs in both, petting, Ichi with a ball in his mouth in both, giving it back, HORSE and after, leaving with a ball in a mouth, joining late, Valparaíso without dogs. Once, in one of about fifteen throws, the game reported and repaired a difference in `player 1 yaw` (not a dog's number); it did not come back.
+
+**Not yet:** tug, digging, the bird, the tug dare. `js/dogs.js`, `js/dogrig.js` and `snowhouse/dogs.json` are the old ones: nothing loads them any more, they are kept to read until the rest is done.
 
 # The plan (approved)
 

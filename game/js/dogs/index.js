@@ -10,11 +10,12 @@ import { wakeDogs, restDogs, nearest } from '../sim/dogs.js';
 import { DogBody, dogsReady } from './body.js';
 import { LOOKS } from './looks.js';
 import { bark, huff, whine } from './sound.js';
+import { sfx } from '../audio.js';
 const at = new THREE.Vector3(),
   head = new THREE.Vector3(),
   turn = new THREE.Quaternion();
 // off until their bodies look like the two dogs they are. Switched off there is nothing: no dog to see, and none to bump into
-const READY = true;
+export const READY = true;
 export class Dogs {
   constructor(game) {
     this.g = game;
@@ -66,6 +67,33 @@ export class Dogs {
       if (g.mode === 'play') this.show(d, s, dt);
     }
     if (g.mode === 'play' && dt > 0) for (const k of g.kids) k && this.bite(k, dt);
+    if (g.mode === 'play' && dt > 0 && this.list.length) this.fetch();
+  }
+  /** a dare: you throw your ball, the bold one goes and gets it from well away, and you have it in your hand again */
+  fetch() {
+    const g = this.g,
+      slot = this.ballOf(g.me),
+      mode = slot >= 0 ? (g.net ? g.session.view(slot) : g.sim.balls[slot]).mode : BALL.NONE;
+    if (mode === BALL.NONE || g.match) this.thrown = this.fetched = false;
+    else if (mode === BALL.FLY) (this.thrown = true), (this.fetched = false);
+    else if (mode === BALL.MOUTH && this.thrown) {
+      const d = this.list.find((q) => g.sim.dogs[q.i].ball === slot + 1),
+        p = g.me.a.pos;
+      if (d?.bold && Math.hypot(p.x - g.sim.dogs[d.i].x, p.z - g.sim.dogs[d.i].z) > 4) this.fetched = true;
+      this.thrown = false;
+    } else if (mode === BALL.HAND) {
+      if (this.fetched) this.dare('fetch1');
+      this.thrown = this.fetched = false;
+    }
+  }
+  dare(id) {
+    const g = this.g,
+      x = g.cf.dares.find((q) => q[2].dog === id);
+    if (!x || g.save.dares[x[0]]) return;
+    g.save.dares[x[0]] = 1;
+    g.coins(x[3]);
+    sfx.coin();
+    setTimeout(() => g.ui.say('Dare done', `${x[1]}. +${x[3]} coin${x[3] > 1 ? 's' : ''}`), 1500);
   }
   /** which ball of the simulation is drawn as the one of this person */
   ballOf(k) {
