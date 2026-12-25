@@ -12,6 +12,9 @@ and open http://localhost:5188. Best on a laptop, in Chrome, with sound.
 
 **Working on it with an AI tool?** Point it at `AGENTS.md`. Gemini CLI reads it by itself.
 
+## Playing together in the living room
+On a Mac, double-click `Living room.command` in this folder (elsewhere: `node serve.mjs --living`). The browser opens on a room with a square code. Everybody on the same Wi-Fi points their phone's camera at it, picks who they are and presses Ready; then press Start. If the Mac asks whether `node` may accept incoming connections, allow it. Guest networks usually keep devices apart, so use the main one.
+
 ## How it plays
 Pick who you are: fourteen people, or one you make yourself. Each has their own six stats and one signature move. Then you get a ball out of the machine, give it a name, and throw it at the town.
 

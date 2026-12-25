@@ -258,3 +258,13 @@ The owner liked it, and it is now one of two looks: `perugia_stone.py` dresses t
 - Small hooks in `game.js`, `main.js` and `hud.js`, sounds in `audio.js` (`Snd.dog`). A ball in a dog's mouth has `st === 'mouth'`; it always comes back, and R calls it back at once
 - Checked: ten simulated minutes without leaving the yard, fetch, digging, petting, tug, a match, the other towns
 - Next: a look on a slower computer, and tuning how often they do things after somebody has played with them
+
+## Phones and the living room (25 December, branch `phones`)
+
+**Done.** `Living room.command` (`serve.mjs --living`, port 5218) opens a room page with a QR code (`game/js/qr.js`), the address (`lan.mjs` chooses it) and the code, or says why phones can't come. Phones: a lighter picture (`game/js/detail.js`, also in Settings as Picture), a menu button, tappable shot calls, layouts for upright and sideways, no zoom or pull to reload, a locked phone gets back into its room. Phones may cache what they fetched and revalidate it (private things never).
+
+**Checked.** In the desktop browser at phone size with made-up touches: joining by link, picking a ball, a two-device R-I-S-K-Y start without desync, running, looking, throwing, calling a shot. Tests: `qr`, `lan`, `detail`, `rejoin`, `server`, and net, sim, lend, leave, saves, names, modes, freeplay, room. The QR code was read back by Chrome's own reader.
+
+**Not checked.** Any real phone. Starting with `--living` for real (opening to the network, the firewall question, `caffeinate`, opening the browser).
+
+**Open.** A plain http page may not keep a phone's screen awake (no wake lock). The first load is about 31 MB. Phone memory is the main risk on older iPhones: the game holds a few hundred MB. The Controller button does nothing useful on a phone. Three.js and two fonts still come from the internet.
