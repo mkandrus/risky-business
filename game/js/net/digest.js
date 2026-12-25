@@ -1,7 +1,7 @@
 // Do two computers have the same game? A short fingerprint of everything that decides what happens: the shape of the state, the normal
 // tuning, every solid thing in the place, and a second and a half of play worked out here and now. If one browser calculated a single bit
 // differently, this would show it before the game starts rather than in the middle.
-import { PK, BK, BF } from '../sim/state.js';
+import { PK, BK, DK, BF } from '../sim/state.js';
 import { BTN, pack } from '../sim/input.js';
 import { ABILITIES } from '../sim/abilities.js';
 import { T, GROUPS } from '../tuning.js';
@@ -28,6 +28,7 @@ export function digest(sim, name = '') {
     name,
     PK.join(),
     BK.join(),
+    DK.join(),
     ABILITIES.map((a) => a.id).join(),
     print(),
     groups()

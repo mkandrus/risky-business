@@ -11,6 +11,7 @@ import { Judge, risk } from '../shots.js';
 import { useOf, rides, ROUND } from '../sim/loan.js';
 import { spec } from './clean.js';
 import { known } from './cast.js';
+import { DOG, MAXD } from '../sim/state.js';
 export const LAG = 24;
 const S45 = 45 * 60,
   WORD = 5;
@@ -43,6 +44,7 @@ export class Rules {
       till: 0,
       wait: 0,
       ok: false,
+      rest: 0, // the tick this match began, for the dogs that lie down until it is over
     };
     // shot: the move and the trick the set shot was made with. Whoever copies it gets them for that turn. lent: they have (2: a move too)
     Object.assign(this.s, { shot: null, lent: 0 });
@@ -69,7 +71,7 @@ export class Rules {
     if (q.j?.[3]) j.last = { s: q.j[3][0], t: q.j[3][1], did: q.j[3][2] };
     return j;
   }
-  /** one confirmed tick. S: { p(slot, field), b(slot, field) } just after it. act(type, slot): ask for something. say(what, slot, more): tell people */
+  /** one confirmed tick. S: { p(slot, field), b(slot, field), d(dog, field) } just after it. act(type, slot): ask for something. say(what, slot, more): tell people */
   tick(t, cmds, events, S, act, say) {
     this.t = t;
     this.S = S;
@@ -116,7 +118,10 @@ export class Rules {
       for (const p of [...q.n].reverse()) q.as[p.slot] = p.person;
       this.say('start', 0, { mode: c.mode });
       if (c.mode === 'free') q.calls = calls;
-      if (c.mode === 'horse') this.beginSet(0);
+      if (c.mode === 'horse') {
+        q.rest = this.t; // enact() has sent the dogs to lie down
+        this.beginSet(0);
+      }
       const first = q.n.find((p) => p.slot === late);
       if (first) {
         // it arrives in the new game: put them right just after it
@@ -280,6 +285,8 @@ export class Rules {
     s.turn = -1;
     s.wait = 0;
     s.phase = 'over';
+    if (s.rest) this.act('rest', 0, { of: s.rest }); // the dogs may get up, unless another match has begun by then
+    s.rest = 0;
     this.say('win', l[0]?.slot ?? -1, {
       person: l[0]?.person || 0,
       letters: s.n.map((q) => [q.slot, q.letters, q.person]),
@@ -357,12 +364,26 @@ export class Rules {
     s.till = this.t + Math.max(S45, far ? (ROUND + 15) * 60 : 0);
     this.say('turn', slot, { phase, call: s.call, spot: s.spot, loan: copy ? s.shot : null, person: s.person });
   }
+  /** is a dog on its way to that ball? The same as `after` in sim/dogs.js, but in the confirmed tick */
+  dogs(k) {
+    const d = this.S.d;
+    for (let i = 0; d && i < MAXD; i++)
+      if (
+        d(i, 'on') &&
+        !d(i, 'rest') &&
+        (d(i, 'act') === DOG.CHASE || d(i, 'act') === DOG.GUARD) &&
+        d(i, 'who') === k + 1
+      )
+        return true;
+    return false;
+  }
   /** nobody loses a ball for good online: it comes back from the sea, from far away, and from wherever it got stuck */
   care(k) {
     const S = this.S,
       s = this.s,
       m = S.b(k, 'mode');
-    if (!S.p(k, 'on') || m < 2) {
+    // in a dog's mouth it is on its way home: the simulation sees to that (sim/dogs.js)
+    if (!S.p(k, 'on') || m < 2 || m === 5) {
       if (s.lost[k]) delete s.lost[k];
       return;
     }
@@ -373,6 +394,8 @@ export class Rules {
       z = S.b(k, 'z'),
       far = x > B[0] || x < -B[0] || z > B[1] || z < -B[1] || S.b(k, 'y') < -30;
     if (this.t - l.t < (m === 4 ? 70 : far ? 1 : 330)) return;
+    // a dog that is nearly there may have it: five seconds more, not longer
+    if (m === 3 && !far && this.t - l.t < 630 && this.dogs(k)) return;
     this.act(l.n++ < 2 ? 'back' : 'hand', k);
     l.t = this.t + LAG;
   }

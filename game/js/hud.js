@@ -498,7 +498,7 @@ export const Hud = {
       return;
     }
     this.near = null;
-    if (!m && play)
+    if (!m && play && !this.net)
       for (const k of [this.juno, this.teo])
         if (
           k.a.pos.distanceTo(me.a.pos) < (this.found?.k === k ? 3.2 : 2.4) &&
@@ -523,7 +523,8 @@ export const Hud = {
       } else if (this.near && me.data && me.st === 'hand' && this.charge < 0 && !this.run) {
         if (offer) h.push(`<kbd>E</kbd>Try ${this.near.name}'s shot`);
         else if (H.want('use')) h.push(`<kbd>E</kbd>Play ${this.near.name}`);
-      } else if (this.dogs?.hand) h.push(`<kbd>E</kbd>Hold: pet ${esc(this.dogs.hand.name)}`);
+      } else if (this.dogs?.hand)
+        h.push(this.dogs.hand.ball ? '<kbd>E</kbd>Ask for it' : `<kbd>E</kbd>Hold: pet ${esc(this.dogs.hand.name)}`);
       if (holding(me.p)) {
         // hanging from an edge both hands are busy: nothing about throwing or catching
         h.length = 0;

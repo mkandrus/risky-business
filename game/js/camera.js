@@ -220,7 +220,7 @@ export const Camera = {
       const far = Math.hypot(at.x - cam.x, at.z - cam.z);
       fade(k.a.root, k.gone, far);
       // their ball goes with them only while it is in their hand
-      fade(k.ball, /fly|loose|sea/.test(k.st) ? 0 : k.gone, far);
+      fade(k.ball, /fly|loose|sea|mouth/.test(k.st) ? 0 : k.gone, far);
     }
   },
   /** as if nobody had ever been in the way */

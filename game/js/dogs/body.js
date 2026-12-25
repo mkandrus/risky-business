@@ -819,6 +819,10 @@ export class DogBody {
       .add(this.headAt || this.J.head);
     return o.applyMatrix4(this.flip.matrixWorld);
   }
+  /** which way the head is turned, in the world */
+  headTurn(o) {
+    return this.flip.getWorldQuaternion(o).multiply(this.headQ || Q());
+  }
   dispose() {
     this.root.removeFromParent();
     this.sk.dispose();
