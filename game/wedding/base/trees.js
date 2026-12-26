@@ -18,7 +18,7 @@ export const surf = {
 const patio = one('patio', (out) => {
   const [a, b] = MAPLE,
     [c, d] = DARK;
-  tree(out, [a, 0, b], { h: 10.4, w: 7.4, clear: 3.5, n: 11, r: 0.24, bark: '#b5a896', color: '#f6c62e', color2: '#ffe27a', share: 0.4, seed: 5, lean: [0.5, 0.2], s: 'maple' }); // prettier-ignore
+  tree(out, [a, 0, b], { h: 10.4, w: 7.4, clear: 3.5, n: 11, r: 0.24, bark: '#b5a896', color: '#f3e04a', color2: '#fbef8e', share: 0.5, seed: 5, lean: [0.5, 0.2], s: 'maple' }); // prettier-ignore
   tree(out, [c, 0, d], { h: 11, w: 8.2, clear: 3.6, n: 12, r: 0.27, bark: '#5f5048', color: '#4b7d3f', color2: '#639346', share: 0.3, seed: 9, lean: [0.3, 0.4], s: 'oak' }); // prettier-ignore
   foot(out, a, 0, b, 0.95);
   foot(out, c, 0, d, 1.0);

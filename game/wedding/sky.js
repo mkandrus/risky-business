@@ -1,7 +1,7 @@
 // The light of that afternoon, on its way into evening: the end of August. The sun stands low and warm behind the patio, so the shadows of the leaves come over the lawn towards it. What each word means: SKIES in
 // js/paint/sky.js; what is not said here comes from `gold` there. sun: [compass degrees from +z towards +x, height in degrees]
 export const SKY = {
-  sun: [-54, 33],
+  sun: [-22, 42],
   bands: [
     [-4, '#f3cf9c'],
     [4, '#fbe3b8'],
