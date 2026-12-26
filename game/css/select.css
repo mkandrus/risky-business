@@ -4,7 +4,7 @@
 #sheet:has(.pick)::after{content:'';position:fixed;z-index:-1;right:-1rem;top:-1rem;bottom:-1rem;width:min(32rem,40vw);background:var(--paper-hot-r) 0 0/100% 100% no-repeat;animation:paper-in-r .2s cubic-bezier(.2,.9,.3,1)}
 #sheet>.pick{position:absolute;inset:0;width:auto;max-width:none;margin:0;padding:0;animation-name:none}
 .pick .stage{position:absolute;inset:0;cursor:grab;touch-action:none}.pick .stage:active{cursor:grabbing}
-/* everybody at once, 16 at most, in two columns (on a phone in two rows): a portrait and a name. --half: how many in one. The one you are on lifts off in butter */
+/* everybody at once, 18 places, in two columns (on a phone in two rows): a portrait and a name. --half: how many in one. The one you are on lifts off in butter */
 .pick .names{position:absolute;z-index:2;left:clamp(1rem,2.4vw,3.4rem);top:2.4dvh;display:grid;grid-template-columns:repeat(2,9.9rem);grid-auto-rows:clamp(3.2rem,calc(78dvh/var(--half) - 1.5dvh),6rem);gap:1.5dvh 1.2rem;margin:0;padding:.6rem;list-style:none;overflow:visible}
 .pick .names button{--s:var(--slab-ink);display:grid;grid-template-columns:3.4rem minmax(0,1fr);align-items:center;gap:.15rem;width:100%;min-height:0;height:100%;padding:0 .2rem;font-size:1.05rem;color:var(--cream)}
 .pick .names button::before{inset:.35rem -.9rem .35rem -.1rem}.pick .names button::after{inset:.75rem -1.1rem 0 .2rem}
@@ -158,7 +158,7 @@
   #sheet:has(.pick:not(.maker)){--sw:calc(16rem + env(safe-area-inset-right))}
   #sheet:has(.pick:not(.maker))::after{width:calc(var(--sw) + 1rem)}
   .pick:not(.maker){--in:calc(.9rem + env(safe-area-inset-left));--fs:min(2.9rem,calc((100dvh - 6.4rem)/4 - .55rem))}
-  .pick:not(.maker) .names{left:var(--in);top:.7rem;grid-template-columns:repeat(4,var(--fs));grid-auto-rows:var(--fs);gap:.55rem;padding:0}
+  .pick:not(.maker) .names{left:var(--in);top:.7rem;grid-template-columns:repeat(5,var(--fs));grid-auto-rows:var(--fs);gap:.55rem;padding:0}
   .pick:not(.maker) .names button{display:block;width:var(--fs);height:var(--fs);min-height:0;padding:0;font-size:0}
   .pick:not(.maker) .names button::before,.pick:not(.maker) .names button::after{display:none}
   .pick:not(.maker) .face{width:var(--fs);height:var(--fs);--cs:var(--fs)}
@@ -197,3 +197,9 @@
 .extras .nm{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:.95rem}
 .extras .go{display:flex;align-items:center;gap:1.4rem}
 @media(max-aspect-ratio:1/1) and (max-height:740px),(min-aspect-ratio:1001/1000) and (max-height:480px){.pick:not(.maker) .more .face svg{width:var(--fs);height:var(--fs)}.pick:not(.maker) .more .face b{top:.1rem;font-size:1.6rem}.extras .face{width:4.2rem;height:4.2rem}.extras ul{grid-template-columns:repeat(auto-fill,minmax(7rem,1fr));gap:.7rem .3rem;margin-bottom:1rem}}
+/* where the list is faces only, the two places at the end are too: as small as the rest, and no words under them */
+@media(max-aspect-ratio:1/1),(min-aspect-ratio:1001/1000) and (max-height:480px){
+  .pick:not(.maker) .names :is(.new,.more) .nm{display:none}
+  .pick:not(.maker) .names :is(.new,.more) .face svg{width:var(--fs);height:var(--fs)}
+  .pick:not(.maker) .names .more .face b{top:.1rem;font-size:calc(var(--fs)*.55)}
+}
