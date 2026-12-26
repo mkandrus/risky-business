@@ -2,6 +2,14 @@
 
 Written 22 December 2026. Everything here is on this computer, in this folder. **Read `CLOTHES.md` as well**: it holds the research and reasoning behind the clothes.
 
+## Top Shot (25 December 2026, branch `showdown`)
+A fourth way to play in rooms (mode `top`; its name is `TOP_NAME` in `net/clean.js`): a minute to set a shot, everybody is taken to where the best one was thrown from, two minutes to do it, five rounds. Rules in `net/top.js`, the trip in `net/land.js` (command `goto`), the board in `ui.topshot`. `PROTO` is 8. Test: `node assets-src/top.test.mjs`.
+- **Score** is style (`risk()` in `shots.js`). The danger of losing the ball (`danger.js`) is left out: it uses `Math.random` and the world as drawn at that moment, so computers would disagree
+- **A catch before the ball touched the floor counts as an air catch**, also in a shot nobody called, so a plain wall bounce caught early can be worth more than expected (off the wall: 2.6 called, 3.1 as an air catch at three quarters of 4.1). A call that is made gets the better of the two
+- A shot thrown from a moving thing cannot be the set shot: nobody could be put there
+- **Checked:** two tabs through five rounds; screens at 1211x908, 844x390 and 390x760 (touch buttons added by hand in a desktop browser). **Not checked:** real phones, a controller (no button for "back to the spot"), two real computers, other towns by hand
+- **Seen, not mine:** online, catching your own ball logs an error in `audio.js` and the catch sound is lost (`k.grade` is never set on a `NetKid`)
+
 ## Five towns and a house from Lil Rippers (25 December 2026, branch `lil-maps`)
 The maps of LUNCHBOY/lil-rippers as ball towns: the alley, Mexico City, Orem, Malibu, Cappadocia. And his house as the inside of the snow house. **Read `docs/levels/rippers.md`**; each town has its own notes beside it, the house `house.md`.
 - His files (`game/js/rip/`, except `bounce/`) stay as they came. Everything of ours is an overlay in `bounce/`. Whatever is drawn is solid by itself (`bounce/whole.js`)

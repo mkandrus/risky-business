@@ -19,6 +19,14 @@ On a Mac, double-click `Living room.command` in this folder (elsewhere: `node se
 
 In Free play everybody can press G (on a phone: Dare) for a dare run of their own, all at the same time. The board at the top shows who leads.
 
+**Top Shot.** Pick it under Game in the room. Five rounds, up to eight people, also one alone for practice.
+1. **Set a shot, one minute.** Everybody throws at once, anywhere. Call it with C and make it: it counts its full style. Or just bounce it off something and catch it: that counts as what it turned out to be, at three quarters.
+2. **The best one becomes the set shot.** Everybody is taken to where it was thrown from and lent the same move and ball trick.
+3. **Do it, two minutes, or until everybody has.** Throw from within a couple of steps of the X. Wandered off? T (on a phone, tap "Back to the spot").
+4. **Points:** the style times ten. The first of the others to do it gets half again. Whoever set it gets a quarter more for doing it too, and another quarter if nobody else manages.
+
+When it is over the host presses Enter, or "Again". Where several share one device, only the first of them plays this one.
+
 **Some of you somewhere else?** Keep that running and also double-click `Invite far away.command`. The room page then has a button "Copy link for far away". Send that link: they play in their browser, in the same room as the phones on the sofa. It needs [Tailscale](https://tailscale.com) on the hosting computer only, signed in. The first time, Tailscale asks you to allow Funnel: open the link it prints. Close the window and the way in is shut again.
 
 ## How it plays
@@ -79,6 +87,7 @@ Pick who you are: fourteen people, or one you make yourself. Each has their own 
   - `pads.js` game controllers, and Switch 2 ones over Bluetooth
   - `parts.js` exact parts you can call · `shots.js` judging and finding shots · `tapes.js` kept replays · `players.js` settings and group games · `scouts.js` kids who find hard shots · `physics.js` the bounce
   - `places.js` what makes each place itself · `world.js` street life · `locals.js`, `sew.js` and `animals.js` the people and animals who live there · `chapel.js` and `art.js` the Sistine Chapel
+  - `net/top.js` the rules of Top Shot, `net/land.js` being taken to its spot
   - `sim/` the rules of the world, 60 steps a second and the same on every computer: running, climbing, throwing, bouncing, moves, tricks · `net/` rooms and rollback on top of it
   - `cast/` one file per person · `body/` how they are built and dressed · `anim/` how they move · `dogs/` the dogs
   - `map/` the parts Valparaíso is built from · `paint/` the painted look · `throwfx/` what you see of a throw · `ceremony/` the ball machine · `balls/` every kind of ball · `ui/` the screens
