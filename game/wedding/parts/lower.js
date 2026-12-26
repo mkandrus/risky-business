@@ -1,7 +1,7 @@
-// The lower yard: the mushroom tent, a quiet place for about six (a fly agaric top on a cream stem, on a low deck flush with the slab), toadstools
+// The lower yard: the mushroom tent, a quiet place for about six (a fly agaric top on a cream stem, on the lawn behind the swings), toadstools
 // and solar lanterns on the way to it, and what summer has put on the things that stand there already: bats on the ping-pong table, shoes at the
 // slide, a hoop on the swing frame, chalk on the slab, bubbles. The rose bed, the bird bath and the plants along the fence are the garden's.
-// The floor is at LOW, the slab and the deck at PAD
+// The floor is at LOW, the slab at PAD
 import {
   LOW,
   PAD,
@@ -47,7 +47,8 @@ export const surf = {
   tentin: named('the inside of the mushroom', 'plush', 1),
   curtain: named('the soft curtain', 'plush', 2),
   pennon: named('the little pennant on the mushroom', 'cloth', 5),
-  tentdeck: named('the deck of the mushroom', 'planks', 1),
+  groundsheet: named('the groundsheet', 'plush', 0),
+  fairy: named('the fairy lights on the mushroom', 'glass', 4),
   softrug: named('the soft rug', 'plush', 0),
   pouf: named('a beanbag', 'plush', 1),
   floorpad: named('a floor cushion', 'plush', 1),
@@ -70,18 +71,18 @@ export const surf = {
 };
 
 // ---------------------------------------------------------------- the tent
-const C = [-13.6, 10.5], // its middle: north of the free square, west of the chalk
-  R = 2.45, // the stem
-  RC = 2.75, // the cap
+const C = [-10.25, 16.2], // its middle: on the level lawn behind the swings, in sight from the patio and the stairs
+  R = 2.4, // the stem
+  RC = 2.72, // the cap
   RIM = 2.12,
   TOP = 3.6,
-  DOOR = (100 * PI) / 180, // where the opening looks, seen from the middle: towards the stairs
+  DOOR = (125 * PI) / 180, // where the opening looks, seen from the middle: past the swings to the stairs and the patio
   N = 20,
   STEP = (2 * PI) / N,
   RED = ['#d5382c', '#c93128'],
   CREAM = ['#f4e9d2', '#ecdfc6'];
 /** round the middle: angle a, r out, y over the floor of the tent */
-const at = (a, r, y) => [C[0] + sin(a) * r, PAD + y, C[1] + cos(a) * r];
+const at = (a, r, y) => [C[0] + sin(a) * r, LOW + y, C[1] + cos(a) * r];
 /** a point of the dome: a round the middle, t from the rim (0) to the tip (PI / 2), lift: how far above the cloth */
 const dome = (a, t, lift = 0) =>
   at(a, (RC + lift) * cos(t), RIM + (TOP - RIM) * max(0, sin(t)) ** 0.92 + lift * sin(t));
@@ -115,20 +116,35 @@ const ring = (n, f) => Array.from({ length: n + 1 }, (_, i) => f(i));
 const turnTo = (a) => atan2(sin(a - DOOR), cos(a - DOOR));
 const open = (i) => abs(turnTo(i * STEP)) < 0.62;
 
-/** the low deck: level with the slab, and it stands up out of the slope on the far side */
-const deck = piece('lower tent deck', [0, 0, 0], 0, (out) => {
-  const [x, z] = C,
-    r = R + 0.22,
-    n = 28,
-    p = (i, y) => [x + sin((i / n) * 2 * PI) * r, y, z + cos((i / n) * 2 * PI) * r];
-  out.lathe([x, PAD - 0.95, z], [[r, 0], [r, 0.957], [0, 0.958]], { m: 'wall', c: '#b08a62', s: null, seg: n }); // prettier-ignore
-  out.hard({ t: 'cyl', c: out.P(x, PAD - 0.496, z), r, h: 0.504 }, { s: 'tentdeck' });
-  for (let i = 0; i < n; i++) out.rod(p(i, PAD - 0.01), p(i + 1, PAD - 0.01), 0.035, { m: 'wall', c: '#8f6c4a', s: null, seg: 5, open: 1 }); // prettier-ignore
-  for (let i = 0; i < n; i++) out.rod(p(i + 0.5, PAD - 0.9), p(i + 0.5, PAD - 0.03), 0.018, { m: 'wall', c: '#96724e', s: null, seg: 4, open: 1 }); // prettier-ignore
-  // one step down where the slope has dropped away in front of the door
-  const a = DOOR - 0.45;
-  out.box([x + sin(a) * (r + 0.2), ground(x + sin(a) * (r + 0.2), z + cos(a) * (r + 0.2)) + 0.09, z + cos(a) * (r + 0.2)], [1.1, 0.18, 0.42], { m: 'wall', c: '#a07c56', cap: '#c09a70', s: 'tentdeck', yaw: a }); // prettier-ignore
-});
+/** warm fairy lights: up one seam over the tip and down another, and in shallow loops along the edge */
+const fairy = piece(
+  'lower tent fairy lights',
+  [0, 0, 0],
+  0,
+  (out) => {
+    const line = (P) => {
+        for (let i = 0; i < P.length; i++) {
+          out.ball(P[i], 0.048, { m: 'glow', c: i % 4 ? '#ffe2a2' : '#fff2cc', s: 'fairy', seg: 6, rings: 4 });
+          if (i) out.rod(P[i - 1], P[i], 0.007, { m: 'thin', c: '#4a3a34', s: 'fairy', seg: 3, open: 1 });
+        }
+      },
+      up = (deg) => {
+        const a = (deg * PI) / 180;
+        return [
+          ...[0.08, 0.34, 0.62, 0.9, 1.18, 1.46, 1.74, 2.0].map((y) => at(a, R + 0.12, y)),
+          ...Array.from({ length: 13 }, (_, i) => dome(a, (i / 13) * (PI / 2), 0.06)),
+        ];
+      };
+    line([...up(63), [C[0], LOW + TOP + 0.08, C[1]], ...up(189).reverse()]);
+    for (let k = 0; k < 10; k++)
+      line(
+        Array.from({ length: 10 }, (_, i) =>
+          at((k * 2 + 0.5 + (i / 10) * 2) * STEP, RC + 0.09, RIM + 0.03 - 0.22 * sin((i / 10) * PI)),
+        ),
+      );
+  },
+  { surf: 'fairy', loose: 1 },
+);
 
 const cap = piece(
   'lower tent cap',
@@ -149,7 +165,7 @@ const cap = piece(
         m = 12,
         edge = (k, q, lift) => {
           const u = (k / m) * 2 * PI,
-            w = r * 1.18 * q * (1 + 0.07 * sin(k * 2.7 + deg));
+            w = r * 1.34 * q * (1 + 0.07 * sin(k * 2.7 + deg));
           return dome(a + (w * cos(u)) / (RC * max(0.3, cos(t))), t + (w * sin(u)) / 2.1, lift);
         },
         c = dome(a, t, 0.095),
@@ -237,7 +253,7 @@ const curtain = piece(
 );
 /** guy ropes: thin, and people walk through them. Pegs in the grass */
 const ropes = piece('lower tent ropes', [0, 0, 0], 0, (out) => {
-  for (const deg of [36, 318, 270, 224]) {
+  for (const deg of [2, 36, 318, 224]) {
     const a = (deg * PI) / 180,
       top = at(a, RC + 0.02, RIM),
       peg = at(a, RC + 0.68, 0);
@@ -250,43 +266,47 @@ const ropes = piece('lower tent ropes', [0, 0, 0], 0, (out) => {
 });
 
 /** inside: room for six to sit or lie. Two on the little bed, two beanbags, three big cushions */
-const inside = piece('lower tent inside', [0, 0, 0], 0, (out) => {
-  const [cx, cz] = C,
-    round = (x, z, r, y, c, n = 22, s = 'softrug') => out.lathe([x, PAD + y, z], [[r, 0], [r - 0.03, 0.014], [0, 0.016]], { m: 'wall', c, s, seg: n }); // prettier-ignore
-  round(cx, cz, R - 0.04, 0.012, '#c9b7a0', 30);
+const inside = piece('lower tent inside', [C[0], LOW, C[1]], 25, (out) => {
+  // drawn round its own middle for a door at 100 degrees, and turned with the door
+  const [cx, cz] = [0, 0],
+    door = (100 * PI) / 180,
+    at = (a, r, y) => [sin(a) * r, y, cos(a) * r],
+    round = (x, z, r, y, c, n = 22, s = 'softrug') => out.lathe([x, y, z], [[r, 0], [r - 0.03, 0.014], [0, 0.016]], { m: 'wall', c, s, seg: n }); // prettier-ignore
+  round(cx, cz, R + 0.06, 0.004, '#6f7f6a', 30, 'groundsheet');
+  round(cx, cz, R - 0.06, 0.012, '#c9b7a0', 30);
   round(cx, cz, 1.8, 0.016, '#8fa9a6', 28);
   round(cx, cz, 1.3, 0.024, '#d9c9a8', 26);
   round(cx, cz, 0.75, 0.032, '#a9bfb4', 22);
   // the little bed, at the back: a mattress, a patchwork quilt half turned down, two pillows
   const [mx, mz] = [cx - 1.45, cz];
-  out.box([mx, PAD + 0.14, mz], [1.15, 0.22, 2.1], { m: 'wall', c: '#e9e0cf', s: 'quilt' });
+  out.box([mx, 0.14, mz], [1.15, 0.22, 2.1], { m: 'wall', c: '#e9e0cf', s: 'quilt' });
   const Q = ['#8fafa8', '#e0b9a8', '#e9dca8', '#b9c9a0', '#c8b8d8'];
   for (let i = 0; i < 4; i++)
-    for (let j = 0; j < 5; j++) out.box([mx - 0.45 + i * 0.3, PAD + 0.268 + 0.012 * ((i + j) % 2), mz - 0.62 + j * 0.3], [0.298, 0.035, 0.298], { m: 'wall', c: Q[(i * 2 + j) % Q.length], s: 'quilt' }); // prettier-ignore
-  out.box([mx + 0.6, PAD + 0.17, mz + 0.0], [0.05, 0.2, 1.5], { m: 'wall', c: '#8fafa8', s: 'quilt' });
-  for (const [dx, p] of [[-0.27, '#f4efe2'], [0.27, '#dbe6ea']]) cushion(out, [mx + dx, PAD + 0.25, mz + 0.82], [0.5, 0.16, 0.34], 'plain', { tint: p, s: 'floorpad' }); // prettier-ignore
+    for (let j = 0; j < 5; j++) out.box([mx - 0.45 + i * 0.3, 0.268 + 0.012 * ((i + j) % 2), mz - 0.62 + j * 0.3], [0.298, 0.035, 0.298], { m: 'wall', c: Q[(i * 2 + j) % Q.length], s: 'quilt' }); // prettier-ignore
+  out.box([mx + 0.6, 0.17, mz + 0.0], [0.05, 0.2, 1.5], { m: 'wall', c: '#8fafa8', s: 'quilt' });
+  for (const [dx, p] of [[-0.27, '#f4efe2'], [0.27, '#dbe6ea']]) cushion(out, [mx + dx, 0.25, mz + 0.82], [0.5, 0.16, 0.34], 'plain', { tint: p, s: 'floorpad' }); // prettier-ignore
   // two beanbags
   const bag = (x, z, c, a) => {
-    out.lathe([x, PAD + 0.04, z], [[0, 0], [0.45, 0.02], [0.58, 0.17], [0.54, 0.33], [0.36, 0.43], [0.15, 0.4], [0, 0.35]], { m: 'wall', c, s: 'pouf', seg: 14 }); // prettier-ignore
-    out.ball([x + sin(a) * 0.22, PAD + 0.47, z + cos(a) * 0.22], 0.27, { m: 'wall', c: tone(c, 0.08), s: 'pouf', seg: 10, rings: 7 }); // prettier-ignore
+    out.lathe([x, 0.04, z], [[0, 0], [0.45, 0.02], [0.58, 0.17], [0.54, 0.33], [0.36, 0.43], [0.15, 0.4], [0, 0.35]], { m: 'wall', c, s: 'pouf', seg: 14 }); // prettier-ignore
+    out.ball([x + sin(a) * 0.22, 0.47, z + cos(a) * 0.22], 0.27, { m: 'wall', c: tone(c, 0.08), s: 'pouf', seg: 10, rings: 7 }); // prettier-ignore
   };
   bag(cx - 0.2, cz + 1.65, '#7d9bb0', -0.1);
   bag(cx - 0.2, cz - 1.65, '#9bb08a', PI + 0.1);
-  for (const [dx, dz, c, p, yaw] of [[1.0, 1.4, '#e0b9a8', 'plain', 0.55], [1.05, -1.45, '#c8b8d8', 'dots', -0.6], [1.55, -0.55, '#e9dca8', 'sprig', 1.3], [0.55, 1.75, '#a8c4c0', 'plain', 0.1], [-1.6, -1.35, '#e0b9a8', 'sprig', 0.8]]) cushion(out, [cx + dx, PAD + 0.05, cz + dz], [0.62, 0.19, 0.62], p, { tint: c, yaw, s: 'floorpad' }); // prettier-ignore
+  for (const [dx, dz, c, p, yaw] of [[1.0, 1.4, '#e0b9a8', 'plain', 0.55], [1.05, -1.45, '#c8b8d8', 'dots', -0.6], [1.55, -0.55, '#e9dca8', 'sprig', 1.3], [0.55, 1.75, '#a8c4c0', 'plain', 0.1], [-1.6, -1.35, '#e0b9a8', 'sprig', 0.8]]) cushion(out, [cx + dx, 0.05, cz + dz], [0.62, 0.19, 0.62], p, { tint: c, yaw, s: 'floorpad' }); // prettier-ignore
   // the lamp: a small glowing mushroom, in the middle
   const [lx, lz] = [cx + 0.05, cz + 0.15];
-  out.lathe([lx, PAD + 0.04, lz], [[0.14, 0], [0.095, 0.05], [0.075, 0.32], [0.095, 0.38]], { m: 'glow', c: '#f6ddb0', s: 'mushlamp', seg: 12 }); // prettier-ignore
-  out.lathe([lx, PAD + 0.4, lz], [[0, 0], [0.28, 0.01], [0.26, 0.12], [0.15, 0.22], [0, 0.25]], { m: 'glow', c: '#f08a5a', s: 'mushlamp', seg: 14 }); // prettier-ignore
-  for (const [a, r, y] of [[0, 0.18, 0.61], [2.1, 0.2, 0.6], [4.2, 0.23, 0.56], [1.0, 0.08, 0.65]]) out.ball([lx + sin(a) * r, PAD + y, lz + cos(a) * r], 0.03, { m: 'glow', c: '#fff6dc', s: null, seg: 6, rings: 4 }); // prettier-ignore
+  out.lathe([lx, 0.04, lz], [[0.14, 0], [0.095, 0.05], [0.075, 0.32], [0.095, 0.38]], { m: 'glow', c: '#f6ddb0', s: 'mushlamp', seg: 12 }); // prettier-ignore
+  out.lathe([lx, 0.4, lz], [[0, 0], [0.28, 0.01], [0.26, 0.12], [0.15, 0.22], [0, 0.25]], { m: 'glow', c: '#f08a5a', s: 'mushlamp', seg: 14 }); // prettier-ignore
+  for (const [a, r, y] of [[0, 0.18, 0.61], [2.1, 0.2, 0.6], [4.2, 0.23, 0.56], [1.0, 0.08, 0.65]]) out.ball([lx + sin(a) * r, y, lz + cos(a) * r], 0.03, { m: 'glow', c: '#fff6dc', s: null, seg: 6, rings: 4 }); // prettier-ignore
   // dim warm lights round the top of the stem, on a thread
-  const bead = (i) => at(DOOR + 0.75 + (i / 32) * (2 * PI - 1.5), R - 0.14, 1.95 - 0.08 * abs(sin(i * 1.18)));
+  const bead = (i) => at(door + 0.75 + (i / 32) * (2 * PI - 1.5), R - 0.14, 1.95 - 0.08 * abs(sin(i * 1.18)));
   for (let i = 0; i <= 32; i++) {
     out.ball(bead(i), 0.03, { m: 'glow', c: i % 3 ? '#ffd9a0' : '#ffc9a8', s: null, seg: 6, rings: 4 });
     if (i < 32) out.rod(bead(i), bead(i + 1), 0.005, { m: 'thin', c: '#8a7a6a', s: null, seg: 3, open: 1 });
   }
   // the basket of soft things: something to land in
   const [bx, bz] = [cx + 0.85, cz - 0.55],
-    by = PAD + 0.035;
+    by = 0.035;
   out.lathe([bx, by, bz], [[0, 0.01], [0.27, 0], [0.34, 0.3], [0.315, 0.3], [0.25, 0.04], [0, 0.04]], { m: 'wall', c: '#b9925f', s: null, seg: 16 }); // prettier-ignore
   for (const y of [0.09, 0.18, 0.29]) for (let i = 0; i < 16; i++) { const p = (k) => [bx + sin((k / 16) * 2 * PI) * (0.275 + y * 0.22), by + y, bz + cos((k / 16) * 2 * PI) * (0.275 + y * 0.22)]; out.rod(p(i), p(i + 1), 0.014, { m: 'wall', c: '#d0ac78', s: null, seg: 4, open: 1 }); } // prettier-ignore
   out.hard({ t: 'cup', c: out.P(bx, by + 0.16, bz), r: 0.31, h: 0.15 }, { s: 'softbasket' });
@@ -299,19 +319,19 @@ const inside = piece('lower tent inside', [0, 0, 0], 0, (out) => {
   for (const q of [-1, 1]) out.ball([bx + 0.11 + q * 0.03, by + 0.4, bz - 0.17], 0.012, { m: 'wall', c: '#3a3238', s: null, seg: 5, rings: 3 }); // prettier-ignore
   // ear defenders, lying beside the basket
   const [ex, ez] = [bx - 0.05, bz - 0.55];
-  for (const q of [-1, 1]) out.lathe([ex + q * 0.11, PAD + 0.045, ez], [[0, 0], [0.085, 0.01], [0.085, 0.07], [0.05, 0.1], [0, 0.1]], { m: 'wall', c: '#5f8f9a', s: 'softthing', seg: 10 }); // prettier-ignore
-  for (let i = 0; i < 8; i++) { const p = (k) => [ex - cos((k / 8) * PI) * 0.12, PAD + 0.11 + sin((k / 8) * PI) * 0.05, ez + sin((k / 8) * PI) * 0.14]; out.rod(p(i), p(i + 1), 0.018, { m: 'wall', c: '#4a5a66', s: 'softthing', seg: 5, open: 1 }); } // prettier-ignore
+  for (const q of [-1, 1]) out.lathe([ex + q * 0.11, 0.045, ez], [[0, 0], [0.085, 0.01], [0.085, 0.07], [0.05, 0.1], [0, 0.1]], { m: 'wall', c: '#5f8f9a', s: 'softthing', seg: 10 }); // prettier-ignore
+  for (let i = 0; i < 8; i++) { const p = (k) => [ex - cos((k / 8) * PI) * 0.12, 0.11 + sin((k / 8) * PI) * 0.05, ez + sin((k / 8) * PI) * 0.14]; out.rod(p(i), p(i + 1), 0.018, { m: 'wall', c: '#4a5a66', s: 'softthing', seg: 5, open: 1 }); } // prettier-ignore
   // picture books, a little pile and one lying open
   const [px, pz] = [cx - 0.35, cz - 0.75];
-  ['#d98a6a', '#8fb3b8', '#e9cf7a', '#9bb08a'].forEach((c, i) => out.box([px + 0.015 * (i % 2), PAD + 0.07 + i * 0.042, pz], [0.3 - i * 0.012, 0.04, 0.24], { m: 'wall', c, s: 'books', yaw: i * 0.23 - 0.3, cap: tone(c, 0.3) })); // prettier-ignore
-  for (const q of [-1, 1]) out.box([px + 0.45 + q * 0.115, PAD + 0.07, pz - 0.05], [0.23, 0.018, 0.3], { m: 'wall', c: '#f6efe0', s: 'books', roll: q * 0.12 }); // prettier-ignore
-  out.ball([px + 0.56, PAD + 0.082, pz - 0.09], 0.03, { m: 'wall', c: '#e8844a', s: null, seg: 6, rings: 3 });
+  ['#d98a6a', '#8fb3b8', '#e9cf7a', '#9bb08a'].forEach((c, i) => out.box([px + 0.015 * (i % 2), 0.07 + i * 0.042, pz], [0.3 - i * 0.012, 0.04, 0.24], { m: 'wall', c, s: 'books', yaw: i * 0.23 - 0.3, cap: tone(c, 0.3) })); // prettier-ignore
+  for (const q of [-1, 1]) out.box([px + 0.45 + q * 0.115, 0.07, pz - 0.05], [0.23, 0.018, 0.3], { m: 'wall', c: '#f6efe0', s: 'books', roll: q * 0.12 }); // prettier-ignore
+  out.ball([px + 0.56, 0.082, pz - 0.09], 0.03, { m: 'wall', c: '#e8844a', s: null, seg: 6, rings: 3 });
   // water and two cups on a round board
   const [jx, jz] = [cx - 0.75, cz + 0.85];
   round(jx, jz, 0.27, 0.05, '#b98f64', 16, 'books');
-  out.lathe([jx, PAD + 0.07, jz], [[0, 0], [0.09, 0.01], [0.1, 0.16], [0.06, 0.25], [0.075, 0.3]], { m: 'pane', c: '#bfe0e8', s: 'jug', seg: 12 }); // prettier-ignore
-  out.lathe([jx, PAD + 0.08, jz], [[0, 0], [0.085, 0.01], [0.09, 0.13], [0, 0.135]], { m: 'wall', c: '#9ccbe0', s: null, seg: 10 }); // prettier-ignore
-  for (const [a, c] of [[0.6, '#e8b0a0'], [2.4, '#a8c8a0']]) out.lathe([jx + sin(a) * 0.18, PAD + 0.07, jz + cos(a) * 0.18], [[0, 0], [0.035, 0], [0.048, 0.1]], { m: 'wall', c, s: 'jug', seg: 9 }); // prettier-ignore
+  out.lathe([jx, 0.07, jz], [[0, 0], [0.09, 0.01], [0.1, 0.16], [0.06, 0.25], [0.075, 0.3]], { m: 'pane', c: '#bfe0e8', s: 'jug', seg: 12 }); // prettier-ignore
+  out.lathe([jx, 0.08, jz], [[0, 0], [0.085, 0.01], [0.09, 0.13], [0, 0.135]], { m: 'wall', c: '#9ccbe0', s: null, seg: 10 }); // prettier-ignore
+  for (const [a, c] of [[0.6, '#e8b0a0'], [2.4, '#a8c8a0']]) out.lathe([jx + sin(a) * 0.18, 0.07, jz + cos(a) * 0.18], [[0, 0], [0.035, 0], [0.048, 0.1]], { m: 'wall', c, s: 'jug', seg: 9 }); // prettier-ignore
 });
 
 /** the hand-painted board by the door, turned to whoever comes from the stairs */
@@ -337,19 +357,20 @@ function toadstool(out, x, z, h, turn = 0, c = '#d5382c') {
   }
 }
 const toadstools = piece('lower toadstools', [0, 0, 0], 0, (out) => {
-  for (const [x, z, h] of [[-16.9, 9.4, 0.46], [-17.25, 9.8, 0.25], [-16.95, 10.05, 0.17], [-16.3, 13.15, 0.33], [-15.9, 13.3, 0.19], [-11.15, 13.2, 0.3], [-10.8, 13.0, 0.17], [-6.45, 13.45, 0.38], [-6.15, 13.75, 0.22], [-6.2, 13.15, 0.14], [-3.1, 14.25, 0.2], [-2.8, 14.45, 0.13], [-0.4, 12.7, 0.17]]) toadstool(out, x, z, h, x * 3); // prettier-ignore
+  for (const [x, z, h] of [[-13.0, 19.35, 0.42], [-12.6, 19.55, 0.22], [-7.55, 18.75, 0.3], [-7.8, 19.05, 0.17], [-7.45, 13.55, 0.36], [-7.1, 13.75, 0.2], [-6.0, 14.75, 0.16], [-4.6, 13.3, 0.26], [-4.3, 13.45, 0.14], [-2.7, 14.75, 0.22], [-2.4, 14.9, 0.13], [-0.4, 12.7, 0.17]]) toadstool(out, x, z, h, x * 3); // prettier-ignore
 });
 /** the way from the foot of the steps to the door */
 const lamps = piece('lower lanterns', [0, 0, 0], 0, (out) => {
   for (const [x, z] of [
     [0.55, 14.35],
-    [-1.9, 13.35],
-    [-3.9, 13.75],
-    [-6.0, 12.9],
-    [-7.9, 12.55],
-    [-9.2, 11.3],
-    [-10.6, 12.4],
+    [-1.5, 13.25],
+    [-2.3, 14.85],
+    [-3.8, 13.4],
+    [-4.6, 15.0],
+    [-6.0, 13.5],
+    [-6.9, 14.6],
   ]) {
+    // prettier-ignore
     const y = ground(x, z);
     out.rod([x, y, z], [x, y + 0.46, z], 0.018, { m: 'metal', c: '#5a5660', s: 'solar', seg: 6 });
     out.lathe([x, y + 0.45, z], [[0.035, 0], [0.075, 0.03], [0.07, 0.15]], { m: 'glow', c: '#ffdc9a', s: 'solar', seg: 8 }); // prettier-ignore
@@ -448,7 +469,7 @@ const chalk = piece('lower chalk', [0, PAD, 0], 0, (out) => {
   // bubble mixture and its wand
   out.lathe([-7.4, 0, 9.55], [[0.055, 0], [0.055, 0.15], [0.03, 0.18], [0.03, 0.21], [0, 0.215]], { m: 'wall', c: '#4fb0c8', s: 'wand', seg: 9 }); // prettier-ignore
 });
-export const items = [deck, cap, frill, ...stem, curtain, ropes, inside, board, toadstools, lamps, pong, shoes, hoop, chalk]; // prettier-ignore
+export const items = [fairy, cap, frill, ...stem, curtain, ropes, inside, board, toadstools, lamps, pong, shoes, hoop, chalk]; // prettier-ignore
 
 /** bubbles: drawn only, they are nothing to a ball */
 export const life = (L) => {
