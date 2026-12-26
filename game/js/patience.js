@@ -1,6 +1,6 @@
 // Things that run on rails or roads, but wait for people. Each has its own clock, which slows down and stops while somebody is in the way.
 // Where it will be still depends only on time, as long as nobody moves, so shots can be tried ahead. The 802 does the same in world.js.
-import { isMuted } from './audio.js';
+import { loudness } from './audio.js';
 export class Patience {
   /** w: the world, whose clock `t` it follows */
   constructor(w) {
@@ -30,9 +30,9 @@ export class Patience {
 let A;
 /** a hand bell, two strokes */
 export function ding(dist) {
-  if (isMuted() || dist > 40 || !navigator.userActivation?.hasBeenActive) return;
+  if (!loudness() || dist > 40 || !navigator.userActivation?.hasBeenActive) return;
   A ||= new AudioContext();
-  const v = 0.2 / (1 + dist * 0.12),
+  const v = (0.2 * loudness()) / (1 + dist * 0.12),
     t0 = A.currentTime + 0.02;
   for (const at of [0, 0.22])
     for (const [f, k, len] of [
@@ -45,7 +45,7 @@ export function ding(dist) {
       o.frequency.value = f;
       e.gain.setValueAtTime(0, t0 + at);
       e.gain.linearRampToValueAtTime(v * k, t0 + at + 0.004);
-      e.gain.exponentialRampToValueAtTime(0.0004, t0 + at + len);
+      e.gain.exponentialRampToValueAtTime(0.0004 * loudness(), t0 + at + len);
       o.connect(e).connect(A.destination);
       o.start(t0 + at);
       o.stop(t0 + at + len + 0.05);

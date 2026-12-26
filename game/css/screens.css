@@ -243,3 +243,12 @@ button[role=switch]:focus-visible::before,.pad #sheet button[role=switch]:focus:
 /* sound on and off, in the corner of the opening menu: there is room on every screen */
 #sheet.title .sound{--s:var(--slab-cream);position:fixed;z-index:3;right:calc(1.1rem + env(safe-area-inset-right));top:calc(.9rem + env(safe-area-inset-top));min-height:2.6rem;padding:.4rem 1.1rem .5rem .9rem;font-size:1.05rem}
 #sheet.title .sound:is(:hover,:focus-visible){--s:var(--slab-butter)}
+/* how loud: paint up to a leaning seam, as on the sliders of the workshop */
+.sets .vol{flex:none;display:grid;grid-template-columns:minmax(0,1fr) 2.6rem;align-items:center;gap:.7rem;width:min(17rem,44vw);font:400 1.15rem/1 var(--show)}
+.sets .vol span{text-align:right}
+.sets .vol input{-webkit-appearance:none;appearance:none;width:100%;height:2.9rem;margin:0;background:none;cursor:pointer;touch-action:pan-y}
+.sets .vol input::-webkit-slider-runnable-track{height:.8rem;background:linear-gradient(97deg,var(--hot) calc(var(--p)*100%),#1e1b4530 0)}
+.sets .vol input::-moz-range-track{height:.8rem;background:linear-gradient(97deg,var(--hot) calc(var(--p)*100%),#1e1b4530 0)}
+.sets .vol input::-webkit-slider-thumb{-webkit-appearance:none;width:1.3rem;height:2.1rem;margin-top:-.65rem;background:var(--ink);clip-path:polygon(24% 0,100% 0,76% 100%,0 100%)}
+.sets .vol input::-moz-range-thumb{width:1.3rem;height:2.1rem;border:0;border-radius:0;background:var(--ink);clip-path:polygon(24% 0,100% 0,76% 100%,0 100%)}
+.sets .vol input:focus-visible{outline:.16rem solid var(--hot);outline-offset:.1rem}

@@ -46,6 +46,7 @@ Pick who you are: sixteen people, or one you make yourself. Each has their own s
 | The bag | J |
 | All keys | H |
 | Sound on or off | M, or the button on the main menu, in Settings and on the room page |
+| How loud the music and the effects are | Two sliders in Settings, and on the room page while you play |
 | Change any key or button | Settings, Controls |
 
 **Controllers.** Ordinary ones just work. Switch 2 Joy-Cons and the Pro Controller 2 connect over Bluetooth from the title screen or the scrotum (J, the pouch your balls travel in), in Chrome or Edge: press Connect, hold the small sync button until the lights run, and pick it from the list. Joy-Cons connect one at a time. Don't pair them in the Mac's Bluetooth settings. If one drops out, hold its sync button and the game picks it up again. To keep them across page reloads too, turn on `chrome://flags/#enable-web-bluetooth-new-permissions-backend`, restart the browser and connect them once more. Left stick runs, right stick aims, A or ZR throws and catches, + opens the scrotum

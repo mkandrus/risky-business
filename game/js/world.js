@@ -4,7 +4,7 @@ import { packed } from './paint/snow.js';
 import { growTwigs } from './twigs.js';
 import { THREE, G, tex } from './render.js';
 import { makeProp } from './people.js';
-import { isMuted } from './audio.js';
+import { loudness } from './audio.js';
 import { TAU, rng, clamp, hex01 } from './util.js';
 import { FRESCO } from './art.js';
 import { Patience, ding } from './patience.js';
@@ -1352,9 +1352,9 @@ function chainTex() {
 /** two short notes from the 802. Its own small sound, so audio.js can stay as it is */
 let horn;
 function honk(dist) {
-  if (isMuted() || dist > 45 || !navigator.userActivation?.hasBeenActive) return;
+  if (!loudness() || dist > 45 || !navigator.userActivation?.hasBeenActive) return;
   horn ||= new AudioContext();
-  const v = 0.16 / (1 + dist * 0.12),
+  const v = (0.16 * loudness()) / (1 + dist * 0.12),
     t0 = horn.currentTime + 0.02;
   for (const [at, len] of [
     [0, 0.12],

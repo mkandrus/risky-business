@@ -2,7 +2,9 @@
 import { clamp } from './util.js';
 import { BALL_R } from './sim/state.js';
 let A,
-  out,
+  main, // everything, for mute
+  out, // the effects
+  tunes, // the music
   wet,
   noiseBuf,
   muted = false,
@@ -10,6 +12,26 @@ let A,
 try {
   muted = localStorage.getItem('risky-mute') === '1';
 } catch {}
+/** 0 to 1, as the sliders stand */
+const LEVEL = { music: 1, fx: 1 };
+try {
+  const l = JSON.parse(localStorage.getItem('risky-volume') || '{}');
+  for (const k in LEVEL) if (l[k] >= 0 && l[k] <= 1) LEVEL[k] = l[k];
+} catch {}
+export const level = (k) => LEVEL[k];
+/** the same as loudness: ears hear in steps, so half way along is a quarter of the power */
+const gainOf = (k) => LEVEL[k] ** 2;
+export function setLevel(k, v) {
+  if (!(k in LEVEL) || !(v >= 0 && v <= 1)) return;
+  LEVEL[k] = v;
+  const g = k === 'music' ? tunes : out;
+  if (g) g.gain.setTargetAtTime(gainOf(k), now(), 0.03);
+  try {
+    localStorage.setItem('risky-volume', JSON.stringify(LEVEL));
+  } catch {}
+}
+/** for the few sounds that are not made here: 0 when muted, 1 as loud as they are */
+export const loudness = () => (muted ? 0 : gainOf('fx'));
 const now = () => A.currentTime;
 export function start() {
   if (A) {
@@ -17,12 +39,18 @@ export function start() {
     return;
   }
   A = new (window.AudioContext || window.webkitAudioContext)();
+  main = A.createGain();
+  main.gain.value = 0.9;
   out = A.createGain();
-  out.gain.value = 0.9;
+  out.gain.value = gainOf('fx');
+  tunes = A.createGain();
+  tunes.gain.value = gainOf('music');
+  out.connect(main);
+  tunes.connect(main);
   const c = A.createDynamicsCompressor();
   c.threshold.value = -14;
   c.ratio.value = 5;
-  out.connect(c).connect(A.destination);
+  main.connect(c).connect(A.destination);
   noiseBuf = A.createBuffer(1, A.sampleRate * 2, A.sampleRate);
   const d = noiseBuf.getChannelData(0);
   for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
@@ -55,7 +83,7 @@ export const setMute = (m) => {
     else localStorage.removeItem('risky-mute');
   } catch {}
   globalThis.document?.querySelectorAll?.('[data-mute]').forEach((b) => (b.textContent = soundIs(b.dataset.mute)));
-  if (out) out.gain.setTargetAtTime(m ? 0 : 0.9, now(), 0.05);
+  if (main) main.gain.setTargetAtTime(m ? 0 : 0.9, now(), 0.05);
 };
 export const isMuted = () => muted;
 /** for a button: 'On', or with its name in front: 'Sound: on' */
@@ -526,7 +554,7 @@ function beat() {
   const hp = A.createBiquadFilter();
   hp.type = 'highpass';
   hp.frequency.value = 95;
-  lp.connect(hp).connect(heatG).connect(musicBus).connect(musicBus.p).connect(out);
+  lp.connect(hp).connect(heatG).connect(musicBus).connect(musicBus.p).connect(tunes);
   const bpm = 84,
     s16 = 60 / bpm / 4;
   let n = 0,

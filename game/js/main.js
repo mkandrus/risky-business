@@ -8,6 +8,7 @@ import { Game } from './game.js';
 import { Locals } from './locals.js';
 import { UI } from './ui.js';
 import * as Snd from './audio.js';
+import { showLevel } from './ui/mixer.js';
 import { PLACES, TOWNS } from './places.js';
 import { throughHall } from './transit/terminal.js';
 import { openSaves, lesson } from './saves.js';
@@ -386,6 +387,17 @@ try {
   addEventListener('click', (e) => {
     if (e.target.closest?.('[data-pad]')) link();
   });
+  addEventListener('input', (e) => {
+    const id = e.target.dataset?.vol;
+    if (!id) return;
+    const v = e.target.value / 100;
+    Snd.start();
+    if (Snd.isMuted() && v) Snd.setMute(false); // whoever turns it up wants to hear it
+    Snd.setLevel(id, v);
+    showLevel(id, v);
+  });
+  // let go of the slider: this is how loud it is now
+  addEventListener('change', (e) => e.target.dataset?.vol === 'fx' && Snd.sfx.catch());
   addEventListener('click', (e) => {
     if (!e.target.closest?.('[data-mute]')) return;
     Snd.setMute(!Snd.isMuted());
