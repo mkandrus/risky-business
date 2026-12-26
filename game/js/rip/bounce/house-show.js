@@ -23,6 +23,7 @@ function white(o) {
     }
   return o;
 }
+let hook = null;
 export async function showHouse(R, q, on, summer) {
   await document.fonts?.load('20px Risky').catch(() => 0);
   clearTracks();
@@ -41,12 +42,16 @@ export async function showHouse(R, q, on, summer) {
   lampRoom(LAMP);
   L.uRoomC.value.set(...FILL);
   // only the rooms one can look into are drawn
-  const before = R.scene.onBeforeRender;
-  R.scene.onBeforeRender = function (r, s, cam, ...o) {
-    before?.call(this, r, s, cam, ...o);
-    if (!group.parent) return void ((R.scene.onBeforeRender = before), lampRoom());
-    if (cam === R.cam) house.look(cam);
-  };
+  // from one season of the house straight into the other: the hook of the last one goes first, or it would take ours away
+  if (hook && R.scene.onBeforeRender === hook.mine) R.scene.onBeforeRender = hook.before;
+  const before = R.scene.onBeforeRender,
+    mine = function (r, s, cam, ...o) {
+      before?.call(this, r, s, cam, ...o);
+      if (!group.parent) return void ((R.scene.onBeforeRender = before), lampRoom());
+      if (cam === R.cam) house.look(cam);
+    };
+  R.scene.onBeforeRender = mine;
+  hook = { mine, before };
   Object.assign(place, {
     group,
     house,

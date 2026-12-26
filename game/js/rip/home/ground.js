@@ -1,7 +1,7 @@
 // The rooms downstairs beside the living room: porch and entry, piano, stairs, dining, kitchen.
 import { LAND, STAIR, RISE, TREAD } from './plan.js';
 import { TURN } from './shell.js';
-import { B, Q, hard, WOOD, sofa, table, chest, shelves, small, books, framed, wreath, garland, candle, potted, lantern, rug, spot, cushion, curtain, rbox, pic, tone, dice } from './kit.js'; // prettier-ignore
+import { season, B, Q, hard, WOOD, sofa, table, chest, shelves, small, books, framed, wreath, garland, candle, potted, lantern, rug, spot, cushion, curtain, rbox, pic, tone, dice } from './kit.js'; // prettier-ignore
 const { PI, sin, cos } = Math;
 export const GOLD = '#c99a4a';
 const RED = '#c8402f',
@@ -392,7 +392,7 @@ function chandelier(o) {
     );
     o.ball([k * R, y + 0.13, s * R], 0.04, { m: 'glow', s: null, c: '#fff0bd', seg: 8, rings: 5 });
     P.push([k * 0.4, y - 0.02, s * 0.4], [cos(a + PI / 6) * 0.36, y - 0.11, sin(a + PI / 6) * 0.36]);
-    curtain(o, k * 0.36 - 0.016, k * 0.36 + 0.016, y - 0.36, y - 0.05, s * 0.36, i % 2 ? RED : '#e2574a', { folds: 1, amp: 0.02 }); // prettier-ignore
+    curtain(o, k * 0.36 - 0.016, k * 0.36 + 0.016, y - 0.36, y - 0.05, s * 0.36, season.summer ? ['#ee5a8b', '#ffc23d', '#2f9fa0'][i % 3] : i % 2 ? RED : '#e2574a', { folds: 1, amp: 0.02 }); // prettier-ignore
   }
   garland(o, [...P, P[0]], { lights: 0, k: 0.8, seed: 12 });
 }
