@@ -51,7 +51,7 @@ export const LOW = S(G.LOW), // -2.29: the lower yard
 export const FREE = {
   patio: [9.9, 15.9, 7.5, 13.5],
   lawn: [22.5, 29.5, 4.5, 11.5],
-  lower: [-9.5, -3.2, 13.4, 19.6],
+  lower: [-17, -10.8, 13.5, 19.6],
   drive: [-16, -9.5, -18.5, -10],
 };
 /** flower beds: rings of corners [x, z]. Mulch and edging are there. y is ground(x, z) + BED, the two boxes are higher */

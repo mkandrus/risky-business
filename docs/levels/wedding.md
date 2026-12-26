@@ -1,0 +1,78 @@
+# Tandrus Day: the wedding at the snow house
+
+The snow house at the end of August. Place `wedding`, `wip` (not in the menus; `?wip` shows it in the bag). The base stands: house, ground, light, trees, empty beds, and one small example for every part.
+
+## How it is put together
+| File | What |
+|---|---|
+| `game/wedding/plan.js` | **every number**, in metres of the game. `ground(x, z)`, `BEDS`, `FREE`, trees, posts, fences |
+| `game/wedding/parts/<name>.js` | **your part, and only that file**: `garden patio flags lawn lower front`, `people` (who), `play` (dares). Each gives `items`, `surf`, `signs`, `falls`, `life`: see the head of `parts/index.js` |
+| `game/wedding/kit/index.js` | the toolbox, one import for everything. Every file in `kit/` says in its head how it is used |
+| `base/ground.js`, `base/trees.js` | grass, paving, mulch with edging; trees and shrubs in leaf |
+| `wedding.json` | house, porch, pergola, fences, neighbours. **Never by hand:** `node tools/wedding/build.mjs && node assets-src/holds.mjs wedding`. It takes the snow house and leaves out winter; `goes()` there says what |
+| `place.js`, `show.js`, `sky.js`, `index.js` | joins it all; draws it; the light; rules and words |
+
+Two agents at once: stay in your own part file. A new maker that others can use goes into a **new** file in `kit/` with one line in `kit/index.js`.
+
+## The plan (metres; x to the right, z down the page, y up)
+```
+ z -44 ............ round end of the street, middle (-14.2, -37.8), radius 16.7
+ z -20  START (-12.6, -20.5)      pavement
+        driveway x -16.6..-8.8    birch bed      door bed
+ z -14  hoop      porch bed   path  steps up      |fence
+ z -10  garage doors  | PORCH y 1.46, x -6.5..1.9 |  north strip, gravel, z -9.3..-6.1
+        x -15.8 ------ HOUSE ------ x 15.8        ARBOUR (19.7, -6.2)
+        side path                    | box | box |       . FENCE (26.5, -5) .
+ z 5.8  -------------------- house wall ---+ house bed       fence bed     .
+        ping-pong   balcony  steps  | PATIO        MAPLE                (41.9, 4.1)
+        y -1.42     x 2..9          | x 6.75..17   (18.1, 6.7)     LAWN   GATE (42.3, 6.8)
+ z 13.6 slope to    STAIRS x 0.2..3.2 z 13.6       DARK (18.9, 13.6)       wall bed
+        LOWER YARD  roses bed       | kerb z 19.5                 fire corner  ROCK (37.7, 18.7)
+        y -2.29     swings, slide   | RAMP z 18..22.7, x 2..16.5     south bed
+ z 22.6 poplars bed ------------------------- stone wall z 22.4 ---- x 42.3
+        x -21.9                                x 17
+```
+- **Height:** street, lawn, patio 0. Lower yard `LOW` -2.29, ping-pong slab `PAD` -1.42. Slopes and the front garden (0 to 0.6): ask `ground(x, z)`. Beds lie `BED` 0.04 higher. The two boxes: earth at 0.31, rim 0.35. House steps and porch are higher than `ground` says: `STEPS`
+- **Patio** corners: (6.8, 5.8) (17, 5.8) (17, 19.5) (10.8, 19.3) (7.6, 14.2) (6.8, 13.2). **Pergola posts:** (9.2, 7.4) (17, 7.5) (16.7, 13.7) (8.7, 13.7). Beams from 3.75, flat roof on top 4.4. Its string of bulbs hangs at 3.3 to 3.6
+- **Beds** (`BEDS.<name>` is the ring, `FRONTS` the side with stones), x, z, square metres: `fence` 25.8..41.6, -4.9..5.7, 39 · `wall` 40.2..42.1, 8.3..16.2, 12 · `south` 18.4..35.5, 20.3..22.2, 27 · `house` 16.9..22.7, -4.6..5.3, 22 round the `BOXES` (17..20.2, z -5.6..-1.4 and -0.2..4.4) · `roses` 2.6..10.7, 14.5..19.2, 22 with the bird bath at (6.8, 16.4) · `corner` 2.2..6.6, 11.3..12.7, 4 · `poplars` -21..-1.9, 19.8..22.6, 42 · `west` -21.8..-19.9, 13.4..22.6, 13 · `shrub` -0.7..2, 11.2..12.6, 3 · `porch` -8..-1.2, -15.1..-10.3, 25 · `birch` -1.5..3.6, -18.6..-15.6, 12 · `door` 2.4..7.5, -16.1..-10.1, 25
+- **There already:** lattice (16.7, 0), iron trellis (15, 6), plant stand (16.3, 5), wall clock, big blue pot (18.5, 8.1), blue benches (12..16.7, 18.2), fire corner x 25..31.7 z 15.8..21 (sofa, armchairs, square table), jumping rock (40, 20.2), swings x -6.6..0.7 z 15.6..19.3, slide, ping-pong, pots on the house steps
+- **Not there:** patio furniture, the long table and the parasol. The door of the house is shut: inside it is still winter
+- **Moved on purpose:** the two banner trees. In winter one tree stands in front of the middle of the pergola; that day they stood left and right of it
+
+## What must stay free
+`FREE`: about 6 x 6 m each with nothing standing in it and nothing lower than 3.4 m: patio x 9.9..15.9 z 7.5..13.5 (only the house's own bulbs), lawn 22.5..29.5 / 4.5..11.5, lower yard -17..-10.8 / 13.5..19.6, driveway. Also free: the ways through `doors` in `index.js` (`terrace` to `lawn` at z 10.8).
+
+## Adding things
+- **A thing:** `piece('lawn table 2', [x, 0, z], degrees, (out) => { clothTable(out, [2.5, 1.15, 0.99], 'gingham teal'); })`. Everything in the kit is drawn and solid at once. What has no shape gets one by itself, without names: give yours a surface
+- **A name:** in `surf` of your part `cake: { label: 'the wedding cake', mat: 'cloth', call: true, risk: 4 }`, and `s: 'cake'` on the shape, or `{ surf: 'cake' }` for a whole piece. No two names with the same label. Materials: `MATS` in `js/physics.js`
+- **Something to land in:** `out.hard({ t: 'cup', c: out.P(x, y + h / 2, z), r, h: h / 2 }, { s: 'jar' })`
+- **A dare, a way to lose a ball:** `parts/play.js`. Nothing eats a ball yet
+- **Something that moves:** `export const life = (L) => { const g = L.put((out) => ..., [x, y, z]); L.each((dt, t) => (g.rotation.y = ...)); }`. Only drawn: give it a still shape in `items`
+- **A picture:** `signs: { menu: { w, h, k, draw(x, W, H) } }` in your part, then `const sign = signs(own)`. All signs share one sheet of 2048 dots
+- **Sines:** from the kit, never `Math.sin`. `engines.test.mjs` checks these folders
+
+## Who is there
+The game's own cast, everybody once, nobody invented: `guest(id, {...})` in `parts/people.js`. Same body, clothes and height as when played. Whoever is one of the kids in the street (you, a friend, the two who come along) is not also standing there: `gone` in `js/locals.js`. One is placed; the other 15 are still to do.
+
+**What one costs:** 23,000 to 39,000 triangles, 4 draws (and once more for the shadow), 0.01 ms of program. All 16 (three away) on the lawn at 2048 x 1536 on the owner's Mac: 2.6 ms a picture against 2.4 without. That is a fast computer.
+**What keeps it cheap:** `Locals.step` moves everybody each picture within 16 m, every second one to 34 m, every fourth beyond, every twelfth behind you. Phones also get rougher bodies from 2.8 m and 6 m on (`lod.js`) and nobody beyond 38 m. **So spread them out** over patio, lawn and lower yard: twelve in one view is 0.4M triangles. If a slower computer needs it, let `lighten` run there too.
+
+## Floor and light
+- `grass` (new, e 0.7): a ball comes back to a good third of its height and slows down. A lawn is the soft floor of this place, but `cloth` (0.42) or `snow` kills a throw, and then half the map would be useless for HORSE. `mulch` (0.4): one tired hop. Patio, drive, paths: `stone` and `pave` through `patches`
+- Sun from behind the patio at 33 degrees, so shadows of leaves lie over the lawn towards the camera. `snowlight` in `sky.js` keeps things out of the sun in their own colour: without it the garden was plum and black
+
+## Run, look, check
+`PORT=5240 node serve.mjs`, then in the console at `http://127.0.0.1:5240/`:
+```js
+const m = await import('/review-boot.js'); await m.go('wedding', []);
+await import('/town-shots.js'); await shots('w', [[28, 1.6, 10.5, 15, 2.4, 9.4, 58], [14.5, 1.9, 11, 34, 1.2, 6, 62], [8.6, 2, 13.9, -6, -1.2, 13.5, 64], [-12.6, 1.9, -24, -10, 3, -8, 62]], { w: 640, h: 400, cols: 2 }) // previews/review/w.jpg
+```
+| Check | Now |
+|---|---|
+| `node assets-src/solid.test.mjs wedding` | 0.01% not solid, 0.42% invisible |
+| `node assets-src/call.test.mjs wedding` | 0% can't be called, 73 names |
+| `node tools/level.mjs wedding 16 40` | FALL 0, HOLE 0, PINCH 0. FLOOR 8: people on top of shrubs, whose leaves the tool doesn't see. FIGHT 162: nearly all in the old house (cracks between boards), so the command ends with 1 |
+| `node assets-src/engines.test.mjs wedding` | the same in Safari and Chrome |
+| `node assets-src/dares.mjs wedding 400` | all six work. Off the pergola's roof is the hardest (0.7 of 1000) |
+
+**Triangles** in view from the lawn to the patio: about 215,000 for the place, the rest of 470,000 is people and dogs. One flower is 24 (`cover`) to 280 triangles (`rose`), most about 130: a thousand in view is 130,000. Plan for 2,000 to 3,000 in the whole garden, not more, and use `grass`, `cover`, `hosta` and shrubs with `blooms` to fill.

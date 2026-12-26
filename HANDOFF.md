@@ -2,6 +2,12 @@
 
 Written 22 December 2026. Everything here is on this computer, in this folder. **Read `CLOTHES.md` as well**: it holds the research and reasoning behind the clothes.
 
+## The wedding, Tandrus Day: the base (26 December 2026, branch `wedding`)
+The snow house on a late summer afternoon, as a place of its own (`game/wedding/`, `wip`). **Read `docs/levels/wedding.md`**: plan in metres, toolbox, what must stay free. The snow house is unchanged; its ground numbers moved to `game/snowhouse/ground.js`, which its builder reads too.
+- **Checked:** solid, call, level (no falls, no holes), engines, dares, gates, dogs, fares, names; looked at in the browser; the snow house loads and looks as before
+- **Not checked:** a phone, a slow computer, online. The price (50) is a guess
+- **Next:** the parts, one file each: garden, patio, flags, lawn, lower yard, front, and the other 15 people. Nothing eats a ball yet. The house can't be entered: inside it is still winter
+
 ## Everything you see can be called (26 December 2026)
 In the maps from Lil Rippers 50 to 93% of what the reticle landed on could not be called: only what the overlays named could, and no test looked. `rip/bounce/named.js` now gives every other surface a name from its piece (the bakery, the living room wall). One thing, several materials: they are its parts. `call.test.mjs` checks every place. Also: the carpet, the terrace and the other floors there count as ground for "catch it in the air" and for a dead ball, as in the older towns.
 - The older towns too: `offer()` in `parts.js` makes what their documents leave out callable (far houses, what is called `misc`). Nobody proposes those

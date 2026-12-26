@@ -94,7 +94,14 @@ export function lay(out, list, y, o = {}) {
     put = (P) => {
       const V = left(P).reverse().map(([x, z]) => [x, y(x, z), z]), // prettier-ignore
         n = v.length;
-      out.poly(V, { m: 'ground', ...o, s: null });
+      // which way it looks, from all corners: the first three may lie in one line
+      const N = [0, 0, 0];
+      V.forEach((p, i) => {
+        const q = V[(i + 1) % V.length];
+        for (let k = 0; k < 3; k++) N[k] += (p[(k + 1) % 3] - q[(k + 1) % 3]) * (p[(k + 2) % 3] + q[(k + 2) % 3]);
+      });
+      const l = Math.sqrt(N[0] * N[0] + N[1] * N[1] + N[2] * N[2]) || 1;
+      out.face(V.map((p) => out.P(...p)), out.o({ m: 'ground', ...o, s: null }), out.N(...N.map((e) => e / l))); // prettier-ignore
       if (o.s === null) return;
       v.push(...V);
       for (let i = 2; i < V.length; i++) ix.push(n, n + i - 1, n + i);
