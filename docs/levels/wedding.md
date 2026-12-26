@@ -76,3 +76,6 @@ await import('/town-shots.js'); await shots('w', [[28, 1.6, 10.5, 15, 2.4, 9.4, 
 | `node assets-src/dares.mjs wedding 400` | all six work. Off the pergola's roof is the hardest (0.7 of 1000) |
 
 **Triangles** in view from the lawn to the patio: about 215,000 for the place, the rest of 470,000 is people and dogs. One flower is 24 (`cover`) to 280 triangles (`rose`), most about 130: a thousand in view is 130,000. Plan for 2,000 to 3,000 in the whole garden, not more, and use `grass`, `cover`, `hosta` and shrubs with `blooms` to fill.
+
+## The upper lawn (parts/lawn.js)
+Five big tables (red gingham, the pink runner, the patchwork, the sari stripe, the far gingham), mixed chairs, five mosaic tables with pictures, 18 quilts in eight cloths in five islands with cushions and trays, the low checked table and the yellow stool, two benches and the wicker cube under the banner, the fire corner's dressing round `FIRE` (it must match where `tools/wedding/build.mjs` puts the sofas), the drinks table with both jars and cards, and the photo line (`parts/lawn-prints.js`, 45 drawn pictures). To land in: the two juice jars (the juice is sticky), the upturned hat, the basket. The quilts may reach into `FREE.lawn`: they are flat. `level.mjs` counts people standing on cloth table tops and cushions as FLOOR, because it does not see cloth.
