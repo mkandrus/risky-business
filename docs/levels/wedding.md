@@ -1,6 +1,6 @@
 # Tandrus Day: the wedding at the snow house
 
-The snow house at the end of August. Place `wedding`, `wip` (not in the menus; `?wip` shows it in the bag). The base stands: house, ground, light, trees, empty beds, and one small example for every part.
+The snow house at the end of August. Place `wedding`, a version of the snow house and not a town of its own: how that works is in `house.md`, "Two seasons". The base stands: house, ground, light, trees, empty beds, and one small example for every part.
 
 ## How it is put together
 | File | What |
@@ -36,7 +36,7 @@ Two agents at once: stay in your own part file. A new maker that others can use 
 - **Patio** corners: (6.8, 5.8) (17, 5.8) (17, 19.5) (10.8, 19.3) (7.6, 14.2) (6.8, 13.2). **Pergola posts:** (9.2, 7.4) (17, 7.5) (16.7, 13.7) (8.7, 13.7). Beams from 3.75, flat roof on top 4.4. Its string of bulbs hangs at 3.3 to 3.6
 - **Beds** (`BEDS.<name>` is the ring, `FRONTS` the side with stones), x, z, square metres: `fence` 25.8..41.6, -4.9..5.7, 39 · `wall` 40.2..42.1, 8.3..16.2, 12 · `south` 18.4..35.5, 20.3..22.2, 27 · `house` 16.9..22.7, -4.6..5.3, 22 round the `BOXES` (17..20.2, z -5.6..-1.4 and -0.2..4.4) · `roses` 2.6..10.7, 14.5..19.2, 22 with the bird bath at (6.8, 16.4) · `corner` 2.2..6.6, 11.3..12.7, 4 · `poplars` -21..-1.9, 19.8..22.6, 42 · `west` -21.8..-19.9, 13.4..22.6, 13 · `shrub` -0.7..2, 11.2..12.6, 3 · `porch` -8..-1.2, -15.1..-10.3, 25 · `birch` -1.5..3.6, -18.6..-15.6, 12 · `door` 2.4..7.5, -16.1..-10.1, 25
 - **There already:** lattice (16.7, 0), iron trellis (15, 6), plant stand (16.3, 5), wall clock, big blue pot (18.5, 8.1), blue benches (12..16.7, 18.2), fire corner x 25..31.7 z 15.8..21 (sofa, armchairs, square table), jumping rock (40, 20.2), swings x -6.6..0.7 z 15.6..19.3, slide, ping-pong, pots on the house steps
-- **Not there:** patio furniture, the long table and the parasol. The door of the house is shut: inside it is still winter
+- **Not there:** patio furniture, the long table and the parasol. The doors and the van work as in the snow (`gates`)
 - **Moved on purpose:** the two banner trees. In winter one tree stands in front of the middle of the pergola; that day they stood left and right of it
 
 ## What must stay free
