@@ -9,7 +9,7 @@ import { Locals } from './locals.js';
 import { UI } from './ui.js';
 import * as Snd from './audio.js';
 import { showLevel } from './ui/mixer.js';
-import { PLACES, TOWNS } from './places.js';
+import { PLACES, townOf, seasonOf, homeOf } from './places.js';
 import { throughHall } from './transit/terminal.js';
 import { openSaves, lesson } from './saves.js';
 import { freeSave, bringBack } from './freeplay.js';
@@ -119,7 +119,10 @@ try {
     /* on the way somewhere you are not anywhere yet */
     /* nor in a town you haven't paid for, where friends online took you */
     opened(save);
-    if (id !== 'chapel' && !PLACES[id].through && isOpen(save, id)) save.at = PLACES[id].inside || id;
+    if (id !== 'chapel' && !PLACES[id].through && isOpen(save, id)) {
+      save.at = townOf(id);
+      if (seasonOf(id)) save.season = seasonOf(id);
+    }
     Snd.scene(PLACES[id].night);
     const old = g;
     ownPerson(save);
@@ -208,7 +211,7 @@ try {
   hints.listen(() => ui.open || !g);
   ui.progress(0.02, 'Concrete');
   await loadTextures();
-  const home = () => (TOWNS.includes(save.at) ? save.at : 'valparaiso');
+  const home = () => homeOf(save);
   const told = startIn(); // a phone on its way to friends in another town
   await enter(PLACES[told] ? told : home());
   if (told) arrived();

@@ -710,5 +710,41 @@ for (const [id, d] of Object.entries(LOCAL)) {
     }),
   );
 }
-/** every street people can play in, but not the inside of a house (`inside`): the towns, and places that live only on this computer */
-export const TOWNS = ['valparaiso', 'bangkok', 'perugia', ...Object.keys(LOCAL).filter((id) => !LOCAL[id].inside)];
+/** every street people can play in, but not the inside of a house (`inside`) or another season of a place (`version`): the towns, and places
+ *  that live only on this computer */
+export const TOWNS = [
+  'valparaiso',
+  'bangkok',
+  'perugia',
+  ...Object.keys(LOCAL).filter((id) => !LOCAL[id].inside && !LOCAL[id].version),
+];
+// A place can have another season: the snow house in late summer is an entry of its own (rules, dares, light, walls) with `version: 'snowhouse'`.
+// To the player, and to every ball, the two are one place. The inside of its house has the same two versions, and `yard` says which garden is outside.
+// A save keeps the town in `at` and the version in `season`, a room online has `season` as well: '' or the id of the garden they were in last
+const entry = (id) => (typeof id === 'string' && Object.hasOwn(PLACES, id) ? PLACES[id] : null);
+/** the place itself, whatever the season. Where balls, marks and memories are */
+export const sameAs = (id) => entry(id)?.version || id;
+/** the town it belongs to: the garden for a house */
+export const townOf = (id) => entry(id)?.inside || sameAs(id);
+/** all seasons of a town, the usual one first. Empty: it has only one */
+export const versionsOf = (id) => {
+  const l = Object.keys(PLACES).filter((q) => PLACES[q].version === id);
+  return l.length ? [id, ...l] : [];
+};
+/** which season a place is in, as the id of that garden. '': it has none, like the mall */
+export const seasonOf = (id) => {
+  const g = entry(id)?.yard || entry(id)?.inside || id;
+  return versionsOf(sameAs(g)).includes(g) ? g : '';
+};
+/** this town in that season, or as usual */
+export const inSeason = (id, season) => (entry(season)?.version === id ? season : id);
+/** where a save is, in the season it was in last */
+export const homeOf = (save) => {
+  const t = townOf(save.at);
+  return TOWNS.includes(t) ? inSeason(t, save.season) : TOWNS[0];
+};
+/** what the player calls it. A version: 'The snow house: Tandrus Day' */
+export const nameOf = (id) =>
+  entry(id)?.version && !entry(id).inside ? `${PLACES[entry(id).version].title}: ${entry(id).title}` : entry(id)?.title;
+/** the word on the button for one version */
+export const seasonName = (id) => PLACES[id].season || PLACES[id].title;

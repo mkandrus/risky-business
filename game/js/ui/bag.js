@@ -5,7 +5,7 @@ import { mixer } from './mixer.js';
 import { D } from '../detail.js';
 import { esc, level, LEVELS } from '../ui.js';
 import { brief } from './el.js';
-import { PLACES, TOWNS } from '../places.js';
+import { PLACES, TOWNS, inSeason, nameOf, seasonName, seasonOf, versionsOf } from '../places.js';
 import { fareOf, isOpen } from '../fares.js';
 import { canConnect, remembers, status } from '../pads.js';
 import { ACTIONS, keyName, padName, setKey, setButton, reset, changed, ask, choosing } from '../remap.js';
@@ -129,6 +129,41 @@ const wanted = (S, id) => {
   const b = S.balls.find((q) => q.state === 'pocket' && q.dream && !q.dreamed && dreamOf(q)?.place === id);
   return b ? `<p>${esc(b.name)} dreams of it</p>` : '';
 };
+/** which season of a town its card shows, chosen on this visit. Otherwise the one you are in, or were in last */
+let shown = null;
+export const showSeason = (g, id) => (shown = { id, from: g.place.name });
+const seasonHere = (g, id) => {
+  const l = versionsOf(id),
+    now = seasonOf(g.place.name);
+  if (!l.length || (g.rules.fares && !isOpen(g.save, id))) return id; // first the place itself
+  if (shown?.from === g.place.name && l.includes(shown.id)) return shown.id;
+  return l.includes(now) ? now : inSeason(id, g.save.season);
+};
+/** one card on the page of places. A town with several seasons is one card, with a small button for each */
+function trip(g, town, free) {
+  const S = g.save,
+    id = seasonHere(g, town),
+    all = versionsOf(town),
+    P = PLACES[id],
+    name = nameOf(id),
+    shut = g.rules.fares && !isOpen(S, id),
+    pay = fareOf(id);
+  let go = '';
+  if (id === g.place.name) go = '<span class="here slab">Here</span>';
+  else if (!free) go = '';
+  else if (id === 'chapel' && !g.you.data && !S.balls.some(isRelic)) go = '<span class="no">Needs a ball</span>';
+  else if (shut && S.coins >= pay)
+    go = `<button data-open="${id}" aria-label="Open ${name} for ${pay} coins">Open for <span class="money">${coin()}${pay}</span></button>`;
+  else if (shut) go = `<span class="no"><span class="money">${coin()}${pay}</span> to open. You have ${S.coins}</span>`;
+  else
+    go = `<button class="hot" data-t="${id}" aria-label="Go to ${name}">Go${id === 'chapel' && g.you.data ? ` with ${esc(g.you.data.name)}` : ''}</button>`;
+  return `<li${shut ? ' class="shut"' : ''}><span class="poster">${POSTER[id] || ''}</span><b class="slab">${PLACES[town].title}</b>${shut && id === town ? wanted(S, id) : ''}${all.length && !(g.rules.fares && !isOpen(S, town)) ? seasons(town, id) : ''}<div class="row">${go}${P.looks && free && !shut ? `<button data-look="${id}">Look: ${lookOf(S, id)[1]}</button>` : ''}</div></li>`;
+}
+/** the small buttons for the seasons of a town. now: the one that is chosen */
+export const seasons = (town, now) =>
+  `<div class="seasons" role="group" aria-label="${esc(PLACES[town].title)}">${versionsOf(town)
+    .map((v) => `<button data-season="${v}" aria-pressed="${v === now}">${esc(seasonName(v))}</button>`)
+    .join('')}</div>`;
 export function bagHtml(g) {
   const S = g.save,
     rank = (b) => (b.state === 'pocket' ? (b.id === S.fav ? 0 : 1) : b.state === 'left' ? 2 : isRelic(b) ? 3 : 4),
@@ -157,10 +192,7 @@ export function bagHtml(g) {
       : `<section data-panel="places"><ul class="trips">${[...TOWNS, 'chapel']
           .filter((id) => id !== 'chapel' || g.rules.story) // Rome keeps the balls you bring
           .filter((id) => !PLACES[id].wip || id === g.place.name || location.search.includes('wip'))
-          .map(
-            (id) =>
-              `<li${g.rules.fares && !isOpen(S, id) ? ' class="shut"' : ''}><span class="poster">${POSTER[id] || ''}</span><b class="slab">${PLACES[id].title}</b>${g.rules.fares && !isOpen(S, id) ? wanted(S, id) : ''}<div class="row">${id === g.place.name ? '<span class="here slab">Here</span>' : !free ? '' : id === 'chapel' && !g.you.data && !S.balls.some(isRelic) ? '<span class="no">Needs a ball</span>' : g.rules.fares && !isOpen(S, id) ? (S.coins >= fareOf(id) ? `<button data-open="${id}" aria-label="Open ${PLACES[id].title} for ${fareOf(id)} coins">Open for <span class="money">${coin()}${fareOf(id)}</span></button>` : `<span class="no"><span class="money">${coin()}${fareOf(id)}</span> to open. You have ${S.coins}</span>`) : `<button class="hot" data-t="${id}" aria-label="Go to ${PLACES[id].title}">Go${id === 'chapel' && g.you.data ? ` with ${esc(g.you.data.name)}` : ''}</button>`}${PLACES[id].looks && free && (!g.rules.fares || isOpen(S, id)) ? `<button data-look="${id}">Look: ${lookOf(S, id)[1]}</button>` : ''}</div></li>`,
-          )
+          .map((id) => trip(g, id, free))
           .join('')}</ul></section>`
   }<section data-panel="dares"><ul class="dares">${g.cf.dares
     .map(([id, t, d, pay]) =>

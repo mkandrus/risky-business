@@ -24,4 +24,18 @@ assert(pays > FARE.bangkok, `dares in ${HOME} pay ${pays}`);
 const old = { ...fresh(), at: 'perugia', balls: [{ state: 'left', wait: { at: 'snowhouse' }, story: { places: {} } }] };
 assert.deepEqual(opened(old).sort(), ['perugia', 'snowhouse', HOME].sort());
 assert(!isOpen(old, 'bangkok') && isOpen({ ...fresh(), free: true }, 'bangkok'));
+/* another season of the snow house: 15 coins on top of it, once, and never without it */
+const w = { ...fresh(), coins: 40 };
+assert(!TOWNS.includes('wedding') && fareOf('wedding') === 15 && fareOf('summerhouse') === 0);
+assert(!isOpen(w, 'wedding') && !openTown(w, 'wedding') && w.coins === 40, 'not without the snow house');
+w.coins = 66;
+assert(openTown(w, 'snowhouse') && w.coins === 16 && !isOpen(w, 'wedding') && !isOpen(w, 'summerhouse'));
+assert.equal(within(w, 14), 'wedding');
+assert.equal(within({ ...fresh(), coins: 16 }, 14), undefined, 'nobody offers it before the house itself');
+assert(isOpen(w, 'house') && openTown(w, 'wedding') && w.coins === 1 && isOpen(w, 'summerhouse'));
+assert(openTown(w, 'wedding') && w.coins === 1, 'only once');
+assert(isOpen({ ...fresh(), free: true }, 'wedding'), 'Freeplay asks nothing');
+/* a ball that waits or was lost there keeps the snow house open, not its other season */
+const lost = { ...fresh(), balls: [{ state: 'sea', lostAt: 'wedding', story: { places: {} } }] };
+assert.deepEqual(opened(lost).sort(), ['snowhouse', HOME].sort());
 console.log('FARES OK', pays, 'coins in dares at home, prices', FARE);

@@ -9,7 +9,7 @@ import { setPlayer } from '../sim/signature.js';
 import { rollBall } from '../ball.js';
 import { knows, inBag, placeName } from '../story.js';
 import { esc } from '../ui.js';
-import { TOWNS } from '../places.js';
+import { TOWNS, inSeason } from '../places.js';
 import { STRANGERS, strangerFor, asPerson } from './strangers.js';
 import * as Snd from '../audio.js';
 import { T } from '../tuning.js';
@@ -352,7 +352,7 @@ export const Stranger = {
         go: async () => {
           if (R.pretend) this.strangerUndo(R.pretend);
           if (stay) this.terminal.parted(who, how);
-          else await this.travel(R.to);
+          else await this.travel(inSeason(R.to, this.save.season));
           over?.(how);
           over = null;
         },

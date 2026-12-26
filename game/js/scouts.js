@@ -32,7 +32,7 @@ export const Scouts = {
     this.ui[/got|cant|take/.test(w) ? 'say' : 'chat'](k.name, says(k.who, w, 'scout'), t);
   },
   scoutLevel() {
-    return (this.save.scouted ||= {})[this.place.name] || 0;
+    return (this.save.scouted ||= {})[this.placeId] || 0;
   },
   /** somewhere open and level to stand, away from the last place */
   scoutSpot(from, stuck = false) {
@@ -305,7 +305,7 @@ export const Scouts = {
     }
     const pay = clamp(Math.ceil(S.r / 3), 1, 5) * (S.did ? 1 : 2),
       paid = this.pay(pay);
-    this.save.scouted[this.place.name] = this.scoutLevel() + 1;
+    this.save.scouted[this.placeId] = this.scoutLevel() + 1;
     this.persist();
     this.call = this.you.call = null;
     S.k.a.emote('clap', 1.4);

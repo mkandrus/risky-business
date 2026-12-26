@@ -44,7 +44,7 @@ const OWN = new Set(['wood', 'metal', 'stone', 'cloth', 'misc', 'house', 'wall',
   NEVER = new Set(['valley', 'gap']);
 const slug = (t) => t.normalize('NFD').replace(/^(the|an?|something) /, '').replace(/[^A-Za-z0-9]+/g, '-').replace(/-$/, '').slice(0, 34); // prettier-ignore
 export function name(place) {
-  const mine = PIECES[place.name] || {},
+  const mine = PIECES[place.name] || PIECES[place.like] || {},
     S = place.surf,
     shapes = [...place.col, ...place.more],
     says = (k) => (!S[k].call && PLAIN[k]) || S[k].label,

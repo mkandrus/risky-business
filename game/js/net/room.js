@@ -5,7 +5,7 @@
 //   room.on((what, data) => {})      what: change, load, session, notice, end, host
 //   room.link(link)                  a new connection. Host: a guest arrives. Guest: the way to the host
 //   room.set({ ready, name, ball, spec, look })   room.start(place, mode)   room.kick(slot)   room.leave()
-//   room.ask(gate)  room.answer(yes)   go through a door together, see `doors` below. room.door: what is being asked now
+//   room.ask(gate)  room.answer(yes)   go through a door together, see `doors` below. room.door: what is being asked now. room.season: see goes()
 //   room.made                        the people somebody made and played in this room (ids, see cast.js). The host remembers them, so whoever
 //                                    comes back with an empty browser can be theirs again. o.made: from the last time
 //   room.tick()                      a few times a second, also when the page is hidden
@@ -53,7 +53,8 @@ export class Room {
     this.slot = o.host ? 0 : -1;
     this.boss = 0;
     this.phase = 'lobby';
-    this.place = place(o.place);
+    this.season = clean.text(o.season, 20) || '';
+    this.goes(place(o.place));
     this.mode = clean.MODES.includes(o.mode) ? o.mode : 'free';
     this.game = 0;
     this.size = SIZES.includes(o.size) ? o.size : SIZES[0];
@@ -213,7 +214,20 @@ export class Room {
     if (back) this.session?.issue({ type: 'away', slot: s.slot, away: false });
   }
   beginMsg() {
-    return { t: 'begin', game: this.game, place: this.place, gate: this.gate || '', mode: this.mode };
+    return {
+      t: 'begin',
+      game: this.game,
+      place: this.place,
+      season: this.season,
+      gate: this.gate || '',
+      mode: this.mode,
+    };
+  }
+  /** host: this is where the room is now. season: which version of a town with two they were in last. It stays with the room, also in a place without
+   *  one, so that the way back from the mall leads to the garden they came from (places.js, gates.js). Every guest knows it: one may be host tomorrow */
+  goes(id) {
+    this.place = id;
+    this.season = this.o.seasonOf?.(id) || this.season;
   }
   /** what everybody may know about everybody */
   roster() {
@@ -230,6 +244,7 @@ export class Room {
       t: 'room',
       seats: this.roster(),
       place: this.place,
+      season: this.season,
       gate: this.gate || '',
       door: this.asked(),
       mode: this.mode,
@@ -278,7 +293,7 @@ export class Room {
     if (!this.hosting) return;
     if (SIZES.includes(o.size)) this.size = o.size; // who sits already may stay. Also while playing
     if (this.phase !== 'lobby') return this.tellAll();
-    if (o.place) (this.place = place(o.place)), (this.gate = '');
+    if (o.place) this.goes(place(o.place)), (this.gate = '');
     if (clean.MODES.includes(o.mode)) this.mode = o.mode;
     this.tellAll();
   }
@@ -344,7 +359,7 @@ export class Room {
   askFor(slot, gate) {
     if (this.door || this.phase !== 'play' || !this.session || this.mode !== 'free' || !this.voters.includes(slot))
       return;
-    if (!this.o.behind?.(this.place, gate)) return;
+    if (!this.o.behind?.(this.place, gate, this.season)) return;
     this.door = {
       n: (this.doors = ((this.doors || 0) + 1) & 65535),
       from: gate,
@@ -369,10 +384,10 @@ export class Room {
     if (!l.includes(d.by)) return this.shut('gone');
     d.yes = d.yes.filter((s) => l.includes(s));
     if (d.yes.length < l.length) return this.tellAll();
-    const g = this.o.behind(this.place, d.from);
+    const g = this.o.behind(this.place, d.from, this.season);
     this.door = null;
     if (!g) return this.tellAll();
-    this.place = place(g.to);
+    this.goes(place(g.to));
     this.gate = g.gate;
     this.closeSession();
     this.phase = 'lobby'; // for start(), which begins again with everybody
@@ -543,6 +558,7 @@ export class Room {
         : null,
     );
     this.place = place(m.place);
+    this.season = clean.text(m.season, 20) || '';
     this.gate = clean.text(m.gate, 20) || '';
     this.door = this.heardDoor(m.door);
     this.mode = clean.MODES.includes(m.mode) ? m.mode : 'free';
@@ -555,6 +571,7 @@ export class Room {
     if (!Number.isInteger(m.game)) return;
     this.game = m.game;
     this.place = place(m.place);
+    this.season = clean.text(m.season, 20) || '';
     this.gate = clean.text(m.gate, 20) || '';
     this.door = null;
     this.phase = 'play';

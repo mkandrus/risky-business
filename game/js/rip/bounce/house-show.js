@@ -1,4 +1,4 @@
-// The inside of the snow house on the screen: home/home.js of Lil Rippers without the battle, and with snow outside its windows
+// The inside of the snow house on the screen: home/home.js of Lil Rippers without the battle, and with snow outside its windows, or late summer (house-summer.js)
 import { THREE } from '../../render.js';
 import { SKIES } from '../../paint/sky.js';
 import { L, lampRoom } from '../../paint/light.js';
@@ -7,6 +7,7 @@ import { BOUNDS, SUN } from '../home/plan.js';
 import { House } from '../home/draw.js';
 import { garden } from '../home/garden.js';
 import { Life } from '../home/life.js';
+import { inLeaf } from './house-summer.js';
 const LIGHT = { ...SKIES.gold, sun: SUN, haze: 0, depth: 0.62, hue: 0.52 },
   // the whole house is one lit room: what turns away from the sun keeps its colour. See home.js
   LAMP = { from: BOUNDS.min.map((v) => v - 1), to: BOUNDS.max.map((v) => v + 1), at: [30, -60, -90] },
@@ -22,7 +23,8 @@ function white(o) {
     }
   return o;
 }
-export async function showHouse(R, q, on) {
+let hook = null;
+export async function showHouse(R, q, on, summer) {
   await document.fonts?.load('20px Risky').catch(() => 0);
   clearTracks();
   R.setSky(LIGHT);
@@ -31,19 +33,25 @@ export async function showHouse(R, q, on) {
     app = { cam: R.cam },
     life = new Life(house, app),
     { group } = house;
+  // nothing crackles where nothing burns
+  if (summer) life.sounds.list = life.sounds.list.filter((s) => s.kind !== 'fire');
   on(0.6);
-  house.build(group, 'garden', [white(garden())], false);
+  house.build(group, 'garden', [summer ? inLeaf(garden(), BOUNDS) : white(garden())], false);
   for (const id in house.rooms) house.make(id); // all at once behind the loading screen: a throw goes round corners faster than a room is built
   R.scene.add(group);
   lampRoom(LAMP);
   L.uRoomC.value.set(...FILL);
   // only the rooms one can look into are drawn
-  const before = R.scene.onBeforeRender;
-  R.scene.onBeforeRender = function (r, s, cam, ...o) {
-    before?.call(this, r, s, cam, ...o);
-    if (!group.parent) return void ((R.scene.onBeforeRender = before), lampRoom());
-    if (cam === R.cam) house.look(cam);
-  };
+  // from one season of the house straight into the other: the hook of the last one goes first, or it would take ours away
+  if (hook && R.scene.onBeforeRender === hook.mine) R.scene.onBeforeRender = hook.before;
+  const before = R.scene.onBeforeRender,
+    mine = function (r, s, cam, ...o) {
+      before?.call(this, r, s, cam, ...o);
+      if (!group.parent) return void ((R.scene.onBeforeRender = before), lampRoom());
+      if (cam === R.cam) house.look(cam);
+    };
+  R.scene.onBeforeRender = mine;
+  hook = { mine, before };
   Object.assign(place, {
     group,
     house,

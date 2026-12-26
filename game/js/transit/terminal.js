@@ -7,7 +7,8 @@ import { BallMesh } from '../balls/look.js';
 import { rollBall, traitOf } from '../ball.js';
 import { esc } from '../ui.js';
 import { relation } from '../bond.js';
-import { PLACES } from '../places.js';
+import { PLACES, inSeason, sameAs, seasonOf, townOf } from '../places.js';
+import { isOpen } from '../fares.js';
 import { knows, inBag } from '../story.js';
 import { whereabouts } from '../passport.js';
 import { hints } from '../ui/hints.js';
@@ -46,17 +47,20 @@ export function throughHall(g, to, { tape, direct } = {}) {
       const b = S.balls.find((q) => q.id === f.claimed);
       if (b?.state === 'left') g.strangerLet(b); /* it goes with whoever has it */
     }
-    if (f?.to !== to) comeBack(S);
-    return { stop: to, landed: f?.to === to && f.moved?.length ? (n) => missing(n, f.moved) : null };
+    if (f?.to !== sameAs(to)) comeBack(S);
+    return { stop: to, landed: f?.to === sameAs(to) && f.moved?.length ? (n) => missing(n, f.moved) : null };
   }
   if (to === 'chapel' || here === 'chapel' || !PLACES[to] || PLACES[to].through || to === here) return { stop: to };
-  if (to === S.at) return { stop: to }; /* the last town, also while you are on board */
+  if (townOf(to) === S.at) return { stop: to }; /* the last town, also while you are on board */
   if (tape || !g.rules.journeys) {
     comeBack(S);
     return { stop: to };
   }
   /* somebody still waits by the carousel, from before you played with friends. That comes first */
   if (S.stranger) return { stop: 'airport', landed: (n) => (n.terminal.begin(), n.strangerResume() || setTimeout(() => n.travel(to), 50)) };
+  /* the hall only knows the town. Which season you chose is kept in the save */
+  if (seasonOf(to) && isOpen(S, to)) S.season = seasonOf(to);
+  to = sameAs(to);
   const seen = setOut(S, to);
   S.flight = { to, claimed: seen.claimed[0]?.id, passing: seen.passing.map((b) => b.id), moved: seen.moved.map((b) => b.name) };
   g.persist();
@@ -257,12 +261,12 @@ export class Terminal {
       g.you.equip(g.you.data); /* wherever it lay, nobody misses a plane over it */
       g.you.a.hold = 1;
     }
-    if (!b) return void g.travel(this.to);
+    if (!b) return void g.travel(inSeason(this.to, g.save.season));
     const N = esc(this.who.name),
       n = esc(b.name);
     g.openSheet(
       `<div><h2>${N} still has ${n}</h2><p>If you board now, ${n} goes home with ${N}, for good.</p><div class="row"><button class="hot" data-a="close" autofocus>Turn round</button><button data-a="go">Board</button></div></div>`,
-      { go: () => g.travel(this.to) },
+      { go: () => g.travel(inSeason(this.to, g.save.season)) },
     );
   }
   talk() {

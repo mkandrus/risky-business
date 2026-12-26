@@ -11,11 +11,11 @@ import { ABILITIES } from './sim/abilities.js';
 import * as Snd from './audio.js';
 import { esc } from './ui.js';
 import { seeing } from './bond.js';
-import { PLACES } from './places.js';
+import { PLACES, homeOf } from './places.js';
 import { fareOf, openTown } from './fares.js';
 import { clamp } from './util.js';
 import { spots } from './parts.js';
-import { bagHtml, bindControls, about, lookOf, textSize, SIZES, DOORS } from './ui/bag.js';
+import { bagHtml, showSeason, bindControls, about, lookOf, textSize, SIZES, DOORS } from './ui/bag.js';
 import { tabs } from './ui/nav.js';
 import { capsule } from './ui/shapes.js';
 import { hints, MODES } from './ui/hints.js';
@@ -111,7 +111,7 @@ export const Hud = {
       e = this.openSheet(
         bagHtml(this),
         {
-          home: () => this.travel(this.save.at || 'valparaiso'),
+          home: () => this.travel(homeOf(this.save)),
           quit: () => (this.match?.stranger ? this.strangerQuit() : this.dropMatch()),
           tapes: () => this.shelf(),
           menu: () => this.leave?.(),
@@ -173,6 +173,16 @@ export const Hud = {
           Snd.sfx.coin();
           this.journal('places');
           this.ui.el.querySelector(`[data-t="${id}"]`)?.focus();
+        }),
+    );
+    // which season of a town its card shows. Nobody goes anywhere yet
+    e.querySelectorAll('[data-season]').forEach(
+      (b) =>
+        (b.onclick = () => {
+          showSeason(this, b.dataset.season);
+          Snd.sfx.tick();
+          this.journal('places');
+          this.ui.el.querySelector(`[data-season="${b.dataset.season}"]`)?.focus();
         }),
     );
     e.querySelectorAll('[data-t]').forEach(

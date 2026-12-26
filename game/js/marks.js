@@ -83,7 +83,7 @@ export const Marks = {
     if (!Number.isFinite(y) || Math.abs(y - q.y) > 3) return;
     const S = this.save;
     /* favorite spots fill up: the next one goes beside the last, on the same floor */
-    const others = (S.marks || []).filter((o) => o.place === this.place.name && !(o.kind === kind && o.id === d.id)),
+    const others = (S.marks || []).filter((o) => o.place === this.placeId && !(o.kind === kind && o.id === d.id)),
       free = (x, z) => !others.some((o) => Math.hypot(o.p[0] - x, o.p[2] - z) < 1.1 && Math.abs(o.p[1] - y) < 1);
     let at = [q.x, y, q.z];
     for (let i = 0; i < 24 && !free(at[0], at[2]); i++) {
@@ -99,7 +99,7 @@ export const Marks = {
       id: d.id,
       name: d.name,
       col: d.col[0],
-      place: this.place.name,
+      place: this.placeId,
       p: at.map((v) => +v.toFixed(2)),
       at: Date.now(),
       line,
@@ -120,7 +120,7 @@ export const Marks = {
     const was = new Map((this.chalked || []).map((c) => [c.m, c]));
     this.chalkFor = this.save;
     this.chalked = (this.save.marks || [])
-      .filter((m) => m.place === this.place.name)
+      .filter((m) => m.place === this.placeId)
       .map((m) => {
         const [x, y, z] = m.p,
           g = (dx, dz) => this.phys.ground(x + dx, y + 0.5, z + dz, 0, 'crew'),
@@ -169,7 +169,7 @@ export const Marks = {
       }
       if (c.stay > 3.5 && !c.deep) {
         c.deep = 1;
-        this.wishEvent(d, { type: 'near', what: 'mark', id: c.m.id, kind: c.m.kind, place: this.place.name });
+        this.wishEvent(d, { type: 'near', what: 'mark', id: c.m.id, kind: c.m.kind, place: this.placeId });
         const s = storyOf(d);
         s.marks ||= [];
         const key = c.m.kind + c.m.id;

@@ -2028,7 +2028,7 @@ export class Pull {
     d.name = n;
     delete d.fresh;
     delete d.called;
-    d.born = g.place.name;
+    d.born = g.placeId;
     const like = Math.min(1, (this.love?.n || 0) / ADORE);
     storyOf(d).like = like;
     grow(d, { known: 4 * like });

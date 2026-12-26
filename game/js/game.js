@@ -27,7 +27,7 @@ import { Loop, newCall } from './loop.js';
 import { Players } from './players.js';
 import { Tapes } from './tapes.js';
 import { FX } from './fx.js';
-import { PLACES } from './places.js';
+import { PLACES, nameOf, sameAs } from './places.js';
 import { Luck } from './luck.js';
 import { clamp, lerp, damp, smooth } from './util.js';
 import { Catching } from './catching.js';
@@ -295,6 +295,10 @@ export class Game {
   get learning() {
     return this.tut === 1 && !this.save.stats.landed;
   }
+  /** where you are, whatever the season: the snow house and Tandrus Day are one place to a ball. The entry itself: this.place.name */
+  get placeId() {
+    return sameAs(this.place.name);
+  }
   /** what holds in this way to play: modes.js */
   get rules() {
     return rulesOf(this);
@@ -316,7 +320,7 @@ export class Game {
         () =>
           this.ui.say(
             this.voices()[0]?.name || 'Kieran',
-            `You could pay for ${PLACES[id].title} now. It is under Places.`,
+            `You could pay for ${nameOf(id)} now. It is under Places.`,
             5,
           ),
         4200,

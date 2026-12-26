@@ -7,11 +7,11 @@ import { el, esc } from './el.js';
 import { thumbs, full, can, go, STEPS } from '../fullscreen.js';
 import { pod, infoOf } from './balls.js';
 import { capsule } from './shapes.js';
-import { settingsHtml, controlsHtml } from './bag.js';
+import { settingsHtml, controlsHtml, seasons } from './bag.js';
 import { tabs } from './nav.js';
 import { openSelect } from './stage.js';
 import { POSTER } from './posters.js';
-import { PLACES, TOWNS } from '../places.js';
+import { PLACES, TOWNS, homeOf, inSeason, nameOf, sameAs, versionsOf } from '../places.js';
 import { personOf } from '../cast/index.js';
 import { familyBall, family } from '../balls/family.js';
 import { SLOTS, best, started } from '../saves.js';
@@ -78,7 +78,7 @@ function freePage(M, at = '.hot', down = null) {
       `<div class="free"><h2 class="top">Freeplay</h2><p>Nothing gets lost, nothing counts</p><ul class="trips">${towns
         .map(
           (id) =>
-            `<li><button class="town" data-town="${id}" aria-pressed="${id === F.at}"><span class="poster">${POSTER[id] || ''}</span><b class="slab">${esc(PLACES[id].title)}</b></button></li>`,
+            `<li><button class="town" data-town="${id}" aria-pressed="${id === F.at}"><span class="poster">${POSTER[inSeason(id, F.season)] || ''}</span><b class="slab">${esc(PLACES[id].title)}</b></button>${versionsOf(id).length ? seasons(id, inSeason(id, F.season)) : ''}</li>`,
         )
         .join(
           '',
@@ -96,6 +96,14 @@ function freePage(M, at = '.hot', down = null) {
   F.who = who.id;
   for (const b of e.querySelectorAll('[data-town]'))
     b.onclick = () => ((F.at = b.dataset.town), g.persist(), freePage(M, `[data-town="${F.at}"]`, list.scrollTop));
+  // another season of a place, and with it the place
+  for (const b of e.querySelectorAll('[data-season]'))
+    b.onclick = () => {
+      F.season = b.dataset.season;
+      F.at = sameAs(F.season);
+      g.persist();
+      freePage(M, `[data-season="${F.season}"]`, list.scrollTop);
+    };
   e.querySelector('[data-who]').onclick = () => {
     /* the page of characters changes who you are. In your own story you stay who you were */
     const was = S.who;
@@ -134,7 +142,7 @@ function savesPage(M, sure = -1, on = M.saves.active) {
       if (!started(s))
         return `<li class="slot new"><button class="pic" data-play="${i}" aria-label="Save ${i + 1}: new">${`<span class="pod away">${capsule('lilac', { open: true })}</span>`}</button><b class="nm slab">New</b></li>`;
       const have = s.balls.filter((q) => q.state === 'pocket').length;
-      return `<li class="slot ${i === S.active ? 'on' : ''}"><button class="pic" data-play="${i}" aria-label="Save ${i + 1}: ${esc(b?.name || 'no ball')}">${ballOf(b)}</button><b class="nm slab">${esc(b?.name || 'No ball')}</b><p>${PLACES[s.at]?.title || PLACES.valparaiso.title}<br>${have} ${have === 1 ? 'ball' : 'balls'}</p>${
+      return `<li class="slot ${i === S.active ? 'on' : ''}"><button class="pic" data-play="${i}" aria-label="Save ${i + 1}: ${esc(b?.name || 'no ball')}">${ballOf(b)}</button><b class="nm slab">${esc(b?.name || 'No ball')}</b><p>${nameOf(homeOf(s))}<br>${have} ${have === 1 ? 'ball' : 'balls'}</p>${
         sure === i
           ? `<div class="sure"><button class="hot" data-gone="${i}">Erase for good</button><button data-keep="${i}">Keep</button></div>`
           : `<button class="txt" data-erase="${i}" aria-label="Erase save ${i + 1}">Erase</button>`

@@ -1,7 +1,7 @@
 // Doors into another place (js/gates.js), and going through one together online: everybody agrees, or nobody goes.   node assets-src/gates.test.mjs
 import assert from 'node:assert/strict';
 import { register } from 'node:module';
-import { PLACES, TOWNS } from '../game/js/places.js';
+import { PLACES, TOWNS, homeOf, inSeason, nameOf, sameAs, seasonOf, townOf, versionsOf } from '../game/js/places.js';
 import { fareOf, isOpen } from '../game/js/fares.js';
 import { inside } from '../game/js/rip/roam/near.js';
 import { Physics } from '../game/js/physics.js';
@@ -22,14 +22,11 @@ for (const [id, cf] of Object.entries(PLACES)) {
   const phys = new Physics(await readPlace(id), cf);
   for (const [k, g] of Object.entries(cf.gates)) {
     const [x, y, z] = g.at,
-      b = behind(id, k),
+      b = behind(id, k, seasonOf(id)),
+      back = behind(b?.to, b?.gate, seasonOf(b?.to) || seasonOf(id)),
       q = { x, y, z };
     assert.ok(b, `${id} ${k} leads nowhere`);
-    assert.deepEqual(
-      [behind(b.to, b.gate).to, behind(b.to, b.gate).gate],
-      [id, k],
-      `${id} ${k}: the way back is another door`,
-    );
+    assert.deepEqual([back.to, back.gate], [id, k], `${id} ${k}: the way back is another door`);
     const floor = phys.ground(x, y + 1.2, z, 0, 'crew');
     assert.ok(Math.abs(floor - y) < 0.2, `${id} ${k}: the floor is at ${floor.toFixed(2)}, not ${y}`);
     for (const h of [0.5, 1, 1.6])
@@ -39,13 +36,52 @@ for (const [id, cf] of Object.entries(PLACES)) {
     n++;
   }
 }
-assert.equal(n, 6);
+assert.equal(n, 11);
 assert.equal(behind('snowhouse', 'constructor'), null);
 assert.equal(behind('nowhere', 'front'), null);
 assert.ok(!TOWNS.includes('house') && inside(PLACES.house.edge, { x: 0, z: 0 }));
 assert.equal(fareOf('house'), 0);
 assert.ok(!isOpen({ open: ['valparaiso'], balls: [] }, 'house') && isOpen({ open: ['snowhouse'], balls: [] }, 'house'));
+// ---------- two seasons of one place
+const SNOW = 'snowhouse',
+  SUN = 'wedding';
+assert.deepEqual(versionsOf(SNOW), [SNOW, SUN]);
+assert.ok(!TOWNS.includes(SUN) && !TOWNS.includes('summerhouse') && !versionsOf('orem').length);
+for (const id of [SNOW, SUN, 'house', 'summerhouse']) assert.equal(townOf(id), SNOW);
+assert.deepEqual([SNOW, SUN, 'house', 'summerhouse', 'orem'].map(seasonOf), [SNOW, SUN, SNOW, SUN, '']);
+assert.deepEqual([sameAs(SUN), sameAs('summerhouse'), sameAs('house')], [SNOW, 'house', 'house']);
+assert.equal(inSeason('orem', SUN), 'orem');
+assert.equal(inSeason(SNOW, 'constructor'), SNOW);
+assert.deepEqual(
+  [{ at: SNOW }, { at: SNOW, season: SUN }, { at: SNOW, season: SNOW }, { at: 'orem', season: SUN }, { at: SUN }, { at: 'x' }].map(homeOf), // prettier-ignore
+  [SNOW, SUN, SNOW, 'orem', SNOW, 'valparaiso'],
+);
+/** every way out of either garden, and back in: always the garden you came from, whatever the save thought before */
+for (const [garden, inside] of [
+  [SNOW, 'house'],
+  [SUN, 'summerhouse'],
+])
+  for (const [k, to] of [
+    ['front', inside],
+    ['back', inside],
+    ['car', 'orem'],
+  ])
+    for (const before of ['', SNOW, SUN, 'nonsense']) {
+      const out = behind(garden, k, before);
+      assert.equal(out.to, to, `${garden} ${k}`);
+      const back = behind(out.to, out.gate, seasonOf(out.to) || seasonOf(garden));
+      assert.deepEqual([back.to, back.gate], [garden, k]);
+      if (to === inside) assert.equal(behind(inside, k, before).to, garden, 'the house knows its garden');
+    }
+assert.equal(behind('orem', 'doors').to, SNOW, 'never chosen: snow');
+assert.equal(behind('orem', 'doors', SUN).to, SUN, 'the version chosen last');
+/* the map of the room */
+assert.equal(behind('orem', 'map:wedding').to, SUN);
+assert.equal(behind(SUN, 'map:snowhouse', SUN).to, SNOW, 'picked by name, it is that one');
+assert.equal(behind(SUN, 'map:summerhouse'), null);
+assert.equal(nameOf(SUN), 'The snow house: Tandrus Day');
 // ---------- together
+let last = null; // the party before: forgotten when the next one begins
 const way = (place, gate) =>
     gate === 'front'
       ? place === 'valparaiso'
@@ -53,7 +89,8 @@ const way = (place, gate) =>
         : { to: 'valparaiso', gate: 'front' }
       : null,
   table = async (o = {}) => {
-    const p = new Party({ peers: 3, seed: 5, delay: 40, behind: way, place: 'valparaiso', ...o });
+    for (const q of last?.guests || []) (q.said.length = 0), (q.s = q.room = null);
+    const p = (last = new Party({ peers: 3, seed: 5, delay: 40, behind: way, place: 'valparaiso', ...o }));
     for (const q of p.guests) q.still = true;
     await p.run(2);
     p.host.room.start();
@@ -163,5 +200,67 @@ const way = (place, gate) =>
   p.host.room.ask('front');
   await p.run(2);
   assert.equal(p.host.room.place, 'house');
+}
+{
+  // three people through every door of both gardens and back: the season travels with the room
+  for (const [garden, inside] of [
+    [SNOW, 'house'],
+    [SUN, 'summerhouse'],
+  ]) {
+    /* the host's own save remembers the other season: that must not matter */
+    const p = await table({ seed: 11, behind, seasonOf, season: garden === SUN ? SNOW : SUN, place: garden }),
+      go = async (id) => {
+        p.guests[1].room.ask(id);
+        await p.run(0.6);
+        for (const q of p.guests) if (q !== p.guests[1]) q.room.answer(true);
+        await p.run(0.6);
+        p.truth.clear();
+        p.wrong = 0;
+        for (const q of p.guests) q.said.length = 0; // the sessions of the last place are in there, 50 MB each
+        await p.run(3);
+      };
+    for (const [gate, other] of [
+      ['front', inside],
+      ['back', inside],
+      ['car', 'orem'],
+    ]) {
+      await go(gate);
+      assert.deepEqual(at(p), [other, other, other], `${garden} ${gate}`);
+      for (const q of p.guests) assert.equal(q.room.season, garden);
+      await go(PLACES[garden].gates[gate].gate);
+      assert.deepEqual(at(p), [garden, garden, garden], `${garden} ${gate} and back`);
+      for (const q of p.guests) assert.ok(q.room.gate === gate && q.room.session.ready);
+    }
+  }
+}
+{
+  // in the mall, from the wedding: somebody comes later, somebody loads the page again, and then the host leaves. The way back is still summer
+  const p = await table({ seed: 12, behind, seasonOf, place: SUN });
+  p.guests[1].room.ask('car');
+  await p.run(0.6);
+  for (const q of p.guests) q.room.answer(true);
+  await p.run(4);
+  assert.deepEqual(at(p), ['orem', 'orem', 'orem']);
+  const late = p.person(false);
+  late.still = true;
+  await p.run(4);
+  assert.ok(late.room.place === 'orem' && late.room.season === SUN && late.room.session?.ready, 'a late joiner');
+  const token = p.guests[2].room.token;
+  p.kill(p.guests[2]);
+  await p.run(1);
+  const again = p.person(false, token);
+  again.still = true;
+  await p.run(4);
+  assert.ok(again.room.season === SUN && again.room.session?.ready, 'the page loaded again');
+  p.kill(p.host);
+  await p.run(16);
+  const all = p.guests.filter((q) => !q.off),
+    boss = all.find((q) => q.room.hosting);
+  assert.ok(boss && boss !== p.host && boss.room.season === SUN, 'a new host');
+  boss.room.ask('doors');
+  await p.run(0.6);
+  for (const q of all) q.room.answer(true);
+  await p.run(4);
+  for (const q of all) assert.ok(q.room.place === SUN && q.room.gate === 'car', q.room.place);
 }
 console.log('GATES OK');
