@@ -7,6 +7,7 @@
 //   says(person, 'made')     one of their lines, or a neutral one.   says(person, 'look', 'scout')   while looking for a hard shot
 //   STATS, SIGS              what the six numbers and the signature moves are called
 import { pick } from '../util.js';
+import { made } from '../net/cast.js';
 import p01 from './p01.js';
 import p02 from './p02.js';
 import p03 from './p03.js';
@@ -27,7 +28,7 @@ export const LINE = [...CAST].sort((a, b) => a.name.localeCompare(b.name, 'en'))
 /** the person this save made for itself (mine.js), or null. main.js sets it with every street, the maker when they change */
 export let mine = null;
 export const setMine = (p) => (mine = p);
-export const personOf = (id) => (id === 'me' && mine) || CAST.find((p) => p.id === id) || CAST[0];
+export const personOf = (id) => (id === 'me' && mine) || CAST.find((p) => p.id === id) || made(id) || CAST[0];
 export const others = (id, n = 2) => {
   const i = CAST.indexOf(personOf(id));
   return Array.from({ length: n }, (_, k) => CAST[(i + 1 + k) % CAST.length]);

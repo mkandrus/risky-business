@@ -1,7 +1,7 @@
 // Standing somebody up in the town to be looked at: the select screen's half that is not the page (that is select.js).
 //
 //   openSelect(game, { first, done })    first: no way back.   done(person) after the pick, or done(null)
-//       online: table: { room, who, onLook, onPick, onChange, onStart, onRoom, onCopy, onBack }. Then picking does not leave: call .close() (table.js)
+//       online: table: { made: ids of people others made, room, who, onLook, onPick, onChange, onStart, onRoom, onCopy, onBack }. Then picking does not leave: call .close() (table.js)
 //   openMaker(game, { done })    make your own person (maker.js). Kept in save.me, played as 'me'
 //   become(game, person)     you are this person now, and the others in the street are others
 //   stageCam(game, cam, rdt)             called by camera.js while game.stage is set
@@ -12,7 +12,7 @@ import * as Snd from '../audio.js';
 import { damp, lerp, angleDiff } from '../util.js';
 import { CAST, LINE, SIGS, others, personOf, mine, setMine } from '../cast/index.js';
 import { clean, person, roll, fromTheirs, seen, own, HAVE, WAYS } from '../cast/mine.js';
-import { setOwn } from '../net/cast.js';
+import { setOwn, made } from '../net/cast.js';
 import { maker } from './maker.js';
 import { Figure, portrait, piece, film, sketch, bodyReady, ALONE } from './figure.js';
 import { select } from './select.js';
@@ -36,6 +36,16 @@ export function ownPerson(save) {
   const me = clean(save.me);
   setMine(me && person(me));
   setOwn(mine);
+}
+/** somebody you made in another browser, or on a phone that forgot: yours again, if you have nobody of your own here. The id to play as */
+export function adopt(g, p) {
+  const id = p.id;
+  if (!made(id) || g.save.me) return id;
+  g.save.me = clean(JSON.parse(id.slice(3)));
+  delete g.save.draft;
+  ownPerson(g.save);
+  g.persist();
+  return 'me';
 }
 /** the first place near the start with the sun on somebody's face and room to stand: the face is what is chosen here */
 function sunny(g) {
@@ -119,7 +129,7 @@ function raise(g) {
   };
   const s = (g.stage = { x, z, to, yaw, y: floor, a: FACE, still: 0, picked: 0, near: g.R.cam.near });
   // nobody from the street is in the picture, you included: who stands here is a figure of their own (figure.js)
-  const seen = g.kids.map((k) => [k.a.root.visible, k.ball.visible]);
+  const seen = new Map(g.kids.map((k) => [k, [k.a.root.visible, k.ball.visible]]));
   g.kids.forEach((k) => (k.a.root.visible = k.ball.visible = false));
   g.ui.hud(false);
   return {
@@ -141,7 +151,8 @@ function raise(g) {
       g.stage = null;
       u.a.pos.set(was.x, was.y, was.z);
       u.a.yaw = u.a.face = was.yaw;
-      g.kids.forEach((k, i) => ([k.a.root.visible, k.ball.visible] = seen[i]));
+      // in a room people come and go meanwhile
+      g.kids.forEach((k) => ([k.a.root.visible, k.ball.visible] = seen.get(k) || [true, true]));
       g.mode = was.mode;
       if (was.mode === 'play') g.ui.hud(true);
     },
@@ -149,7 +160,7 @@ function raise(g) {
 }
 export function openSelect(g, o = {}) {
   const { first = false, done, table } = o,
-    list = !mine ? LINE : [...LINE, mine],
+    list = [...LINE, ...(mine ? [mine] : []), ...(table?.made || []).map(made).filter(Boolean)],
     P = raise(g),
     { s, tint } = P;
   const figures = new Map(),
@@ -249,15 +260,17 @@ export function openSelect(g, o = {}) {
   return S;
 }
 /** make your own person, or change them. done(person), or done(null) when they went back */
-/** room: made while others wait. Who you are in the street does not change yet */
+/** room: made while others wait. Who you are in the street does not change yet.
+ *  What is half done is kept in save.draft, so a page that closes or a game that begins takes nothing away */
 export function openMaker(g, { done, room } = {}) {
   const P = raise(g),
     { s } = P,
-    start = clean(g.save.me) || fromTheirs(g.save.look) || roll();
+    start = clean(g.save.draft) || clean(g.save.me) || fromTheirs(g.save.look) || roll();
   // whoever you play now: you have seen that one too
-  if (!g.save.me) start.sig = personOf(g.save.who).sig;
+  if (!g.save.me && !g.save.draft) start.sig = personOf(g.save.who).sig;
   const moves = seen({ seen: [...(g.save.seen || []), personOf(g.save.who).sig, start.sig] });
   let me = start,
+    touched = !!g.save.draft,
     late = 0,
     part = 'shape',
     reel = null,
@@ -284,6 +297,9 @@ export function openMaker(g, { done, room } = {}) {
       const as = JSON.stringify(person(m).look);
       if (as !== JSON.stringify(person(me).look)) (reel = null), (late = performance.now() + 700);
       me = m;
+      touched = true;
+      g.save.draft = clean(m);
+      g.persist();
       if (what !== 'name' && what !== 'stats' && what !== 'move') stand(me, 0);
       if (what === 'move') {
         s.figure.throwNow();
@@ -301,11 +317,15 @@ export function openMaker(g, { done, room } = {}) {
       s.head = p === 'shape' || p === 'hair';
     },
     onDone(m) {
-      g.save.me = clean(m);
-      ownPerson(g.save);
+      keep(m);
       leave(mine);
     },
-    onBack: () => leave(null),
+    onBack: () => {
+      // changes to somebody who is there already are off. Somebody new waits for you to come back
+      if (g.save.me) delete g.save.draft;
+      g.persist();
+      leave(null);
+    },
   });
   const e = g.openSheet('<div></div>');
   e.replaceChildren(M.root);
@@ -342,6 +362,12 @@ export function openMaker(g, { done, room } = {}) {
         M.refilm();
       }
     }, 40),
+    keep = (m) => {
+      g.save.me = clean(m);
+      delete g.save.draft;
+      ownPerson(g.save);
+      g.persist();
+    },
     leave = (p, quiet) => {
       clearInterval(work);
       clearTimeout(s.rest);
@@ -351,8 +377,13 @@ export function openMaker(g, { done, room } = {}) {
       if (p && !room) become(g, p);
       if (!quiet) done?.(p);
     };
-  /** put it away, nothing kept */
-  M.close = () => g.stage === s && leave(null, true);
+  /** put it away, because the game begins or the room is gone. Whoever stands there is who you made: true if there is somebody */
+  M.close = () => {
+    if (g.stage !== s) return false;
+    if (touched) keep(me);
+    leave(null, true);
+    return touched;
+  };
   return M;
 }
 /** faces already drawn: they look the same everywhere. Somebody made by hand goes by what they are made of */

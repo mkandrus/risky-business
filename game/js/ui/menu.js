@@ -158,7 +158,7 @@ function fullPage(M) {
   const e = page(
     M,
     '',
-    `<div><h2 class="top">Full screen</h2><p>An iPhone hides the bars when the game is on your Home Screen.</p><ol class="steps">${STEPS.map((t) => `<li>${t}</li>`).join('')}</ol><button class="txt" data-a="close">Back</button></div>`,
+    `<div><h2 class="top">Full screen</h2><p>An iPhone hides the bars when the game is on your Home Screen. It starts from nothing there: your balls and your character stay in this browser. If you made a character in a room, join that room again and pick them from the list.</p><ol class="steps">${STEPS.map((t) => `<li>${t}</li>`).join('')}</ol><button class="txt" data-a="close">Back</button></div>`,
     () => openMenu(M, '[data-full]'),
   );
   e.className = '';

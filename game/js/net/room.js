@@ -6,6 +6,8 @@
 //   room.link(link)                  a new connection. Host: a guest arrives. Guest: the way to the host
 //   room.set({ ready, name, ball, spec, look })   room.start(place, mode)   room.kick(slot)   room.leave()
 //   room.ask(gate)  room.answer(yes)   go through a door together, see `doors` below. room.door: what is being asked now
+//   room.made                        the people somebody made and played in this room (ids, see cast.js). The host remembers them, so whoever
+//                                    comes back with an empty browser can be theirs again. o.made: from the last time
 //   room.tick()                      a few times a second, also when the page is hidden
 //
 // load(place) -> Promise of { sim, rules, digest, spawn(slot), safe, callable }: get the place ready. The session is made here.
@@ -17,9 +19,10 @@ import { T, changes } from '../tuning.js';
 import { PROTO } from './wire.js';
 import { OnlineSession } from './rollback.js';
 import * as clean from './clean.js';
-import { known } from './cast.js';
+import { known, made } from './cast.js';
 const AWAY = 45000, // a seat is kept this long for somebody who dropped out
   ASKED = 30000, // a question at a door waits this long for everybody
+  KEEP = 12, // people made here that are remembered
   SILENT = 4000; // no word from the host for this long: they are gone
 const one = (o) => ({
   name: clean.name(o?.name),
@@ -52,6 +55,8 @@ export class Room {
     this.seats = Array(MAXP).fill(null);
     if (o.host) this.seats[0] = { slot: 0, ...this.me, here: true, ping: 0, grade: 'good', token: null };
     this.lastPing = 0;
+    this.made = this.cleanMade(o.made);
+    if (o.host) this.remember(this.me.pick);
     this.token = o.token || null;
   }
   on(f) {
@@ -98,11 +103,26 @@ export class Room {
     const { name, look, ball, spec, pick, ready, people } = this.me;
     return { name, look, ball, spec, pick, ready, people };
   }
+  cleanMade(l) {
+    return (Array.isArray(l) ? l : [])
+      .slice(0, KEEP)
+      .map((id) => made(id)?.id)
+      .filter(Boolean);
+  }
+  /** host: somebody plays a person of their own. With the same name it is the same person, changed */
+  remember(id) {
+    const p = made(id);
+    if (!p || this.made.includes(p.id)) return;
+    this.made = [p.id, ...this.made.filter((q) => made(q)?.name !== p.name)].slice(0, KEEP);
+    for (const g of this.links.values()) g.l.tell({ t: 'made', made: this.made });
+    this.say('made');
+  }
   /** host: somebody changed something about themselves. In a match for letters a new character waits for the next game */
   change(s, me) {
     const was = s.pick,
       sat = s.people;
     Object.assign(s, me, { want: '', wantPeople: null });
+    this.remember(s.pick);
     // the rules count them: nobody comes or goes in the middle of a match
     if (sat && this.locked) Object.assign(s, { people: sat, wantPeople: me.people });
     if (s.pick === was || !this.session || !s.inside) return;
@@ -177,6 +197,7 @@ export class Room {
     this.links.set(s.slot, g);
     if (old && old !== g) old.l.close('moved');
     g.l.tell({ t: 'welcome', slot: s.slot, token: s.token, boss: this.slot });
+    if (this.made.length) g.l.tell({ t: 'made', made: this.made });
     this.tellAll();
     this.say('notice', { what: back ? 'back' : 'joined', slot: s.slot });
     if (this.phase !== 'play') return;
@@ -482,7 +503,10 @@ export class Room {
       this.dropSpare(); // whatever cut us off has probably cut that wire as well: make a new one
       this.say('welcome', { slot: this.slot });
     } else if (m.t === 'room') this.gotRoom(m);
-    else if (m.t === 'begin') this.begin(m);
+    else if (m.t === 'made') {
+      this.made = this.cleanMade(m.made);
+      this.say('made');
+    } else if (m.t === 'begin') this.begin(m);
     else if (m.t === 'stop') {
       this.phase = 'lobby';
       this.me.ready = false;

@@ -7,9 +7,11 @@
 //   t.close()         put it away, still in the room
 //   t.take()          the game starts: you are whoever you were looking at
 //   t.end()           the room is gone
-import { openSelect, openMaker, faces } from './stage.js';
+//   t.change()        be somebody else while everybody plays, or make somebody
+import { openSelect, openMaker, adopt, faces } from './stage.js';
 import { rooms } from './lobby.js';
-import { find } from '../net/cast.js';
+import { find, made } from '../net/cast.js';
+const OFFER = 6; // more would not fit on a phone
 const EVERY = 110; // ms. Flicking through the list is faster than anybody can follow, and a room only takes so many messages
 export class Table {
   constructor(lobby) {
@@ -49,6 +51,12 @@ export class Table {
       s = this.lobby.state();
     }
     if (s.code && s.screen === 'table') this.asked = s.code;
+    if (this.dress) {
+      if (s.can && s.screen === 'table' && s.phase === 'play') return this.other(s.here[0]);
+      this.dress = false;
+    }
+    // the host has not told us yet who is here, and whether they are playing. The screen would make you the first in the list
+    if (s.can && s.screen === 'table' && !s.hosting && !s.seats.length) return;
     const waiting = s.can && s.screen === 'table' && s.phase === 'lobby';
     if (!waiting || !s.here[this.mate]) this.mate = 0;
     if (this.mate) return this.other(s.here[this.mate]);
@@ -64,27 +72,52 @@ export class Table {
     }
     (this.page ||= this.pages()).draw(g.ui, s);
   }
-  /** the same screen for somebody who sits beside you. Nobody online sees them looking around */
+  /** people made in this room, but not the one you have here anyway */
+  get others() {
+    const me = this.lobby.game().save.me?.name;
+    return (this.lobby.room?.made || []).filter((id) => made(id)?.name !== me).slice(0, OFFER);
+  }
+  /** there are others to choose from now. A list that is open is made again, if nobody has picked on it yet */
+  offer() {
+    const l = this.others.join();
+    if (l === this.offered || !this.S || this.opening || this.lobby.room.me.ready) return;
+    this.S.close();
+    this.S = null;
+    this.lobby.redraw();
+  }
+  /** in the middle of a game. The others play on */
+  change() {
+    this.dress = true;
+    this.show(this.lobby.state());
+  }
+  /** the same screen for somebody who sits beside you, or for you while everybody plays. Nobody online sees them looking around */
   other({ i, pick }) {
-    if (this.away || this.opening) return;
+    if (this.away || this.opening || this.making) return;
     this.stop?.();
     this.close();
     this.opening = true;
     const done = () => {
       this.mate = 0;
+      this.dress = false;
       this.lobby.redraw();
     };
-    this.away = openSelect(this.lobby.game(), {
+    const S = (this.away = openSelect(this.lobby.game(), {
       table: {
+        made: i ? [] : this.others,
         who: pick,
         onLook() {},
         onPick: (p) => {
-          this.lobby.act.person(i, { pick: p.id });
-          setTimeout(done, 1500);
+          this.lobby.act.person(i, { pick: i ? p.id : adopt(this.lobby.game(), p) });
+          setTimeout(() => {
+            if (this.away !== S) return; // the game went on somewhere else meanwhile
+            done();
+            if (!i) this.lobby.close();
+          }, 1500);
         },
         onBack: done,
+        onMake: i ? null : () => this.make(),
       },
-    });
+    }));
     this.opening = false;
   }
   draw(s) {
@@ -95,12 +128,16 @@ export class Table {
     if (!this.S) {
       this.opening = true;
       this.was ??= { who: g.save.who };
+      this.offered = this.others.join();
       this.S = openSelect(g, {
         table: {
+          made: this.others,
           room,
           onLook: (p) => this.look(p.id),
           onPick: (p) => {
-            this.look(p.id, true);
+            const id = adopt(g, p);
+            this.look(id, true);
+            this.was.who = id; // picked: that is who you are, also if the room is gone before the game begins
             act.lock(true);
           },
           onChange: () => act.lock(false),
@@ -118,13 +155,20 @@ export class Table {
   /** somebody of your own, while the others look around. Back on the list you stand there as them */
   make() {
     const g = this.lobby.game();
-    this.S = null;
+    this.S = this.away = null;
     this.making = openMaker(g, {
       room: true,
       done: (p) => {
         this.making = null;
-        if (p) g.save.who = p.id;
-        this.lobby.redraw();
+        if (p) {
+          g.save.who = p.id;
+          if (this.was) this.was.who = p.id;
+        }
+        if (!this.dress) return this.lobby.redraw();
+        if (!p) return this.show(this.lobby.state());
+        this.dress = false;
+        this.lobby.act.pick(p.id);
+        this.lobby.close();
       },
     });
   }
@@ -166,12 +210,18 @@ export class Table {
     this.next = null;
     this.lobby.act.pick(id);
   }
+  /** true: somebody was being made. They are who you are now */
   close() {
     this.stop?.();
     this.away?.close();
     this.away = null;
-    this.making?.close();
+    const M = this.making;
     this.making = null;
+    if (M?.close()) {
+      this.lobby.game().save.who = 'me';
+      if (this.was) this.was.who = 'me';
+      if (!this.over) this.look('me', true);
+    }
     const S = this.S;
     if (!S) return;
     this.S = null;
@@ -179,6 +229,7 @@ export class Table {
   }
   take() {
     if (this.next) this.look(this.next, true);
+    this.dress = false;
     this.close();
     this.lobby.game().youAre();
     this.was = null;
@@ -187,7 +238,10 @@ export class Table {
     clearTimeout(this.timer);
     this.timer = 0;
     this.next = null;
+    this.dress = false;
+    this.over = true; // nobody left to tell
     this.close();
+    this.over = false;
     if (!this.was) return;
     const g = this.lobby.game();
     g.save.who = this.was.who;

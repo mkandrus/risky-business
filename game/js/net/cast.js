@@ -26,7 +26,7 @@ export function carry(me) {
   return MADE + JSON.stringify(q);
 }
 /** the entry for such an id, also from a stranger, or null */
-function made(id) {
+export function made(id) {
   if (typeof id !== 'string' || !id.startsWith(MADE) || id.length > 1500) return null;
   if (people.has(id)) return people.get(id);
   let c = null;

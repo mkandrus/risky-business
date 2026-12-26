@@ -16,6 +16,8 @@ const YOURS = [
   'looks',
   'shoulder',
   'me',
+  'draft',
+  'madeHere',
   'look',
   'seen',
   'netName',

@@ -74,6 +74,7 @@ export class Lobby {
       reply: (t) => this.reply(t),
       paste: (t) => this.paste(t),
       lock: (on) => (this.room.set({ ready: on }), this.redraw()), // picked, or not yet
+      dress: () => this.table.change(), // be somebody else while everybody plays
       desk: (on) => ((this.desk = on), this.redraw()),
       ready: () => (this.room.set({ ready: !this.room.me.ready }), this.redraw()),
       place: (id) => this.room.choose({ place: id }),
@@ -352,6 +353,7 @@ export class Lobby {
     const R = (this.room = new Room({
       ...o,
       me: this.me(),
+      made: o.host ? this.save.madeHere : [],
       place: roomFor(this.game()),
       load: (id) => this.load(id),
       behind,
@@ -625,9 +627,18 @@ export class Lobby {
     this.net.attach(session);
     this.s.busy = '';
     this.close();
+    /* somebody new came straight into a running game: who are they? */
+    if (!this.save.who && !this.room.hosting && this.room.mode === 'free') this.table.change();
   }
   heard(what, d) {
-    if (what === 'load') {
+    if (what === 'made') {
+      // whoever hosts keeps them, also for tomorrow
+      if (this.room?.hosting) {
+        this.save.madeHere = this.room.made;
+        this.game().persist();
+      }
+      this.table.offer();
+    } else if (what === 'load') {
       this.s.busy = `Going to ${PLACES[d.place]?.title || d.place}`;
       this.redraw();
     } else if (what === 'session') this.begin(d);

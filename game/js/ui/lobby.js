@@ -303,6 +303,11 @@ export function rooms(o) {
             el('ul.mates', {}, S.here.map(mate)),
             S.canAdd && button('add', '+ Player', () => act.add()),
           ],
+          playing && [
+            el('h3', {}, 'You'),
+            S.mode === 'horse' && el('p', {}, 'Somebody new plays from the next game on.'),
+            button('dress', `Change character: ${nameOf(S.here[0]?.pick) || 'nobody yet'}`, () => act.dress()),
+          ],
           el('h3', {}, 'Game'),
           S.hosting ? chips('mode', 'Game', S.modes, S.mode, (id) => act.mode(id)) : el('p.set', {}, set.join(' · ')),
           playing && S.mode === 'free' && [el('h3', {}, 'Travel together'), el('p', {}, 'Everybody is asked first.'), chips('travel', 'Travel together', inOrder(S.places.filter((q) => q.id !== S.place)), '', (id) => act.travel(id))], // prettier-ignore
