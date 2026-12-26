@@ -14,6 +14,7 @@ const { PLACES } = await import(ROOT + 'js/places.js'),
   { all, become } = await import(ROOT + 'js/net/cast.js'),
   { assemble } = await import(ROOT + 'js/map/core.js'),
   { movers } = await import(ROOT + 'js/map/life.js'),
+  { goto } = await import(ROOT + 'js/net/land.js'),
   { LOCAL } = await import(ROOT + 'js/local.js');
 const IDS = ['p0', 'p1', 'p2', 'p3', 'p4', 'p5', 'p6', 'p7'];
 /** every number in a thing, in a fixed order */
@@ -59,6 +60,13 @@ for (const name of globalThis.TOWNS_ || ['valparaiso', 'bangkok', 'perugia', 'sn
   const s = fast(sim),
     at = new Float64Array(SIZE);
   for (let t = 1; t <= 1500; t++) {
+    /* everybody is taken to where one of them stands, as in Top Shot */
+    if (t % 400 === 0) {
+      const p = sim.players[(t / 400) % 8],
+        to = { x: p.x, y: p.gy, z: p.z, yaw: p.yaw };
+      for (let i = 0; i < 8; i++) goto(sim, { ...to, slot: i, i });
+      say(name, 'taken', t, hashOf(s.save(at), 7).toString(36));
+    }
     sim.step(
       Array.from({ length: 8 }, (_, i) => {
         const r = hash(t >> 4, i, 5),

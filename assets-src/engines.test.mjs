@@ -12,7 +12,15 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'),
 const files = [
   ...fs.readdirSync(`${root}/game/js/sim`).map((f) => `js/sim/${f}`),
   ...fs.readdirSync(`${root}/game/js/map`).map((f) => `js/map/${f}`),
-  ...['js/physics.js', 'js/parts.js', 'js/places.js', 'js/net/rules.js', 'snowhouse/index.js'],
+  ...[
+    'js/physics.js',
+    'js/parts.js',
+    'js/places.js',
+    'js/net/rules.js',
+    'js/net/top.js',
+    'js/net/land.js',
+    'snowhouse/index.js',
+  ],
 ].filter((f) => !/pictures\.js$/.test(f)); // paintings only
 const bad = [];
 for (const f of files)
