@@ -22,7 +22,7 @@ import { family, familyBall } from '../balls/family.js';
 export const MODE_NAMES = { free: 'Free play', catch: 'Catch', horse: 'R-I-S-K-Y' };
 const homely = (h) => /^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(h);
 const CODE = /^[A-Z]{4,5}$/, // four letters. Five: from an older server
-  DIRECT = 12000; // ms to try without a detour through the server
+  DIRECT = 6000; // ms to try without a detour through the server
 /** where a new room plays: here, or the last town if you are on board, in the baggage hall or in Rome */
 const roomFor = (g) =>
   [PLACES[g.place.name]?.inside || g.place.name, g.save.at].find(
@@ -647,7 +647,6 @@ export class Lobby {
         this.save.madeHere = this.room.made;
         this.game().persist();
       }
-      this.table.offer();
     } else if (what === 'load') {
       this.s.busy = `Going to ${PLACES[d.place]?.title || d.place}`;
       this.redraw();

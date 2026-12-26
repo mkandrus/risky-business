@@ -16,3 +16,7 @@ speed.log
 
 # the certificate this computer made for itself (secure.mjs)
 home-cert/
+
+# the characters people made (characters.mjs)
+characters.json
+characters.json.new

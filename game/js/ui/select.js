@@ -8,6 +8,7 @@
 //     onPick(person)         confirmed
 //     sketch(person)         their hair, hat and colours for the small figure in the move window (demo.js)
 //     onMake()               make your own person, or change them. They are the last in the list, with the id 'me'
+//     onMore()               the page with everybody people made
 //     onBack()               leave it out on the very first start: then there is no way back
 //     room, onChange(), onStart(), onRoom(), onCopy()      online: everybody picks at the same time (table.js). Picking is being ready
 //   })
@@ -41,7 +42,7 @@ export function select(o) {
   const blank = o.onMake && !cast.some((p) => p.id === 'me');
   const names = el('ol.names', {
       'aria-label': 'Players',
-      style: { '--half': Math.ceil((cast.length + (blank ? 1 : 0)) / 2) },
+      style: { '--half': Math.ceil((cast.length + (blank ? 1 : 0) + (o.onMore ? 1 : 0)) / 2) },
     }),
     big = el('div.big', { 'aria-hidden': 'true' }),
     side = el('div.side'),
@@ -74,6 +75,19 @@ export function select(o) {
           { type: 'button', data: { make: '' }, onclick: () => locked || o.onMake() },
           el('span.face', { 'aria-hidden': 'true' }, from(capsule('lilac', { open: true }))),
           el('span.nm', {}, 'New'),
+        ),
+      ),
+    );
+  if (o.onMore)
+    names.append(
+      el(
+        'li',
+        {},
+        el(
+          'button.more',
+          { type: 'button', data: { more: '' }, onclick: () => locked || done || o.onMore() },
+          el('span.face', { 'aria-hidden': 'true' }, from(capsule('cobalt')), el('b', {}, '+')),
+          el('span.nm', {}, 'Additional characters'),
         ),
       ),
     );
@@ -198,9 +212,10 @@ export function select(o) {
     if (!d || done || locked) return;
     e.preventDefault();
     e.stopPropagation();
-    const newB = names.querySelector('.new');
-    if (newB && d > 0 && at === cast.length - 1 && document.activeElement !== newB)
-      return newB.focus({ preventScroll: true });
+    const after = [...names.querySelectorAll('.new,.more')],
+      k = after.indexOf(document.activeElement);
+    if (d > 0 && (k >= 0 || at === cast.length - 1) && after[k + 1]) return after[k + 1].focus({ preventScroll: true });
+    if (d < 0 && k >= 0) return (after[k - 1] || rows[at]).focus({ preventScroll: true });
     const i = (at + d + cast.length) % cast.length;
     look(i); // not left to the focus: a window in the background gives none
     rows[i].focus({ preventScroll: true });

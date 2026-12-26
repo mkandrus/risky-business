@@ -1,8 +1,9 @@
 // Standing somebody up in the town to be looked at: the select screen's half that is not the page (that is select.js).
 //
 //   openSelect(game, { first, done })    first: no way back.   done(person) after the pick, or done(null)
-//       online: table: { made: ids of people others made, room, who, onLook, onPick, onChange, onStart, onRoom, onCopy, onBack }. Then picking does not leave: call .close() (table.js)
-//   openMaker(game, { done })    make your own person (maker.js). Kept in save.me, played as 'me'
+//       start: the id to stand there first.   online: table: { room, who, onMore, onLook, onPick, onChange, onStart, onRoom, onCopy, onBack }. Then picking does not leave: call .close() (table.js)
+//   openExtras(game, { made, done })    everybody people made (characters.js). done(person), done('new'), or done(null)
+//   openMaker(game, { done, fresh })    fresh: somebody new, also when you have made somebody. Otherwise make your own person (maker.js). Kept in save.me, played as 'me'
 //   become(game, person)     you are this person now, and the others in the street are others
 //   stageCam(game, cam, rdt)             called by camera.js while game.stage is set
 import { sigsound } from '../sigsound.js';
@@ -12,7 +13,10 @@ import * as Snd from '../audio.js';
 import { damp, lerp, angleDiff } from '../util.js';
 import { CAST, LINE, SIGS, others, personOf, mine, setMine } from '../cast/index.js';
 import { clean, person, roll, fromTheirs, seen, own, HAVE, WAYS } from '../cast/mine.js';
-import { setOwn, made } from '../net/cast.js';
+import { setOwn } from '../net/cast.js';
+import { everybody, remember, be, newId } from '../characters.js';
+import { el, from } from './el.js';
+import { capsule } from './shapes.js';
 import { maker } from './maker.js';
 import { Figure, portrait, piece, film, sketch, bodyReady, ALONE } from './figure.js';
 import { select } from './select.js';
@@ -36,16 +40,6 @@ export function ownPerson(save) {
   const me = clean(save.me);
   setMine(me && person(me));
   setOwn(mine);
-}
-/** somebody you made in another browser, or on a phone that forgot: yours again, if you have nobody of your own here. The id to play as */
-export function adopt(g, p) {
-  const id = p.id;
-  if (!made(id) || g.save.me) return id;
-  g.save.me = clean(JSON.parse(id.slice(3)));
-  delete g.save.draft;
-  ownPerson(g.save);
-  g.persist();
-  return 'me';
 }
 /** the first place near the start with the sun on somebody's face and room to stand: the face is what is chosen here */
 function sunny(g) {
@@ -160,7 +154,7 @@ function raise(g) {
 }
 export function openSelect(g, o = {}) {
   const { first = false, done, table } = o,
-    list = [...LINE, ...(mine ? [mine] : []), ...(table?.made || []).map(made).filter(Boolean)],
+    list = mine ? [...LINE, mine] : LINE,
     P = raise(g),
     { s, tint } = P;
   const figures = new Map(),
@@ -174,7 +168,7 @@ export function openSelect(g, o = {}) {
       s.turn = 0.5; // they swing in
     };
   // whoever you picked before, or the first one in the list
-  let now = list.find((p) => p.id === (table?.who || g.save.who)) || LINE[0];
+  let now = list.find((p) => p.id === (o.start || table?.who || g.save.who)) || LINE[0];
   tint(now);
   const leave = (p, on) => {
     clearInterval(warm);
@@ -186,6 +180,7 @@ export function openSelect(g, o = {}) {
     g.closeSheet();
     done?.(p);
   };
+  const make1 = (fresh) => openMaker(g, { fresh, done: (p) => (p ? (g.closeSheet(), done?.(p)) : openSelect(g, o)) });
   let swapped = 0,
     late = 0;
   const films = new Map();
@@ -228,9 +223,15 @@ export function openSelect(g, o = {}) {
     },
     onBack: table ? table.onBack : first ? null : () => leave(null),
     // your own person: a way there from here, and back again
-    onMake: table
-      ? table.onMake && (() => leave(null, table.onMake))
-      : () => leave(null, () => openMaker(g, { done: (p) => (p ? (g.closeSheet(), done?.(p)) : openSelect(g, o)) })),
+    onMake: table ? table.onMake && (() => leave(null, table.onMake)) : () => leave(null, make1),
+    onMore: table
+      ? table.onMore && (() => leave(null, table.onMore))
+      : () =>
+          leave(null, () =>
+            openExtras(g, {
+              done: (p) => (p === 'new' ? make1(true) : openSelect(g, p ? { ...o, start: p.id } : o)),
+            }),
+          ),
   });
   const e = g.openSheet('<div></div>');
   e.replaceChildren(S.root);
@@ -262,15 +263,17 @@ export function openSelect(g, o = {}) {
 /** make your own person, or change them. done(person), or done(null) when they went back */
 /** room: made while others wait. Who you are in the street does not change yet.
  *  What is half done is kept in save.draft, so a page that closes or a game that begins takes nothing away */
-export function openMaker(g, { done, room } = {}) {
+export function openMaker(g, { done, room, fresh } = {}) {
   const P = raise(g),
     { s } = P,
-    start = clean(g.save.draft) || clean(g.save.me) || fromTheirs(g.save.look) || roll();
+    had = fresh ? null : g.save.me,
+    draft = g.save.draft?.uid === had?.uid ? g.save.draft : null, // half made last time: this one, or somebody new
+    start = clean(draft) || clean(had) || (!fresh && fromTheirs(g.save.look)) || roll();
   // whoever you play now: you have seen that one too
-  if (!g.save.me && !g.save.draft) start.sig = personOf(g.save.who).sig;
+  if (!had && !draft) start.sig = personOf(g.save.who).sig;
   const moves = seen({ seen: [...(g.save.seen || []), personOf(g.save.who).sig, start.sig] });
   let me = start,
-    touched = !!g.save.draft,
+    touched = !!draft,
     late = 0,
     part = 'shape',
     reel = null,
@@ -298,7 +301,7 @@ export function openMaker(g, { done, room } = {}) {
       if (as !== JSON.stringify(person(me).look)) (reel = null), (late = performance.now() + 700);
       me = m;
       touched = true;
-      g.save.draft = clean(m);
+      g.save.draft = { ...clean(m), uid: had?.uid };
       g.persist();
       if (what !== 'name' && what !== 'stats' && what !== 'move') stand(me, 0);
       if (what === 'move') {
@@ -322,7 +325,7 @@ export function openMaker(g, { done, room } = {}) {
     },
     onBack: () => {
       // changes to somebody who is there already are off. Somebody new waits for you to come back
-      if (g.save.me) delete g.save.draft;
+      if (had) delete g.save.draft;
       g.persist();
       leave(null);
     },
@@ -363,7 +366,8 @@ export function openMaker(g, { done, room } = {}) {
       }
     }, 40),
     keep = (m) => {
-      g.save.me = clean(m);
+      // with another name it is somebody else, and the old one stays on the list
+      remember(g.save, m, had && clean(had).name === clean(m).name ? had.uid : newId()).then(() => g.persist());
       delete g.save.draft;
       ownPerson(g.save);
       g.persist();
@@ -385,6 +389,76 @@ export function openMaker(g, { done, room } = {}) {
     return touched;
   };
   return M;
+}
+/** everybody people made, on any phone or computer that plays on this server */
+export function openExtras(g, { done, made = [] } = {}) {
+  let stop = null,
+    open = true;
+  const grid = el('ul'),
+    told = el('p', { role: 'status' }, 'Looking for them'),
+    leave = (p) => {
+      open = false;
+      stop?.();
+      done?.(p);
+    },
+    root = el(
+      'div.extras',
+      {},
+      el('h2', {}, 'Additional characters'),
+      told,
+      grid,
+      el(
+        'div.go',
+        {},
+        el('button.hot', { type: 'button', data: { fresh: '' }, onclick: () => leave('new') }, 'New character'),
+        el('button.txt', { type: 'button', data: { back: '' }, onclick: () => leave(null) }, 'Back'),
+      ),
+    ),
+    e = g.openSheet('<div></div>');
+  e.replaceChildren(root);
+  root.querySelector('button').focus({ preventScroll: true });
+  everybody(g.save, made).then((l) => {
+    if (!open) return;
+    g.persist();
+    told.textContent = l.length ? '' : 'Nobody has made one yet.';
+    told.hidden = !!l.length;
+    const at = new Map();
+    for (const q of l) {
+      const p = person(q.me),
+        f = el('span.face', { 'aria-hidden': 'true', style: { '--c': p.colour } }, from(capsule([p.colour, p.colour]))),
+        b = el(
+          'button',
+          {
+            type: 'button',
+            data: { uid: q.uid },
+            'aria-current': String(q.uid === g.save.me?.uid),
+            onclick: () => {
+              be(g.save, q);
+              delete g.save.draft;
+              ownPerson(g.save);
+              g.persist();
+              leave(mine);
+            },
+          },
+          f,
+          el('span.nm', {}, p.name),
+        );
+      grid.append(el('li', {}, b));
+      at.set(p, f);
+    }
+    stop = faces(g, [...at.keys()], (p, make) => {
+      at.get(p).classList.add('drawn');
+      at.get(p).replaceChildren(make());
+    });
+  });
+  return {
+    /** put it away. false: nobody was made */
+    close() {
+      open = false;
+      stop?.();
+      return false;
+    },
+  };
 }
 /** faces already drawn: they look the same everywhere. Somebody made by hand goes by what they are made of */
 const album = new Map(),

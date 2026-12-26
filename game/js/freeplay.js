@@ -1,4 +1,4 @@
-// Freeplay: any place, any ball, right now, and nothing can go wrong. Local multiplayer plays in here too. The rules are the row `freeplay` in modes.js.
+// Freeplay: any place, any ball, right now, and nothing can go wrong. Hotseat RISKY plays in here too. The rules are the row `freeplay` in modes.js.
 //
 // It is an ordinary street with a save of its own, which is never stored: dares, landed shots and what happens to a ball are gone when you leave.
 // Your own balls come along as copies. A copy is `house`, like a family ball: it can't be lost, grows no closer, and has no story.
@@ -18,6 +18,7 @@ const YOURS = [
   'me',
   'draft',
   'madeHere',
+  'kept',
   'look',
   'seen',
   'netName',

@@ -181,3 +181,19 @@
   .pick:not(.maker) .go .big{font-size:1.4rem;min-height:2.9rem}
   .pick:not(.maker) .said{left:calc(var(--in) + 15rem);bottom:.8rem;max-width:12rem;font-size:.9rem}
 }
+
+/* ---- everybody people made: one more place at the end of the list, and the page behind it ---- */
+.pick .more .face svg{width:3rem;height:3rem;overflow:visible}.pick .more .face b{top:.35rem;font-size:1.9rem}
+.pick .more .nm{font-size:.95rem;line-height:1.05;white-space:normal;text-align:left}
+.extras h2{margin:0 0 1rem}
+.extras ul{display:grid;grid-template-columns:repeat(auto-fill,minmax(8.6rem,1fr));gap:1.1rem .4rem;margin:0 0 1.6rem;padding:0;list-style:none;max-width:44rem}
+.extras li button{--s:none;display:grid;justify-items:center;gap:.4rem;width:100%;padding:.3rem;min-height:0;font-size:1.05rem;color:var(--ink);text-align:center}
+.extras li button::before,.extras li button::after{display:none}
+.extras .face{position:relative;display:grid;place-items:center;width:5.4rem;height:5.4rem;border-radius:50%;--cs:5.4rem}
+.extras .face svg{width:4.4rem;height:4.4rem}
+.extras .face.drawn{overflow:hidden;background:linear-gradient(174deg,var(--c) 0 56%,color-mix(in srgb,var(--c),#1e1b45 35%) 57%)}
+.extras .face canvas{position:absolute;left:-6%;bottom:-4%;width:112%;height:112%}
+.extras li button:is([aria-current=true],:hover,:focus-visible) .face{box-shadow:0 0 0 .2rem var(--cream),0 0 0 .45rem var(--hot)}
+.extras .nm{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:.95rem}
+.extras .go{display:flex;align-items:center;gap:1.4rem}
+@media(max-aspect-ratio:1/1) and (max-height:740px),(min-aspect-ratio:1001/1000) and (max-height:480px){.pick:not(.maker) .more .face svg{width:var(--fs);height:var(--fs)}.pick:not(.maker) .more .face b{top:.1rem;font-size:1.6rem}.extras .face{width:4.2rem;height:4.2rem}.extras ul{grid-template-columns:repeat(auto-fill,minmax(7rem,1fr));gap:.7rem .3rem;margin-bottom:1rem}}

@@ -16,6 +16,7 @@ import { addresses, homely } from './lan.mjs';
 import { certificate, slowOnHttp } from './secure.mjs';
 import { rooms } from './rooms.mjs';
 import { relay } from './relay.mjs';
+import { characters } from './characters.mjs';
 const root = path.resolve(process.env.ROOT || 'game'),
   port = +process.env.PORT || 5188,
   living = process.argv.includes('--living'),
@@ -78,6 +79,7 @@ const inside = (f, dir) => f === dir || f.startsWith(dir + path.sep);
 const table = rooms({ lan: homes, open: lan, from }),
   bridge = relay(table);
 const DEV = /^\/(autoplay|review|review-boot|town-survey|town-shots|walk-page|moves-check|diary|colours)\.js$/;
+const people = characters(process.env.CHARACTERS || path.join(import.meta.dirname, 'characters.json'));
 const LOG = path.join(import.meta.dirname, 'speed.log');
 let safe = null; // the same again over https, one port up, once it runs. Only for the home network
 const answer = (q, r) => {
@@ -127,6 +129,12 @@ const answer = (q, r) => {
       }
     });
     return;
+  }
+  // who people made: for this computer, for the home network under its own address, and for whoever has the invite key
+  if (q.url === '/characters') {
+    const host = (q.headers.host || '').replace(/:\d+$/, ''),
+      family = lan && !q.headers['x-forwarded-for'] && !q.headers['cf-connecting-ip'] && homely(host);
+    return home || guest || family ? people(q, r) : no(404);
   }
   if (q.method !== 'GET' && q.method !== 'HEAD') return no(405);
   // an iPhone goes to the https door, with everything that was behind the address

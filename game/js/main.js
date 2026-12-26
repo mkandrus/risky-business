@@ -16,6 +16,7 @@ import { isOpen, opened } from './fares.js';
 import { openMenu, savesPage } from './ui/menu.js';
 import { door, textSize } from './ui/bag.js';
 import { openSelect, ownPerson } from './ui/stage.js';
+import { handOver } from './characters.js';
 door({ where: 'bag', label: 'Character', go: (g) => openSelect(g) });
 import { hints } from './ui/hints.js';
 import { connect, recall, looking, status, held, poll } from './pads.js';
@@ -485,6 +486,7 @@ try {
   const table = async (code) => {
     const { lobby } = await import('./net/lobby.js'),
       l = lobby();
+    if (code) l.s.busy = 'Joining'; // from the first moment: nobody who follows a link has to see a menu
     await l.open();
     if (code) l.join(code);
   };
@@ -502,7 +504,10 @@ try {
     document.exitPointerLock?.(); // closing the page before this may have captured it
     openMenu(menu, from || 'go');
   };
-  openMenu(menu);
+  /* a link to a room leads into that room, not to the menu. Back is there all the same */
+  if (!/[?&](room|table|living)\b/.test(location.search)) openMenu(menu);
+  /* whoever was made in this browser is for all of them */
+  if (save.me || save.kept) handOver(save).then(() => g.persist());
   // ?speed=1 after the address: a panel that says how fast this machine is going (speed.js). Remembered until it is switched off
   try {
     const asked = new URLSearchParams(location.search).get('speed');
@@ -518,12 +523,14 @@ try {
     history.replaceState(history.state, '', here);
   }
   firstTap();
-  if (asked) table(asked);
+  if (asked) table(asked).catch((e) => (console.warn('room:', e.message), openMenu(menu)));
   else if (here.searchParams.has('living')) {
     // "Living room.command" opens this. Gone from the address at once, so a reload doesn't host a second time
     here.searchParams.delete('living');
     history.replaceState(history.state, '', here);
-    import('./net/lobby.js').then((m) => m.lobby().livingRoom());
+    import('./net/lobby.js')
+      .then((m) => m.lobby().livingRoom())
+      .catch((e) => (console.warn('room:', e.message), openMenu(menu)));
   }
   recall({
     lost: (k) => {

@@ -1,4 +1,4 @@
-// The opening menu, over the living town: Play, Freeplay, Local multiplayer, Online, Controller, Saves, Settings. Picks up a save's best loved ball and shows it everywhere.
+// The opening menu, over the living town: Play, Freeplay, Hotseat RISKY, Online, Controller, Saves, Settings. Picks up a save's best loved ball and shows it everywhere.
 //   openMenu(M)       M: { game(), saves, go(), free(pick), local(), online(), swap(slot), erase(slot) }     draws the first page. main.js gives it these
 //   swap(slot)        play that save from now on: main.js builds the street again and comes back here
 import { logo } from './logo.js';
@@ -45,7 +45,7 @@ export function openMenu(M, at = 'go') {
     e = page(
       M,
       'front',
-      `<div>${logo()}<div class="menu"><button class="hot big" id="go">Play${b ? `<span class="yours">${ballOf(b)}<span class="nm slab">${esc(b.name)}</span></span>` : ''}</button><button data-free>Freeplay</button><button data-local>Local multiplayer</button><button data-net>Online</button>${thumbs() ? (full() ? '' : '<button data-full>Full screen</button>') : '<button data-pads>Controller</button>'}<button data-saves>Saves</button><button data-sets>Settings</button></div></div>`,
+      `<div>${logo()}<div class="menu"><button class="hot big" id="go">Play${b ? `<span class="yours">${ballOf(b)}<span class="nm slab">${esc(b.name)}</span></span>` : ''}</button><button data-free>Freeplay</button><button data-local>Hotseat RISKY</button><button data-net>Online</button>${thumbs() ? (full() ? '' : '<button data-full>Full screen</button>') : '<button data-pads>Controller</button>'}<button data-saves>Saves</button><button data-sets>Settings</button></div></div>`,
     );
   e.querySelector('#go').onclick = M.go;
   e.querySelector('[data-free]').onclick = () => freePage(M);
@@ -158,7 +158,7 @@ function fullPage(M) {
   const e = page(
     M,
     '',
-    `<div><h2 class="top">Full screen</h2><p>An iPhone hides the bars when the game is on your Home Screen. It starts from nothing there: your balls and your character stay in this browser. If you made a character in a room, join that room again and pick them from the list.</p><ol class="steps">${STEPS.map((t) => `<li>${t}</li>`).join('')}</ol><button class="txt" data-a="close">Back</button></div>`,
+    `<div><h2 class="top">Full screen</h2><p>An iPhone hides the bars when the game is on your Home Screen. It starts from nothing there: your balls and your character stay in this browser. A character you made is under Additional characters.</p><ol class="steps">${STEPS.map((t) => `<li>${t}</li>`).join('')}</ol><button class="txt" data-a="close">Back</button></div>`,
     () => openMenu(M, '[data-full]'),
   );
   e.className = '';

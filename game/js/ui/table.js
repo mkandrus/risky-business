@@ -8,10 +8,9 @@
 //   t.take()          the game starts: you are whoever you were looking at
 //   t.end()           the room is gone
 //   t.change()        be somebody else while everybody plays, or make somebody
-import { openSelect, openMaker, adopt, faces } from './stage.js';
+import { openSelect, openMaker, openExtras, faces } from './stage.js';
 import { rooms } from './lobby.js';
-import { find, made } from '../net/cast.js';
-const OFFER = 6; // more would not fit on a phone
+import { find } from '../net/cast.js';
 const EVERY = 110; // ms. Flicking through the list is faster than anybody can follow, and a room only takes so many messages
 export class Table {
   constructor(lobby) {
@@ -72,19 +71,6 @@ export class Table {
     }
     (this.page ||= this.pages()).draw(g.ui, s);
   }
-  /** people made in this room, but not the one you have here anyway */
-  get others() {
-    const me = this.lobby.game().save.me?.name;
-    return (this.lobby.room?.made || []).filter((id) => made(id)?.name !== me).slice(0, OFFER);
-  }
-  /** there are others to choose from now. A list that is open is made again, if nobody has picked on it yet */
-  offer() {
-    const l = this.others.join();
-    if (l === this.offered || !this.S || this.opening || this.lobby.room.me.ready) return;
-    this.S.close();
-    this.S = null;
-    this.lobby.redraw();
-  }
   /** in the middle of a game. The others play on */
   change() {
     this.dress = true;
@@ -103,11 +89,10 @@ export class Table {
     };
     const S = (this.away = openSelect(this.lobby.game(), {
       table: {
-        made: i ? [] : this.others,
         who: pick,
         onLook() {},
         onPick: (p) => {
-          this.lobby.act.person(i, { pick: i ? p.id : adopt(this.lobby.game(), p) });
+          this.lobby.act.person(i, { pick: p.id });
           setTimeout(() => {
             if (this.away !== S) return; // the game went on somewhere else meanwhile
             done();
@@ -116,6 +101,7 @@ export class Table {
         },
         onBack: done,
         onMake: i ? null : () => this.make(),
+        onMore: i ? null : () => this.more(),
       },
     }));
     this.opening = false;
@@ -128,16 +114,13 @@ export class Table {
     if (!this.S) {
       this.opening = true;
       this.was ??= { who: g.save.who };
-      this.offered = this.others.join();
       this.S = openSelect(g, {
         table: {
-          made: this.others,
           room,
           onLook: (p) => this.look(p.id),
           onPick: (p) => {
-            const id = adopt(g, p);
-            this.look(id, true);
-            this.was.who = id; // picked: that is who you are, also if the room is gone before the game begins
+            this.look(p.id, true);
+            this.was.who = p.id; // picked: that is who you are, also if the room is gone before the game begins
             act.lock(true);
           },
           onChange: () => act.lock(false),
@@ -145,6 +128,7 @@ export class Table {
           onRoom: () => act.desk(true),
           onCopy: () => act.copy(),
           onMake: () => this.make(),
+          onMore: () => this.more(),
         },
       });
       this.opening = false;
@@ -152,25 +136,31 @@ export class Table {
     }
     this.S?.set({ room: this.view(this.lobby.state()) });
   }
-  /** somebody of your own, while the others look around. Back on the list you stand there as them */
-  make() {
-    const g = this.lobby.game();
+  /** somebody of your own, while the others look around. Back on the list you stand there as them. fresh: somebody new */
+  make(fresh) {
     this.S = this.away = null;
-    this.making = openMaker(g, {
-      room: true,
-      done: (p) => {
-        this.making = null;
-        if (p) {
-          g.save.who = p.id;
-          if (this.was) this.was.who = p.id;
-        }
-        if (!this.dress) return this.lobby.redraw();
-        if (!p) return this.show(this.lobby.state());
-        this.dress = false;
-        this.lobby.act.pick(p.id);
-        this.lobby.close();
-      },
+    this.making = openMaker(this.lobby.game(), { room: true, fresh, done: (p) => this.came(p) });
+  }
+  /** everybody people made */
+  more() {
+    this.S = this.away = null;
+    this.making = openExtras(this.lobby.game(), {
+      made: this.lobby.room?.made,
+      done: (p) => (p === 'new' ? this.make(true) : this.came(p)),
     });
+  }
+  /** back from one of those pages, as somebody (p) or as who you were */
+  came(p) {
+    this.making = null;
+    if (p) {
+      this.lobby.game().save.who = p.id;
+      if (this.was) this.was.who = p.id;
+    }
+    if (!this.dress) return this.lobby.redraw();
+    if (!p) return this.show(this.lobby.state());
+    this.dress = false;
+    this.lobby.act.pick(p.id);
+    this.lobby.close();
   }
   view(s) {
     return {
