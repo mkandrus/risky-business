@@ -5,7 +5,10 @@ import { BF, BALL } from './sim/state.js';
 import { hash } from './sim/dmath.js';
 import { clamp } from './util.js';
 import { counts, covers, parent, spots } from './parts.js';
-const FLOOR = (s) => s === 'ground' || s === 'road' || s === 'steps' || s === 'quay' || s === 'roofs';
+/** what you stand on. The second line: the floors of the maps from Lil Rippers */
+const FLOORS = new Set(['ground', 'road', 'steps', 'quay', 'roofs',
+  'floor', 'carpet', 'planks', 'slate', 'tiles', 'deckfloor']); // prettier-ignore
+const FLOOR = (s) => FLOORS.has(s);
 export const FLAIR = {
   back: { t: 'behind your back', r: 2.5 },
   spin: { t: 'spin all the way around', r: 1.5 },
@@ -200,6 +203,7 @@ export function* solve(phys, place, movers, who, hand, ball, o) {
         !phys.surf[s].shy /* townspeople: the player may call them, nobody proposes it */ &&
         !s.includes('.') &&
         s !== 'ground' &&
+        phys.surf[s].risk !== 0 /* a floor */ &&
         s !== 'railing' &&
         s !== 'steps' &&
         !['juno', 'teo', 'you'].includes(s),
@@ -307,9 +311,13 @@ export function* solve(phys, place, movers, who, hand, ball, o) {
     );
     if (!got || bad) continue;
     // off something nobody can call, or that has no name
-    if (!want && seq.some((s) => !phys.surf[s]?.call)) continue;
+    if (!want && seq.some((s) => !phys.surf[s]?.call || phys.surf[s].shy)) continue;
     const hits = want ? want.hits : seq.map((s, i) => (i === exact ? first : s)).filter((s) => phys.surf[s]?.call);
-    if (!want && (hits.some((s) => s === 'roofs' || s === 'misc') || !hits.some((s) => s !== 'ground'))) continue;
+    if (
+      !want &&
+      (hits.some((s) => s === 'roofs' || s === 'misc') || !hits.some((s) => s !== 'ground' && phys.surf[s].risk !== 0))
+    )
+      continue;
     const call = want || { hits, back: false, spin: false, air: false, jump: false, into: null, sac: false };
     found.push({ b: start, d, v, aim: q, power, lob, call, got, r: risk(call, phys.surf), ease: got.D ?? 0 });
     if (found.length >= (o.enough ?? 40)) break;

@@ -7,6 +7,7 @@ Five places from [LUNCHBOY/lil-rippers](https://github.com/LUNCHBOY/lil-rippers)
 - `game/js/rip/bounce/<id>.js`: **the overlay, one per town**: rooms, dares, names, people, ways to lose a ball, pieces of ours. The top of `adapter.js` explains every field. Much to say? `bounce/<id>/` for more files
 - `bounce/whole.js` gives a shape to everything drawn that has none (30 to 60% of what you saw let a ball through). Only balls touch those shapes; people and the camera keep to his. It is automatic: never add shapes by hand just to close holes
 - `bounce/bowl.js`: the bowl for tops is a real bowl now. `bowl` is a name you can call
+- Whatever `surf` and `names` leave out gets its name from `PIECES` in `bounce/named.js` (`mexico: { pan: 'the bakery' }`), and is callable. A new map needs a list there. `node assets-src/call.test.mjs <town>` fails when too much of what you see refuses, or when two things have one name
 - A name in `names` decides what people call a surface, its material, whether it can be called (`call: true`) and its `risk`. `names: { bus: { '*': 'bus', metal: 'bus.rail' } }`: piece id, then his surface name. Materials: `MATS` in `game/js/physics.js`
 - Pieces of ours use the same tools as his: `piece(id, [x, y, z], turn, (out) => ...)` from `cities/kit/build.js`, `cities/kit/draw.js`, and `out.hard({ t: 'cup', c: out.P(0, h / 2, 0), r, h: h / 2 }, { s: 'trash' })` for something a ball can land in. A cup needs a floor of its own
 - `locals`, `animals`, `said`, `digs`, `rooms`, `doors`: exactly as in `game/snowhouse/index.js`, the best example

@@ -2,6 +2,10 @@
 
 Written 22 December 2026. Everything here is on this computer, in this folder. **Read `CLOTHES.md` as well**: it holds the research and reasoning behind the clothes.
 
+## Everything you see can be called (26 December 2026)
+In the maps from Lil Rippers 50 to 93% of what the reticle landed on could not be called: only what the overlays named could, and no test looked. `rip/bounce/named.js` now gives every other surface a name from its piece (the bakery, the living room wall). One thing, several materials: they are its parts. `call.test.mjs` checks every place. Also: the carpet, the terrace and the other floors there count as ground for "catch it in the air" and for a dead ball, as in the older towns.
+- **Not checked:** how the new targets change the dares people get there. Valparaiso (16%), Bangkok and the snow house outside (8%) still have some things that refuse: far houses, and what is called `misc`
+
 ## Two more people: Avi and Bella (25 December 2026, branch `phones`)
 Sixteen people now. They have what the others have: looks, stats, a colour, a way of moving, a signature move with its own throw, effect, sound, lettering and little film. New moves: **Corner** (a right angle in the air) and **Echo** (one more bounce off thin air). New clothes and hair: `pullover`, `knit`, `fringe`, `honey`. The select screen holds 18 places. `PROTO` is 8 (with Top Shot): everybody reloads before playing together.
 - **A private print** for one top is in `game/art/hoodie.js`, which is not in git: copy it by hand to any folder the game is run from. Without it the hoodie is plain. The server gives `/art/` only to who may have `/characters`

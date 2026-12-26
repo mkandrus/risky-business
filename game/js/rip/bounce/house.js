@@ -4,6 +4,7 @@ import { town } from './adapter.js';
 import { ROOMS, DOORWAYS, EDGE, F, INTO } from '../home/plan.js';
 import { fill, SURF as MORE } from './whole.js';
 import { settle } from './even.js';
+import { name } from './named.js';
 const WIDE = 0.12,
   HOLE = [0.49, 0.72]; // the hollow of the fireplace: half its width, and its height
 /** the rooms for balls and kids: the same boxes as in plan.js. A stair or a doorway belongs to the room it touches first */
@@ -107,7 +108,7 @@ function finish(place, outs) {
     if (n && (n[0] === 'cellar' || !FIXED.has(c.s))) c.s = n[0];
   }
   place.holds = [];
-  return settle(place);
+  return settle(name(place));
 }
 /** it lies in the fire. A fast one may still jump out again */
 const HOT = (s) => Math.abs(s.x - 1.42) < HOLE[0] && s.y < HOLE[1] && s.z < -4.06 && Math.hypot(s.vx, s.vy, s.vz) < 2.5;

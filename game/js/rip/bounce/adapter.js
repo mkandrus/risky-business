@@ -15,6 +15,7 @@
 import { inside } from '../roam/near.js';
 import { fill, SURF } from './whole.js';
 import { settle, even } from './even.js';
+import { name } from './named.js';
 const cache = new Map();
 /** the document of the map kit, and the rules of the overlay. Pure: node and the page both start here */
 async function plan(cf) {
@@ -50,7 +51,7 @@ function finish(place, outs, { names = {}, skip }, cf) {
   }
   place.holds = outs.flatMap((o) => o.holds || []);
   place.seaY ??= cf.seaY; // where a ball gets wet
-  return settle(place);
+  return settle(name(place));
 }
 export function town(own) {
   const cf = { deepY: -2, ...own };
