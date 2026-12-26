@@ -53,7 +53,13 @@ export function clothOf(outs) {
       );
   };
   m.customProgramCacheKey = () => 'wedding cloth';
-  for (const list of cells.values()) {
+  // flags high over the grass throw no shadow: a row of dots on the lawn looked like stepping stones
+  const high = (q) => {
+      for (let i = 1; i < q.p.length; i += 3) if (q.p[i] < 2.2) return false;
+      return true;
+    },
+    both = [...cells.values()].flatMap((l) => [l.filter((q) => !high(q)), l.filter(high)]).filter((l) => l.length);
+  for (const list of both) {
     const P = [], N = [], C = [], U = [], W = [], I = []; // prettier-ignore
     for (const q of list) {
       const b = P.length / 3,
@@ -86,7 +92,8 @@ export function clothOf(outs) {
     g.setIndex(I);
     const mesh = new THREE.Mesh(g, m);
     mesh.name = 'cloth of the party';
-    mesh.castShadow = mesh.receiveShadow = true;
+    mesh.castShadow = !high(list[0]);
+    mesh.receiveShadow = true;
     group.add(mesh);
   }
   return { group };
