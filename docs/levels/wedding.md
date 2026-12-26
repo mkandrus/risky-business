@@ -83,3 +83,6 @@ await import('/town-shots.js'); await shots('w', [[28, 1.6, 10.5, 15, 2.4, 9.4, 
 - **Dessert table** x 16.4, three tables at z 9.05, 12.4, 15.1. The gaps are the way through at z 10.8 and the pergola post. **DJ** x 7.4 to 9.8, z 8 to 12.4. **Dinner table and parasol** at (13.2, 16)
 - **To land in**, no dare uses them yet: `spoons`, `whitecake` (inside its red rim), `galvbin`
 - The speaker has the liveliest material there is (`marble`); there is no springier one. Only its cones, a small lamp and a mark on the platter move
+
+## The upper lawn (parts/lawn.js)
+Five big tables (red gingham, the pink runner, the patchwork, the sari stripe, the far gingham), mixed chairs, five mosaic tables with pictures, 18 quilts in eight cloths in five islands with cushions and trays, the low checked table and the yellow stool, two benches and the wicker cube under the banner, the fire corner's dressing round `FIRE` (it must match where `tools/wedding/build.mjs` puts the sofas), the drinks table with both jars and cards, and the photo line (`parts/lawn-prints.js`, 45 drawn pictures). To land in: the two juice jars (the juice is sticky), the upturned hat, the basket. The quilts may reach into `FREE.lawn`: they are flat. `level.mjs` counts people standing on cloth table tops and cushions as FLOOR, because it does not see cloth.

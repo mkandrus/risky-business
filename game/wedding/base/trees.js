@@ -36,7 +36,7 @@ const lawn = one('lawn', (out) => {
     color2: '#88b150',
     seed: 3,
   });
-  tree(out, on(22.5, -0.95), {
+  tree(out, on(20.7, -1.75), {
     h: 10.5,
     w: 5.6,
     clear: 3.9,
