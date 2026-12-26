@@ -64,7 +64,7 @@ const M = 256, // inputs remembered per person: about 4 seconds
 const PRESS = BTN.CATCH | BTN.CANCEL | BTN.RECALL, // over in a moment: never guess that they repeat
   TAP = PRESS | BTN.ABILITY | BTN.JUMP | BTN.SIG; // these can be held, but a short tap must not get lost either
 // while a move waits or flies, where you point is sent too. Not for these, which never ask. A move that is new here gets it
-const BLIND = new Set(['swap', 'steer', 'giant', 'rewind', 'ghost', 'roller', 'zip', 'bubble'].map(sigIndex));
+const BLIND = new Set(['swap', 'steer', 'giant', 'rewind', 'ghost', 'roller', 'zip', 'bubble', 'echo'].map(sigIndex));
 const NONE = Object.freeze([]);
 const DI = Object.fromEntries(DK.map((k, i) => [k, i])),
   DON = DI.on,

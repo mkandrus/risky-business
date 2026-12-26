@@ -1,4 +1,4 @@
-// The signature throws: how each of the twelve throws when the next throw is their own move. By the id of the move (sim/signature.js), made for
+// The signature throws: how each of them throws when the next throw is their own move. By the id of the move (sim/signature.js), made for
 // the person who has it. Drawn for the right hand; fit.js turns them round for left-handers.
 //
 // The simulation says when (p.sigOn) and the ball leaves at the usual tick and place, so these change nothing but the picture.
@@ -977,5 +977,124 @@ export const SIGNATURES = {
       ],
     ],
     end: 1.2,
+  }),
+  corner: make({
+    idea: 'all right angles: stood tall and side on, the ball arm square by the head, the other square out in front like a signpost. Afterwards both arms snap round to point the new way',
+    hold: pose({
+      hips: { down: 7, fwd: -3, turn: -40, lean: -2, tilt: -3 },
+      chest: { bend: -3, turn: -12 },
+      head: { down: 1 },
+      L: { shrug: 2, push: 8, fwd: 90, out: 8, twist: 0, elbow: 4, palm: 0, wrist: 0, ...flat },
+      R: { shrug: 6, push: -8, fwd: 90, out: 90, twist: 0, elbow: 92, palm: 0, wrist: 0, ...round },
+      footL: { fwd: 24, out: 10, turn: -4, knee: 6 },
+      footR: { fwd: -24, out: 10, turn: 80, knee: 10 },
+    }),
+    let_: {
+      hips: { down: 9, fwd: 14, turn: 10, lean: 2, tilt: 7 },
+      chest: { bend: 0, turn: 8, lean: 6 },
+      L: { shrug: 2, push: -8, fwd: 0, out: 90, twist: 0, elbow: 90, palm: 0, wrist: 0, ...flat },
+      footL: { fwd: 28, out: 10, turn: -4, knee: 14 },
+      footR: { fwd: -28, out: 9, turn: 30, knee: 4, heel: 46 },
+    },
+    snap: { R: { ...after, fwd: 90, out: 6, wrist: 0, palm: 0, ...flat } },
+    then: [
+      [
+        0.22,
+        pose({
+          hips: { down: 9, fwd: 18, turn: 4, tilt: 4 },
+          chest: { bend: 0, turn: 0 },
+          head: { down: -3, turn: -20 },
+          L: { shrug: 4, push: 0, fwd: 0, out: 92, twist: 0, elbow: 4, palm: 0, wrist: 0, ...flat },
+          R: { shrug: 4, push: 10, fwd: 90, out: 4, twist: 0, elbow: 4, palm: 0, wrist: 0, ...flat },
+          footL: { fwd: 28, out: 14, turn: 6, knee: 14 },
+          footR: { fwd: -14, out: 14, turn: 48, knee: 10 },
+        }),
+      ],
+      [
+        0.8,
+        pose({
+          hips: { down: 4, fwd: 18, turn: -4, tilt: 0 },
+          chest: { bend: -4, turn: 0 },
+          head: { down: -2, turn: -30, tilt: 4 },
+          L: { shrug: 4, push: 0, fwd: 0, out: 92, twist: 0, elbow: 4, palm: 0, wrist: 0, ...flat },
+          R: { shrug: 4, push: 10, fwd: 90, out: 4, twist: 0, elbow: 4, palm: 0, wrist: 0, ...flat },
+          footL: { fwd: 26, out: 14, turn: 10, knee: 8 },
+          footR: { fwd: 0, out: 14, turn: 34, knee: 8 },
+        }),
+      ],
+    ],
+    end: 1.2,
+  }),
+  echo: make({
+    idea: 'calling across a valley: up on the front foot, the free hand cupped beside the mouth, the ball held back low and wide. Afterwards one hand to the ear, listening for it to come back',
+    hold: pose({
+      hips: { down: 3, fwd: -2, turn: -30, lean: -4, tilt: -6 },
+      chest: { bend: -10, turn: -14, lean: -4 },
+      head: { down: -9, tilt: -4 },
+      L: {
+        shrug: 8,
+        push: 12,
+        fwd: 66,
+        out: 30,
+        twist: 20,
+        elbow: 128,
+        palm: 0,
+        wrist: 4,
+        curl: 0.3,
+        point: 0.2,
+        thumb: 0.2,
+      },
+      R: { shrug: 2, push: -14, fwd: -16, out: 70, twist: 0, elbow: 26, palm: -40, wrist: -30, ...round },
+      footL: { fwd: 20, out: 9, turn: 6, knee: 10 },
+      footR: { fwd: -18, out: 10, turn: 46, knee: 6, heel: 24 },
+    }),
+    let_: {
+      hips: { down: 6, fwd: 15, turn: 12, lean: 1, tilt: 8 },
+      chest: { bend: -2, turn: 8, lean: 4 },
+      head: { down: -3 },
+      L: { shrug: 0, push: -10, fwd: -20, out: 40, twist: 10, elbow: 30, palm: 0, wrist: -10, ...open },
+      footL: { fwd: 27, out: 9, turn: 4, knee: 12 },
+      footR: { fwd: -27, out: 10, turn: 26, knee: 8, heel: 54 },
+    },
+    snap: {},
+    then: [
+      [
+        0.24,
+        pose({
+          hips: { down: 9, fwd: 18, turn: 16, tilt: 14 },
+          chest: { bend: 10, turn: 10 },
+          head: { down: -6 },
+          R: { shrug: 2, push: 12, fwd: 46, out: -6, twist: 30, elbow: 26, palm: 30, wrist: 30, ...open },
+          L: { shrug: 4, push: -10, fwd: -26, out: 46, twist: 0, elbow: 24, palm: 0, wrist: -20, ...flat },
+          footL: { fwd: 28, out: 9, turn: 4, knee: 16 },
+          footR: { fwd: -26, out: 11, turn: 20, knee: 8, heel: 62 },
+        }),
+      ],
+      [
+        0.66,
+        pose({
+          hips: { down: 6, fwd: 14, left: 5, turn: 10, lean: 8, tilt: 6 },
+          chest: { bend: 6, turn: 16, lean: 10 },
+          head: { down: -2, turn: 26, tilt: 14 },
+          L: {
+            shrug: 8,
+            push: -4,
+            fwd: 34,
+            out: 96,
+            twist: 10,
+            elbow: 138,
+            palm: 0,
+            wrist: 4,
+            curl: 0.3,
+            point: 0.18,
+            thumb: 0.1,
+          },
+          R: { shrug: 2, push: -6, fwd: -6, out: 30, twist: 10, elbow: 30, palm: 0, wrist: -16, ...open },
+          footL: { fwd: 26, out: 14, turn: 14, knee: 14 },
+          footR: { fwd: -2, out: 14, turn: 26, knee: 10 },
+        }),
+      ],
+    ],
+    end: 1.5,
   }),
 };

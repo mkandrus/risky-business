@@ -1,4 +1,4 @@
-// Your own person: what they can be made of, and how that becomes somebody like the fourteen. No three.js and no page in here.
+// Your own person: what they can be made of, and how that becomes somebody like the sixteen. No three.js and no page in here.
 //
 //   clean(o)         only what we know, whatever it was: a save, a friend, or the other half's wardrobe (fromTheirs)
 //   person(me)       an entry like cast/p01.js, with the id 'me'. Everything that takes one of the cast takes this too
@@ -12,7 +12,7 @@ export const POINTS = 36, // to spread, as everybody in the cast has
   LEAST = 2,
   MOST = 10;
 const KEYS = ['arm', 'aim', 'hands', 'speed', 'jump', 'spin'],
-  MOVES = ['swap', 'freeze', 'steer', 'giant', 'rewind', 'volley', 'ghost', 'roller', 'pinball', 'zip', 'bubble', 'wall', 'portal', 'anchor']; // prettier-ignore
+  MOVES = ['swap', 'freeze', 'steer', 'giant', 'rewind', 'volley', 'ghost', 'roller', 'pinball', 'zip', 'bubble', 'wall', 'portal', 'anchor', 'corner', 'echo']; // prettier-ignore
 export const SKINS = [['Porcelain', '#fdd2b4'], ['Peach', '#f6bb93'], ['Warm tan', '#e2a273'], ['Honey', '#cf8a5b'], ['Caramel', '#b97348'], ['Chestnut', '#965338'], ['Cocoa', '#74402c'], ['Espresso', '#553024']]; // prettier-ignore
 export const HAIR_COLS = [['Ink', '#241c26'], ['Espresso', '#3a2620'], ['Chestnut', '#6e3d24'], ['Copper', '#c4522a'], ['Honey', '#c9934c'], ['Bleach', '#ecd59b'], ['Bubble pink', '#e8558f'], ['Mint', '#58bda3'], ['Cobalt', '#3b5fc4'], ['Silver', '#c3c6d2']]; // prettier-ignore
 export const CLOTH = [['Cream', '#fff1d6'], ['Charcoal', '#2f2b38'], ['Tangerine', '#f2552c'], ['Mustard', '#f2b632'], ['Olive', '#6b8f45'], ['Emerald', '#1f8f68'], ['Teal', '#1f9e9c'], ['Sky', '#7fb0ea'], ['Cobalt', '#2f55d4'], ['Indigo', '#2b2f6b'], ['Violet', '#8a4fe0'], ['Sakura', '#f07ba6'], ['Crimson', '#c22a48'], ['Clay', '#a9553c'], ['Slate', '#737b8f'], ['Butter', '#f8dc7a']]; // prettier-ignore

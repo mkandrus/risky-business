@@ -72,6 +72,8 @@ define(
     ropeL: [2.5, 0.5, 6, 'Anchor: length of the rope', 'm'],
     ropeMin: [0.6, 0.2, 2, 'Anchor: shortest rope', 'm'],
     ropeT: [2.5, 0.3, 8, 'Anchor: holds for', 's'],
+    cornerMin: [1, 0.2, 6, 'Corner: needs this much speed over the ground', 'm/s'],
+    echoV: [3.5, 0.5, 10, 'Echo: comes into it at least this fast', 'm/s'],
   },
   { sim: true },
 );
@@ -199,7 +201,7 @@ function swell(b, phys, big) {
  * start(b, sim, p, i): why it cannot be done now, or what to add to the event
  * tick(b, sim, p, dt, phys): before each tick of flight. true: the ball stays where it is this tick
  * bounce(b, e, sim, p). push(b, p, i, sim): once a tick while it is on, for real only. again(b): the button once more
- * track(b), step(b): at each bounce and in each tick while the move is still waiting
+ * track(b, e), step(b): at each bounce and in each tick while the move is still waiting. track also once as it leaves, with no bounce
  */
 export const SIGS = [
   { id: 'none', name: '', say: '' },
@@ -826,6 +828,55 @@ export const SIGS = [
         if (sim && p) sim.emit(p, 'sigturn', { id: this.id, n: 1, x: b.x + ux * a, y: b.y + uy * a, z: b.z + uz * a });
         return this.tick(b, sim, p, dt, phys);
       }
+    },
+  },
+  {
+    // A right angle in the air, to whichever side of its path you point. Only the way over the ground turns: it is exactly as fast as it was,
+    // and goes on rising or falling
+    id: 'corner',
+    name: 'Corner',
+    say: 'A sharp right-angle turn, to the side you point at',
+    start(b, sim, p, i) {
+      const { vx, vz, wx, wz } = b;
+      if (hypot2(vx, vz) < T.sig.cornerMin) return 'slow';
+      // 1: the way (vz, -vx), -1: the other
+      const s = (i.ax / AIM - b.x) * vz - (i.az / AIM - b.z) * vx < 0 ? -1 : 1;
+      b.vx = s * vz;
+      b.vz = -s * vx;
+      b.wx = s * wz;
+      b.wz = -s * wx;
+      return { ox: vx, oz: vz, nx: b.vx, nz: b.vz };
+    },
+    tick(b, sim, p) {
+      endSig(b, sim, p, 'done');
+    },
+  },
+  {
+    // It bounces off nothing: the surface it hit last is there again for an instant, turned to meet it. Not yet bounced: a floor.
+    // k0 k1 k2: which way that surface faced
+    id: 'echo',
+    name: 'Echo',
+    say: 'It bounces once more off thin air, as it last did',
+    track(b, e) {
+      if (!e) return;
+      [b.k0, b.k1, b.k2] = e.n;
+      b.kn = 1;
+    },
+    start(b, sim) {
+      let [nx, ny, nz] = b.kn ? [b.k0, b.k1, b.k2] : [0, 1, 0],
+        v = b.vx * nx + b.vy * ny + b.vz * nz;
+      // on its way from that side: then it is met from the other
+      if (v > 1) [nx, ny, nz, v] = [-nx, -ny, -nz, -v];
+      // hanging at the top, or only just leaving: it still gets a knock worth having
+      const more = max(0, v + T.sig.echoV);
+      b.vx -= nx * more;
+      b.vy -= ny * more;
+      b.vz -= nz * more;
+      sim.phys.bounce(b, { nx, ny, nz, d: b.r, s: '', p: null, m: null }, 0, null);
+      return { nx, ny, nz };
+    },
+    tick(b, sim, p) {
+      endSig(b, sim, p, 'done');
     },
   },
 ];

@@ -360,7 +360,8 @@ part('moves', () => {
           press: once(at),
           watch(i, b, p, s) {
             if (b.sig)
-              for (let h = 0.6; h < 1.5; h += 0.3) if (town.near(p.x, p.y + h, p.z, 5, 'crew', true).d < 0.12 && town.hit.s !== 'wire') inside++; // brushing a wire is allowed
+              for (let h = 0.6; h < 1.5; h += 0.3)
+                if (town.near(p.x, p.y + h, p.z, 5, 'crew', true).d < 0.12 && town.hit.s !== 'wire') inside++; // brushing a wire is allowed
             const e = s.events.find((e) => e.type === 'sigend');
             if (e?.why === 'done') far = Math.max(far, catchDist(p, b));
           },
@@ -453,6 +454,73 @@ part('moves', () => {
         `${(Math.hypot(h.e.x - to.x, h.e.y - to.y) * 100).toFixed(1)} cm off, at ${h.e.v.toFixed(0)} m/s; ${g.types.join(' ')}`,
     );
     ok('not from far away', game({ sig: 'volley', press: once(14), ticks: 30 }).types.at(-1) === 'signo:far');
+  }
+
+  console.log('\n-- corner');
+  {
+    const way = (to) => {
+        const v = [];
+        const g = game({
+          sig: 'corner',
+          ticks: 40,
+          aim: { x: 0, y: 3, z: -7 },
+          press: (i) => ({ b: i === 8 ? BTN.SIG : 0, aim: to }),
+          watch: (i, b) => (i === 8 || i === 9) && v.push([b.vx, b.vy, b.vz]),
+        });
+        return { g, v };
+      },
+      R = way({ x: 6, y: 1, z: -2 }),
+      L = way({ x: -6, y: 1, z: -2 }),
+      [a, z] = R.v,
+      flat = (q) => Math.hypot(q[0], q[2]),
+      cos = (a[0] * z[0] + a[2] * z[2]) / flat(a) / flat(z);
+    ok(
+      'a right angle, as fast as before',
+      Math.abs(cos) < 0.02 && Math.abs(flat(z) - flat(a)) < 0.2 && R.g.types.at(-1) === 'sigend:done',
+      `cos ${cos.toFixed(3)}, ${flat(a).toFixed(2)} then ${flat(z).toFixed(2)} m/s; ${R.g.types.join(' ')}`,
+    );
+    ok(
+      'to the side you point at',
+      R.v[1][0] > 1 && L.v[1][0] < -1,
+      `${R.v[1][0].toFixed(1)} and ${L.v[1][0].toFixed(1)}`,
+    );
+    const up = game({ sig: 'corner', aim: { x: 0, y: 40, z: -0.5 }, ticks: 30, press: once(8) });
+    ok('not straight up or down', up.types.at(-1) === 'signo:slow', up.types.join(' '));
+  }
+
+  console.log('\n-- echo');
+  {
+    // before any bounce: a floor, met from above
+    const v = [],
+      g = game({
+        sig: 'echo',
+        aim: { x: 0, y: 1.6, z: -7 },
+        ticks: 60,
+        press: once(12),
+        watch: (i, b) => (i === 12 || i === 13) && v.push(b.vy),
+      });
+    ok(
+      'before any bounce it comes off a floor that is not there',
+      v[1] > 1 &&
+        g.types.at(-1) === 'sigend:done' &&
+        !g.ev.some((e) => e.type === 'hit' && e.tick < g.find('sig').tick),
+      `${v[0].toFixed(1)} then ${v[1].toFixed(1)} m/s up`,
+    );
+    // after the wall: the wall again, met from the other side, so it goes back to it
+    let at = 0;
+    const w = [],
+      h = game({
+        sig: 'echo',
+        ticks: 200,
+        press: (i, b) => (!at && b.n === 1 && b.z > -6 ? ((at = i), BTN.SIG) : 0),
+        watch: (i, b) => (w[i] = b.vz),
+      }),
+      walls = h.ev.filter((e) => e.type === 'hit' && e.e.s === 'wall').length;
+    ok(
+      'after a wall it goes back to the wall',
+      w[at] > 0 && w[at + 1] < 0 && walls === 2,
+      `${w[at]?.toFixed(1)} then ${w[at + 1]?.toFixed(1)} m/s, ${walls} hits on the wall`,
+    );
   }
 
   console.log('\n-- roller');
@@ -877,7 +945,8 @@ part('preview', () => {
         press: (i, b, p) => ({ ...hold, b: press(i, b, p) }),
       });
     }
-    if (id === 'swap' || id === 'portal') ok(id.padEnd(8), true, 'over within one tick: nothing to show');
+    if (['swap', 'portal', 'corner', 'echo'].includes(id))
+      ok(id.padEnd(8), true, 'over within one tick: nothing to show');
     else
       ok(
         id.padEnd(8),

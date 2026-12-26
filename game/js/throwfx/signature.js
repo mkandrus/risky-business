@@ -1,4 +1,4 @@
-// The twelve signature moves. Bigger than anything a ball can do by itself, and one thing at a time: the name over the thrower's head
+// The signature moves. Bigger than anything a ball can do by itself, and one thing at a time: the name over the thrower's head
 // with a sound of its own as it leaves the hand, then one huge clean shape that belongs to this move only, with the ball in plain sight
 // in the middle of it. No cut-in, no flash and no other throw sound goes with it.
 //
@@ -44,6 +44,8 @@ const LOOK = {
   wall: [P.butter, P.vermilion, null],
   portal: ['#8a4fe0', '#ffb02e', null],
   anchor: ['#35b6e6', P.cobalt, null],
+  corner: [P.mint, P.jade, null],
+  echo: [P.coral, P.butter, null],
 };
 /** a thick twisted rope. vD: side, metres along, how far it is stretched (1 = not), 0 at both ends */
 const ropeF = /* glsl */ `precision highp float; in vec4 vD; out vec4 o; ${BRUSH}
@@ -325,6 +327,24 @@ export class Signature {
         break;
       case 'zip':
         this.spokes(at, r, 5, 0.9, 1.9, a, b, key, slot, 0.35);
+        break;
+      case 'corner': {
+        // a right angle drawn thick in the air: in the way it came, out the way it goes
+        N.set(e.ox ?? 0, 0, e.oz ?? 0).normalize();
+        D.set(e.nx ?? 0, 0, e.nz ?? 0).normalize();
+        B.copy(at).addScaledVector(N, -r * 3.2);
+        this.bar(B, at, r * 0.2, a, b, key, slot, 0.55);
+        C.copy(at).addScaledVector(D, r * 3.2);
+        this.bar(at, C, r * 0.2, P.white, b, key, slot, 0.5, 0.06);
+        this.hoop(at, N, r * 1.3, b, key, slot, 0.3);
+        break;
+      }
+      case 'echo':
+        // the surface that is not there, three times, each fainter and wider
+        for (let i = 0; i < 3; i++) {
+          B.copy(at).addScaledVector(s.nrm, -0.05 - i * 0.02);
+          this.hoop(B, s.nrm, r * (1.6 + i * 0.9), i === 1 ? P.white : a, key, slot, 0.45, i * 0.11);
+        }
     }
   }
   /** did the throw itself happen in this very tick? */

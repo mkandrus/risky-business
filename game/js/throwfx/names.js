@@ -175,6 +175,31 @@ const ENTER = {
     i * 0.012,
     'ease-in-out',
   ],
+  // marches along one way, then turns a sharp corner into its place
+  corner: (i) => [
+    [
+      at({ opacity: 0, transform: 'translate(-3.4em,-1.5em)' }),
+      { ...at({ opacity: 1, transform: 'translate(0,-1.5em)' }), offset: 0.55 },
+      at(''),
+    ],
+    0.32,
+    i * 0.022,
+    'linear',
+  ],
+  // arrives, and comes again twice, fainter and larger
+  echo: (i) => [
+    [
+      at({ opacity: 0, transform: 'scale(.6)' }),
+      { ...at({ opacity: 1, transform: 'scale(1)' }), offset: 0.22 },
+      { ...at({ opacity: 0.2, transform: 'translateY(-.28em) scale(1.8)' }), offset: 0.46 },
+      { ...at({ opacity: 1, transform: 'scale(.94)' }), offset: 0.52 },
+      { ...at({ opacity: 0.4, transform: 'translateY(-.12em) scale(1.4)' }), offset: 0.76 },
+      at('scale(1)'),
+    ],
+    0.45,
+    i * 0.008,
+    'linear',
+  ],
   // rolls in along the ground
   roller: (i) => [[at('translateX(-5em) rotate(-560deg)'), at('')], 0.36, i * 0.016, 'cubic-bezier(.2,.5,.3,1)'],
 };

@@ -1,4 +1,4 @@
-// The twelve signature throws, each with a sound of its own, made in code like every other sound here.
+// The signature throws, each with a sound of its own, made in code like every other sound here.
 //
 //   sigsound('steer', 'ready')                     a quarter of a second: the move is loaded, ball still in hand
 //   sigsound('steer', 'throw', { dist, pan })      about a second: it leaves the hand
@@ -7,7 +7,7 @@
 //
 // They go through the shared output of audio.js, so mute, distance and the limiter work as for everything else. Every one keeps to
 // its own kind of sound, not only its own notes: a whistle, two swapping notes, cut glass, a swell, a whip, bells, tape, drums, a
-// ghost, rolling wood, water, a spring. tools/scenes/throwfx-sound.mjs records them, assets-src/soundsheet.py measures.
+// ghost, rolling wood, water, a spring, a skate turning, a shout in a tunnel. tools/scenes/throwfx-sound.mjs records them, assets-src/soundsheet.py measures.
 import { parts } from './audio.js';
 import { clamp } from './util.js';
 /** how loud each one is at the source: [ready, throw, end]. Set by measuring, so all come out alike: about -28 and -20 LUFS, under the big catch */
@@ -26,6 +26,8 @@ export const LEVEL = {
   wall: [0.255, 0.333],
   portal: [0.172, 0.222, 0.336],
   anchor: [0.247, 0.3, 0.419],
+  corner: [0.3, 0.3],
+  echo: [0.3, 0.3],
 };
 /** the small set of tools all of them are made with. Times are seconds from the start, lists are [time, value, time, value...] */
 class Kit {
@@ -425,6 +427,48 @@ const SOUNDS = {
     },
     0.5,
     (k) => twang(k, 0, 1),
+  ],
+  // wheels turning on the spot: a scrape that stops dead on a clack, and off the other way
+  corner: [
+    (k) => {
+      k.hit('square', 330, 0, 0.5, 0.06, k.side(-0.7, k.low(2400)));
+      k.hit('square', 495, 0.09, 0.5, 0.1, k.side(0.7, k.low(2800)));
+    },
+    (k) => {
+      const l = k.side([0, -0.8, 0.34, -0.3, 0.36, 0.8]);
+      k.noise('bandpass', [0, 900, 0.34, 2900], 3.5, [0, 0, 0.05, 0.9, 0.3, 1.3, 0.345, 0], l);
+      k.tone('sawtooth', [0, 220, 0.34, 330], [0, 0, 0.05, 0.22, 0.3, 0.34, 0.345, 0], k.low([0, 1100, 0.34, 2200], 4, l)); // prettier-ignore
+      for (const [f, t] of [
+        [392, 0.38],
+        [587, 0.52],
+        [784, 0.66],
+      ]) {
+        k.hit('square', f, t, 0.34, t > 0.6 ? 0.42 : 0.1, k.side(0.6, k.low(2600)));
+        k.tap(2200, 1.4, t, 0.9, 0.03);
+      }
+      k.tone('sine', [0.36, 170, 0.46, 60], [0.36, 0, 0.364, 1.1, 0.5, 0]);
+    },
+    0.3,
+  ],
+  // a hollow knock, and the same knock coming back from further off each time
+  echo: [
+    (k) => {
+      for (const [t, v] of [
+        [0, 0.9],
+        [0.11, 0.35],
+      ])
+        k.hit('sine', [t, 620, t + 0.06, 430], t, v, 0.08);
+    },
+    (k) => {
+      [1, 0.58, 0.34, 0.2, 0.12].forEach((v, i) => {
+        const t = i * 0.2,
+          to = k.side(i ? (i % 2 ? 0.75 : -0.75) : 0, k.low(4200 / (1 + i * 0.7)));
+        k.hit('sine', [t, 540, t + 0.09, 270], t, v, 0.16, to);
+        k.hit('triangle', [t, 1080, t + 0.05, 810], t, v * 0.45, 0.09, to);
+        k.tap(1400, 1.1, t, v * 0.7, 0.035);
+      });
+    },
+    0.75,
   ],
 };
 /** part: 'ready' or 'throw'. a: only for measuring, the parts of another sound output */

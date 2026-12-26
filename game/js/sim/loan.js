@@ -13,7 +13,7 @@ export const LOAN = {
   jump: [1, 10],
   spin: [1, 10],
   tall: [0.8, 2.3],
-  sig: [0, 14],
+  sig: [0, 16],
   kind: [0, 8],
   lvl: [0, 1],
   r: [0.02, 0.2],

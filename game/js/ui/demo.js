@@ -209,6 +209,35 @@ Object.assign(MOVES, {
     },
   },
 });
+Object.assign(MOVES, {
+  corner: {
+    s: 2.6,
+    still: 0.6,
+    props: ['can'],
+    f(t) {
+      // straight along, a right angle, straight down into the can
+      const turn = [CAN[0], 4.3];
+      return t < 0.5
+        ? { b: arc(HAND, turn, 0.3, at(t, 0.1, 0.5)), pose: t < 0.12 ? 'wind' : 'throw' }
+        : { b: arc(turn, CAN, 0, at(t, 0.5, 0.74)), pose: 'up', ring: t < 0.64 ? [...turn, at(t, 0.5, 0.64)] : null };
+    },
+  },
+  echo: {
+    s: 2.8,
+    still: 0.5,
+    props: ['can'],
+    f(t) {
+      const air = [5.2, 1.9];
+      return t < 0.46
+        ? { b: arc(HAND, air, 1.2, at(t, 0.1, 0.46)), pose: t < 0.12 ? 'wind' : 'throw' }
+        : {
+            b: arc(air, CAN, 1.9, at(t, 0.46, 0.8)),
+            pose: 'up',
+            floor: t < 0.78 ? [air[0], air[1] - BALL, at(t, 0.46, 0.78)] : null,
+          };
+    },
+  },
+});
 /** in here, out there */
 const HOLES = [
   [5.7, 2.1],
@@ -552,6 +581,18 @@ export function demo(canvas, id, colour, look) {
         hand = [lerp(me[0] + F.hands[i][0] * METRE, q.b[0], u), lerp(me[1] + F.hands[i][1] * METRE, q.b[1], u)];
       }
     } else person(me, q.pose);
+    if (q.floor) {
+      // a floor that is not there, ringing
+      const [x, , u] = q.floor;
+      let y = q.floor[1];
+      for (const w of [0.9 + u * 0.5, 1.4 + u]) {
+        g.globalAlpha = 1 - u * 0.8;
+        limb(C.ink, 0.32, [x - w, y], [x + w, y]);
+        limb(C.cream, 0.14, [x - w, y], [x + w, y]);
+        y -= 0.34;
+      }
+      g.globalAlpha = 1;
+    }
     for (const r of [q.ring, q.ring2])
       if (r) {
         g.globalAlpha = 1 - r[2] * 0.7;

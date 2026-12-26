@@ -331,7 +331,7 @@ export function stepBall(phys, b, dt, on, sim = null, p = null) {
         b.lastT = b.tt;
         if (A.bounce) A.bounce(b, e, sim, p);
         SIGS[b.sig].bounce?.(b, e, sim, p);
-        SIGS[b.sigR].track?.(b);
+        SIGS[b.sigR].track?.(b, e);
         if (on) on(e);
       });
       if (b.wet) break;
