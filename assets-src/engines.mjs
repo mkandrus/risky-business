@@ -29,7 +29,9 @@ for (const name of globalThis.TOWNS_ || ['valparaiso', 'bangkok', 'perugia', 'sn
   const cf = PLACES[name],
     dir = LOCAL[name] ? 'snowhouse/' : 'data/';
   let place, doc;
-  if (cf.map) {
+  if (cf.make)
+    place = await cf.make(); // built in code, as the game does it
+  else if (cf.map) {
     doc = JSON.parse(read('data/maps/' + name + '.json'));
     place = assemble(doc).place;
   } else place = JSON.parse(read(dir + name + '.json'));

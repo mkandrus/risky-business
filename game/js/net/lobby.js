@@ -589,10 +589,20 @@ export class Lobby {
   }
   // ---------- playing ----------
   /** get the place ready. Goes there first if we are somewhere else */
-  async load(id) {
+  load(id) {
     this.net?.detach(); // first: a room may move on while everybody plays (gates.js), and take() is about who you are when you don't
     this.net = null;
     this.table.take();
+    /* the room may move on while we are still on the way to the last place. One trip after the other: a second one at the same time goes nowhere */
+    const last = this.trip;
+    return (this.trip = (async () => {
+      await last?.catch(() => {});
+      return this.goTo(id);
+    })());
+  }
+  async goTo(id) {
+    this.net?.detach();
+    this.net = null;
     let g = this.game();
     if (g.place.name !== id) {
       if (!PLACES[id]) throw new Error('A private place. Ask the host for the whole invite link.');

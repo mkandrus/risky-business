@@ -14,6 +14,7 @@
 //     }) })
 import { inside } from '../roam/near.js';
 import { fill, SURF } from './whole.js';
+import { settle, even } from './even.js';
 const cache = new Map();
 /** the document of the map kit, and the rules of the overlay. Pure: node and the page both start here */
 async function plan(cf) {
@@ -49,7 +50,7 @@ function finish(place, outs, { names = {}, skip }, cf) {
   }
   place.holds = outs.flatMap((o) => o.holds || []);
   place.seaY ??= cf.seaY; // where a ball gets wet
-  return place;
+  return settle(place);
 }
 export function town(own) {
   const cf = { deepY: -2, ...own };
@@ -77,7 +78,12 @@ export function town(own) {
       [cf.respawn[0] + Math.sin(cf.look) * 9, cf.respawn[1] + 1.8, cf.respawn[2] + Math.cos(cf.look) * 9],
     ],
     lost: ['is gone', 'It went over the roofs, and nobody saw where it came down.'],
-    walk: (p) => inside(cf.edge, p),
+    walk: (p) => {
+      const { x, z } = p;
+      inside(cf.edge, p);
+      if (p.x !== x) p.x = even(p.x);
+      if (p.z !== z) p.z = even(p.z);
+    },
     ...cf,
     over: cf.gone || ['went over the houses', 'It cleared the last roof. You waited, and did not hear it come down.'],
     /** for the tests: what a ball touches */

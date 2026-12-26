@@ -30,7 +30,9 @@ for (const f of files)
     });
 assert.deepEqual(bad, [], 'use sim/dmath.js for these');
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'engines-')),
-  towns = ['valparaiso', 'bangkok', 'perugia', 'snowhouse'],
+  /* every place there is. One that was left out threw every phone out of the room at its door */
+  { PLACES } = await import('../game/js/places.js'),
+  towns = process.argv[2] ? process.argv[2].split(',') : Object.keys(PLACES).filter((t) => t !== 'chapel'),
   q = JSON.stringify,
   main = `${root}/assets-src/engines.mjs`,
   run = (cmd, args) =>
