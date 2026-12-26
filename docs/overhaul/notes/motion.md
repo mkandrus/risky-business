@@ -20,10 +20,10 @@
 
 Emotes: `pump big bail clap wave point shrug comeon bow groove`. Sliders are in tuning under **Animation**.
 
-## Fourteen ways to move
+## Sixteen ways to move
 A way to move is data in `poses.js`: `STYLES`, `IDLES`, `TOUCH`, `SIMPLE`, `AWAIT` (all five needed), and if wanted `RUNS`, a pose laid over the run. `WAYS` maps p01 to p14 to them, and wins over `who.moves` in the cast files, which still all say `springy`. They should say:
 
-p01 springy, p02 dancer, p03 lazy, p04 showoff, p05 runner, p06 heavy, p07 eager, p08 loose, p09 steady, p10 careful, p11 sneaky, p12 square, p13 flowing, p14 tot
+p01 springy, p02 dancer, p03 lazy, p04 showoff, p05 runner, p06 heavy, p07 eager, p08 loose, p09 steady, p10 careful, p11 sneaky, p12 square, p13 flowing, p14 tot, p15 lanky, p16 breezy
 
 ## Signature throws
 They play when the simulation has `p.sigOn` set, by `SIGS[p.sig].id`. They change the picture only: the ball leaves at the same tick and place. The right hand is held at that place, so in `let_` (the moment of release) only legs, back and free arm are free. `then` is what follows. For anybody under 1.35 m the ball leaves BESIDE the head (`smallOf` in `sim/throw.js`: 19 cm to the side, 12 cm ahead, 1.2 x height - 0.3 m up).

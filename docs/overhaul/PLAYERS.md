@@ -54,7 +54,7 @@ Everyone has their own, never shared:
 
 ### In flight
 
-Some moves start by themselves (giant, ghost, roller, pinball). For the others you choose the moment with the same button while the ball flies (swap, freeze, steer, rewind, volley, zip, bubble, wall, portal, anchor).
+Some moves start by themselves (giant, ghost, roller, pinball). For the others you choose the moment with the same button while the ball flies (swap, freeze, steer, rewind, volley, zip, bubble, wall, portal, anchor, corner, echo).
 
 | id | What it does |
 |---|---|
@@ -70,10 +70,10 @@ Some moves start by themselves (giant, ghost, roller, pinball). For the others y
 | zip | the ball pulls you through the air to it |
 | bubble | the ball floats up in a bubble; pop it and it drops straight down |
 | wall | a springy wall appears in front of the ball, and the ball bounces off it |
-| portal | the ball goes into a hole and comes out where you aim, straight away from that surface. That is no hit |
-| anchor | the ball swings on a rope from a point above it, until you let go |
 | portal | a painted hole opens in front of the ball and another where you aim; the ball flies out of that one, straight away from the surface, just as fast |
 | anchor | the ball is on a rope from the spot where it is: it swings round that spot; press again to let go |
+| corner | the ball turns a sharp right angle, to the side of its path you point at, just as fast |
+| echo | the ball bounces once more in mid-air, as off the surface it last hit; before any bounce, as off a floor |
 
 **No move and no ball trick is ever impossible to match.** In HORSE whoever copies a set shot gets the setter's move, with a full meter, and the setter's ball trick, for that one turn.
 Everything else stays their own: stats, ball, temper, friendship. Nothing is worked out beforehand; if the shot needs a bus or the funicular, they can wait for the next one.

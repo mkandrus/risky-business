@@ -3,7 +3,7 @@
 The ball now does the same thing every time, goes where you point, and is about 13 cm across so you can see it. The eight abilities work, and the preview shows exactly what the real ball will do. Every number is in the tuning panel: groups `ball`, `throw`, `catch`, `fit`, `abil`.
 
 ## Players: stats and signature moves
-`sim/stats.js` is the only place that turns the six numbers into anything, `sim/signature.js` holds the meter and the fourteen moves. Tuning groups `stats` and `sig`. The header of `signature.js` explains every field and event.
+`sim/stats.js` is the only place that turns the six numbers into anything, `sim/signature.js` holds the meter and the sixteen moves. Tuning groups `stats` and `sig`. The header of `signature.js` explains every field and event.
 - `setPlayer(sim, slot, { stats, sig, height })` right after `sim.join`. It empties the meter
 - What counts in flight travels with the ball (`sArm sAim sSpin sigR`), so the preview and the solver are always that player's own throw
 - Range from 1 to 10: top throw speed -16% / +16%, time to let go late -19% / +23%, reach -16% / +16%, run -12% / +12%, jump -10% / +10%
@@ -42,7 +42,7 @@ The rule is in `PLAYERS.md`. There used to be a search that worked out what some
 - What `inputOf` gets is a share of what somebody can run. For a copy it is divided by their own speed, or slow ones never keep to their plan. For all other running of computer players it still is not
 - The start of a throw stays with the body: people under 1.35 m throw from beside the head (`handOf`)
 
-Tests: `node assets-src/lend.test.mjs` (quick), `... shots 40 out.txt` (each of the fourteen sets 40 shots, p14, p09 and p11 copy them; hours on a busy machine), `tools/scenes/lend-here.mjs` and `lend-kids.mjs` (browser). `... first 5 out.txt` takes 70 set shots until p14 and p09 land one each, and says for the hard ones how often the setter would do it again. `... kids 3 previews/kids.json` makes the shots for `lend-kids.mjs` (NTH=0,1,2: only these, three at most in one run; TRACE=1: where everybody is). `lend-appear.mjs`: turning up out of sight, as a strip of pictures. `dares-small.mjs`: the dares that need the running game.
+Tests: `node assets-src/lend.test.mjs` (quick), `... shots 40 out.txt` (each of the sixteen sets 40 shots, p14, p09 and p11 copy them; hours on a busy machine), `tools/scenes/lend-here.mjs` and `lend-kids.mjs` (browser). `... first 5 out.txt` takes 70 set shots until p14 and p09 land one each, and says for the hard ones how often the setter would do it again. `... kids 3 previews/kids.json` makes the shots for `lend-kids.mjs` (NTH=0,1,2: only these, three at most in one run; TRACE=1: where everybody is). `lend-appear.mjs`: turning up out of sight, as a strip of pictures. `dares-small.mjs`: the dares that need the running game.
 
 Counted on 24 December 2026, ball sizes as on the cards. 70 set shots: 130 of 130 copies by p14 and p09, 6 of them after more than 200 throws. Computer players in the browser, their deliberate misses switched off: 80 of 84 with the 14 moves, 6 of 6 off the bus and the funicular. Known: p12's portal shot (plant, blue) always fails for them, because `flight` leaves out balls lower than 0.65 m; p14 and p09 do it at the first try. `assets-src/range.mjs` finds throws for the tests, the game does not use it.
 

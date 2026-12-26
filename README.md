@@ -22,7 +22,7 @@ In Free play everybody can press G (on a phone: Dare) for a dare run of their ow
 **Some of you somewhere else?** Keep that running and also double-click `Invite far away.command`. The room page then has a button "Copy link for far away". Send that link: they play in their browser, in the same room as the phones on the sofa. It needs [Tailscale](https://tailscale.com) on the hosting computer only, signed in. The first time, Tailscale asks you to allow Funnel: open the link it prints. Close the window and the way in is shut again.
 
 ## How it plays
-Pick who you are: fourteen people, or one you make yourself. Each has their own six stats and one signature move. Then you get a ball out of the machine, give it a name, and throw it at the town.
+Pick who you are: sixteen people, or one you make yourself. Each has their own six stats and one signature move. Then you get a ball out of the machine, give it a name, and throw it at the town.
 
 | Do | Keys |
 |---|---|

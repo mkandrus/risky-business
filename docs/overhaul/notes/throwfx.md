@@ -26,7 +26,7 @@ Settings are under "Throw effects" in tuning. Reduced motion turns off cut-ins, 
 
 ## Signature events
 
-All fourteen moves run on the simulation's own events: `sigready sigarm sigoff sigthrow sig sigturn sigmark sigend signo`. Which move a player has comes from `p.sig`, not from the drawing. `tools/scenes/throwfx-sig.mjs` plays them with the real key (R) and says what arrived, how long the name stood, whether it covered the ball and whether a cut-in was there.
+All sixteen moves run on the simulation's own events: `sigready sigarm sigoff sigthrow sig sigturn sigmark sigend signo`. Which move a player has comes from `p.sig`, not from the drawing. `tools/scenes/throwfx-sig.mjs` plays them with the real key (R) and says what arrived, how long the name stood, whether it covered the ball and whether a cut-in was there.
 
 Portal: `sig` has the way in (x y z), the way out (tx ty tz) and its surface (nx ny nz). The ball is through at once, so the first hole stays 0.24 s to be seen, then snaps shut; the second bursts and throws out paint. Both are turned a little to the camera when they would lie too flat. Anchor: `sig` has the point it hangs from (tx ty tz). The rope is drawn from there to the ball, and springs back when `sigend` comes.
 

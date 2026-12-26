@@ -2,6 +2,13 @@
 
 Written 22 December 2026. Everything here is on this computer, in this folder. **Read `CLOTHES.md` as well**: it holds the research and reasoning behind the clothes.
 
+## Two more people: Avi and Bella (25 December 2026, branch `phones`)
+Sixteen people now. They have what the others have: looks, stats, a colour, a way of moving, a signature move with its own throw, effect, sound, lettering and little film. New moves: **Corner** (a right angle in the air) and **Echo** (one more bounce off thin air). New clothes and hair: `pullover`, `knit`, `fringe`, `honey`. The select screen holds 18 places. `PROTO` is 7: everybody reloads before playing together.
+- **A private print** for one top is in `game/art/hoodie.js`, which is not in git: copy it by hand to any folder the game is run from. Without it the hoodie is plain. The server gives `/art/` only to who may have `/characters`
+- **Checked:** the signature, lend, sim, net, server and clear tests; 10 set shots each, all copied by p14 and p09; the select screen at 1211x908, 844x390, 390x760 and 390x660; both moves in the game on this computer
+- **Red:** `anim.test.mjs` says the baby's hand misses the release point by 22 mm. The same throw on the code from before misses by up to 29 mm in 34 of 200 tries: it depends on the dice, and two more people shifted the dice
+- **Not checked:** the sounds by ear (only their loudness was measured), a phone, a controller, two computers, how balanced the two are, the new moves in scout searches
+
 ## Five towns and a house from Lil Rippers (25 December 2026, branch `lil-maps`)
 The maps of LUNCHBOY/lil-rippers as ball towns: the alley, Mexico City, Orem, Malibu, Cappadocia. And his house as the inside of the snow house. **Read `docs/levels/rippers.md`**; each town has its own notes beside it, the house `house.md`.
 - His files (`game/js/rip/`, except `bounce/`) stay as they came. Everything of ours is an overlay in `bounce/`. Whatever is drawn is solid by itself (`bounce/whole.js`)

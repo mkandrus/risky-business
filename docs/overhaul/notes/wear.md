@@ -1,8 +1,10 @@
-# Clothes, hair and body shapes of the fourteen
+# Clothes, hair and body shapes of the cast
 
 One person is one file, `game/js/cast/pNN.js`. This work owns `hair`, `body` (not the skin colour) and `wear`. The faces belong to `face.js` and are approved: leave them.
 
 ## Make and look
+- `node tools/body/add.js <pieces>` sculpts only those and adds them to `people.bin`, leaving every other piece as it is. `bake.js` sculpts from today's sources, which no longer give quite the packed pieces of some older clothes
+- A top may print a private drawing (`print: 'private'`), from `game/art/`, which is not in git. Without the file the top is plain (`prints.js`)
 - `node tools/body/bake.js [pieces]` sculpts pieces and packs `game/data/body/people.bin`. Without names: all of them, about three minutes
 - `node tools/body/view.js out.png turn|row|pose p01 p02`. `BLACK=1` draws only the shapes: no two people may look alike there
 - `node tools/body/poke.js p01 [--save dir]`: skin where cloth should be, shirt through hair. `SHORT` and `VEE` at the top must know a new short sleeve or open neck
