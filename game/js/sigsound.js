@@ -26,8 +26,8 @@ export const LEVEL = {
   wall: [0.255, 0.333],
   portal: [0.172, 0.222, 0.336],
   anchor: [0.247, 0.3, 0.419],
-  corner: [0.3, 0.3],
-  echo: [0.3, 0.3],
+  corner: [0.55, 0.28],
+  echo: [0.49, 0.53],
 };
 /** the small set of tools all of them are made with. Times are seconds from the start, lists are [time, value, time, value...] */
 class Kit {

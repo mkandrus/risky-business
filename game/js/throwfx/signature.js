@@ -333,9 +333,9 @@ export class Signature {
         N.set(e.ox ?? 0, 0, e.oz ?? 0).normalize();
         D.set(e.nx ?? 0, 0, e.nz ?? 0).normalize();
         B.copy(at).addScaledVector(N, -r * 3.2);
-        this.bar(B, at, r * 0.2, a, b, key, slot, 0.55);
+        this.bar(B, at, r * 0.13, a, b, key, slot, 0.55);
         C.copy(at).addScaledVector(D, r * 3.2);
-        this.bar(at, C, r * 0.2, P.white, b, key, slot, 0.5, 0.06);
+        this.bar(at, C, r * 0.13, P.white, b, key, slot, 0.5, 0.06);
         this.hoop(at, N, r * 1.3, b, key, slot, 0.3);
         break;
       }
