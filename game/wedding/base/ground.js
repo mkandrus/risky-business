@@ -13,6 +13,7 @@ export const HUES = {
   slab: '#cfc8bb',
   joint: '#a89f93',
   walk: '#d6cfc2',
+  path: '#d4c6b6', // the concrete of the patio
   road: '#8d8a8c',
   kerb: '#dcd6ca',
   gravel: '#c5b49c',
@@ -106,19 +107,14 @@ const low = one('low', (out) => {
   lay(out, less([box(-16.2, -4.5, 7.2, 9.9)], ...beds), ground, green);
   lay(out, less([box(-16.2, -11.7, 0, 7.2)], ...beds), ground, { ...green, cell: S(4.2) });
   lay(out, less(ramp, S(G.FLOOR), S(G.GARDEN), ...beds), (x) => S(G.hill(x / SIZE)), green);
-  // the garden over it: mulch, and flat stones on the way to the steps
+  // the garden over it: mulch, and the path from the patio to the steps, the same pale concrete with a joint at every slab
   lay(out, [S(G.GARDEN)], () => S(-0.05), { c: H.soil, s: 'bed' });
-  const r = dice(31);
-  for (let i = 0; i < 9; i++) {
-    const x = 2.55 + i * 0.32,
-      z = 10.05 + (r() - 0.5) * 0.12,
-      P = Array.from({ length: 7 }, (_, k) => {
-        const a = (k / 7) * 6.283 + r() * 0.5;
-        return S([x + cos(a) * 0.19, z + sin(a) * (0.36 + r() * 0.1)]);
-      });
-    lay(out, [P], () => S(-0.05) + 0.04 + i * 0.003, { c: tone(H.flag, r() * 0.2 - 0.1), s: null });
-  }
-  out.hardBox([S(3.85), S(-0.05) - 0.02, S(10.05)], [S(2.95), 0.12, S(0.8)], { s: 'steps', d: 1 });
+  const [a, b, c, d] = [3.32, 12.93, 14.44, -0.012];
+  lay(out, [[[a, b], [6.62, b], [7.6, 14.26], [7.6, c], [a, c]]], () => d, { s: null, c: H.path }); // prettier-ignore
+  for (const [p, q] of [[[a, b], [a, c]], [[a, c], [7.6, c]], [[6.62, b], [a, b]]]) out.poly([[p[0], d - 0.2, p[1]], [q[0], d - 0.2, q[1]], [q[0], d, q[1]], [p[0], d, p[1]]], { m: 'wall', c: H.joint, s: null, two: 1 }); // prettier-ignore
+  for (const x of [4.4, 5.5, 6.6]) lay(out, [band([[x, b], [x, c]], 0.018)], () => d, { m: 'mark', s: null, c: H.joint }); // prettier-ignore
+  out.hardBox([(a + 6.62) / 2, d - 0.1, (b + c) / 2], [6.62 - a, 0.2, c - b], { s: 'steps' });
+  out.hardBox([7.0, d - 0.1, (b + c) / 2 + 0.4], [0.9, 0.2, c - b - 0.8], { s: 'steps' });
   lay(out, less([yard], ...[S(G.FLOOR)]), () => LOW - 0.07, { s: null, convex: 1, c: H.soil }); // under it all, for the cracks
   out.poly([[S(-4.5), LOW - 0.1, S(9.9)], [S(-4.5), LOW - 0.1, S(4)], [S(-4.5), PAD, S(4)], [S(-4.5), PAD, S(7.2)], [S(-4.5), LOW, S(9.9)]], { m: 'wall', c: H.soil, s: null, two: 1 }); // prettier-ignore
   // earth behind the fences, where the lower yard is cut into the land
@@ -143,6 +139,7 @@ const plots = one('beds', (out) => {
     const even = !/porch|door|birch/.test(k),
       r = dice(k.length * 13 + ring.length);
     lay(out, [ring], (x, z) => ground(x, z) + BED, { c: H.mulch, s: 'bed', cell: even ? 0 : S(0.3) });
+    if (k === 'roses' || k === 'corner') continue; // beside the path to the lower yard: a few natural stones, parts/garden/roses.js
     const L = FRONTS[k];
     for (let i = 1; i < L.length; i++) {
       const [a, b] = [L[i - 1], L[i]],

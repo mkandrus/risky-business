@@ -12,6 +12,7 @@ export * from './cloth.js';
 export * from './flowers.js';
 export * from './seats.js';
 export * from './trees.js';
+export * from './plants.js';
 export { BANNER, SIGNS } from './signs.js';
 export { PATTERNS, PRINTS, DYES } from './patterns.js';
 /** const sign = signs({ mine: {...} }): pictures of the kit and your own, on a front. The same list goes into `signs` of your part */

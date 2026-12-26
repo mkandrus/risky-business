@@ -62,7 +62,6 @@ const lawn = one('lawn', (out) => {
   // the old one by the rock leans in over the lawn: thin feathery layers
   tree(out, on(29.7, 15.75), { h: 9.6, w: 8.6, clear: 3.8, n: 10, stems: 3, r: 0.27, lean: [-1.9, -1.7], flat: 1, bark: '#a08c78', color: '#94b352', color2: '#b3c96c', share: 0.45, seed: 7, dab: 0.42, s: 'locust' }); // prettier-ignore
   conifer(out, on(33.6, 18.6), [4.4, 12.5], { seed: 4 });
-  for (const [x, z, w, h, c] of [[16.4, 15.95, 1.8, 1.7, '#5f8b3f'], [18.7, 16.0, 2.1, 2.2, '#789c4a'], [20.8, 15.95, 1.7, 1.5, '#4f7d3e'], [22.6, 16.0, 2.0, 2.0, '#86a552'], [24.6, 15.95, 1.7, 1.6, '#5f8b3f']]) shrub(out, on(x, z), [w, h, 1.4], c, { seed: x }); // prettier-ignore
   shrub(out, on(11.25, -5.12), [1.1, 1.3, 0.95], '#4f7d3e', { seed: 2 });
 });
 const north = one('north', (out) => {
@@ -71,7 +70,6 @@ const north = one('north', (out) => {
 const low = one('low', (out) => {
   tree(out, on(-3.35, 8.6), { h: 9.6, w: 7.8, clear: 3.0, n: 12, r: 0.2, bark: '#8f7d6b', color: '#86bb3c', color2: '#a9cf52', share: 0.4, seed: 6, lean: [-0.5, 0.7], s: 'acer' }); // prettier-ignore
   for (const [x, z, h, i] of [[-13.8, 15.5, 21, 1], [-11.6, 15.9, 19.5, 2], [6.2, 15.95, 22.5, 3], [8.4, 16.05, 21, 4]]) tree(out, on(x, z), { column: 1, h, w: 2.7, clear: 2.7, n: 6, r: 0.2, bark: '#a59a86', color: '#4f7f42', color2: '#6a9850', share: 0.25, seed: i + 40, dab: 0.5, s: 'poplar' }); // prettier-ignore
-  shrub(out, on(0.45, 8.72), [2.7, 2.7, 1.9], '#a3c765', { color2: '#c0da86', share: 0.35, seed: 8, dab: 0.3 });
 });
 const front = one('front', (out) => {
   tree(out, on(0.95, -12.85), {
