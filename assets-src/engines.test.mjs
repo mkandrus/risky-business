@@ -20,8 +20,15 @@ const files = [
     'js/net/top.js',
     'js/net/land.js',
     'snowhouse/index.js',
+    'snowhouse/ground.js',
+    'wedding/index.js',
+    'wedding/plan.js',
+    'wedding/place.js',
+    ...['base', 'parts', 'kit'].flatMap((d) =>
+      fs.readdirSync(`${root}/game/wedding/${d}`).map((f) => `wedding/${d}/${f}`),
+    ),
   ],
-].filter((f) => !/pictures\.js$/.test(f)); // paintings only
+].filter((f) => !/(pictures|patterns|-draw)\.js$/.test(f)); // paintings only
 const bad = [];
 for (const f of files)
   fs.readFileSync(`${root}/game/${f}`, 'utf8')

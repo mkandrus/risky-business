@@ -5,23 +5,11 @@ import { add, dice, dim, lerp, sub, unit } from './kit.mjs';
 import { CONC, SNOW, TRIM, pot, prism, railing, rock, wall } from './parts.mjs';
 import { boards } from './front.mjs';
 import { bare } from './plants.mjs';
-const { PI, cos, sin, min, max, abs, hypot } = Math,
-  clamp = (v, a = 0, b = 1) => min(b, max(a, v)),
-  ease = (a, b, v) => ((v = clamp((v - a) / (b - a))), v * v * (3 - 2 * v));
-export const LOW = -1.6944, DOOR = 1.08, PLAT = [0.48, 0.27], WOOD = '#cdb894'; // prettier-ignore
+import { FLOOR, GARDEN, HILL, LOW, POSTS, ease, hill, inside, side } from '../../game/snowhouse/ground.js';
+export { HILL, LOW, POSTS, hill };
+const { PI, cos, sin, min, max, abs, hypot } = Math;
+export const DOOR = 1.08, PLAT = [0.48, 0.27], WOOD = '#cdb894'; // prettier-ignore
 const SLAB = '#b4b8ba', JOINT = '#83878a', S0 = [0, 0, 1]; // prettier-ignore
-/** the sledding hill: from the lower yard up to the lawn, as high as it was, straight beside the kerb */
-export const HILL = [1.5, 12.2],
-  hill = (x) => LOW * (1 - ease(HILL[0], HILL[1], x));
-const side = (x) => (x > 8 ? 14.36 : x > 5 ? 13.45 + ((x - 5) / 3) * 0.91 : 13.3); // its north side
-const inside = (Q, x, z) => {
-  let on = false;
-  for (let i = 0, j = Q.length - 1; i < Q.length; j = i++) {
-    const [a, b] = Q[i], [c, d] = Q[j]; // prettier-ignore
-    if (b > z !== d > z && x < ((c - a) * (z - b)) / (d - b) + a) on = !on;
-  }
-  return on;
-};
 /** a piece of snow over a grid of cells of size s: y(x, z) how high, on(x, z) which cells */
 function field(P, [x0, x1, z0, z1], s, y, on, surf) {
   const nx = Math.round((x1 - x0) / s), nz = Math.round((z1 - z0) / s), V = [], M = [], I = [], e = 0.05; // prettier-ignore
@@ -120,10 +108,8 @@ function furnish(P, K) {
 }
 
 // ---------- the ground ----------
-const FLOOR = [[5.0, 4.3], [12.6, 4.3], [12.6, 14.42], [8.0, 14.26], [5.6, 10.55], [5.0, 9.75]]; // prettier-ignore
 /** the edge of the garden over the lower yard, where the rocks stand: south of the stone steps, and north of them */
 const ROCKS = [[[1.72, 10.86], [1.9, 11.5], [2.3, 12.35], [2.95, 13.0], [4.1, 13.32], [5.5, 13.7], [6.8, 14.05], [7.95, 14.3]], [[1.62, 8.85], [1.62, 9.3]]]; // prettier-ignore
-const GARDEN = [[1.6, 8.1], [5.05, 8.1], [5.05, 9.75], [5.65, 10.55], [8.0, 14.3], [6.8, 14.05], [5.5, 13.7], [4.1, 13.32], [2.95, 13.0], [2.3, 12.35], [1.9, 11.5], [1.72, 10.7], [2.3, 10.6], [2.3, 9.5], [1.62, 9.4]]; // prettier-ignore
 /** how high the snow lies in the garden: level with the slab, trodden between it and the stone steps, a little mound by the bird bath */
 export function bed(x, z) {
   const t = 1 - ease(0.35, 0.7, abs(z - (10.05 - 0.2 * ease(2.6, 4.8, x))));
@@ -267,7 +253,6 @@ function balcony(P) {
 }
 
 // ---------- the roof on four posts ----------
-export const POSTS = [[6.78, 5.5], [12.58, 5.58], [12.4, 10.12], [6.42, 10.16]]; // prettier-ignore
 function pergola(P) {
   const [NW, NE, SE, SW] = POSTS, top = 2.78; // prettier-ignore
   const B = (a, b, y, h, w, c = WOOD) => P.box('wood', c, [(a[0] + b[0]) / 2, y, (a[1] + b[1]) / 2], [hypot(b[0] - a[0], b[1] - a[1]), h, w], { yaw: -Math.atan2(b[1] - a[1], b[0] - a[0]), surf: 'pergola', aim: h > 0.2 }); // prettier-ignore

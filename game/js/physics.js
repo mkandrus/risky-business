@@ -55,6 +55,10 @@ export const MATS = {
   plastic: { e: 0.72, mu: 0.7, tone: 'plastic', label: 'plastic' },
   tiles: { e: 0.86, mu: 0.85, comb: 'down', combed: 0.45, tone: 'stone', label: 'roof tiles', roll: 1.2 },
   cloth: { e: 0.42, mu: 0.9, scrub: 0.3, tone: 'cloth', label: 'cloth', roll: 5 },
+  /* a mown lawn: a ball comes back up to a good third of its height, loses some way and does not roll far. A calm floor that is still one */
+  grass: { e: 0.7, mu: 0.9, scrub: 0.14, tone: 'cloth', label: 'grass', roll: 3 },
+  /* a dug flower bed: one tired hop */
+  mulch: { e: 0.4, mu: 0.9, scrub: 0.35, tone: 'cloth', label: 'a flower bed', roll: 6 },
   body: { e: 0.4, mu: 0.8, scrub: 0.2, tone: 'cloth', label: 'somebody' },
   snow: { e: 0.3, mu: 0.2, scrub: 0.5, tone: 'cloth', label: 'snow', roll: 8 },
   /* packed snow: a fair bounce and next to no grip, so a ball skids on and its spin does nothing */

@@ -1,4 +1,4 @@
-// Places that bring everything along in a folder of their own. game/snowhouse/ is one, and part of the game for everybody.
+// Places that bring everything along in a folder of their own. game/snowhouse/ and game/wedding/ are two, and part of the game for everybody.
 // game/local/ (in .gitignore) is for places that should stay on this computer; one with the same id goes before the public one.
 // index.js in such a folder exports a list, each { id, ...an entry like those in places.js } plus, all optional:
 //   dress(world, THREE, { Tracks, growTwigs, glitter })  signs, tracks and other things drawn by the game    locals, animals  who lives there    said  how a lost ball comes back
@@ -28,6 +28,7 @@ const add = async (dir) => {
   }
 };
 await add('snowhouse/');
+await add('wedding/'); // the same house in late summer
 await add('js/rip/'); // the maps of Lil Rippers
 if (await there()) await add('local/');
 /** the folder a place's files are in */

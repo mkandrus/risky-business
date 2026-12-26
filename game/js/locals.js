@@ -607,6 +607,8 @@ export class Locals {
         d = Math.hypot(x, y, z),
         seen = d < 5 || (x * fx + y * fy + z * fz) / d > 0.45;
       p.due = (p.due || 0) + dt;
+      /* somebody who is not here right now, say because you are playing them: gone(game) */
+      if (p.d.gone) p.away = p.d.gone(g);
       /* somebody the camera has backed into would fill the whole picture */
       p.root.visible =
         !p.away &&
@@ -638,6 +640,7 @@ export class Locals {
 // does: their round, [clip, seconds, options]. { to: [x, z], face } walks somewhere first
 // says: hit, near, clap, miss, hello, keep (they pocket your ball), back (and return it). Short, silly, never mean
 // lit: how strong the lamp above them is, for somebody indoors
+// gone: (game) => true while they are not there: not seen, and no ball can hit them
 // returns: surfaces a lost ball can come back from through their hands   minds: something they drive, so it hurts them when you hit it
 // in: they ride this ('bus' or 'car' in world.js), and `at` is inside it   extra: a passenger, who only sits there
 const GREY = '#b9b3aa';

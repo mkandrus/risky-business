@@ -5,7 +5,7 @@ const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)),
   H = Math.PI / 2;
 /* The numbers here and in the builder are as first measured. Tapes say life size is 1.08 times that. Then everything is 1.25 times life size: the drawn kids are 1.79 m
    to the top of the hat, so beside things that much larger they stand like kids of 1.43 m, which is how big this place was to the ones who grew up here */
-const SIZE = 1.08 * 1.25;
+export const SIZE = 1.08 * 1.25;
 const LOW = -1.6944, /* the sledding hill: 1.83 m at life size, and 10.6 m long. */
   PAD = -1.05;
 /* where feet can be: [x0, x1, z0, z1]. Outside all of them you slide along the nearest edge */
@@ -21,6 +21,41 @@ const ROUND = [
   ...[7.0, 7.8, 8.6, 9.4, 10.2, 11.0, 11.8].map((z) => [30.68, z, 0.55]),
   [14.2, 1.7, 0.55], [14.4, -2.3, 0.55], [13.4, 2.6, 0.45], [13.2, -3.4, 0.45], [14.3, -3.6, 0.45], [15.6, 2.6, 0.5], [6.02, 12.75, 0.55], [22.5, -0.75, 0.35], [26.2, 1.55, 0.35], [11.25, -5.12, 0.55], [-1.9, -9.72, 0.55],
 ];
+/** keeps feet where feet can be. round: what people walk round, [[x, z, radius], ...] */
+const stay = (round) => (p) => {
+  if (p.y < LOW - 1.2) [p.x, p.y, p.z] = [-1, LOW + 0.05, 9.6];
+  let best = 1e9,
+    bx = p.x,
+    bz = p.z;
+  for (const [a, b, c, d] of WALK) {
+    const x = clamp(p.x, a, b),
+      z = clamp(p.z, c, d),
+      l = exact.sq(x - p.x) + exact.sq(z - p.z);
+    if (l < best) [best, bx, bz] = [l, x, z];
+  }
+  /* up on a roof you may stand anywhere on it */
+  if (best > 0 && !(p.y > 2.4 && p.x > -12.6 && p.x < 12.6 && p.z > -9.2 && p.z < 10.2)) [p.x, p.z] = [bx, bz];
+  /* the long wall of the back yard, and the one by the gate */
+  const wall = (ax, az, nx, nz) => {
+    const d = (p.x - ax) * nx + (p.z - az) * nz - 0.36;
+    if (d < 0) (p.x -= nx * d), (p.z -= nz * d);
+  };
+  if (p.x > 19.6) wall(19.6, -3.7, -0.506, 0.863);
+  else if (p.x > 15.7 && p.z < -3) wall(15.5, -7.9, -0.716, 0.699);
+  if (p.y < 4)
+    for (const [x, z, q] of round) {
+      const l = exact.hypot(p.x - x, p.z - z);
+      if (l < q) (p.x = x + ((l > 0.01 ? p.x - x : 0) / (l || 1)) * q), (p.z = z + ((l > 0.01 ? p.z - z : 1) / (l > 0.01 ? l : 1)) * q);
+    }
+};
+/** the same in the size of the game */
+const large = (walk) => (p) => {
+  p.x /= SIZE, p.y /= SIZE, p.z /= SIZE;
+  walk(p);
+  p.x *= SIZE, p.y *= SIZE, p.z *= SIZE;
+};
+/** for the same place in summer (../wedding/) */
+export const walker = (round = []) => large(stay(round));
 const slow = (s) => exact.hypot(s.vx, s.vy, s.vz) < 1.7;
 const rnd = (seed) => () => ((seed = (seed * 16807) % 2147483647), seed / 2147483647);
 
@@ -91,32 +126,7 @@ const snow = {
     ['gate', [2.45, -6.9], 'north', [4.1, -6.9]],
     ['north', [16.6, -5.7], 'lawn', [17.7, -4.7]],
   ],
-  walk: (p) => {
-    if (p.y < LOW - 1.2) [p.x, p.y, p.z] = [-1, LOW + 0.05, 9.6];
-    let best = 1e9,
-      bx = p.x,
-      bz = p.z;
-    for (const [a, b, c, d] of WALK) {
-      const x = clamp(p.x, a, b),
-        z = clamp(p.z, c, d),
-        l = exact.sq(x - p.x) + exact.sq(z - p.z);
-      if (l < best) [best, bx, bz] = [l, x, z];
-    }
-    /* up on a roof you may stand anywhere on it */
-    if (best > 0 && !(p.y > 2.4 && p.x > -12.6 && p.x < 12.6 && p.z > -9.2 && p.z < 10.2)) [p.x, p.z] = [bx, bz];
-    /* the long wall of the back yard, and the one by the gate */
-    const wall = (ax, az, nx, nz) => {
-      const d = (p.x - ax) * nx + (p.z - az) * nz - 0.36;
-      if (d < 0) (p.x -= nx * d), (p.z -= nz * d);
-    };
-    if (p.x > 19.6) wall(19.6, -3.7, -0.506, 0.863);
-    else if (p.x > 15.7 && p.z < -3) wall(15.5, -7.9, -0.716, 0.699);
-    if (p.y < 4)
-      for (const [x, z, q] of ROUND) {
-        const l = exact.hypot(p.x - x, p.z - z);
-        if (l < q) (p.x = x + ((l > 0.01 ? p.x - x : 0) / (l || 1)) * q), (p.z = z + ((l > 0.01 ? p.z - z : 1) / (l > 0.01 ? l : 1)) * q);
-      }
-  },
+  walk: stay(ROUND),
   respawn: [-9.4, 0, -11.6],
   start: [
     [-9.3, -15.2, 0.1],
@@ -472,18 +482,13 @@ snow.dares.push(dogDares[0]);
 {
   const S = SIZE,
     all = (q) => (Array.isArray(q) ? q.map(all) : typeof q === 'number' ? q * S : q),
-    two = (q) => q.map(([x, z, ...o]) => [x * S, z * S, ...o]),
-    walk = snow.walk;
+    two = (q) => q.map(([x, z, ...o]) => [x * S, z * S, ...o]);
   for (const k of ['seaY', 'maxClimb', 'bounds', 'play', 'safe', 'deepY', 'respawn', 'doors', 'homes', 'bench', 'spots', 'posts', 'tunes', 'title_', 'sunBox']) snow[k] = all(snow[k]);
   snow.patches = { ground: all(snow.patches.ground) };
   for (const q of Object.values(snow.rooms)) for (const k in q) q[k] = all(q[k]);
   snow.start = two(snow.start);
   snow.disp = [...all(snow.disp.slice(0, 3)), snow.disp[3]];
-  snow.walk = (p) => {
-    p.x /= S, p.y /= S, p.z /= S;
-    walk(p);
-    p.x *= S, p.y *= S, p.z *= S;
-  };
+  snow.walk = large(snow.walk);
   for (const l of snow.locals) {
     l.at = all(l.at);
     for (const d of l.does) if (d[2]?.to) d[2].to = all(d[2].to);
