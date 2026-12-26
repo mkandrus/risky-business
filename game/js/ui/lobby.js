@@ -5,6 +5,7 @@
 //
 // Names and codes come from other people: they only ever go in as text (el.js), never as markup.
 // Somebody's `pick` can be a whole person they made themselves, as one long id: ask find(), and compare it, nothing else.
+import { soundIs } from '../audio.js';
 import { el, from } from './el.js';
 import { capsule } from './shapes.js';
 import { deep } from './shout.js';
@@ -330,6 +331,7 @@ export function rooms(o) {
         !playing && el('button', { type: 'button', data: { k: 'people' }, onclick: () => act.desk(false) }, 'Characters'), // prettier-ignore
         el('p', { role: 'status' }, note()),
         el('button.txt', { type: 'button', data: { k: 'leave' }, onclick: () => act.leave() }, 'Leave'),
+        el('button.txt', { type: 'button', data: { k: 'mute', mute: 'Sound' } }, soundIs('Sound')),
         playing ? el('span', { hidden: true }) : back('Hide', () => act.close()),
       ),
     ];

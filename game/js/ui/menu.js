@@ -1,6 +1,7 @@
 // The opening menu, over the living town: Play, Freeplay, Hotseat RISKY, Online, Controller, Saves, Settings. Picks up a save's best loved ball and shows it everywhere.
 //   openMenu(M)       M: { game(), saves, go(), free(pick), local(), online(), swap(slot), erase(slot) }     draws the first page. main.js gives it these
 //   swap(slot)        play that save from now on: main.js builds the street again and comes back here
+import { soundIs } from '../audio.js';
 import { logo } from './logo.js';
 import { el, esc } from './el.js';
 import { thumbs, full, can, go, STEPS } from '../fullscreen.js';
@@ -45,7 +46,7 @@ export function openMenu(M, at = 'go') {
     e = page(
       M,
       'front',
-      `<div>${logo()}<div class="menu"><button class="hot big" id="go">Play${b ? `<span class="yours">${ballOf(b)}<span class="nm slab">${esc(b.name)}</span></span>` : ''}</button><button data-free>Freeplay</button><button data-local>Hotseat RISKY</button><button data-net>Online</button>${thumbs() ? (full() ? '' : '<button data-full>Full screen</button>') : '<button data-pads>Controller</button>'}<button data-saves>Saves</button><button data-sets>Settings</button></div></div>`,
+      `<div>${logo()}<div class="menu"><button class="hot big" id="go">Play${b ? `<span class="yours">${ballOf(b)}<span class="nm slab">${esc(b.name)}</span></span>` : ''}</button><button data-free>Freeplay</button><button data-local>Hotseat RISKY</button><button data-net>Online</button>${thumbs() ? (full() ? '' : '<button data-full>Full screen</button>') : '<button data-pads>Controller</button>'}<button data-saves>Saves</button><button data-sets>Settings</button></div><button class="sound" data-mute="Sound">${soundIs('Sound')}</button></div>`,
     );
   e.querySelector('#go').onclick = M.go;
   e.querySelector('[data-free]').onclick = () => freePage(M);

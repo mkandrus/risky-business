@@ -7,6 +7,9 @@ let A,
   noiseBuf,
   muted = false,
   musicBus;
+try {
+  muted = localStorage.getItem('risky-mute') === '1';
+} catch {}
 const now = () => A.currentTime;
 export function start() {
   if (A) {
@@ -44,11 +47,19 @@ export function start() {
   beat();
   scene(night);
 }
+/** remembered on this device. Every button with data-mute says how it is, and a click on one changes it (main.js) */
 export const setMute = (m) => {
   muted = m;
+  try {
+    if (m) localStorage.setItem('risky-mute', '1');
+    else localStorage.removeItem('risky-mute');
+  } catch {}
+  globalThis.document?.querySelectorAll?.('[data-mute]').forEach((b) => (b.textContent = soundIs(b.dataset.mute)));
   if (out) out.gain.setTargetAtTime(m ? 0 : 0.9, now(), 0.05);
 };
 export const isMuted = () => muted;
+/** for a button: 'On', or with its name in front: 'Sound: on' */
+export const soundIs = (name) => (name ? `${name}: ${muted ? 'off' : 'on'}` : muted ? 'Off' : 'On');
 /** true while the browser is holding the sound back */
 export const waiting = () => A?.state === 'suspended';
 /** how much is left of something somebody else does, so many metres away: all of it beside you, nothing beyond the end of the street */

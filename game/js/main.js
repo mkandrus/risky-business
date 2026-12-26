@@ -386,6 +386,12 @@ try {
   addEventListener('click', (e) => {
     if (e.target.closest?.('[data-pad]')) link();
   });
+  addEventListener('click', (e) => {
+    if (!e.target.closest?.('[data-mute]')) return;
+    Snd.setMute(!Snd.isMuted());
+    Snd.start();
+    Snd.sfx.tick();
+  });
   for (const n of ['keydown', 'mousedown']) addEventListener(n, () => ui.usePad(false), true);
   const arrows = (dt) => {
     const K = g.keys,

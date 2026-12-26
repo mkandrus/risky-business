@@ -832,7 +832,10 @@ export class Game {
     if (c === 'KeyR' && k.st === 'mouth') this.pulse |= BTN.RECALL;
     if (c === 'KeyT' && this.rec.length > 30 && k.st === 'hand' && !m) this.replay();
     if (c === 'KeyJ' || c === 'Tab') this.journal();
-    if (c === 'KeyM') Snd.setMute(!Snd.isMuted());
+    if (c === 'KeyM') {
+      Snd.setMute(!Snd.isMuted());
+      this.ui.say('Sound', Snd.soundIs(), 1.4);
+    }
     if (c === 'KeyE') {
       if (k.st === 'sea' && this.canGrab) {
         const d = k.data;

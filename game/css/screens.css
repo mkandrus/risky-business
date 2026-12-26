@@ -240,3 +240,6 @@ button[role=switch]:focus-visible::before,.pad #sheet button[role=switch]:focus:
 @media(max-height:34rem) and (min-aspect-ratio:1/1){.bag .legend{display:none}.bag .tabs button{min-height:2.4rem;font-size:1.3rem}}
 .about .power.later{background:none;color:var(--ink);box-shadow:inset 0 0 0 2px var(--ink);clip-path:none;opacity:.72}
 .about .power.later b{color:var(--ink)}
+/* sound on and off, in the corner of the opening menu: there is room on every screen */
+#sheet.title .sound{--s:var(--slab-cream);position:fixed;z-index:3;right:calc(1.1rem + env(safe-area-inset-right));top:calc(.9rem + env(safe-area-inset-top));min-height:2.6rem;padding:.4rem 1.1rem .5rem .9rem;font-size:1.05rem}
+#sheet.title .sound:is(:hover,:focus-visible){--s:var(--slab-butter)}
