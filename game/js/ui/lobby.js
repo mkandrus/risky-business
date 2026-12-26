@@ -310,6 +310,7 @@ export function rooms(o) {
           ],
           el('h3', {}, 'Game'),
           S.hosting ? chips('mode', 'Game', S.modes, S.mode, (id) => act.mode(id)) : el('p.set', {}, set.join(' · ')),
+          S.mode === 'top' && S.seats.some((p) => p.people.length > 1) && el('p', {}, 'Only the first player at each device plays this one.'), // prettier-ignore
           playing && S.mode === 'free' && [el('h3', {}, 'Travel together'), el('p', {}, 'Everybody is asked first.'), chips('travel', 'Travel together', inOrder(S.places.filter((q) => q.id !== S.place)), '', (id) => act.travel(id))], // prettier-ignore
           S.hosting && !playing && [el('h3', {}, 'Place'), chips('place', 'Place', inOrder(S.places), S.place, (id) => act.place(id))], // prettier-ignore
         ),

@@ -13,7 +13,9 @@ import { newActor } from '../anim/pick.js';
 import { standIn } from '../cast/index.js';
 import { find } from './cast.js';
 import { BallMesh, kindOf, traitOf, specOf } from '../ball.js';
-import { Judge, sentence, risk } from '../shots.js';
+import { Judge, sentence, risk, riskWord } from '../shots.js';
+import { TOP_NAME } from './clean.js';
+import { TOP, worth, ranked } from './top.js';
 import { newCall } from '../loop.js';
 import { catchDist } from '../sim/throw.js';
 import { esc } from '../ui.js';
@@ -371,12 +373,14 @@ export class Online {
       else this.ruled({ what: 'turn', slot: q.turn, person: q.person, phase: q.phase, call: q.call, spot: q.spot, loan: q.phase === 'copy' ? q.shot : null }); // prettier-ignore
     }
     if (this.on_ !== (this.on_ = s.sim.players.reduce((a, p) => a * 2 + p.on, 1))) this.seats();
+    this.topFrame();
     const c = this.game.me.call;
     if (!this.game.editing && this.ready && c !== this.sent) {
       const run = this.game.run;
       if (run && c) (c.dare = run.begun ? 2 : 1), (run.begun = true);
       this.sent = c;
-      if (this.rule.phase !== 'copy' || this.rule.turn !== this.room.slot) s.ask({ type: 'call', call: c });
+      const theirs = this.topTrying || (this.rule.phase === 'copy' && this.rule.turn === this.room.slot);
+      if (!theirs) s.ask({ type: 'call', call: c });
     }
   }
   /** a key was pressed. true: it is dealt with, or means nothing online */
@@ -385,6 +389,7 @@ export class Online {
       R = this.rule,
       me = this.room.slot;
     if (g.editing) return false;
+    if (this.topPress(c)) return true;
     if (c === 'KeyC') {
       if (R.mode === 'horse' && R.turn >= 0 && (R.turn !== me || R.phase === 'copy')) {
         g.ui.say(this.who(R.turn), R.turn === me ? 'You have to match it.' : 'Not your turn yet.', 2.2);
@@ -522,6 +527,7 @@ export class Online {
     );
     if (R.mode === 'horse' && R.turn >= 0 && R.turn !== me) l.unshift(`${esc(this.who(R.turn))}'s turn`);
     if (this.mate()) l.push('<kbd>Space</kbd>Catch');
+    if (R.mode === 'top') this.topHints(l);
     if (list || !l.length) l.push('<kbd>Tab</kbd>Room');
     return l;
   }
@@ -712,11 +718,12 @@ export class Online {
       this.setCall(null);
       g.world.x.visible = false;
       ui.stamp(
-        { free: 'Free play', catch: 'Catch', horse: 'Risky Business' }[e.mode],
+        { free: 'Free play', catch: 'Catch', horse: 'Risky Business', top: TOP_NAME }[e.mode],
         {
           free: '',
           catch: 'One ball for everybody',
           horse: 'Miss their shot, take a letter',
+          top: `${TOP.rounds} rounds. Make the best shot, or match it`,
         }[e.mode],
         'big',
         3,
@@ -739,6 +746,8 @@ export class Online {
           'good',
           2.2,
         );
+    } else if (this.topRuled(e, me, n)) {
+      // Top Shot says its own
     } else if (w === 'dare') this.dared(e, me);
     else if (w === 'run') this.ranOut(e, me);
     else if (['called', 'made', 'missed'].includes(w) && e.call?.dare) {
@@ -806,6 +815,7 @@ export class Online {
   /** letters on top of the screen */
   score() {
     const s = this.world.rules.s;
+    if (s.mode === 'top') return; // topFrame() keeps its own board
     if (s.mode === 'free')
       return this.game.ui.board(
         Object.entries(s.runs)
@@ -820,6 +830,196 @@ export class Online {
       person: q.person,
     }));
     this.game.ui.score({ players: l, cur: l.find((q) => q.slot === s.turn && q.person === s.person) });
+  }
+  // ---------- Top Shot ----------
+  // The rules are in top.js. Everything on screen is worked out from their state, so whoever comes late or comes back sees it too
+  get top() {
+    const s = this.world.rules.s;
+    return s.mode === 'top' ? s.top : null;
+  }
+  /** have we a set shot still to do? Then its call is ours and C does nothing */
+  get topTrying() {
+    const q = this.top,
+      p = this.world.rules.s.phase;
+    return !!q && (p === 'show' || p === 'copy') && !q.done[this.room.slot];
+  }
+  /** where the X lies, or null */
+  mark() {
+    const s = this.world.rules.s,
+      q = this.top,
+      at = q ? (s.phase === 'show' || s.phase === 'copy') && q.spot : s.mode === 'horse' && s.turn >= 0 && s.spot;
+    return at ? { x: at[0], y: at[1], z: at[2] } : null;
+  }
+  shotWords(call) {
+    const t = sentence(call, this.game.phys.surf, 'they');
+    return t.charAt(0).toUpperCase() + t.slice(1);
+  }
+  topFrame() {
+    const q = this.top,
+      g = this.game;
+    if (!q || !this.ready) {
+      if (this.topKey) {
+        this.topKey = this.cutFor = null;
+        this.topTime = 0;
+        g.ui.topshot(null);
+        this.setCall(null);
+        this.score();
+      }
+      return;
+    }
+    const s = this.world.rules.s,
+      me = this.room.slot,
+      phase = s.phase,
+      trying = this.topTrying,
+      key = `${q.round} ${phase} ${trying}`;
+    // the call on screen: the set shot while we have it to do. While we set one, our own
+    if (key !== this.topKey) {
+      this.topKey = key;
+      this.setCall(null);
+    }
+    if (trying && !g.me.call) this.setCall({ ...newCall(), ...q.best.call });
+    // taken somewhere: look the way the setter did, and cut there
+    const at = q.moved[me];
+    if (at && at !== this.cutFor && this.session.cur > at) {
+      this.cutFor = at;
+      const p = g.me.p;
+      if (q.spot && Math.hypot(p.x - q.spot[0], p.z - q.spot[2]) < 3) {
+        g.yaw = q.yaw;
+        g.rigOff = 'cut';
+      }
+    }
+    const now = this.world.rules.t || this.session.sure,
+      timed = phase === 'set' || phase === 'copy',
+      secs = Math.max(0, Math.ceil((q.till - now) / 60));
+    if (secs !== this.topTime) {
+      if (timed && secs <= 5 && secs > 0 && this.topTime) Snd.sfx.tick();
+      this.topTime = secs;
+    }
+    const name = (k) => (k === me ? 'You' : this.who(k)),
+      b = q.best,
+      shot = b && `${this.shotWords(b.call)}. ${riskWord(b.style)}, ${worth(b.style)}`,
+      whose = b && (b.slot === me ? 'Your shot' : `${this.who(b.slot)}'s shot`);
+    let line;
+    if (phase === 'set')
+      line = b ? `${name(b.slot)} ${b.slot === me ? 'lead' : 'leads'}: ${shot}` : 'No shot yet. Call one, or bounce one and catch it.'; // prettier-ignore
+    else if (phase === 'show' || phase === 'copy') line = `${whose}: ${shot}`;
+    else if (phase === 'result') {
+      const got = Object.entries(q.result.got || {}).sort((a, c) => c[1] - a[1]);
+      line = q.result.none ? 'Nobody made a shot.' : got.length ? got.map(([k, n]) => `${name(+k)} +${n}`).join(', ') : 'Nobody did it.'; // prettier-ignore
+    } else {
+      const w = ranked(q)[0];
+      line = w === undefined || !q.pts[w] ? 'Nobody scored.' : w === me ? 'You win.' : `${this.who(w)} wins.`;
+    }
+    g.ui.topshot({
+      phase,
+      title: phase === 'over' ? 'Final' : `Round ${q.round} of ${TOP.rounds}`,
+      what: { set: q.again ? 'Once more' : 'Set a shot', show: 'Here it is', copy: 'Do it', result: 'Result' }[phase] || '', // prettier-ignore
+      clock: timed ? `${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}` : '',
+      late: timed && secs <= 5,
+      line,
+      list: ranked(q).map((k) => ({
+        name: this.who(k),
+        pts: q.pts[k],
+        done: !!q.done?.[k] && phase !== 'set',
+        me: k === me,
+        away: !!s.away[k],
+      })),
+      again: phase === 'over' && this.room.hosting,
+    });
+  }
+  topPress(c) {
+    const q = this.top;
+    if (!q) return false;
+    const g = this.game,
+      s = this.world.rules.s;
+    if (c === 'Enter' && s.phase === 'over') {
+      if (this.room.hosting) this.room.deal('top');
+      return true;
+    }
+    if (c === 'KeyC' && this.topTrying) {
+      g.ui.say(TOP_NAME, 'You have to match it.', 2.2);
+      return true;
+    }
+    if (c === 'KeyT' && (s.phase === 'show' || s.phase === 'copy') && this.ready) {
+      const k = g.me;
+      if (k.p.wind || k.p.thr) return true;
+      if (k.b.mode === BALL.FLY) g.ui.say(TOP_NAME, 'Wait for your ball.', 2);
+      else this.session.ask({ type: 'spot' });
+      return true;
+    }
+    return false;
+  }
+  topHints(l) {
+    const q = this.top,
+      s = this.world.rules.s;
+    if (!q || !this.ready) return;
+    if (this.topTrying) for (let i = l.length; i--; ) if (l[i].includes('<kbd>C</kbd>')) l.splice(i, 1);
+    for (let i = l.length; i--; ) if (l[i].includes('<kbd>G</kbd>')) l.splice(i, 1);
+    if (s.phase === 'over') return void (this.room.hosting && l.unshift('<kbd>Enter</kbd>Again'));
+    const at = this.mark(),
+      p = this.game.me.p;
+    if (at && (Math.hypot(p.x - at.x, p.z - at.z) > 4 || Math.abs(p.gy - at.y) > 2))
+      l.unshift('<kbd>T</kbd>Back to the spot');
+  }
+  topRuled(e, me, n) {
+    const s = this.world.rules.s,
+      ui = this.game.ui,
+      w = e.what;
+    if (s.mode !== 'top') return false;
+    // other people's calls and misses would be a lot of shouting
+    if (w === 'called') return true;
+    if ((w === 'made' || w === 'missed') && !me) return true;
+    if (w === 'top') {
+      if (e.phase === 'set') ui.stamp('Set a shot', 'One minute. The best one counts', 'good', 2.4);
+      else if (e.phase === 'again') ui.stamp('Once more', 'Nobody has made one', 'bad', 2.4);
+      else if (e.phase === 'show') {
+        const b = s.top.best,
+          lent = b && gets(b.use);
+        ui.stamp('Here it is', `${b.slot === this.room.slot ? 'Your' : `${this.who(b.slot)}'s`} shot${lent.length ? `. You get: ${lent.join(', ')}` : ''}`, 'big', 3); // prettier-ignore
+      } else if (e.phase === 'copy') ui.stamp('Go', 'Two minutes, from the X', 'good', 1.6);
+      else if (e.phase === 'over') {
+        this.setCall(null);
+        const won = e.winner === this.room.slot;
+        if (e.winner >= 0) {
+          ui.stamp(won ? 'You win' : `${this.who(e.winner)} wins`, this.room.hosting ? 'Press Enter to play again' : '', won ? 'win' : 'lose', 3); // prettier-ignore
+          if (this.kids[e.winner]) this.kids[e.winner].a.cheer = 2;
+        }
+        this.onwin?.(e.winner);
+      }
+      if (e.phase === 'show' || e.phase === 'copy') Snd.sfx.tape();
+      else if (e.phase !== 'over') Snd.sfx.dare();
+      else Snd.sfx.land(14);
+      return true;
+    }
+    if (w === 'shot') {
+      const said = `${this.shotWords(e.call)}. ${riskWord(e.style)}, ${worth(e.style)}`;
+      if (me) {
+        ui.stamp(e.lead ? 'You lead' : 'Made it', said, e.lead ? 'yes' : 'good', 2.2);
+        Snd.sfx.land(e.style);
+        this.setCall(null);
+      } else if (e.lead) {
+        ui.say(n, said, 3);
+        Snd.sfx.green();
+      }
+      if (e.lead) this.kids[e.slot]?.a.emote('pump', 1.2);
+      return true;
+    }
+    if (w === 'did') {
+      if (me) {
+        ui.stamp(e.first ? 'First!' : 'Did it', `+${e.pts}`, 'yes', 2.2);
+        Snd.sfx.land(e.style);
+      } else {
+        ui.say(n, `Did it. +${e.pts}`, 2.4);
+        Snd.sfx.green();
+      }
+      this.kids[e.slot]?.a.emote(e.style >= 7 ? 'big' : 'pump', 1.2);
+      return true;
+    }
+    if (w === 'moving') {
+      if (me) ui.say(TOP_NAME, 'Not from something that moves. Nobody could follow.', 3);
+      return true;
+    }
+    return false; // made, missed, notfrom: the ordinary words
   }
   /** how risky somebody's call is, for the interface */
   risk(c) {

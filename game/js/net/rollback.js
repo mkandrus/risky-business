@@ -28,6 +28,8 @@ import { LAG } from './rules.js';
 import { lend } from '../sim/loan.js';
 import { sigIndex } from '../sim/signature.js';
 import { become } from './cast.js';
+import { goto } from './land.js';
+import { numbersOf } from '../sim/loan.js';
 define(
   'net',
   'Online play',
@@ -100,21 +102,33 @@ export function enact(sim, c) {
     if (p.on && b.mode === BALL.HAND && !b.own && !p.wind && !p.thr) sim.give(c.slot, c.spec);
   } else if (c.type === 'rest') {
     // the match that began in that tick is over. If another one has begun since, the dogs stay where they are
-    if (sim.dogs[0].rest === c.of) restDogs(sim, 0);
+    if (c.on) restDogs(sim, c.of);
+    else if (sim.dogs[0].rest === c.of) restDogs(sim, 0);
   } else if (c.type === 'start') {
     restDogs(sim, c.mode === 'horse' ? c.tick : 0);
     c.who.forEach((s, i) => {
       const q = sim.players[s];
       if (!q.on || c.who.indexOf(s) < i) return; // the first of those who share a computer
-      q.share = c.mode === 'horse' ? 0 : 1;
+      q.share = c.mode === 'horse' || c.mode === 'top' ? 0 : 1;
       q.wind = q.thr = 0;
+      lend(sim, s, null); // whatever a game that was broken off had lent
       become(sim, s, c.picks[i]);
       if (c.mode === 'catch' && i) Object.assign(sim.balls[s], BF);
       else sim.give(s, c.specs[i]); // also when they hold one: it may be the ball of somebody else who sits there
     });
   } else if (!p.on) return;
-  else if (c.type === 'pick') become(sim, c.slot, c.pick);
-  else if (c.type === 'as') {
+  else if (c.type === 'goto') return goto(sim, c);
+  else if (c.type === 'pick') {
+    // whoever changes character in the middle of a turn keeps what they were lent
+    let loan = null;
+    if (p.lent) {
+      const all = numbersOf(p, b);
+      loan = Object.fromEntries(Object.keys(all).filter((_, i) => (p.lent >> i) & 1).map((n) => [n, all[n]])); // prettier-ignore
+      lend(sim, c.slot, null);
+    }
+    become(sim, c.slot, c.pick);
+    if (loan) lend(sim, c.slot, loan);
+  } else if (c.type === 'as') {
     // somebody else at the same computer: their character, their ball, their meter. The body stays where it is
     p.wind = p.thr = 0;
     become(sim, c.slot, c.pick);
@@ -322,7 +336,7 @@ export class OnlineSession {
     this.sendState(slot);
   }
   shareNow() {
-    return this.rules?.s.mode === 'horse' ? 0 : 1;
+    return ['horse', 'top'].includes(this.rules?.s.mode) ? 0 : 1;
   }
   newPeer() {
     return {
@@ -436,6 +450,7 @@ export class OnlineSession {
   step() {
     const t = this.cur,
       sim = this.sim;
+    let moved = 0; // taken somewhere else: nothing is drawn sliding there
     for (const m of [this.cmds, this.acts]) {
       const l = m.get(t);
       if (l)
@@ -443,7 +458,7 @@ export class OnlineSession {
           if (c.type === 'tune') {
             this.tunes.push({ tick: t, path: c.path, v: c.v, was: this.tuneNow(c.path) });
             this.setTune(c.path, c.v);
-          } else enact(sim, c);
+          } else if (enact(sim, c) === true) moved |= 257 << c.slot;
         }
     }
     for (let s = 0; s < MAXP; s++) {
@@ -460,7 +475,7 @@ export class OnlineSession {
     sim.step(this.args);
     this.evs[t % S] = sim.events.length ? [...sim.events] : NONE;
     this.cur = t + 1;
-    let jumps = 0;
+    let jumps = moved;
     for (const e of sim.events) jumps |= jumpOf(e) << e.slot;
     this.jumps[this.cur % S] = jumps;
     this.snap.save(this.states[this.cur % S]);
@@ -1071,7 +1086,7 @@ export class OnlineSession {
           // people may only speak for themselves, and not a hundred times a second
           const now = this.clock();
           p.asks = (p.asks || []).filter((t) => now - t < 1000);
-          if (p.asks.length >= 8 || !['call', 'give'].includes(m.c?.type)) return true;
+          if (p.asks.length >= 8 || !['call', 'give', 'spot'].includes(m.c?.type)) return true;
           p.asks.push(now);
           if (m.c.type === 'call' && m.c.call && !clean.call(m.c.call, this.callable)) return true;
           this.issue({ ...m.c, slot });

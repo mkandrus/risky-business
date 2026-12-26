@@ -167,7 +167,7 @@ export class UI {
     const code = (e) => {
         const d = e.target.closest?.('#hint > div'),
           k = d && this.hh?.split('<div>')[[...d.parentNode.children].indexOf(d) + 1]?.match(/<kbd>([^<]+)</)?.[1];
-        return k && ({ Space: 'Act', Shift: 'ShiftLeft', Tab: 'Tab', '⌫': 'Backspace' }[k] || (/^[A-Z]$/.test(k) ? 'Key' + k : k)); // prettier-ignore
+        return k && ({ Space: 'Act', Shift: 'ShiftLeft', Tab: 'Tab', Enter: 'Enter', '⌫': 'Backspace' }[k] || (/^[A-Z]$/.test(k) ? 'Key' + k : k)); // prettier-ignore
       },
       g = () => window.game;
     let on = null;
@@ -433,7 +433,7 @@ export class UI {
   score(m) {
     const e = $('#score');
     if (!m) {
-      e.innerHTML = '';
+      e.innerHTML = e.className = '';
       this.had = null;
       return;
     }
@@ -447,6 +447,27 @@ export class UI {
       .join('');
     if (m.clock) e.innerHTML += `<div class="clock"><b>Last call</b><span>${m.clock}</span></div>`;
     this.had = m.players.map((p) => p.letters);
+  }
+  /** Top Shot (net/online.js): the round and clock, the shot in words, and everybody's points. null: gone */
+  topshot(m) {
+    const e = $('#score'),
+      k = m ? JSON.stringify(m) : '';
+    if (k === this.tsk && (!m || e.firstChild)) return;
+    this.tsk = k;
+    this.had = null;
+    if (!m) return void (e.innerHTML = e.className = '');
+    if (!this.tsOn) {
+      this.tsOn = true;
+      // the one button on the board: the host's way to another game
+      e.addEventListener('pointerdown', (ev) => ev.target.closest?.('button') && window.game?.press({ code: 'Enter' }));
+    }
+    e.className = `topshot ${m.phase}${m.list.length > 4 ? ' many' : ''}`;
+    e.innerHTML = `<p class="ts-head"><span>${esc(m.title)}</span><span>${esc(m.what)}</span>${m.clock ? `<strong class="${m.late ? 'late' : ''}">${m.clock}</strong>` : ''}</p><p class="ts-line">${esc(m.line)}</p><ul>${m.list
+      .map(
+        (p) =>
+          `<li class="${p.me ? 'now' : ''}${p.away ? ' away' : ''}"><b>${esc(p.name)}</b><strong>${p.pts}</strong>${p.done ? '<i aria-label="done">✓</i>' : ''}</li>`,
+      )
+      .join('')}</ul>${m.again ? '<button type="button">Again</button>' : ''}`;
   }
   /** dare runs of several people at once, the best first: [{ name, score, lives, best, on, me }]. on: they are at it now */
   board(l) {

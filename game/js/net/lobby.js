@@ -16,10 +16,10 @@ import { Room, SIZES } from './room.js';
 import { RtcLink, Mail, hasRooms, canConnect, toInvite, fromInvite, worsen } from './transport.js';
 import { Relay } from './relay.js';
 import { Online, looks, COLORS } from './online.js';
-import { MODES, HERE, text } from './clean.js';
+import { MODES, HERE, TOP_NAME, text } from './clean.js';
 import { all, known, carry, find } from './cast.js';
 import { family, familyBall } from '../balls/family.js';
-export const MODE_NAMES = { free: 'Free play', catch: 'Catch', horse: 'R-I-S-K-Y' };
+export const MODE_NAMES = { free: 'Free play', catch: 'Catch', horse: 'R-I-S-K-Y', top: TOP_NAME };
 const homely = (h) => /^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(h);
 const CODE = /^[A-Z]{4,5}$/, // four letters. Five: from an older server
   DIRECT = 6000; // ms to try without a detour through the server

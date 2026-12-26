@@ -5,7 +5,7 @@ import { BF, BALL } from './sim/state.js';
 import { hash } from './sim/dmath.js';
 import { clamp } from './util.js';
 import { counts, covers, parent, spots } from './parts.js';
-const FLOOR = (s) => s === 'ground' || s === 'road' || s === 'steps' || s === 'quay' || s === 'roofs';
+export const FLOOR = (s) => s === 'ground' || s === 'road' || s === 'steps' || s === 'quay' || s === 'roofs';
 export const FLAIR = {
   back: { t: 'behind your back', r: 2.5 },
   spin: { t: 'spin all the way around', r: 1.5 },

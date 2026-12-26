@@ -86,7 +86,9 @@ export function call(o, known = () => true) {
 /** how many people may share one computer, and how many turns there can be in a match */
 export const HERE = 4,
   MOST = 16;
-export const MODES = ['free', 'catch', 'horse'];
+export const MODES = ['free', 'catch', 'horse', 'top'];
+/** what the mode 'top' is called, everywhere */
+export const TOP_NAME = 'Top Shot';
 /** nobody twice, and everybody a number that exists */
 const whole = (l, who) =>
   Array.isArray(l) &&
@@ -98,7 +100,13 @@ export function act(c) {
   if (!isSlot(c?.slot) || !isTick(c.tick)) return null;
   const o = { type: c.type, slot: c.slot, tick: c.tick };
   if (['loose', 'back', 'hand', 'unlend', 'refill'].includes(c.type)) return o;
-  if (c.type === 'rest') return isTick(c.of) ? { ...o, of: c.of } : null;
+  if (c.type === 'rest') return isTick(c.of) ? { ...o, of: c.of, on: c.on === true } : null;
+  if (c.type === 'goto') {
+    if (![c.x, c.y, c.z, c.yaw].every(Number.isFinite) || !isSlot(c.i)) return null;
+    const x = num(c.x, -500, 500, 0),
+      y = num(c.y, -100, 100, 0);
+    return { ...o, x, y, z: num(c.z, -500, 500, 0), yaw: num(c.yaw, -10, 10, 0), i: c.i, soft: c.soft === true };
+  }
   if (c.type === 'lend') return { ...o, loan: c.loan && typeof c.loan === 'object' ? tidy(c.loan) : null };
   return c.type === 'as'
     ? { ...o, pick: known(c.pick), spec: spec(c.spec), meter: num(c.meter, 0, 1, 0), ball: c.ball !== false }
@@ -117,7 +125,10 @@ export const CMD = {
       ball: c.ball === false ? false : true,
       spec: spec(c.spec),
       pick: known(c.pick),
+      key: isTick(c.key) ? c.key : 0, // the same for the same name, so somebody who comes back is known (top.js)
     },
+  spot: (c) => ({ slot: c.slot }),
+  away: (c) => ({ slot: c.slot, away: c.away === true }),
   pick: (c) => ({ slot: c.slot, pick: known(c.pick) }),
   leave: (c) => ({ slot: c.slot }),
   give: (c) => ({ slot: c.slot, spec: spec(c.spec) }),

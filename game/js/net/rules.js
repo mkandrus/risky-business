@@ -12,6 +12,7 @@ import { useOf, rides, ROUND } from '../sim/loan.js';
 import { spec } from './clean.js';
 import { known } from './cast.js';
 import { DOG, MAXD } from '../sim/state.js';
+import * as Top from './top.js';
 export const LAG = 24;
 const S45 = 45 * 60,
   WORD = 5;
@@ -24,6 +25,7 @@ export class Rules {
     this.o = o;
     this.cups = (o.place?.col || []).filter((q) => q.t === 'cup');
     this.judges = {};
+    this.lag = LAG;
     this.reset();
   }
   reset() {
@@ -49,6 +51,7 @@ export class Rules {
     // shot: the move and the trick the set shot was made with. Whoever copies it gets them for that turn. lent: they have (2: a move too)
     Object.assign(this.s, { shot: null, lent: 0 });
     Object.assign(this.s, { calls: {}, shots: {}, lost: {}, rally: 0, best: 0 });
+    Object.assign(this.s, { top: null, away: {}, keys: {} }); // Top Shot (top.js). away: who has dropped out for the moment
     this.s.runs = {}; // dare runs in free play: slot -> { on, score, lives, n, streak, best }
     this.judges = {};
   }
@@ -80,11 +83,13 @@ export class Rules {
     this.say = say;
     for (const c of cmds) this.order(c);
     const s = this.s; // only now: a new game makes a new one
+    if (s.mode === 'top') Top.who(this);
     for (const e of events) this.event(e);
     for (let k = 0; k < 8; k++) {
       if (s.shots[k]) this.fly(k);
       this.care(k);
     }
+    if (s.mode === 'top') return Top.clock(this);
     if (s.mode !== 'horse' || s.turn < 0) return;
     if (s.wait) {
       if (t >= s.wait) this.next();
@@ -102,10 +107,13 @@ export class Rules {
   order(c) {
     const s = this.s;
     if (c.type === 'start') {
-      const { calls, runs } = s,
-        late = s.turn >= 0 && s.since >= this.t ? s.turn : -1; // a loan or a change of body for them is still on its way
+      const { calls, runs, away, keys } = s,
+        was = s.mode === 'top' ? Top.members(this) : null;
+      if (was) Top.settle(this, was); // a game that is broken off gives back what it lent
+      const late = s.turn >= 0 && s.since >= this.t ? s.turn : -1; // a loan or a change of body for them is still on its way
       this.reset();
       const q = this.s;
+      Object.assign(q, { away, keys });
       q.mode = c.mode;
       q.n = c.who.map((slot, i) => ({
         slot,
@@ -127,6 +135,7 @@ export class Rules {
         q.rest = this.t; // enact() has sent the dogs to lie down
         this.beginSet(0);
       }
+      if (c.mode === 'top') Top.begin(this);
       const first = q.n.find((p) => p.slot === late);
       if (first) {
         // it arrives in the new game: put them right just after it
@@ -134,6 +143,12 @@ export class Rules {
         this.act('as', late, { pick, spec, meter: 0, ball: c.mode !== 'catch' || c.who[0] === late });
         if (q.turn === late) q.since = this.t + LAG;
       }
+    } else if (c.type === 'join') s.keys[c.slot] = c.key || 0;
+    else if (c.type === 'away') {
+      if (c.away) s.away[c.slot] = 1;
+      else delete s.away[c.slot];
+    } else if (c.type === 'spot') {
+      if (s.mode === 'top') Top.back(this, c.slot);
     } else if (c.type === 'call') {
       if (s.mode === 'horse' && c.slot === s.turn) {
         if (s.phase !== 'set' || s.shots[c.slot] || s.wait) return;
@@ -167,6 +182,10 @@ export class Rules {
       k = e.slot,
       q = s.shots[k],
       S = this.S;
+    if (e.type === 'throw' && s.mode === 'top') {
+      s.shots[k] = Top.thrown(this, k, e);
+      return void this.judge(k);
+    }
     if (e.type === 'throw') {
       let call = s.calls[k] || null,
         due = false; // does this throw count in the match?
@@ -198,6 +217,7 @@ export class Rules {
     } else if (!q) {
       if (e.type === 'steal') this.stolen(e);
     } else if (e.type === 'hit') {
+      if (s.mode === 'top') Top.touched(this, q, e.e);
       const j = this.judges[k],
         r = j.feed({ s: e.e.s, p: e.e.p, v: e.e.v, t: e.e.t });
       if (r === 'hit' && q.call && e.e.v >= 0.5)
@@ -206,6 +226,7 @@ export class Rules {
     else if (e.type === 'catch' && !e.loose) {
       const c = q.call,
         j = this.judges[k];
+      if (s.mode === 'top' && !j.fail) Top.caught(q, e);
       if (!c) this.end(k, false, 'caught');
       else {
         const flair = (!c.back || q.back) && (!c.spin || q.spin) && (!c.jump || !!e.air),
@@ -259,6 +280,10 @@ export class Rules {
       c = q.call;
     delete s.shots[k];
     if (this.S.b(k, 'mode') === 2) this.act('loose', k);
+    if (s.mode === 'top' && q.due) {
+      delete s.calls[k];
+      return Top.ended(this, k, ok, why, q);
+    }
     if (s.mode === 'catch' && s.rally && why !== 'caught' && why !== 'stolen') {
       this.say('dropped', k, { n: s.rally });
       s.rally = 0;
