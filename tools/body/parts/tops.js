@@ -241,6 +241,10 @@ const front = [-0.092, 0.108, 0.945, 1.16],
   back = [-0.125, 0.125, 0.91, 1.194];
 /** a flat stripe pattern: negative inside every second band. w: how tall one band is */
 const bands = (v, from, w) => Math.abs(((((v - from) % (2 * w)) + 2 * w) % (2 * w)) - w) - w / 2;
+// ---- the pullover's drawing, and how wide one stripe of the knit is
+const PFRONT = [-0.11, 0.11, 0.9, 1.2],
+  WIDE = 0.048,
+  pouch = (x, y, z) => Math.max(Math.abs(x) - 0.112 + 0.5 * Math.max(0, y - 0.925), 0.905 - y, y - 0.972, 0.02 - z);
 // ---- hoodie: heavy, zipped open over a long white tee. The hood lies on the back like a cushion
 const inTee = (() => {
   const T = trunk([
@@ -301,7 +305,7 @@ const OPEN = (x, y, z) => smax(Math.abs(x - 0.003) - 0.026 - 0.032 * smooth(1.22
 function smooth0(a, b, k) {
   return (x, y, z) => smin(a(x, y, z), b(x, y, z), k);
 }
-const hoodie = make({
+const HOODIE = {
   trunk: trunk([
     [0.76, 0.128, 0.137, 0.178, 2.8],
     [0.892, 0.127, 0.135, 0.177, 2.8],
@@ -402,7 +406,10 @@ const hoodie = make({
       [0.355 / ARM.wrist, 35, 0.02, 0],
     ],
   ],
-});
+};
+const hoodie = make(HOODIE),
+  // the same, pulled on over the head: no zip, nothing open, a shade longer
+  pullover = make({ ...HOODIE, open: undefined, inner: undefined, hem: 0.862 });
 const strings = mirror(
     union(
       0,
@@ -714,7 +721,7 @@ const BGAP = gape(0.026, 0.052),
 // ---- jumper: a big soft knit with dropped shoulders, fine hoops, thick ribs at the neck, the wrist and the hip
 const KNIT = 0.042,
   JCUFF = 0.42,
-  jumper = make({
+  JUMPER = {
     trunk: trunk([
       [0.76, 0.12, 0.13, 0.17, 2.8],
       [0.878, 0.12, 0.13, 0.17, 2.8],
@@ -781,7 +788,10 @@ const KNIT = 0.042,
         [0.225 / ARM.wrist, 30, 0.02, 0],
       ],
     ],
-  });
+  },
+  jumper = make(JUMPER),
+  // the same knit, longer, for stripes twice as soft
+  knit = make({ ...JUMPER, hem: 0.838 });
 // ---- football jersey of the nineties: loose and light, short wide sleeves, a fold-over collar, a zigzag right round the body
 const jersey = make({
     trunk: trunk([
@@ -1306,6 +1316,75 @@ export const tops = [
       },
       { id: 'rib', f: (x, y) => (onSleeve(x, y) ? JCUFF - armS(x, y) : y - 0.899) },
       { id: 'trim', f: (x, y, z) => jumper.collar(x, y, z) - 0.0012 },
+    ],
+  },
+  {
+    name: 'pullover',
+    f: (x, y, z) => Math.min(pullover.f(x, y, z), y > 1.06 && z > 0.05 ? strings(x, y, z) : 1),
+    brush: pullover.brush,
+    solid: pullover.solid,
+    cover: pullover.cover,
+    nf: pullover.plain,
+    mixN: (x, y, z) =>
+      pullover.solid(x, y, z) < -0.004 || HOOD(x, y, z) < 0.004 || armS(x, y) > CUFF || strings(x, y, z) < 0.002
+        ? 0
+        : 0.8,
+    box: [
+      [-0.5, 0.82, -0.22],
+      [0.5, 1.37, 0.2],
+    ],
+    cell: 0.0046,
+    tris: 4300,
+    weight: (x, y, z) => (y > 1.2 && Math.abs(x) < 0.09 ? 3 : strings(x, y, z) < 0.003 && z > 0.05 ? 3 : 1),
+    bind: { kind: 'cloth', hem: 0.25, sleeve: 0.2 },
+    areas: [
+      // one pocket across the belly, its sides cut on a slant
+      { id: 'pocket', f: pouch },
+      { id: 'rib', f: (x, y) => (onSleeve(x, y) ? CUFF - armS(x, y) : y - 0.889) },
+      { id: 'collar', f: (x, y, z) => (y > 1.17 ? HOOD(x, y, z) - 0.0016 : 1) },
+      { id: 'front', f: panel(PFRONT) },
+      // the parts of that panel that keep their own colour when nothing is printed on it
+      { id: 'belly', f: (x, y, z) => Math.max(panel(PFRONT)(x, y, z), pouch(x, y, z)) },
+      { id: 'string', f: (x, y, z) => Math.max(strings(x, y, z) - 0.001, 0.05 - z) },
+      { id: 'back', f: panel([-0.115, 0.115, 0.935, 1.13], true) },
+    ],
+    print: { front: PFRONT, belly: PFRONT, string: PFRONT, back: [-0.115, 0.115, 0.935, 1.13] },
+  },
+  {
+    name: 'knit',
+    f: knit.f,
+    brush: knit.brush,
+    solid: knit.solid,
+    collar: knit.collar,
+    cover: knit.cover,
+    nf: knit.plain,
+    mixN: (x, y, z) => (knit.solid(x, y, z) < -0.004 || knit.collar(x, y, z) < 0.002 || armS(x, y) > 0.415 ? 0 : 0.85),
+    box: [
+      [-0.5, 0.8, -0.21],
+      [0.5, 1.37, 0.21],
+    ],
+    cell: 0.0046,
+    tris: 2800,
+    weight: (x, y) => (y > 1.2 && Math.abs(x) < 0.09 ? 4 : 1),
+    bind: { kind: 'cloth', hem: 0.15, sleeve: 0.2 },
+    areas: [
+      // wide stripes, each with a band of the colour between round it
+      ...[
+        ['soft', 0.008],
+        ['stripe', -0.01],
+      ].map(([id, more]) => {
+        const at = (from) => Array.from({ length: 6 }, (_, i) => [from + 2 * i * WIDE + WIDE / 2 - more, from + 2 * i * WIDE + (3 * WIDE) / 2 + more]).flat(); // prettier-ignore
+        return {
+          id,
+          cuts: hoopCuts(
+            at(0.01).filter((v) => v < 0.42),
+            at(0.875).filter((v) => v < 1.29),
+          ),
+          f: (x, y) => (onSleeve(x, y) ? bands(armS(x, y), 0.01, WIDE) : bands(y, 0.875, WIDE)) - more,
+        };
+      }),
+      { id: 'rib', f: (x, y) => (onSleeve(x, y) ? JCUFF - armS(x, y) : y - 0.868) },
+      { id: 'trim', f: (x, y, z) => knit.collar(x, y, z) - 0.0012 },
     ],
   },
   {

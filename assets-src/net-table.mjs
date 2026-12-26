@@ -289,7 +289,7 @@ export class Table {
     return {
       ...spot(slot),
       spec: specFor(slot + (this.o.seed || 0)),
-      pick: this.o.pick || FOLK[(slot + (this.o.seed || 0)) % FOLK.length].id,
+      pick: this.o.picks?.[slot] || this.o.pick || FOLK[(slot + (this.o.seed || 0)) % FOLK.length].id,
     };
   }
   link(a, b) {

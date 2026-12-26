@@ -1,7 +1,7 @@
-// All fourteen in the street, in the game's own light: does everybody load and stand right, and how many triangles are they?
+// All sixteen in the street, in the game's own light: does everybody load and stand right, and how many triangles are they?
 //   node tools/look.mjs tools/scenes/cast.mjs --size 1600x900 --out previews/look
 import { POSES } from '../body/poses.js';
-const ids = Array.from({ length: 14 }, (_, i) => 'p' + String(i + 1).padStart(2, '0')),
+const ids = Array.from({ length: 16 }, (_, i) => 'p' + String(i + 1).padStart(2, '0')),
   GROUPS = { a: ids.slice(0, 5), b: ids.slice(5, 10), c: ids.slice(10), big: ['p09', 'p06', 'p12', 'p07', 'p14'] };
 export default async ({ page, shot, log }) => {
   await page.play();

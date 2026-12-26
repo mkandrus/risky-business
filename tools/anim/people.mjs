@@ -18,6 +18,8 @@ export const PEOPLE = [
   ['p12', 'wall', 1.8, 0.15, , 0.8],
   ['p13', 'portal', 1.68, SIDE],
   ['p14', 'anchor', 0.85, 0.35, , 0.35],
+  ['p15', 'corner', 1.87, SIDE],
+  ['p16', 'echo', 1.7, SIDE, , 0.5],
 ];
 /** what the animator has to know about somebody's body, the same as the game gives it */
 export const suitFor = async (id) => {

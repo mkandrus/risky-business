@@ -148,6 +148,8 @@ export const WARDROBE = {
     { id: 'flow', name: 'Long and full, a loose wave', piece: 'flow' },
     { id: 'fuzz', name: 'Baby fuzz', piece: 'fuzz' },
     { id: 'ebb', name: 'Combed back, thin on top', piece: 'ebb' },
+    { id: 'fringe', name: 'Long loose fringe', piece: 'fringe' },
+    { id: 'honey', name: 'Long, with darker roots', piece: 'honey' },
     { id: 'none', name: 'Shaved' },
   ],
   // print: which drawing. inks: its colours. number, word: what it says
@@ -390,6 +392,19 @@ export const WARDROBE = {
       { more: ['oxford-co', 'oxford-bits'] },
     ),
     item(
+      'pullover',
+      'Big pullover hoodie, printed',
+      { main: '#262430', pocket: '#32303d', belly: '#32303d', rib: '#1a1920', collar: '#3d3a4a', string: '#e9e2d6' },
+      { print: 'private', options: { print: ['private', 'none'] } },
+    ),
+    item('knit', 'Fuzzy jumper in wide stripes', {
+      main: '#ff8a2a',
+      stripe: '#ffd83d',
+      soft: '#ffb12f',
+      rib: '#ff8a2a',
+      trim: '#ff9d2e',
+    }),
+    item(
       'airy',
       'Blouse',
       { main: '#f3f1ee', collar: '#fffdf9', trim: '#fffdf9', cuff: '#fffdf9', seam: '#cfc8dc' },
@@ -625,6 +640,8 @@ export const HAIR = {
   flow: { ear: 'under', texture: 'wavy', length: 1 },
   fuzz: { ear: 'out', texture: 'straight', length: 0.05 },
   ebb: { ear: 'out', texture: 'straight', length: 0.3 },
+  fringe: { ear: 'out', texture: 'straight', length: 0.4 },
+  honey: { ear: 'under', texture: 'straight', length: 1 },
 };
 const has = (list, id) => list?.find((i) => i.id === id);
 export const find = (slot, id) => has(WARDROBE[slot], id) || has(TOWN[slot], id) || WARDROBE[slot][0] || {};

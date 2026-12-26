@@ -1,5 +1,5 @@
 // Do arms, hands and the ball go through anybody's own head or chest?   node assets-src/clear.test.mjs [p07 p14] [WHY=1: every part and moment]
-// All fourteen, everything they do, every tick: standing, moving, every throw at every power, signature, catching, celebrating.
+// All sixteen, everything they do, every tick: standing, moving, every throw at every power, signature, catching, celebrating.
 // And the camera side of every throw, as the player sees it, over either shoulder: ball and hand stay on the throwing side of the head, do
 // not cover it, and do not jump.   BALL=0.057: with a ball of this radius   SEED=8: other dice   ONLY="throw|lob": only what has this in its name
 // And is the arm one sees the arm the pose asked for? Something may move it, off the head or onto the hip, but not to another place: how far

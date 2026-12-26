@@ -92,7 +92,7 @@ const ballAt = (p, r) => {
   return { P, F };
 };
 // whoever is not built like the others is drawn in their own body
-const OWNS = { p07: 1, p13: 1, p14: 1 },
+const OWNS = { p07: 1, p13: 1, p14: 1, p15: 1, p16: 1 },
   SUIT = {};
 await cast(Object.keys(OWNS));
 for (const id in OWNS) SUIT[id] = await suitFor(id);

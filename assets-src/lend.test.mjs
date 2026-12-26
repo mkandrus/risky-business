@@ -1,6 +1,6 @@
 // HORSE: whoever copies a set shot gets its move and its ball trick (sim/loan.js), and keeps the rest of their own. Is that enough?
 //   node assets-src/lend.test.mjs                  the quick part: lending, giving back, the same numbers for everybody, going back in time
-//   node assets-src/lend.test.mjs shots 40 out.txt  each of the fourteen really makes 40 shots, in all five places: plain ones, with their move, with
+//   node assets-src/lend.test.mjs shots 40 out.txt  each of the sixteen really makes 40 shots, in all five places: plain ones, with their move, with
 //        ball tricks. The smallest (p14), the tallest (p09) and the left-hander (p11) copy each one. SEEK=p14 BY=p07 (environment): only these.
 //        Where a copy is not found it looks again with all the setter's numbers. Found then: the numbers alone are in the way. Still not: it is
 //        a hard shot for anybody, or the search is too short. Nothing in the game looks for anything: this is only for us
@@ -295,7 +295,7 @@ if (part === 'shots') {
     table(name);
   }
 }
-// Is any set shot impossible to copy? N shots by each of the fourteen, copied by the smallest arm (p14) and the slowest legs (p09). A copy stops at
+// Is any set shot impossible to copy? N shots by each of the sixteen, copied by the smallest arm (p14) and the slowest legs (p09). A copy stops at
 // the first throw that really does it, in the whole simulation: at first a clean hand, then one with human mistakes. So this says that a throw
 // exists, not how easy it is (that is what `shots` measures):  node assets-src/lend.test.mjs first 5 out.txt
 if (part === 'first') {

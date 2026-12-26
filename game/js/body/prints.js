@@ -607,6 +607,19 @@ export const PRINTS = {
     },
   },
 };
+/**
+ * A private print may be on this computer: game/art/ is not in git. It is tried once with a pen that draws nothing. Without the file, or if
+ * anything is wrong with it, the piece that asks for it stays plain
+ */
+export const privatePrint = import('../../art/hoodie.js').then(
+  (m) => {
+    const p = m.default;
+    if (!p?.front) return;
+    p.front({ poly() {}, disc() {} }, [], 0.1, 0.1);
+    PRINTS.private = p;
+  },
+  () => {},
+);
 export const SIZE = [1024, 512];
 /**
  * Paint a person's drawing sheet. item: the wardrobe entry, use: what the look says about it, boxes: { front, back } in metres.

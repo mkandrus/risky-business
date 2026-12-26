@@ -213,7 +213,8 @@ export function assemble(S, given) {
       let q = col[item.areas?.[a] || a] || first;
       m.UV[k * 2] = m.UV[k * 2 + 1] = 0.004;
       if (pr) {
-        q = col.main;
+        // without a drawing a panel is the cloth it lies on, pocket and strings too
+        q = col[a] || col.main;
         if (art) {
           const back = a === 'back',
             u = (p.P[i * 3] - pr[0]) / (pr[1] - pr[0]),
@@ -275,7 +276,9 @@ export function assemble(S, given) {
               ? h2
               : a === 'mid'
                 ? half
-                : (dyed && dyed[a]) || h1,
+                : a === 'root'
+                  ? rgb(look.hair.root || look.hair.color)
+                  : (dyed && dyed[a]) || h1,
       k = a === 'tie' ? 0 : t;
     const to = p.meta?.bare ? base : h2;
     for (let q = 0; q < 3; q++) c[q] = b[q] + (to[q] - b[q]) * k;

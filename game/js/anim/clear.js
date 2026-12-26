@@ -35,6 +35,8 @@ export const WEAR = {
   careful: [0.076, 0.08, 0.014, 0.012],
   square: [0.066, 0.063, 0.024, 0.008],
   flowing: [0.066, 0.058, 0.012, 0.01],
+  lanky: [0.068, 0.058, 0.01, 0.008],
+  breezy: [0.07, 0.064, 0.02, 0.012],
 };
 export class Clear {
   constructor() {

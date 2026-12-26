@@ -130,12 +130,14 @@ const answer = (q, r) => {
     });
     return;
   }
-  // who people made: for this computer, for the home network under its own address, and for whoever has the invite key
-  if (q.url === '/characters') {
-    const host = (q.headers.host || '').replace(/:\d+$/, ''),
-      family = lan && !q.headers['x-forwarded-for'] && !q.headers['cf-connecting-ip'] && homely(host);
-    return home || guest || family ? people(q, r) : no(404);
-  }
+  // the home network under its own address, not through a tunnel
+  const family = () =>
+    lan &&
+    !q.headers['x-forwarded-for'] &&
+    !q.headers['cf-connecting-ip'] &&
+    homely((q.headers.host || '').replace(/:\d+$/, ''));
+  // who people made: for this computer, for the home network and for whoever has the invite key
+  if (q.url === '/characters') return home || guest || family() ? people(q, r) : no(404);
   if (q.method !== 'GET' && q.method !== 'HEAD') return no(405);
   // an iPhone goes to the https door, with everything that was behind the address
   const at = /^([\d.]+):\d+$/.exec(q.headers.host || '')?.[1];
@@ -175,6 +177,15 @@ const answer = (q, r) => {
     r.writeHead(200, { 'content-type': 'text/javascript', 'cache-control': 'no-store' });
     return r.end('export default [];');
   }
+  // private artwork (game/art), if this computer has any: for the same people as /characters. Everybody else, and a computer without it,
+  // gets an empty module
+  const drawn = real(path.join(root, 'art')) || path.join(top, 'art'),
+    art = /^\/+art([\\/]|$)/i.test(u) || (f && inside(f, drawn));
+  if (art && (!(home || guest || family()) || !f)) {
+    if (!/^\/art\/[\w-]+\.js$/i.test(u)) return no(404);
+    r.writeHead(200, { 'content-type': 'text/javascript', 'cache-control': 'no-store' });
+    return r.end('export default null;');
+  }
   if (!f || (!dev && !own && !inside(f, top))) return no(404);
   fs.stat(f, (e, s) => {
     if (e || !s.isFile()) return no(404);
@@ -185,7 +196,7 @@ const answer = (q, r) => {
     };
     if (guest) head['set-cookie'] = `rb_key=${share()?.key}; Path=/; HttpOnly; Secure; SameSite=Lax`;
     // somebody else's phone may keep what it has fetched, but asks every time whether it is still the newest. Never private things
-    if (!home && !own) {
+    if (!home && !own && !art) {
       head['cache-control'] = 'no-cache';
       head.etag = `W/"${s.size.toString(36)}-${Math.floor(s.mtimeMs).toString(36)}"`;
       if (q.headers['if-none-match'] === head.etag) {

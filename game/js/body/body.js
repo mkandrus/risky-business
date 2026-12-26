@@ -10,7 +10,7 @@ import { makeBones, BONES, INDEX } from '../anim/skeleton.js';
 import { paint } from '../paint.js';
 import { build, HELPERS, JOINT, PARTS, share } from './rig.js';
 import { HEAD } from './face.js';
-import { drawPrint, SIZE } from './prints.js';
+import { drawPrint, privatePrint, SIZE } from './prints.js';
 import { assemble, makeFace } from './assemble.js';
 import { open, unzip } from './store.js';
 import { fill, sizeOf } from './wardrobe.js';
@@ -18,6 +18,7 @@ import { fill, sizeOf } from './wardrobe.js';
 let store = null;
 export const bodyReady = (async () => {
   const r = await fetch(new URL('../../data/body/people.bin', import.meta.url));
+  await privatePrint;
   if (!r.ok) throw new Error('people.bin: ' + r.status);
   store = open(await unzip(await r.arrayBuffer()));
   return true;

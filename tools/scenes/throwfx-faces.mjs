@@ -5,7 +5,7 @@ export default async ({ page, shot, log, wait }) => {
   const r =
     await page.eval(`(async()=>{ const T = await import('three'), { CutIn } = await import('/js/throwfx/cutin.js'), { bodyReady } = await import('/js/body/body.js'); await bodyReady;
     const R = game.R; R.real ||= R.render.bind(R); R.render = () => {}; R.scale = 1; R.size(); document.querySelector('#ui').style.display = 'none';
-    window.looks = {}; for (let i = 1; i <= 14; i++) { const id = 'p' + String(i).padStart(2, '0'); looks[id] = (await import('/js/cast/' + id + '.js')).default.look; }
+    window.looks = {}; for (let i = 1; i <= 16; i++) { const id = 'p' + String(i).padStart(2, '0'); looks[id] = (await import('/js/cast/' + id + '.js')).default.look; }
     const { Portrait } = await import('/js/throwfx/portrait.js'); window.P = new Portrait(R); const t0 = performance.now(); while (!P.open) await new Promise((r) => setTimeout(r, 20)); const open = Math.round(performance.now() - t0);
     const ms = []; for (const id in looks) for (const f of [1, -1]) { const a = performance.now(); P.ready(looks[id], f); R.r.getContext().finish(); ms.push(Math.round(performance.now() - a)); } 
     // each strip read back, through the same film curve the picture gets

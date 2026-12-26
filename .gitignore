@@ -20,3 +20,6 @@ home-cert/
 # the characters people made (characters.mjs)
 characters.json
 characters.json.new
+
+# private artwork: stays on this computer
+game/art/

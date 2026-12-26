@@ -1,9 +1,9 @@
-// All fourteen by name. PART=row: side by side through the game's own camera and lens. PART=play: each as the player sees them, from behind.
+// All sixteen by name. PART=row: side by side through the game's own camera and lens. PART=play: each as the player sees them, from behind.
 // PART=select: everybody's page on the select screen.
 import { setup } from './mover-lib.mjs';
 import { become } from './motion-hang.mjs';
 import { POSES } from '../body/poses.js';
-const IDS = '04 08 14 02 12 10 09 11 01 07 13 06 05 03'.split(' ').map((n) => 'p' + n);
+const IDS = '04 15 16 08 14 02 12 10 09 11 01 07 13 06 05 03'.split(' ').map((n) => 'p' + n);
 export default async (o) => {
   const { page, shot, log, wait } = o,
     part = process.env.PART || 'row',
@@ -15,7 +15,7 @@ export default async (o) => {
     await page.send('Input.dispatchKeyEvent', { type: 'keyDown', text: '\r', ...key });
     await page.send('Input.dispatchKeyEvent', { type: 'keyUp', ...key });
     await page.until(
-      `!!document.querySelector('.pick') && !!game.stage && document.querySelectorAll('.face.drawn').length>=14`,
+      `!!document.querySelector('.pick') && !!game.stage && document.querySelectorAll('.face.drawn').length>=16`,
     );
     for (const id of ids) {
       await page.eval(`document.querySelector('.names [data-who=${id}]').focus()`);

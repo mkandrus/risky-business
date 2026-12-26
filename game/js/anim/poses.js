@@ -124,6 +124,8 @@ export const TOUCH = {
   steady: [null, { L: 'pocket' }, { L: 'hip', R: 'hip' }],
   sneaky: [null, null, { L: 'hip' }],
   square: [{ L: 'hip', R: 'hip' }, null, null],
+  lanky: [{ L: 'pocket', R: 'pocket' }, { L: 'nape' }, { L: 'hip' }],
+  breezy: [{ L: 'hip', R: 'hip' }, null, { L: 'hip' }],
 };
 export const IDLES = {
   // tall and easy, nothing to prove: hands low and open, weight on one leg, now and then a wrist turned over
@@ -535,6 +537,64 @@ export const IDLES = {
       pose({ ...a, hips: { left: -3, down: 2, lean: 3, tilt: 1 }, chest: { bend: -4, lean: -3 } }),
     ];
   })(),
+  // hands deep in the pockets and rocked onto one leg; a hand at the back of the neck, laughing at something; up on the toes
+  lanky: [
+    pose({ ...LEAN_L, chest: { bend: 11, turn: 6, lean: 9 }, head: { down: -3, tilt: -9 }, arms: pocket }),
+    pose({
+      ...LEAN_R,
+      chest: { bend: 2, turn: -8, lean: -9 },
+      head: { down: 8, tilt: 9, turn: 8 },
+      L: {
+        shrug: 10,
+        push: -4,
+        fwd: 116,
+        out: 58,
+        twist: 30,
+        elbow: 132,
+        wrist: 10,
+        curl: 0.3,
+        point: 0.2,
+        thumb: 0.2,
+      },
+    }),
+    pose({
+      hips: { up: 1, fwd: 3, tilt: -4, turn: 6 },
+      chest: { bend: -4 },
+      head: { down: -7, tilt: 5 },
+      L: onHip,
+      footL: { out: 11, fwd: -2, turn: 14, heel: 26, knee: 4 },
+      footR: { out: 11, fwd: 2, turn: 14, heel: 26, knee: 4 },
+    }),
+  ],
+  // both hands on the hips; a little wave from beside the shoulder; a hip out and the head on one side
+  breezy: [
+    pose({
+      hips: { down: 1, fwd: 2, tilt: -4, turn: -6 },
+      chest: { bend: -5, turn: 4 },
+      head: { down: -5, tilt: 6 },
+      arms: onHip,
+      footL: { out: 12, fwd: -2, turn: 16 },
+      footR: { out: 12, fwd: 4, turn: 20, knee: 8 },
+    }),
+    pose({
+      ...LEAN_L,
+      head: { down: -6, tilt: -12, turn: 8 },
+      L: {
+        shrug: 2,
+        push: 4,
+        fwd: 40,
+        out: 44,
+        twist: -40,
+        elbow: 120,
+        palm: -60,
+        wrist: -24,
+        curl: 0.08,
+        point: 0,
+        thumb: 0,
+      },
+    }),
+    pose({ ...LEAN_R, head: { down: -3, tilt: 12, turn: -6 }, L: onHip }),
+  ],
 };
 /**
  * How somebody moves: `moves` in their file under cast/. Shares of the ordinary, except
@@ -733,6 +793,36 @@ export const STYLES = {
     light: 0.6,
     back: 1,
   },
+  // all legs: long easy strides with a bounce at the top of each, the arms swinging from loose shoulders
+  lanky: {
+    bounce: 1.25,
+    sway: 1.15,
+    arms: 1.2,
+    twist: 1.15,
+    slouch: 8,
+    chin: -3,
+    stride: 1.14,
+    poke: 0.22,
+    light: 0.9,
+    face: 'happy',
+    low: 1,
+    lift: 1.15,
+    out: 3,
+  },
+  // quick and sunny: upright, a swing in the step, always about to laugh
+  breezy: {
+    bounce: 1.3,
+    sway: 1.5,
+    arms: 1.05,
+    twist: 1.25,
+    slouch: -3,
+    chin: -3,
+    stride: 0.96,
+    poke: 0.06,
+    light: 1.15,
+    face: 'happy',
+    lift: 1.05,
+  },
 };
 /** what each way to run adds to the ordinary run: centimetres and degrees on top, as in a pose. Not there: nothing */
 const more = (words) => {
@@ -841,6 +931,20 @@ export const RUNS = {
       thumb: -0.2,
     },
   }),
+  // knees up, elbows out, all of it a bit too much leg
+  lanky: more({
+    hips: { tilt: -3 },
+    chest: { bend: 3 },
+    head: { down: -5 },
+    arms: { shrug: 2, out: 10, elbow: -16 },
+  }),
+  // chin up, hands a little out to the sides
+  breezy: more({
+    hips: { tilt: -5 },
+    chest: { bend: -5 },
+    head: { down: -5 },
+    arms: { out: 16, twist: -12, elbow: -14, wrist: -20 },
+  }),
 };
 /** `moves` of the first three people, from before anybody could choose, and of the twelve while their files do not say */
 export const WAYS = {
@@ -861,6 +965,8 @@ export const WAYS = {
   p12: 'square',
   p13: 'flowing',
   p14: 'tot',
+  p15: 'lanky',
+  p16: 'breezy',
 };
 /** the ball is up and you are after it: low, light, arms loose and ready */
 export const READY = pose({
@@ -1801,6 +1907,39 @@ export const SIMPLE = {
       feet: { out: 26, turn: 14, knee: 8 },
     }),
   },
+  // reaches down the long way with one hand
+  lanky: {
+    one: 1,
+    away: 20,
+    hug: 0,
+    dip: 7,
+    hop: 2,
+    pose: pose({
+      hips: { down: 9, fwd: -3, tilt: 12, turn: -16 },
+      chest: { bend: 6, turn: 8 },
+      head: { down: -6 },
+      R: { shrug: 2, push: 10, fwd: 66, out: 26, twist: 0, elbow: 34, ...open, palm: -30 },
+      L: { push: -4, fwd: -8, out: 40, twist: 0, elbow: 40, wrist: -16, curl: 0.15, point: 0.05, thumb: 0 },
+      footL: { out: 14, fwd: -14, turn: 22, knee: 10 },
+      footR: { out: 15, fwd: 16, turn: 12, knee: 12 },
+    }),
+  },
+  // both hands, close to the chest, with a hop
+  breezy: {
+    one: 0,
+    away: 10,
+    hug: 1,
+    dip: 5,
+    hop: 6,
+    pose: pose({
+      hips: { down: 8, fwd: -2, tilt: 8 },
+      chest: { bend: 4 },
+      head: { down: -6, tilt: 5 },
+      arms: { shrug: 5, push: 12, fwd: 48, out: 14, twist: 16, elbow: 80, ...open, palm: -40 },
+      footL: { out: 12, fwd: -6, turn: 18, knee: 12, heel: 14 },
+      footR: { out: 12, fwd: 8, turn: 14, knee: 12 },
+    }),
+  },
 };
 SIMPLE.guard = SIMPLE.lazy;
 /** the ball is on its way: how they wait for it */
@@ -1956,6 +2095,35 @@ export const AWAIT = {
       point: 0.06,
       thumb: 0,
     },
+  }),
+  lanky: pose({
+    hips: { down: 9, fwd: -2, tilt: 11, turn: -8 },
+    chest: { bend: 8, turn: 4 },
+    head: { down: -6 },
+    arms: { push: 6, fwd: 36, out: 34, twist: 0, elbow: 56, palm: -46, wrist: -14, curl: 0.14, point: 0.06, thumb: 0 },
+    footL: { out: 20, fwd: -10, turn: 18, knee: 12 },
+    footR: { out: 20, fwd: 12, turn: 14, knee: 12 },
+  }),
+  breezy: pose({
+    hips: { down: 8, fwd: -3, tilt: 10, turn: -6 },
+    chest: { bend: 5 },
+    head: { down: -5 },
+    arms: {
+      shrug: 4,
+      push: 10,
+      fwd: 44,
+      out: 14,
+      twist: 10,
+      elbow: 78,
+      palm: -50,
+      wrist: -18,
+      curl: 0.12,
+      point: 0.05,
+      thumb: 0,
+    },
+    feet: { out: 15, turn: 18, knee: 12 },
+    footL: { heel: 12 },
+    footR: { heel: 12 },
   }),
 };
 /** it got away: everything that was reaching lets go */

@@ -1,4 +1,4 @@
-// The full wind-up of all fourteen as the player sees it: is the ball in the picture, is anything over the target?
+// The full wind-up of all sixteen as the player sees it: is the ball in the picture, is anything over the target?
 // One sheet per kind. WHO=p01,p09  KIND=throw,sig,lob,back  AT=x,z  LEFT=1: tell the camera about a left arm, as long as camera.js does not
 // Everybody is played the way the game does it (Kid.be), so a move that does not start by itself shows here too
 const setup = async () => {

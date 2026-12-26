@@ -22,7 +22,9 @@ import p11 from './p11.js';
 import p12 from './p12.js';
 import p13 from './p13.js';
 import p14 from './p14.js';
-export const CAST = [p01, p02, p03, p04, p05, p06, p07, p08, p09, p10, p11, p12, p13, p14];
+import p15 from './p15.js';
+import p16 from './p16.js';
+export const CAST = [p01, p02, p03, p04, p05, p06, p07, p08, p09, p10, p11, p12, p13, p14, p15, p16];
 /** everybody by name: the order on a screen. Saved games, the net and the street go by id and the order of CAST */
 export const LINE = [...CAST].sort((a, b) => a.name.localeCompare(b.name, 'en'));
 /** the person this save made for itself (mine.js), or null. main.js sets it with every street, the maker when they change */
@@ -58,6 +60,8 @@ export const SIGS = {
   wall: 'Wall',
   portal: 'Portal',
   anchor: 'Anchor',
+  corner: 'Corner',
+  echo: 'Echo',
 };
 // what anybody would say. A person's own `lines` come first
 const NEUTRAL = {

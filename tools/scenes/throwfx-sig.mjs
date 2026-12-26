@@ -38,7 +38,7 @@ export default async ({ page, shot, log }) => {
     window.seat = (id, colour) => { const k = G.you, q = (window.cast || []).find((q) => q.sig === id); setPlayer(G.sim, k.slot, { sig: id, height: q?.look.body.height }); k.who = q || { sig: id, colour }; if (q) dress(k, q); };
     if (${!!process.env.PEOPLE}) {
       const { Actor } = await import('/js/anim/actor.js'), { bodyReady } = await import('/js/body/body.js'); await bodyReady;
-      window.cast = (await Promise.allSettled(Array.from({ length: 14 }, async (_, i) => (await import('/js/cast/p' + String(i + 1).padStart(2, '0') + '.js')).default))).map((q) => q.value).filter(Boolean);
+      window.cast = (await Promise.allSettled(Array.from({ length: 16 }, async (_, i) => (await import('/js/cast/p' + String(i + 1).padStart(2, '0') + '.js')).default))).map((q) => q.value).filter(Boolean);
       window.dress = (k, q) => { if (k.worn === q.id) return; const o = k.a, a = new Actor({ look: q.look, id: q.id, moves: q.moves, hand: q.hand }); a.phys = G.phys; a.pos.copy(o.pos); a.yaw = o.yaw; a.gy = o.gy; a.hold = 1;
         G.R.scene.add(a.root); o.root.removeFromParent(); k.a = a; k.worn = q.id; };
       // the two who stand by are none of the one who throws

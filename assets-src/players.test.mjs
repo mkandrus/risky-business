@@ -31,6 +31,8 @@ export const WHO = {
   p12: [6, 7, 4, 6, 6, 7, 'wall'],
   p13: [7, 7, 6, 6, 4, 6, 'portal', 1.68],
   p14: [4, 5, 10, 2, 6, 9, 'anchor', 0.85],
+  p15: [6, 6, 5, 8, 7, 4, 'corner', 1.87],
+  p16: [5, 7, 8, 6, 5, 5, 'echo', 1.7],
 };
 export const person = (id) => {
   const [arm, aim, hands, speed, jump, spin, sig, height] = WHO[id];

@@ -16,8 +16,10 @@ import { down } from './parts/skin.js';
 import { ARM, INDEX, settle } from '../../game/js/anim/skeleton.js';
 import { CACHE } from './bake.js';
 import { artOf } from './canvas.js';
+import { privatePrint } from '../../game/js/body/prints.js';
 import { build } from '../../game/js/body/rig.js';
 import { LOCALS } from '../../game/js/cast/locals.js';
+await privatePrint;
 const gam = (v) => (v <= 0.0031308 ? v * 12.92 : 1.055 * v ** (1 / 2.4) - 0.055);
 /** straight from the sculptor's cache, so nothing needs packing to be seen */
 export async function fromCache() {

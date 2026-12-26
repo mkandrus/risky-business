@@ -954,7 +954,9 @@ function swap(ping, loss) {
 
 /** in the lane of the 802 */
 function traffic(peers, ping, loss) {
-  const T = new Table({ peers, ping, loss, jitter: 8 + ping * 0.1, twice: 1, seed: 11 }),
+  // the same four however many moves there are: who is here decides how often the bus is hit
+  const picks = ['f11', 'f12', 'f13', 'f0'],
+    T = new Table({ peers, ping, loss, jitter: 8 + ping * 0.1, twice: 1, seed: 11, picks }),
     r = rng(5),
     held = new Set(),
     slow = T.seats.map(() => 0);

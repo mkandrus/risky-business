@@ -18,11 +18,14 @@ export default async ({ page, shot, wait, log }) => {
   await key('Enter');
   await ok('Play opens the select screen the first time', `!!document.querySelector('.pick') && !!game.stage`);
   await ok('no way back on the first start', `!document.querySelector('.pick [data-back]')`);
-  await ok('by name, starting on the first', `[...document.querySelectorAll('.names button')].map(b=>b.dataset.who.slice(1)).join(' ')==='04 08 14 02 12 10 09 11 01 07 13 06 05 03' && game.stage.figure?.person.id==='p04'`); // prettier-ignore
+  await ok('by name, starting on the first', `[...document.querySelectorAll('.names button')].map(b=>b.dataset.who.slice(1)).join(' ')==='04 15 16 08 14 02 12 10 09 11 01 07 13 06 05 03' && game.stage.figure?.person.id==='p04'`); // prettier-ignore
   await wait(1800);
   await shot('select-1');
   await key('ArrowDown');
-  await ok('everybody has a face', `document.querySelectorAll('.face.drawn').length===document.querySelectorAll('.pick .names li').length`);
+  await ok(
+    'everybody has a face',
+    `document.querySelectorAll('.face.drawn').length===document.querySelectorAll('.pick .names li').length`,
+  );
   await ok('down: the next person, body and page', `game.stage.figure?.person.id==='p08' && document.querySelector('.names [aria-current=true]').dataset.who==='p08'`); // prettier-ignore
   await wait(1100);
   await shot('select-2');
