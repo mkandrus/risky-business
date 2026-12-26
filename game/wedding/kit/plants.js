@@ -2,12 +2,13 @@
 //   clump(out, kind, [x, z], [rx, rz], n, { a, colors, seed, k, s, inside, y })   n plants of one kind in an oval, a: turned. inside: a ring they stay in
 //   sprigs(out, kind, at(i, r) -> [x, y, z, [nx, ny, nz]], n, { colors, k, seed })   leaves or flowers lying on any surface: a wall, a hedge, a beam
 //   climber(out, [[x, y, z], ...], [nx, ny, nz], w, n, { kind, colors, k, blooms: [[kind, n, colors, k]] })   a plant on a wall along points, w wide
-//   leafy(out, [x, y, z], [w, h, d], colour, { n, kind, colors, seed, blooms })      shrub() of trees.js with real leaves standing out of it
+//   leafy(out, [x, y, z], [w, h, d], colour, { n, kind, colors, seed, blooms, surf })      shrub() of trees.js with real leaves standing out of it
 // Kinds: nasturtium.g nasturtium.fall cherry husk aster.g susan tomato squash zinnia coreopsis spire hollyhock goldenrod sedum silver santolina
 //   iresine basil rosemary plume moss, roses: rose.scarlet .crimson .white .blush .apricot .butter .striped .sunset .rambler, for sprigs: sprig
 //   glossy grapeleaf grapes sharon sharon.blue clematis petal
 // Every kind draws what matters from afar first and sets b.far there. parts/garden/small.js leaves out the rest when nobody stands near.
 import { dice, tone } from '../../js/map/shape.js';
+import { limbsOf } from '../../js/map/plants.js';
 import { cos, hypot, sin } from '../../js/sim/dmath.js';
 import { inside } from '../../snowhouse/ground.js';
 import { BED, ground } from '../plan.js';
@@ -274,7 +275,8 @@ Object.assign(KINDS, {
       fold(b, out2(a, 0.08, 0.13), a + 0.8, 0.14, 0.08, '#93b884'); fold(b, out2(a, 0.1, 0.22), a - 1.2, 0.13, 0.07, '#a7c795'); }); } },
   /** the big silver cushions beside the bird bath: a dome of fine grey-green blades, a few faded spikes */
   silver: { h: 0.72, w: 1.0, colors: ['#9d8fce', '#b3a6da'], draw(b) {
-    b.head([0, 0.22, 0], 0.42, { c: '#879a88', n: 9, flat: 0.86 });
+    spin(54, (a, i, t) => { const e = 0.75 + 1.15 * t, q = sin(e) * 0.37, y = 0.22 + cos(e) * 0.31, w = 0.03, c = i % 2 ? '#b9c7b3' : '#a3b5a0'; b.put([[sin(a) * q - cos(a) * w, y, cos(a) * q + sin(a) * w], [sin(a) * q + cos(a) * w, y, cos(a) * q - sin(a) * w], [sin(a) * (q + 0.07), y + 0.16, cos(a) * (q + 0.07)]], [sin(a) * 0.8, 0.5, cos(a) * 0.8], c, 0); });
+    b.head([0, 0.22, 0], 0.38, { c: '#879a88', n: 9, flat: 0.86 });
     spin(150, (a, i, t) => { const e = 1.95 * sqrt(t);
       b.leaf(out2(a, sin(e) * 0.39, 0.2 + cos(e) * 0.33), a + 0.8 * (i % 3) - 0.8, 0.1 + 0.022 * (i % 4), 0.036, ['#a9bba6', '#c6d2bf', '#93a994', '#d6dfce', '#b5c4ae'][i % 5], { up: 1.5 * cos(e) + 0.75, fall: 0.25 }); });
     spin(20, (a, i, t) => { const p = out2(a, 0.44 * sqrt(t), 0.68 - 0.24 * t); stalk(b, out2(a, 0.34 * sqrt(t), 0.44 - 0.14 * t), p, 0.004, '#a9bba6', a); b.spike(p, 0.09, 0.018); });
@@ -402,19 +404,37 @@ export function climber(out, pts, N, w, n, o = {}) {
 }
 /** leaves standing out all over a painted shrub, so that near by it is one. blooms: [[kind, n, colors, k]] */
 export function leafy(out, [x, y, z], [w, h, d], color, o = {}) {
-  const q = { color2: tone(color, 0.2), share: 0.3, seed: 1, ...o };
+  const q = { color2: tone(color, 0.2), share: 0.3, seed: 1, ...o, kind: 'bush' };
+  const { def } = out,
+    from = out.plants.length;
+  out.def = { ...def, s: o.surf || 'leaves' };
   // a high one is two on top of each other, or it would be a cone
   if (h > 1.25 * min(w, d)) {
     shrub(out, [x, y, z], [w, h * 0.55, d], color, q);
     shrub(out, [x, y + h * 0.36, z], [w * 0.94, h * 0.62, d * 0.94], color, { ...q, seed: q.seed + 50 });
   } else shrub(out, [x, y, z], [w, h, d], color, q);
-  const on = (from, lift) => (i, r) => {
-    const v = 0.98 - from * r(),
-      a = r() * TAU,
-      q = sqrt(max(0, 1 - v * v)),
-      l = lift + r() * 0.08;
-    return [x + (sin(a) * q * w * l) / 2, y + h * (0.46 + 0.5 * v * l), z + (cos(a) * q * d * l) / 2, [(sin(a) * q) / w, (v + 0.35) / h, (cos(a) * q) / d]]; // prettier-ignore
-  };
-  if (o.n !== 0) sprigs(out, o.kind || 'sprig', on(1.6, h > 1.25 * min(w, d) ? 0.95 : 0.86), o.n || Math.round(w * h * 9), { colors: o.colors || [color, tone(color, 0.16), tone(color, -0.12)], k: o.k, seed: o.seed }); // prettier-ignore
-  for (const [kind, n, colors, k] of o.blooms || []) sprigs(out, kind, on(1.1, 0.93), n, { colors, k, seed: (o.seed || 1) + 3 }); // prettier-ignore
+  out.def = def;
+  // on the lumps themselves, wherever none covers another
+  const L = out.plants.slice(from).flatMap((p) => limbsOf(p).lumps),
+    size = L.map(([, [a, b, c]]) => a * b + b * c + a * c),
+    all = size.reduce((a, b) => a + b, 0),
+    on = (deep, lift) => (i, r) => {
+      for (let t = 0; ; t++) {
+        let j = 0;
+        for (let v = r() * all; j < L.length - 1 && v > size[j]; j++) v -= size[j];
+        const [c, q] = L[j],
+          v = 1 - deep * r(),
+          a = r() * TAU,
+          e = sqrt(max(0, 1 - v * v)),
+          n = [sin(a) * e, v, cos(a) * e],
+          p = n.map((k, m) => c[m] + k * q[m] * lift);
+        if (t < 12 && (p[1] < out.f.y + y + 0.08 || L.some(([d, w], m) => m !== j && p.reduce((s, k, g) => s + ((k - d[g]) / w[g]) ** 2, 0) < 0.92))) continue; // prettier-ignore
+        return [...p, n.map((k, m) => k / q[m] + (m === 1 ? 0.25 / q[1] : 0))];
+      }
+    },
+    f = out.f;
+  out.f = { c: 1, s: 0, a: 0, x: 0, y: 0, z: 0 }; // lumps are in metres of the place
+  if (o.n !== 0) sprigs(out, o.kind || 'sprig', on(1.5, 1), o.n || Math.round(w * h * 9), { colors: o.colors || [color, tone(color, 0.16), tone(color, -0.12)], k: o.k, seed: o.seed }); // prettier-ignore
+  for (const [kind, n, colors, k] of o.blooms || []) sprigs(out, kind, on(1.3, 1.08), n, { colors, k, seed: (o.seed || 1) + 3 }); // prettier-ignore
+  out.f = f;
 }

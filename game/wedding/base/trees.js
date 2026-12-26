@@ -62,7 +62,6 @@ const lawn = one('lawn', (out) => {
   // the old one by the rock leans in over the lawn: thin feathery layers
   tree(out, on(29.7, 15.75), { h: 9.6, w: 8.6, clear: 3.8, n: 10, stems: 3, r: 0.27, lean: [-1.9, -1.7], flat: 1, bark: '#a08c78', color: '#94b352', color2: '#b3c96c', share: 0.45, seed: 7, dab: 0.42, s: 'locust' }); // prettier-ignore
   conifer(out, on(33.6, 18.6), [4.4, 12.5], { seed: 4 });
-  for (const [x, z, w, h, c] of [[16.4, 15.95, 1.8, 1.7, '#5f8b3f'], [18.7, 16.0, 2.1, 2.2, '#789c4a'], [20.8, 15.95, 1.7, 1.5, '#4f7d3e'], [22.6, 16.0, 2.0, 2.0, '#86a552'], [24.6, 15.95, 1.7, 1.6, '#5f8b3f']]) shrub(out, on(x, z), [w, h, 1.4], c, { seed: x }); // prettier-ignore
   shrub(out, on(11.25, -5.12), [1.1, 1.3, 0.95], '#4f7d3e', { seed: 2 });
 });
 const north = one('north', (out) => {

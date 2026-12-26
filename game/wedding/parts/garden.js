@@ -3,7 +3,13 @@
 //   Her two places to stand, about 1 x 1 m each, kept free: at the planters x 21.2, z -0.8, looking at them (-x); at the roses x 7.45, z 15.3
 import * as tools from './garden/tools.js';
 import * as roses from './garden/roses.js';
-const ALL = [tools, roses];
+import * as planters from './garden/planters.js';
+import * as fence from './garden/fence.js';
+import * as arbour from './garden/arbour.js';
+import * as right from './garden/right.js';
+import * as small from './garden/small.js';
+const ALL = [tools, roses, planters, fence, arbour, right, small];
 export const surf = Object.assign({}, ...ALL.map((p) => p.surf || {}));
 export const signs = Object.assign({}, tools.LABELS);
 export const items = ALL.flatMap((p) => p.items || []);
+export const life = (L) => ALL.forEach((p) => p.life?.(L));
