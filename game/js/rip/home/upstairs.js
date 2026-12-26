@@ -1,7 +1,7 @@
 // The rooms upstairs: hall, den, craft room, bedroom, bath.
 import { NOOKS, SCREEN } from './plan.js';
 import { TURN, leaf } from './shell.js';
-import { B, Q, hard, WOOD, sofa, table, chest, shelves, small, books, framed, wreath, garland, candle, potted, lantern, rug, spot, cushion, rbox, pic, tone, dice } from './kit.js'; // prettier-ignore
+import { season, B, Q, hard, WOOD, sofa, table, chest, shelves, small, books, framed, wreath, garland, candle, potted, lantern, rug, spot, cushion, rbox, pic, tone, dice } from './kit.js'; // prettier-ignore
 import { bent, track, drapes, plush, GOLD } from './ground.js';
 import { dogBed } from './living.js';
 const { PI, sin, cos, atan2, hypot } = Math;
@@ -653,7 +653,7 @@ export function bedroom(put, r) {
     B(o, [-0.36, 0.0, 0], [0.36, 1.04, 0.012], '#2f2b36');
     B(o, [-0.36, 0, 0.012], [0.36, 0.12, 0.07], '#4b4350');
     for (const s of [-1, 1]) rod(o, [-0.2, 0.17, 0.05], [0.2, 0.17 + s * 0.03, 0.06], 0.035, '#7a4a36', 8);
-    for (const [x, h] of [[-0.18, 0.24], [-0.06, 0.36], [0.07, 0.3], [0.18, 0.22]]) (o.flames ||= []).push([...o.P(x, 0.18, 0.07), h]); // prettier-ignore
+    if (!season.summer) for (const [x, h] of [[-0.18, 0.24], [-0.06, 0.36], [0.07, 0.3], [0.18, 0.22]]) (o.flames ||= []).push([...o.P(x, 0.18, 0.07), h]); // prettier-ignore
     B(o, [-0.62, 0, 0], [0.62, 0.035, 0.36], '#6a6f7c');
     B(o, [-0.66, 1.58, 0], [0.66, 2.34, 0.05], '#4b4654');
     B(o, [-0.63, 1.61, 0.05], [0.63, 2.31, 0.057], '#2f3348', { skip: 'z' });

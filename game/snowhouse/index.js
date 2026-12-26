@@ -62,6 +62,7 @@ const rnd = (seed) => () => ((seed = (seed * 16807) % 2147483647), seed / 214748
 const snow = {
   id: 'snowhouse',
   title: 'The snow house',
+  season: 'Snow', // the other one is Tandrus Day: ../wedding/index.js
   scout: 'juno',
   from: 'the snow house',
   trip: 'Driving to the snow house',

@@ -8,9 +8,9 @@ import { CAST } from '../cast/index.js';
 import { Table } from '../ui/table.js';
 import { traitOf, specOf } from '../ball.js';
 import { T } from '../tuning.js';
-import { PLACES, TOWNS } from '../places.js';
+import { PLACES, TOWNS, homeOf, nameOf, seasonName, seasonOf, townOf, versionsOf, inSeason } from '../places.js';
 import { behind } from '../gates.js';
-import { isOpen, HOME } from '../fares.js';
+import { isOpen } from '../fares.js';
 import { restartIn, arrived } from '../restart.js';
 import { Room, SIZES } from './room.js';
 import { RtcLink, Mail, hasRooms, canConnect, toInvite, fromInvite, worsen } from './transport.js';
@@ -25,7 +25,7 @@ const CODE = /^[A-Z]{4,5}$/, // four letters. Five: from an older server
   DIRECT = 6000; // ms to try without a detour through the server
 /** where a new room plays: here, or the last town if you are on board, in the baggage hall or in Rome */
 const roomFor = (g) =>
-  [PLACES[g.place.name]?.inside || g.place.name, g.save.at].find(
+  [inSeason(townOf(g.place.name), seasonOf(g.place.name)), homeOf(g.save)].find(
     (id) => PLACES[id] && !PLACES[id].through && id !== 'chapel',
   ) || TOWNS[0];
 export class Lobby {
@@ -180,10 +180,16 @@ export class Lobby {
       ready: !!R?.me.ready,
       phase: R?.phase || '',
       place: R?.place,
-      placeName: PLACES[R?.place]?.title || (R?.place ? 'A private place' : undefined),
+      placeName: nameOf(R?.place) || (R?.place ? 'A private place' : undefined),
       places: Object.keys(PLACES)
         .filter((id) => id !== 'chapel' && !PLACES[id].wip && !PLACES[id].through && !PLACES[id].inside)
-        .map((id) => ({ id, name: PLACES[id].title })),
+        .filter((id) => !PLACES[id].version)
+        // versions: the same place in other seasons, each with a button of its own
+        .map((id) => ({
+          id,
+          name: PLACES[id].title,
+          versions: versionsOf(id).map((v) => ({ id: v, name: seasonName(v) })),
+        })),
       mode: R?.mode,
       modes: MODES.map((id) => ({ id, name: MODE_NAMES[id] })),
       size: this.room?.size || SIZES[0],
@@ -355,6 +361,8 @@ export class Lobby {
       me: this.me(),
       made: o.host ? this.save.madeHere : [],
       place: roomFor(this.game()),
+      season: this.save.season || '',
+      seasonOf,
       load: (id) => this.load(id),
       behind,
       spare: (slot, signal, first) => {
@@ -648,7 +656,7 @@ export class Lobby {
         this.game().persist();
       }
     } else if (what === 'load') {
-      this.s.busy = `Going to ${PLACES[d.place]?.title || d.place}`;
+      this.s.busy = `Going to ${nameOf(d.place) || d.place}`;
       this.redraw();
     } else if (what === 'session') this.begin(d);
     else if (what === 'welcome') {
@@ -711,7 +719,7 @@ export class Lobby {
     const g = this.game();
     if (this.closing) return;
     if (g.mode === 'play' && g.rules.fares && !isOpen(g.save, g.place.name) && !PLACES[g.place.name].through) {
-      const to = TOWNS.includes(g.save.at) ? g.save.at : HOME;
+      const to = homeOf(g.save);
       restartIn(to) || g.travel(to, { direct: true });
     }
   }
@@ -758,7 +766,18 @@ export class Lobby {
         ${s.phase !== 'play' && s.balls.length > 1 ? `<p class="lab">Ball: ${esc(s.ball)}</p>${chips('ball', s.balls.slice(0, 12), s.balls.find((b) => b.name === s.ball)?.id)}` : ''}
         <p class="lab">Game${s.hosting ? '' : ' (host picks)'}</p>${chips('mode', s.modes, s.mode, !s.hosting)}
         ${s.hosting ? `<p class="lab">Size</p>${chips('size', s.sizes, s.size)}` : ''}
-        ${s.phase === 'play' ? '' : `<p class="lab">Place</p>${chips('place', s.places, s.place, !s.hosting)}`}
+        ${
+          s.phase === 'play'
+            ? ''
+            : `<p class="lab">Place</p>${chips(
+                'place',
+                s.places.flatMap((p) =>
+                  p.versions.length ? p.versions.map((v) => ({ id: v.id, name: `${p.name}: ${v.name}` })) : p,
+                ),
+                s.place,
+                !s.hosting,
+              )}`
+        }
         <div class="row go">${
           s.phase === 'play'
             ? `<button class="hot" data-a="close">Back</button>${s.hosting ? '<button data-a="deal">Start over</button><button data-a="stop">Back to room</button>' : ''}`

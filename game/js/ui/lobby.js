@@ -75,8 +75,18 @@ export function rooms(o) {
   const back = (t, f) => el('button.txt', { type: 'button', data: { back: '', k: 'back' }, onclick: f }, t),
     button = (k, t, f, p = {}) => el('button' + (p.hot ? '.hot' : '') + (p.big ? '.big' : ''), { type: 'button', data: { k }, disabled: p.off, autofocus: p.first, onclick: f }, t), // prettier-ignore
     why = () => S.error && el('p.why', { role: 'alert' }, S.error.replace(/\btable\b/, 'room')),
+    chip = (k, on, f) => (q) =>
+      el('button', { type: 'button', data: { k: k + q.id }, 'aria-pressed': String(q.id === on), onclick: () => f(q.id) }, q.name), // prettier-ignore
     chips = (k, name, list, on, f) =>
-      el('div.chips', { role: 'group', 'aria-label': name }, list.map((q) => el('button', { type: 'button', data: { k: k + q.id }, 'aria-pressed': String(q.id === on), onclick: () => f(q.id) }, q.name))); // prettier-ignore
+      el('div.chips', { role: 'group', 'aria-label': name }, list.map(chip(k, on, f))),
+    /** places. One with several seasons stands there once, with a button for each. not: where everybody is already */
+    placeChips = (k, name, on, f, not) =>
+      el('div.chips', { role: 'group', 'aria-label': name }, inOrder(S.places).map((q) => {
+        const l = (q.versions?.length ? q.versions : [q]).filter((v) => v.id !== not);
+        return q.versions?.length
+          ? el('span.seasons', { role: 'group', 'aria-label': q.name }, el('b', {}, q.name), l.map(chip(k, on, f)))
+          : l.map(chip(k, on, f));
+      }).flat()); // prettier-ignore
   const nameBox = (k, v, label, f) => {
     const i = el('input', { type: 'text', maxLength: 16, value: v, placeholder: label, 'aria-label': label, autocomplete: 'off', spellcheck: false, data: { k } }); // prettier-ignore
     // when the box is left too: after a redraw the browser no longer knows that something was typed
@@ -313,9 +323,9 @@ export function rooms(o) {
           el('h3', {}, 'Game'),
           S.hosting ? chips('mode', 'Game', S.modes, S.mode, (id) => act.mode(id)) : el('p.set', {}, set.join(' · ')),
           S.mode === 'top' && S.seats.some((p) => p.people.length > 1) && el('p', {}, 'Only the first player at each device plays this one.'), // prettier-ignore
-          playing && S.mode === 'free' && [el('h3', {}, 'Travel together'), el('p', {}, 'Everybody is asked first.'), chips('travel', 'Travel together', inOrder(S.places.filter((q) => q.id !== S.place)), '', (id) => act.travel(id))], // prettier-ignore
+          playing && S.mode === 'free' && [el('h3', {}, 'Travel together'), el('p', {}, 'Everybody is asked first.'), placeChips('travel', 'Travel together', '', (id) => act.travel(id), S.place)], // prettier-ignore
           playing && [el('h3', {}, 'Sound'), from(`<ul class="sets">${mixer()}</ul>`)],
-          S.hosting && !playing && [el('h3', {}, 'Place'), chips('place', 'Place', inOrder(S.places), S.place, (id) => act.place(id))], // prettier-ignore
+          S.hosting && !playing && [el('h3', {}, 'Place'), placeChips('place', 'Place', S.place, (id) => act.place(id))], // prettier-ignore
         ),
       ),
       el(

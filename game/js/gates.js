@@ -2,18 +2,22 @@
 // A place lists them in places.js (LOCAL): gates: { front: { at: [x, y, z], yaw, r, to: 'house', gate: 'front', say: 'Go inside' } }
 //   at, r   where you have to stand, and how near      yaw   how you stand when you come out of it      to, gate   the place behind it, and its door there
 // With friends online nobody goes alone: everybody has to agree first. The asking is in net/room.js (ask, answer). Mixed into Game.prototype.
-import { PLACES } from './places.js';
+import { PLACES, inSeason, nameOf, seasonOf } from './places.js';
 import { esc } from './ui.js';
 import * as Snd from './audio.js';
-/** what is behind a door, or null. Everybody asks this, the host of an online room too: only doors that are listed lead anywhere */
-export const behind = (place, gate) => {
+/** what is behind a door, or null. Everybody asks this, the host of an online room too: only doors that are listed lead anywhere.
+ *  season: the version of the snow house they were in last (places.js). A door back to a place with versions leads to that one: the mall has one
+ *  door for both. Whoever stands in a place with a season of its own goes by that */
+export const behind = (place, gate, season) => {
   // not a door but the map: 'map:perugia', asked for in the menu of the room
   const id = /^map:(\w+)$/.exec(gate)?.[1],
     P = id && Object.hasOwn(PLACES, id) && PLACES[id];
-  if (id) return P && id !== place && id !== 'chapel' && !P.wip && !P.through && !P.inside ? { to: id, gate: '', say: `Go to ${P.title}` } : null; // prettier-ignore
+  if (id) return P && id !== place && id !== 'chapel' && !P.wip && !P.through && !P.inside ? { to: id, gate: '', say: `Go to ${nameOf(id)}` } : null; // prettier-ignore
   const G = PLACES[place]?.gates,
     g = G && Object.hasOwn(G, gate) ? G[gate] : null;
-  return g && PLACES[g.to]?.gates?.[g.gate] ? { to: g.to, gate: g.gate, say: g.say } : null;
+  if (!g) return null;
+  const to = inSeason(g.to, seasonOf(place) || season);
+  return PLACES[to]?.gates?.[g.gate] ? { to, gate: g.gate, say: g.say } : null;
 };
 export const Gates = {
   /** the door you stand at. Not in the middle of a match or a run, and not while your ball is still out there */
@@ -35,7 +39,7 @@ export const Gates = {
     const R = this.net?.room,
       d = R?.door;
     if (!d) return null;
-    return { ...d, mine: d.yes.includes(R.slot), say: behind(this.place.name, d.from)?.say || 'Go through' };
+    return { ...d, mine: d.yes.includes(R.slot), say: behind(this.place.name, d.from, R.season)?.say || 'Go through' };
   },
   gateHint() {
     if (this.gateVote()) return '';
@@ -59,7 +63,7 @@ export const Gates = {
     return true;
   },
   gateGo(id) {
-    const g = behind(this.place.name, id);
+    const g = behind(this.place.name, id, this.save.season);
     if (!g) return;
     Snd.sfx.click?.();
     this.travel(g.to, { direct: true, gate: g.gate });

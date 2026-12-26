@@ -1,4 +1,5 @@
 // Rome. You can throw, but not where a guard can see it. Somebody promised a ball it could live here.
+import { homeOf } from './places.js';
 import { THREE } from './render.js';
 import { newActor } from './anim/pick.js';
 import * as Snd from './audio.js';
@@ -389,7 +390,7 @@ export class Chapel {
     }
   }
   /** out of the door. Without a ball there is nothing to come back for */
-  leave(to = this.g.you.data ? 'chapel' : this.g.save.at || 'valparaiso') {
+  leave(to = this.g.you.data ? 'chapel' : homeOf(this.g.save)) {
     if (this.left) return;
     this.left = 1;
     this.g.travel(to);
@@ -454,7 +455,7 @@ export class Chapel {
     g.ui.chase('');
     g.openSheet(
       `<div><h2>Thrown out</h2><p>You still have ${esc(g.you.data?.name || 'everybody')}</p><div class="row"><button class="hot" data-a="again">Try again</button><button data-a="home">Leave</button></div></div>`,
-      { again: () => this.leave(), home: () => this.leave(g.save.at || 'valparaiso') },
+      { again: () => this.leave(), home: () => this.leave(homeOf(g.save)) },
     );
   }
 }

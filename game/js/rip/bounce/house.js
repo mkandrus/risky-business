@@ -72,23 +72,42 @@ const still = ({ out, at: [x, y, z], yaw }) => {
   }
   return Object.assign(Object.create(Object.getPrototypeOf(out)), out, { geo, col: [], more: [] });
 };
-let made = null;
-async function plan() {
-  if (made) return made;
-  const [{ furnish, SURF: HIS }, { placeOf }] = await Promise.all([
+const made = {};
+/** summer: the house on Tandrus Day */
+async function plan(summer) {
+  if (made[summer]) return made[summer];
+  const [{ furnish, SURF: HIS }, { placeOf }, { season }, { dressUp, NAMES: PARTY }] = await Promise.all([
     import('../home/rooms.js'),
     import('../../map/core.js'),
+    import('../home/kit.js'),
+    import('./house-summer.js'),
   ]);
-  const { rooms: R } = furnish(),
-    outs = Object.values(R).flatMap((q) => [q.shell, ...q.things, ...q.live.map(still)]),
-    surf = { ...MORE, ...HIS, ...SURF, ground: { label: 'the floor', mat: 'planks', call: false } };
-  return (made = {
+  season.summer = summer;
+  const { rooms: R } = furnish();
+  season.summer = false;
+  if (summer) dressUp(R);
+  const outs = Object.values(R).flatMap((q) => [q.shell, ...q.things, ...q.live.map(still)]),
+    surf = {
+      ...MORE,
+      ...HIS,
+      ...SURF,
+      ...(summer && { ...PARTY, hearth: call('the empty hearth', 'stone', 3) }),
+      ground: { label: 'the floor', mat: 'planks', call: false },
+    };
+  return (made[summer] = {
     R,
     outs,
-    build: () => finish(placeOf({ id: 'house', surf, light: { sun: [-24, 58] } }, outs), outs),
+    build: () =>
+      finish(
+        placeOf({ id: summer ? 'summerhouse' : 'house', surf, light: { sun: [-24, 58] } }, outs),
+        outs,
+        summer && new Set(Object.keys(PARTY)),
+      ),
   });
 }
-function finish(place, outs) {
+/** own: names that pieces bring along themselves */
+function finish(place, outs, own) {
+  place.like = 'house'; // for the names of its pieces
   // his fireplace is one plain block. Here the hollow with the fire in it is open: two sides and what lies over them
   const i = place.col.findIndex((c) => c.of === 'living 2' && c.t === 'box' && c.h[0] > 0.9),
     [x, y, z] = place.col[i].c,
@@ -105,7 +124,7 @@ function finish(place, outs) {
   for (const c of [...place.col, ...place.more]) {
     if (c.t === 'cup') continue;
     const n = NAMES.find(([, a, b]) => c.c.every((v, i) => v >= a[i] && v <= b[i]));
-    if (n && (n[0] === 'cellar' || !FIXED.has(c.s))) c.s = n[0];
+    if (n && (n[0] === 'cellar' || (!FIXED.has(c.s) && !(own && own.has(c.s))))) c.s = n[0];
   }
   place.holds = [];
   return settle(name(place));
@@ -196,19 +215,34 @@ export const cf = town({
     ['h8', 'Upstairs: squeak the rubber duck', { hits: ['duck'] }, 4],
   ],
 });
-export default {
+const { hearth: _h, fireplace: _f, ...ride } = cf.ride;
+/** the same house when it is Tandrus Day in the garden (../../../wedding/). For balls, marks and dares it is the same place: `version`, js/places.js */
+const warm = {
+  ...cf,
+  id: 'summerhouse',
+  version: 'house',
+  yard: 'wedding',
+  arrive: 'Shoes off. Everybody else is in the garden.',
+  blurb: 'Quiet and cool, with the whole party outside the windows.',
+  gates: Object.fromEntries(Object.entries(cf.gates).map(([k, g]) => [k, { ...g, to: 'wedding' }])),
+  ride, // nothing burns
+  dares: cf.dares.map((d) => (d[0] === 'h6' ? [d[0], 'Off the fireplace', ...d.slice(2)] : d)),
+};
+const build = (cf, summer) => ({
   ...cf,
   async make() {
-    const q = await plan(),
+    const q = await plan(summer),
       place = q.build();
-    Object.defineProperties(place, { outs: { value: q.outs }, doc: { value: { id: 'house' } } });
+    Object.defineProperties(place, { outs: { value: q.outs }, doc: { value: { id: cf.id } } });
     return place;
   },
   async bring(R, id, look, on = () => {}) {
-    const q = await plan();
-    made = null; // draw.js takes the pieces apart as it goes
+    const q = await plan(summer);
+    delete made[summer]; // draw.js takes the pieces apart as it goes
     on(0.3);
     const { showHouse } = await import('./house-show.js');
-    return showHouse(R, q, on);
+    return showHouse(R, q, on, summer);
   },
-};
+});
+export const summerhouse = build(warm, true);
+export default build(cf, false);

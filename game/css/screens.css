@@ -141,6 +141,9 @@ button[role=switch]:focus-visible::before,.pad #sheet button[role=switch]:focus:
 .lineup .top{display:flex;gap:1rem;align-items:center;margin-bottom:.45rem}
 .chips{display:flex;flex-wrap:wrap;gap:.35rem 1.5rem}
 .chips button{min-height:2.6rem;padding:.4rem .7rem .45rem .8rem;font-size:var(--t0)}
+/* one place in several seasons: its name once, and a small button for each */
+.chips .seasons{display:inline-flex;flex-wrap:wrap;align-items:center;gap:.35rem .9rem}.chips .seasons b{font:400 1.05rem/1.2 var(--show)}
+.trips .seasons{display:flex;flex-wrap:wrap;gap:.3rem .9rem;margin:0 0 .4rem .2rem}.trips .seasons button{min-height:2.4rem;padding:.3rem .7rem .36rem .8rem;font-size:1rem}
 .chips [data-ball]{display:inline-flex;align-items:center;gap:.4rem}.chips [data-ball] img{width:2rem;height:2rem;margin:-.3rem 0}
 /* how somebody likes to play: a note that hangs from its button, over whatever is below */
 .lineup li{position:relative}

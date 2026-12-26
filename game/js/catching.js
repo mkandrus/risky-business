@@ -1,5 +1,6 @@
 // Getting under the ball, catching it, what the throw was worth, and how close the two of you become (or how it leaves).
 // Mixed into Game.prototype by game.js, so `this` is the game.
+import { homeOf } from './places.js';
 import { parent, missBy, nearMiss, shout } from './parts.js';
 import { THREE } from './render.js';
 import { sentence, risk, FLAIR } from './shots.js';
@@ -378,7 +379,7 @@ export const Catching = {
         go: () => {
           if (!this.save.balls.some((b) => b.state === 'pocket') && this.save.coins < 1) this.save.coins = 1;
           this.persist();
-          this.travel(this.save.at || 'valparaiso');
+          this.travel(homeOf(this.save));
         },
       },
     );

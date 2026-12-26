@@ -188,7 +188,7 @@ export const Relics = {
         up.met = 1;
         this.ui.say(up.d.name, `So it's you. You bounce the way I did.`, 5);
         this.quiet(me, 'parent', `You brought ${me.name} to meet ${up.d.name}.`);
-        this.wishEvent(me, { type: 'near', what: 'parent', id: up.d.id, place: this.place.name });
+        this.wishEvent(me, { type: 'near', what: 'parent', id: up.d.id, place: this.placeId });
       }
     } else this.meetT1 = 0;
     this.relicNear = this.you.st === 'hand' || !this.you.data ? best : null;

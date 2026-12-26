@@ -1,6 +1,7 @@
 // Freeplay has a save of its own: whatever happens in it, the real one only hears about names, characters and settings
 import assert from 'node:assert/strict';
 import { fresh } from '../game/js/saves.js';
+import { homeOf } from '../game/js/places.js';
 import { family } from '../game/js/balls/family.js';
 import { freeSave, bringBack } from '../game/js/freeplay.js';
 const ball = (id, o) => ({
@@ -52,4 +53,11 @@ assert(!real.freeplay);
 /* somebody who has nothing yet, or whose picked ball is gone */
 assert(freeSave(fresh()).cur.startsWith('fam-'));
 assert.equal(freeSave(real, { ball: 'gone' }).cur, 'b');
+/* the season of the snow house is picked with it, remembered with it, and your own story stays in the season it was */
+const h = { ...fresh(), at: 'snowhouse', season: 'snowhouse' },
+  f = freeSave(h, { at: 'snowhouse', season: 'wedding' });
+assert.equal(homeOf(f), 'wedding');
+bringBack(f, h);
+assert(h.freeplay.season === 'wedding' && h.freeplay.at === 'snowhouse' && homeOf(h) === 'snowhouse');
+assert.equal(homeOf(freeSave({ ...h, season: 'wedding' })), 'wedding', 'several people: where you are');
 console.log('FREEPLAY OK');

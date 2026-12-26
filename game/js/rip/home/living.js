@@ -1,7 +1,7 @@
 // The living room: the bowl stands in its middle, so everything keeps 3.2 m away from there.
 import { over, SPOTS } from './plan.js';
 import { TURN, carved } from './shell.js';
-import { B, Q, hard, WOOD, sofa, pew, table, roundTable, chest, glassCase, small, books, framed, wreath, garland, candle, potted, lantern, rug, spot, cushion, rbox, pic, tone, dice } from './kit.js'; // prettier-ignore
+import { season, B, Q, hard, WOOD, sofa, pew, table, roundTable, chest, glassCase, small, books, framed, wreath, garland, candle, potted, lantern, rug, spot, cushion, rbox, pic, tone, dice } from './kit.js'; // prettier-ignore
 const { PI, atan2, sin, cos } = Math;
 const GOLD = '#c99a4a',
   RED = '#c8402f',
@@ -48,12 +48,15 @@ function fireplace(o) {
   B(o, [-W, 0, 0.03], [W, 0.05, z], '#5c4540');
   for (let i = 0; i < 4; i++)
     B(o, [-W, oh - 0.045 - i * 0.032, z - 0.03], [W, oh - 0.028 - i * 0.032, z - 0.012], '#38323c');
-  for (const [x, y, zz, a] of [[-0.14, 0.09, 0.18, 0.12], [0.16, 0.09, 0.16, -0.1], [0.02, 0.15, 0.15, 0.25]]) o.in(x, y, zz, 0, (q) => q.rod([-0.22, -a * 0.12, 0], [0.22, a * 0.12, 0], 0.042, { ...Q, c: '#7a4a36', seg: 8 })); // prettier-ignore
-  for (let i = 0; i < 9; i++) (o.flames ||= []).push([...o.P(-0.3 + i * 0.075, 0.1 + (i % 3) * 0.03, 0.15 + (i % 2) * 0.05), i % 2 ? 0.2 : i % 4 ? 0.28 : 0.34]); // prettier-ignore
-  // its light on the stone before it
-  o.poly([[-0.62, 0.021, d + 0.12], [-0.75, 0.021, d + 0.75], [0.75, 0.021, d + 0.75], [0.62, 0.021, d + 0.12]], { m: 'beam', s: null, c: '#7a3f20' }); // prettier-ignore
+  if (!season.summer) burn(o, d);
   B(o, [-w / 2 + 0.05, 0, d], [w / 2 - 0.05, 0.02, d + 0.1], tone(c, -0.1));
   hard(o, [-w / 2, 0, 0], [w / 2, h, d + 0.05]);
+}
+/** logs, flames, and their light on the stone before them */
+function burn(o, d) {
+  for (const [x, y, zz, a] of [[-0.14, 0.09, 0.18, 0.12], [0.16, 0.09, 0.16, -0.1], [0.02, 0.15, 0.15, 0.25]]) o.in(x, y, zz, 0, (q) => q.rod([-0.22, -a * 0.12, 0], [0.22, a * 0.12, 0], 0.042, { ...Q, c: '#7a4a36', seg: 8 })); // prettier-ignore
+  for (let i = 0; i < 9; i++) (o.flames ||= []).push([...o.P(-0.3 + i * 0.075, 0.1 + (i % 3) * 0.03, 0.15 + (i % 2) * 0.05), i % 2 ? 0.2 : i % 4 ? 0.28 : 0.34]); // prettier-ignore
+  o.poly([[-0.62, 0.021, d + 0.12], [-0.75, 0.021, d + 0.75], [0.75, 0.021, d + 0.75], [0.62, 0.021, d + 0.12]], { m: 'beam', s: null, c: '#7a3f20' }); // prettier-ignore
 }
 function mantel(o) {
   framed(o, 'nest', 0, 0.5, 0.92, 0.62, { c: '#5d6472', mat: 0.04, part: [0, 0.24, 1, 0.8] });

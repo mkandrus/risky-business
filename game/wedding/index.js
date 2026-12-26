@@ -5,15 +5,18 @@ import { EDGE, LOW, S } from './plan.js';
 import { locals } from './parts/people.js';
 import { dares, ride, said } from './parts/play.js';
 const [old] = snow,
-  // what is about snow, winter or the way into the house stays there: from inside, the doors lead back to the snow house
-  { dares: _d, locals: _l, digs: _g, ride: _r, said: _s, lost: _o, skins: _k, dress: _t, gates: _w, snowlight: _i, ambient: _a, ...same } = old, // prettier-ignore
+  // what is about snow or winter stays there
+  { dares: _d, locals: _l, digs: _g, ride: _r, said: _s, lost: _o, skins: _k, dress: _t, gates, snowlight: _i, ambient: _a, ...same } = old, // prettier-ignore
   /** one tree stands in the old way from the terrace to the lawn */
   doors = old.doors.map((d) => (d[0] === 'terrace' && d[2] === 'lawn' ? ['terrace', S([11.6, 8.0]), 'lawn', S([14.2, 8.0])] : d)); // prettier-ignore
+// Not a town of its own but the snow house in another season (`version`): one card in every list, one place for balls, and a small extra price in
+// Adventure. How that works: js/places.js, docs/levels/house.md
 export default [
   {
     ...same,
     id: 'wedding',
-    wip: 1,
+    version: 'snowhouse',
+    season: 'Tandrus Day',
     title: 'Tandrus Day',
     scout: 'juno',
     from: 'the wedding',
@@ -43,6 +46,10 @@ export default [
         ...S([[-3.55, 8.2, 0.35, 10.6]]).map((q) => [...q, 'pave']),
       ],
     },
+    /** the same doors and the same van. The house behind them is in its summer version too: js/rip/bounce/house-summer.js */
+    gates: Object.fromEntries(
+      Object.entries(gates).map(([k, g]) => [k, g.to === 'house' ? { ...g, to: 'summerhouse' } : g]),
+    ),
     walk: walker(),
     edge: EDGE,
     low: LOW, // the deepest floor, for tools/level.mjs

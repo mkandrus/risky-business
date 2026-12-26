@@ -380,6 +380,9 @@ export class Party {
         people: this.o.people?.(n),
       },
       behind: this.o.behind,
+      seasonOf: this.o.seasonOf,
+      season: this.o.season,
+      place: this.o.place,
       load: async () => {
         await this.o.slow?.(n); // a slow computer
         return {

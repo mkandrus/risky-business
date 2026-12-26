@@ -4,6 +4,9 @@ import { tone, mix, dice, lin } from '../../map/shape.js';
 import { pic, place } from './sheet.js';
 const { PI, sin, cos, abs, max, min, round, hypot, sign, sqrt } = Math;
 const Q = { m: 'wall', s: null };
+/** Risky Business has this house in two seasons. summer: no fires, no lights or red bows in the green, linen instead of tartan (bounce/house-summer.js) */
+export const season = { summer: false };
+const PLAIN = { tartan: '#efe3cb', tartan2: '#a9bfa0' };
 /** columns of Ry*Rx*Rz, as shape.js turns a box */
 const turn = ([y, x, z]) => {
   const a = cos(x), b = sin(x), c = cos(y), d = sin(y), e = cos(z), f = sin(z); // prettier-ignore
@@ -14,6 +17,7 @@ const turn = ([y, x, z]) => {
  * It is solid as a plain box, unless s is null
  */
 export function rbox(out, c, size, r, o = {}) {
+  if (season.summer && PLAIN[o.pic]) o = { ...o, c: PLAIN[o.pic], pic: undefined };
   const q = out.o({ m: 'soft', ...o }),
     h = size.map((v) => v / 2),
     R = min(r, ...h),
@@ -105,6 +109,7 @@ export const WOOD = {
   white: '#fff6e6',
 };
 export const GREENS = ['#54764a', '#6b8b52', '#46684c', '#7c9a5c'];
+const EUCALYPTUS = ['#86a58c', '#9db89a', '#6f9480', '#b3c6a4'];
 const BLACK = WOOD.black;
 // ---------- soft things
 /** a loose cushion that leans back. pic: a pattern from the sheet instead of a colour */
@@ -320,6 +325,7 @@ const blade = (o, x, y, z, a, l, w, c, lift = 0.02) => {
 };
 /** a green wreath on a wall. bow: its colour, or 0 */
 export function wreath(o, x, y, z, r, { bow = '#c8402f', seed = 2, square = 0 } = {}) {
+  if (season.summer) bow = 0;
   const e = dice(seed),
     n = round(16 + r * 110);
   for (let ring = 0; ring < 3; ring++)
@@ -327,11 +333,11 @@ export function wreath(o, x, y, z, r, { bow = '#c8402f', seed = 2, square = 0 } 
       const a = (i / n) * PI * 2 + ring * 0.2,
         q = square ? 1 / max(abs(cos(a)), abs(sin(a))) : 1,
         R = r * (0.7 + ring * 0.1) * q;
-      blade(o, x + cos(a) * R, y + sin(a) * R, z + ring * 0.012, a + 1.1 + e.in(-0.7, 0.7) - (ring === 0 ? 1.9 : 0), r * e.in(0.34, 0.5), max(r * 0.075, 0.016), e.of(GREENS), 0.03); // prettier-ignore
+      blade(o, x + cos(a) * R, y + sin(a) * R, z + ring * 0.012, a + 1.1 + e.in(-0.7, 0.7) - (ring === 0 ? 1.9 : 0), r * e.in(0.34, 0.5), max(r * 0.075, 0.016), e.of(season.summer ? EUCALYPTUS : GREENS), 0.03); // prettier-ignore
     }
   for (let i = 0; i < 7; i++) {
     const a = (i / 7) * PI * 2 + 0.4;
-    o.ball([x + cos(a) * r * 0.82, y + sin(a) * r * 0.82, z + 0.05], r * 0.045, { m: 'prop', s: null, c: '#d23f34', seg: 6, rings: 4 }); // prettier-ignore
+    o.ball([x + cos(a) * r * 0.82, y + sin(a) * r * 0.82, z + 0.05], r * 0.045, { m: 'prop', s: null, c: season.summer ? ['#fff1d6', '#f2b33d', '#e8809c'][i % 3] : '#d23f34', seg: 6, rings: 4 }); // prettier-ignore
   }
   if (!bow) return;
   const by = y - r * 0.82;
@@ -343,6 +349,7 @@ export function wreath(o, x, y, z, r, { bow = '#c8402f', seed = 2, square = 0 } 
 }
 /** leaves and small lights along a line of points [x, y, z]. lie: it lies on something, else it hangs flat before a wall */
 export function garland(o, P, { seed = 3, lights = 1, k = 1, lie = 0 } = {}) {
+  if (season.summer) lights = 0;
   const e = dice(seed);
   for (let i = 0; i < P.length - 1; i++) {
     const a = P[i], b = P[i + 1], L = hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]), n = round(L * 34); // prettier-ignore
@@ -350,7 +357,7 @@ export function garland(o, P, { seed = 3, lights = 1, k = 1, lie = 0 } = {}) {
       const t = (j + e()) / n,
         p = a.map((v, q) => v + (b[q] - v) * t),
         w = Math.atan2(b[1] - a[1], b[0] - a[0]) + (e() < 0.5 ? 1 : -1) * e.in(0.3, 1.5) + (lie && e() < 0.3 ? PI : 0);
-      blade(o, p[0], p[1] + (lie ? 0.03 : 0), p[2] + e.in(0, 0.05), lie ? abs(w % PI) * 0.8 + 0.2 : w, 0.1 * k * e.in(0.8, 1.3), 0.018 * k, e.of(GREENS), 0.025); // prettier-ignore
+      blade(o, p[0], p[1] + (lie ? 0.03 : 0), p[2] + e.in(0, 0.05), lie ? abs(w % PI) * 0.8 + 0.2 : w, 0.1 * k * e.in(0.8, 1.3), (season.summer ? 0.026 : 0.018) * k, e.of(season.summer ? EUCALYPTUS : GREENS), 0.025); // prettier-ignore
     }
     if (lights)
       for (let j = 0; j < L * 6; j++) {

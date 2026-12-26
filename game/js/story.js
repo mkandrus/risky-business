@@ -7,7 +7,7 @@ import { BallMesh, traitOf } from './ball.js';
 import { sentence } from './shots.js';
 import { Danger, Spot, Aim, dangerWord, dangerStep } from './danger.js';
 import { level } from './ui.js';
-import { PLACES } from './places.js';
+import { PLACES, sameAs, townOf } from './places.js';
 import { dreamUp, dreamOf, met, notYetDone, isRelic } from './secrets.js';
 import { story } from './goodbyes.js';
 import { solve } from './shots.js';
@@ -93,7 +93,7 @@ export const Story = {
     if (k.st === 'loose' && !e.m) k.landed = true;
     if (!this.rules.story || !k.human || !k.data || e.v < 0.8) return;
     const s = storyOf(k.data),
-      id = this.place.name,
+      id = this.placeId,
       been = countries(k.data).length,
       today = new Date().toDateString();
     s.bounces++;
@@ -146,16 +146,16 @@ export const Story = {
     }
     s.top = Math.max(s.top || 0, danger);
     if (ok) {
-      if (s.places[this.place.name]) s.places[this.place.name].landed++;
+      if (s.places[this.placeId]) s.places[this.placeId].landed++;
       if (danger >= 1.5) {
-        const same = s.shots.find((q) => q.t === t && q.place === this.place.name);
+        const same = s.shots.find((q) => q.t === t && q.place === this.placeId);
         if (!same)
           s.shots.push({
             t,
             h: did.into ? null : did.hits.slice(0, 4),
             danger,
             style,
-            place: this.place.name,
+            place: this.placeId,
             at: Date.now(),
           });
         else if (danger > same.danger) Object.assign(same, { danger, at: Date.now() });
@@ -179,7 +179,7 @@ export const Story = {
       s.risk += risk;
       s.top = Math.max(s.top || 0, BRAVE);
     }
-    s.close = [...s.close, { t, place: this.place.name, at: Date.now() }].slice(-8);
+    s.close = [...s.close, { t, place: this.placeId, at: Date.now() }].slice(-8);
   },
   /** one thing at a time, when nothing else is going on: you got closer, it let something slip, it told you its dream */
   tellStep(dt, k) {
@@ -237,7 +237,7 @@ export const Story = {
       s.hint = s.secret.hints[said];
       this.ui.say(`About ${d.name}`, s.hint, 6);
     } else if (!d.dream && s.secret && said >= 2 && !untold(d).length) {
-      d.wish = notYetDone(s.secret, d, this.place.name);
+      d.wish = notYetDone(s.secret, d, this.placeId);
       d.dream = d.wish.cost || 'wish';
       this.markPlace('told', d);
       this.ui.stamp(d.name, 'is telling you something', 'good', 3);
@@ -261,7 +261,7 @@ export const Story = {
       here = [...new Set(this.place.col.map((c) => c.s))],
       up = d.parent && this.save.balls.find((b) => b.id === d.parent.id && isRelic(b));
     return {
-      place: this.place.name,
+      place: this.placeId,
       surf: this.phys.surf,
       here,
       moving: (cf.moving || []).filter((m) => this.phys.surf[m]?.call),
@@ -282,7 +282,7 @@ export const Story = {
         .filter((b) => b !== d && b.state === 'pocket')
         .map((b) => (b.wish || b.story?.secret)?.key),
       T = this.trying;
-    if (T?.d !== d || T.place !== this.place.name) {
+    if (T?.d !== d || T.place !== this.placeId) {
       const w = dreamUp(d, this.dreamWorld(d), { taken });
       if (!w.prove) return void (s.secret = w);
       const c = {
@@ -299,7 +299,7 @@ export const Story = {
       const spots = [...this.cf.spots, ...this.cf.homes]
         .slice(0, 5)
         .map(([x, z, f = 0]) => ({ x, y: this.phys.ground(x, f + 1.5, z), z }));
-      this.trying = { d, w, c, spots, place: this.place.name };
+      this.trying = { d, w, c, spots, place: this.placeId };
       return;
     }
     if (!T.gen) {
@@ -323,7 +323,7 @@ export const Story = {
   /** something happened that a dream might have been waiting for */
   wishEvent(d, e) {
     if (!this.rules.story || !d || !d.dream || d.dreamed || d.house) return;
-    if (met(dreamOf(d), { place: this.place.name, ...e })) this.dreamTrue(d);
+    if (met(dreamOf(d), { place: this.placeId, ...e })) this.dreamTrue(d);
   },
   wishShot(k, did) {
     const d = k.data;
@@ -345,7 +345,7 @@ export const Story = {
     });
     if (
       !d.dreamed &&
-      (!w.place || w.place === this.place.name) &&
+      (!w.place || w.place === this.placeId) &&
       ['touch', 'far', 'pair', 'steps', 'again', 'count', 'high'].includes(w.deed)
     )
       s.tries = (s.tries || 0) + 1;
@@ -365,9 +365,9 @@ export const Story = {
   /** back at the machine it came from */
   homeStep() {
     const d = this.you.data;
-    if (!d?.born || d.born !== this.place.name || d.house || this.you.st !== 'hand' || !this.nearDisp()) return;
+    if (!d?.born || d.born !== this.placeId || d.house || this.you.st !== 'hand' || !this.nearDisp()) return;
     const s = storyOf(d);
-    this.wishEvent(d, { type: 'near', what: 'machine', place: this.place.name });
+    this.wishEvent(d, { type: 'near', what: 'machine', place: this.placeId });
     if (countries(d).length < 2 || s.home) return;
     s.home = 1;
     this.quiet(d, 'home', `You took ${d.name} back to its machine.`);
@@ -377,9 +377,9 @@ export const Story = {
   quiet(d, kind, t) {
     if (!this.rules.story || !d || d.house) return;
     const s = storyOf(d),
-      key = ['found', 'walk'].includes(kind) ? `${kind}@${this.place.name}` : kind;
+      key = ['found', 'walk'].includes(kind) ? `${kind}@${this.placeId}` : kind;
     if ((s.quiet ||= {})[key]) return;
-    s.quiet[key] = { t, place: this.place.name, at: Date.now() };
+    s.quiet[key] = { t, place: this.placeId, at: Date.now() };
     grow(d, { known: 4 });
     setTimeout(() => this.ui.stamp('You two', t, 'good', 2.8), 700);
     this.persist();
@@ -407,7 +407,7 @@ export const Story = {
     return story(d, {
       how,
       /* a ball you gave up on is wherever you left it */
-      place: how === 'abandoned' ? d.lostAt : this.place.name,
+      place: how === 'abandoned' ? d.lostAt : this.placeId,
       dream: w && !gift ? w.t : null,
       gift,
       heard: this.heard(),
@@ -446,7 +446,7 @@ export const Story = {
     if (s.pic || (this.photoT = (this.photoT || 0) + (this.rdt || 0)) < 1.5) return;
     this.photoT = 0;
     s.pic = this.portrait(k);
-    s.picAt = this.place.name;
+    s.picAt = this.placeId;
     this.persist();
   },
   /** you from the front, close enough to see the ball. The player never sees the camera move */
@@ -480,7 +480,7 @@ export const Story = {
   // ---------- balls that wait in a town ----------
   /** balls that don't know you yet stay behind when you go somewhere else. Not one from the machine at a station: it is on its way already */
   strangers(to) {
-    return !this.rules.shy || PLACES[this.place.name]?.through || to === 'chapel' || to === this.save.at
+    return !this.rules.shy || PLACES[this.place.name]?.through || to === 'chapel' || townOf(to) === this.save.at
       ? []
       : inBag(this.save).filter((b) => !knows(b));
   },
@@ -498,7 +498,7 @@ export const Story = {
   /** at: where it lies, if that isn't under your feet */
   leaveBall(d, at) {
     const p = this.you.a.pos,
-      here = this.place.name === this.save.at,
+      here = this.placeId === this.save.at,
       s = this.cf.start[0];
     d.state = 'left';
     d.left = Date.now();
@@ -506,6 +506,7 @@ export const Story = {
     d.wait = {
       at: this.save.at,
       p: at || (here ? this.offRoad([p.x, this.phys.ground(p.x, p.y + 0.5, p.z, 0, 'crew'), p.z]) : null),
+      ...(here && this.place.name !== this.placeId && { in: this.place.name }), // the season it was put down in
       fresh: true, // nobody has had the time to pick it up before your next trip: transit/baggage.js
     };
     if (this.you.data !== d) return;
@@ -550,6 +551,22 @@ export const Story = {
       }
     this.waiting = (this.waiting || []).filter((w) => !w.off);
   },
+  /** where it lies. In another season something may stand on that spot: then as near to it as anybody can walk, or null */
+  waitAt({ p, at, in: was = at }) {
+    if (was === this.place.name || sameAs(was) !== this.placeId) return p;
+    for (let i = 0; i < 60; i++) {
+      const a = i * 2.4,
+        r = 0.55 * Math.sqrt(i),
+        x = p[0] + Math.cos(a) * r,
+        z = p[2] + Math.sin(a) * r,
+        y = this.phys.ground(x, p[1] + 0.9, z, 0, 'crew'),
+        q = { x, y, z };
+      if (!(Math.abs(y - p[1]) < 0.8)) continue;
+      this.cf.walk(q);
+      if (Math.hypot(q.x - x, q.z - z) < 0.05 && [0.35, 0.9, 1.5].every((h) => this.phys.near(x, y + h, z, 0, 'feet').d > 0.26)) return [x, y, z]; // prettier-ignore
+    }
+    return null;
+  },
   /** once per visit: put them out where you left them. Not the ones somebody moved this time (away, decided on
    *  the way here: transit/baggage.js), nor the ones a station keeps in its lost property (office) */
   waitSet(just) {
@@ -559,12 +576,13 @@ export const Story = {
     const here = just
       ? [just]
       : this.save.balls.filter(
-          (b) => b.state === 'left' && b.wait?.at === this.place.name && !b.wait.away && !b.wait.office,
+          (b) => b.state === 'left' && sameAs(b.wait?.at) === this.placeId && !b.wait.away && !b.wait.office,
         );
     here.forEach((d, i) => {
       const r = traitOf(d).r,
         s = this.cf.start[0],
-        q = d.wait.p || [s[0], this.phys.ground(s[0], 1.5, s[1], 0, 'crew'), s[1]],
+        start = [s[0], this.phys.ground(s[0], 1.5, s[1], 0, 'crew'), s[1]],
+        q = (d.wait.p && this.waitAt(d.wait)) || start,
         a = i * 2.4,
         p = V(q[0] + Math.cos(a) * 0.13 * i, q[1] + r, q[2] + Math.sin(a) * 0.13 * i),
         ball = new BallMesh(this.R, d);
@@ -614,7 +632,7 @@ export const Story = {
     if (trip) {
       d.bond += 3;
       this.closeCall(d, 'You left it behind, came back, and it was still there');
-      storyOf(d).waited = this.place.name;
+      storyOf(d).waited = this.placeId;
       this.markPlace('left', d);
       this.quiet(d, 'waited', `You came back for ${d.name}.`);
     }
@@ -634,4 +652,5 @@ export const Story = {
     return (this.waiting || []).find((w) => Math.hypot(p.x - w.p.x, p.y - w.p.y, p.z - w.p.z) < 4.5) || null;
   },
 };
-export const placeName = (id) => PLACES[id]?.title || 'somewhere';
+/** the same name in every season */
+export const placeName = (id) => PLACES[sameAs(id)]?.title || 'somewhere';

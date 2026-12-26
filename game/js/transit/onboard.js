@@ -1,7 +1,7 @@
 // On board: a ride between two stations, played. People get on and off, a guard looks up now and then, the floor pulls at the ball, and there is a
 // short list of petty things to do. Who and what: makeRide in ride.js. The vehicle: lines.js. Made by Game when the place is a line, as `transit`.
 import { THREE } from '../render.js';
-import { PLACES } from '../places.js';
+import { PLACES, nameOf, townOf } from '../places.js';
 import * as Snd from '../audio.js';
 import { T } from '../tuning.js';
 import { esc } from '../ui.js';
@@ -786,10 +786,10 @@ export const Transit = {
   depart(to, pack = () => {}) {
     const city = this.save.at,
       go = (id) => (pack(), this.travel(id));
-    if (!LINES[city] || to === 'chapel' || PLACES[to]?.through || this.transit || !this.rules.journeys || this.match || to === city) return go(to);
+    if (!LINES[city] || to === 'chapel' || PLACES[to]?.through || this.transit || !this.rules.journeys || this.match || townOf(to) === city) return go(to);
     const N = LINES[city];
     this.openSheet(
-      `<div><h2>To ${esc(PLACES[to].title)}</h2><p>${esc(N.from)} to ${esc(N.to)}, and then ${esc(N.then)}.</p><div class="row"><button class="hot" data-a="ride" autofocus>${esc(N.board)}</button><button data-a="skip">Skip to the airport</button></div><button class="txt" data-a="close">Stay a bit</button></div>`,
+      `<div><h2>To ${esc(nameOf(to))}</h2><p>${esc(N.from)} to ${esc(N.to)}, and then ${esc(N.then)}.</p><div class="row"><button class="hot" data-a="ride" autofocus>${esc(N.board)}</button><button data-a="skip">Skip to the airport</button></div><button class="txt" data-a="close">Stay a bit</button></div>`,
       {
         ride: () => {
           next = { city, to, seed: 1 + Math.floor(Math.random() * 1e6) };
