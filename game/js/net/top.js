@@ -2,7 +2,7 @@
 // from, and has two minutes to do it. Part of the shared rules (rules.js): confirmed ticks, JSON state, no local anything.
 // Style is risk() in shots.js. The danger of losing the ball (danger.js) is left out: it guesses with many imagined throws, which
 // use Math.random and the world as it is drawn right now, so two computers would not get the same number.
-import { risk } from '../shots.js';
+import { risk, FLOOR } from '../shots.js';
 import { useOf } from '../sim/loan.js';
 import { MAXP, MOVE, BALL } from '../sim/state.js';
 /** in ticks, 60 a second */
@@ -105,22 +105,25 @@ export function thrown(r, k, e) {
 }
 /** what a thrown ball has touched, so that a shot nobody called still has a name */
 export function touched(r, shot, e) {
-  if (shot.due !== 'set' || e.v < 0.5) return;
+  if (shot.due !== 'set' || shot.call || e.v < 2) return; // it only grazed it
   const last = shot.lastHit;
   if (last && last[0] === e.s && e.t - last[1] < 0.05) return;
   shot.lastHit = [e.s, e.t];
-  if (shot.hits.length < 5 && r.o.surf[e.s]?.call) shot.hits.push(e.s);
+  // only what is worth aiming at. The ground, a rail, a passer-by: that just happens, and nobody has to copy it
+  const q = r.o.surf[e.s];
+  if (shot.hits.length < 3 && q?.call && !q.shy && !FLOOR(e.s) && shot.hits.at(-1) !== e.s) shot.hits.push(e.s);
 }
 /** caught cleanly: the shot it turned out to be */
-export function caught(shot, e) {
+export function caught(shot) {
   if (shot.due !== 'set' || !shot.hits.length) return;
   shot.got = {
     hits: [...shot.hits],
     into: null,
     back: shot.back,
-    spin: shot.spin,
-    air: false, // nobody said so: it would be worth more than the same shot called, and harder to do for the others
-    jump: !!e.air,
+    // you turn, jump and catch early without meaning to. It counts when you say so first
+    spin: false,
+    air: false,
+    jump: false,
     sac: false,
   };
 }
@@ -133,14 +136,13 @@ export function ended(r, k, ok, why, shot) {
     c = shot.call;
   if (shot.due === 'set') {
     if (s.phase !== 'set') return;
-    // the better of what was called and made, and of what happened. So calling never costs anything
-    let best = ok && c ? { call: c, style: risk(c, r.o.surf) } : null;
-    if (shot.got && (ok || !c)) {
-      const style = tenth(risk(shot.got, r.o.surf) * TOP.uncalled);
-      if (!best || style > best.style) best = { call: shot.got, style };
-    }
+    // what was called is the line, exactly that. Only without a call it is what the ball did
+    const best = c
+      ? ok && { call: c, style: risk(c, r.o.surf) }
+      : shot.got && { call: shot.got, style: tenth(risk(shot.got, r.o.surf) * TOP.uncalled) };
     if (!best) {
       if (c) r.say('missed', k, { why, call: c });
+      else if (why === 'twice' && shot.hits.length) r.say('twice', k);
       return;
     }
     if (shot.ride) return void r.say('moving', k);

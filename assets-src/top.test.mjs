@@ -121,7 +121,7 @@ class World {
   }
   /** a throw from where they are, off these, and back */
   shot(k, hits, o = {}) {
-    if (o.call) this.call(k, { hits: o.call });
+    if (o.call) this.call(k, { hits: o.call, back: !!o.back });
     this.throws(k, o.back);
     for (const s of hits) this.bounce(k, s), this.run(4);
     this.catches(k, o.air);
@@ -152,6 +152,36 @@ const floor = 'ground';
   ok('more style takes the lead', W.top.best.slot === 1 && W.top.best.call.back, `${W.top.best.style}`);
   W.shot(2, [wall], { call: [wall], back: true });
   ok('level: the earlier one keeps it', W.top.best.slot === 1);
+  /* what just happens on the way is nobody's to copy */
+  W.shot(0, [wall, floor, wall]);
+  ok('the ground is no part of a shot nobody called', W.top.best.slot === 1 && W.last('shot').call.hits.join() === wall, W.last('shot').call.hits.join()); // prettier-ignore
+  W.shot(0, [wall], { air: true });
+  ok('nor a jump, a spin or an early catch', !['jump', 'spin', 'air'].some((f) => W.last('shot').call[f]));
+  const n = () => W.said.filter((e) => e.what === 'shot').length;
+  let n0 = n();
+  W.throws(0);
+  W.bounce(0, wall, 1);
+  W.catches(0);
+  ok('nor a wall it only grazed', n() === n0);
+  /* twice on the ground in a row */
+  const flies = (k, call, hits) => {
+    if (call) W.call(k, { hits: call });
+    W.throws(k);
+    for (const s of hits) W.bounce(k, s), W.run(4);
+    W.catches(k);
+    W.run(2);
+  };
+  flies(0, null, [wall, floor, floor]);
+  ok('two bounces on the ground end a shot nobody called', n() === n0 && !!W.last('twice'));
+  flies(0, [wall], [wall, floor, floor]);
+  ok('and one that was', n() === n0 && W.last('missed').why === 'twice', W.last('missed').why);
+  flies(0, [floor, wall], [floor, floor, wall]);
+  ok('also before the target', n() === n0);
+  flies(0, [wall], [wall, floor, wall, floor]);
+  ok('with a wall in between it goes on', n() === ++n0);
+  flies(0, [wall, floor, floor], [wall, floor, floor]);
+  ok('unless it was called', n() === ++n0);
+  ok('and then it is worth one bounce', style({ hits: [wall, floor, floor] }) === style({ hits: [wall, floor] }) && style({ hits: [floor, floor, floor] }) === style({ hits: [floor] })); // prettier-ignore
   W.call(2, { hits: ['lamp'] });
   W.throws(2);
   W.bounce(2, wall);
@@ -578,6 +608,7 @@ for (const o of [
   /** throws at the floor a little ahead, again and again, and runs after the ball */
   const thrower = (turn) => {
     let t = 0,
+      said = 0,
       yaw = 3;
     return {
       aim: [0, 0, 0],
@@ -590,6 +621,8 @@ for (const o of [
           mz = 0;
         const mine = turn(g);
         if (b.mode === BALL.HAND) {
+          // the ground only counts for who says so
+          if (mine && g.phase === 'set' && !g.calls[s.slot] && t > (said || 0) + 1) (said = t), s.ask({ type: 'call', call: { hits: ['ground'] } }); // prettier-ignore
           if (mine && t % 2 < 0.25) k |= BTN.THROW;
         } else {
           if (Math.hypot(b.x - p.x, b.z - p.z) > 0.5) (yaw = Math.atan2(b.x - p.x, b.z - p.z)), (mz = 1);

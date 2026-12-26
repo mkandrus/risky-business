@@ -6,14 +6,8 @@ import { PLACES } from '../game/js/places.js';
 import { call } from '../game/js/net/clean.js';
 import { counts } from '../game/js/parts.js';
 import { readPlace } from './mapfile.mjs';
-/* per cent of the view that may refuse. A new place gets 3. The older ones: far houses, the neighbours' and what is called `misc` there */
-const LIMIT = {
-    valparaiso: 18,
-    bangkok: 9,
-    snowhouse: 10,
-    chapel: 12,
-    airport: 100 /* no shots are called in the baggage hall */,
-  },
+/* per cent of the view that may refuse. Only what no ball comes back from does */
+const LIMIT = 3,
   LOOKS = 90,
   args = process.argv.slice(2),
   loud = args.includes('-v'),
@@ -53,6 +47,7 @@ export function survey(place, cf) {
       }
   const no = Object.entries(out).filter(([, q]) => !q.call).sort((a, b) => b[1].n - a[1].n); // prettier-ignore
   return {
+    real: new Set([...place.col, ...(place.more || [])].map((c) => c.s)), // a name no shape has any more is no target
     part: (no.reduce((s, [, q]) => s + q.n, 0) / Math.max(1, all)) * 100,
     no,
     all,
@@ -65,18 +60,17 @@ if (process.argv[1]?.endsWith('call.test.mjs')) {
   let ok = true;
   for (const t of only.length ? only : Object.keys(PLACES)) {
     const r = survey(await readPlace(t), PLACES[t]),
-      can = Object.entries(r.surf).filter(([k, q]) => q.call && !k.includes('.')),
+      can = Object.entries(r.surf).filter(([k, q]) => q.call && r.real.has(k)),
       // two things with one name: you call one, hit the other, and it doesn't count
       named = Object.groupBy(can, ([, q]) => q.label),
       twins = Object.entries(named).filter(([, l]) => l.length > 1).map(([n, l]) => `${n} (${l.map(([k]) => k)})`), // prettier-ignore
       // a name that the net throws away can't be called with friends
       mute = can.filter(([k]) => !call({ hits: [k] })).map(([k]) => k),
-      fresh = !(t in LIMIT) && !['perugia'].includes(t),
-      good = r.part <= (LIMIT[t] ?? 3) && r.stands > 9 && !r.wrong && !mute.length && !(fresh && twins.length);
+      good = r.part <= LIMIT && r.stands > 9 && !r.wrong && !mute.length && !(PLACES[t].make && twins.length);
     ok &&= good;
     console.log(`${t}: ${r.part.toFixed(1)}% of what you see can't be called, from ${r.stands} places; ${can.length} things to call${good ? '' : '  <-- NOT GOOD'}`); // prettier-ignore
     if (mute.length) console.log('  not over the net: ' + mute.join(', '));
-    if (twins.length && (fresh || loud)) console.log('  the same name twice: ' + twins.join(', '));
+    if (twins.length && (PLACES[t].make || loud)) console.log('  the same name twice: ' + twins.join(', '));
     if (loud || !good) for (const [k, q] of r.no.slice(0, 12)) console.log(`  ${((q.n / r.all) * 100).toFixed(1)}%  ${k}: ${q.label}`); // prettier-ignore
   }
   if (!ok) {

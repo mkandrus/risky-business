@@ -6,6 +6,14 @@
 // Nothing here draws or needs a browser, so the tests use it too.
 import * as exact from './sim/dmath.js'; // the same to the last bit in every browser
 export const parent = (id) => id.split('.')[0];
+/** nobody gets a ball back from these */
+const NEVER = new Set(['valley', 'gap']);
+/** everything a town has can be called, also what its document says nothing about. Far houses and nameless bits: the player may, nobody
+ *  proposes them (shy). assets-src/call.test.mjs checks it. Called by Physics */
+export function offer(surf) {
+  for (const [k, q] of Object.entries(surf))
+    if (q.call === false && q.label && !k.includes('.') && !NEVER.has(k)) surf[k] = { ...q, call: true, shy: true };
+}
 /** is `got` the thing that was called, or a part of it? */
 export const covers = (want, got) => !!got && (got === want || got.startsWith(want + '.'));
 /** does this bounce count for what was called? */

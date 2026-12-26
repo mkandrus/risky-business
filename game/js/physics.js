@@ -5,7 +5,7 @@
 // There is no chance anywhere in here. A bounce depends only on how the ball arrives, and smoothly: arrive nearly the same way, leave
 // nearly the same way. What makes surfaces differ is written in MATS and is the same on every square centimetre of them.
 import { Holds } from './sim/holds.js';
-import { hangPictures, partAt, size } from './parts.js';
+import { hangPictures, partAt, size, offer } from './parts.js';
 import { define, T } from './tuning.js';
 import { k as stat } from './sim/stats.js';
 import { sin, cos, sq } from './sim/dmath.js';
@@ -131,6 +131,7 @@ export class Physics {
     this.sup = new Float64Array(9); // directions a resting ball is held up from, during one step
     this.flat = false; // the last _d was measured to the middle of a flat face, not to an edge or a curve
     this.surf = { ...place.surf };
+    offer(this.surf);
     this.holds = place.holds ? new Holds(place.holds) : null; // where hands can hold on
     hangPictures(this, place);
     size(this, place);

@@ -669,7 +669,7 @@ export class Online {
         k.a.throwNow();
       }
     } else if (t === 'throw') {
-      k.judge = new Judge((me && k.call) || newCall());
+      k.judge = new Judge((me && k.call) || newCall(), this.rule.mode === 'top');
       k.did = { back: !!e.back, spin: false, jump: false };
       k.done = false;
       k.from = { x: at.x, y: at.y, z: at.z, sim: { ...k.b } };
@@ -691,6 +691,12 @@ export class Online {
       if (me) Snd.sfx.step(1);
       f.puff(at, V(0, 1, 0), 2, 0.25);
     }
+  }
+  /** something to hear about somebody: your own as it is, the others' from where they stand, as a whisper */
+  near(slot, f) {
+    const k = this.kids[slot];
+    if (slot === this.room.slot || !k) f();
+    else Snd.from(...this.game.earshot(k.a.pos), f);
   }
   grabbed(k, e, me, loose) {
     const v = V(e.vx, e.vy, e.vz),
@@ -762,7 +768,7 @@ export class Online {
         e.risk >= 8 ? 'big' : 'good',
         1.9,
       );
-      Snd.sfx.land(e.risk);
+      this.near(e.slot, () => Snd.sfx.land(e.risk));
       this.kids[e.slot]?.a.emote(e.risk >= 7 ? 'big' : 'pump', 1.2);
       if (me) this.setCall(null);
     } else if (w === 'missed') {
@@ -773,6 +779,7 @@ export class Online {
           flair: 'Forgot a trick',
           early: 'Caught before it was done',
           stolen: 'Somebody took it',
+          twice: 'Two bounces on the ground',
         }[e.why] || '',
         'bad',
         1.6,
@@ -902,7 +909,7 @@ export class Online {
       whose = b && (b.slot === me ? 'Your shot' : `${this.who(b.slot)}'s shot`);
     let line;
     if (phase === 'set')
-      line = b ? `${name(b.slot)} ${b.slot === me ? 'lead' : 'leads'}: ${shot}` : 'No shot yet. Call one, or bounce one and catch it.'; // prettier-ignore
+      line = b ? `${name(b.slot)} ${b.slot === me ? 'lead' : 'leads'}: ${shot}` : 'No shot yet. Call one, or bounce one off something and catch it.'; // prettier-ignore
     else if (phase === 'show' || phase === 'copy') line = `${whose}: ${shot}`;
     else if (phase === 'result') {
       const got = Object.entries(q.result.got || {}).sort((a, c) => c[1] - a[1]);
@@ -1000,7 +1007,7 @@ export class Online {
         this.setCall(null);
       } else if (e.lead) {
         ui.say(n, said, 3);
-        Snd.sfx.green();
+        this.near(e.slot, () => Snd.sfx.green());
       }
       if (e.lead) this.kids[e.slot]?.a.emote('pump', 1.2);
       return true;
@@ -1011,9 +1018,13 @@ export class Online {
         Snd.sfx.land(e.style);
       } else {
         ui.say(n, `Did it. +${e.pts}`, 2.4);
-        Snd.sfx.green();
+        this.near(e.slot, () => Snd.sfx.green());
       }
       this.kids[e.slot]?.a.emote(e.style >= 7 ? 'big' : 'pump', 1.2);
+      return true;
+    }
+    if (w === 'twice') {
+      if (me) ui.say(TOP_NAME, 'Two bounces on the ground. That one is dead.', 2.4);
       return true;
     }
     if (w === 'moving') {

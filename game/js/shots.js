@@ -8,7 +8,7 @@ import { counts, covers, parent, spots } from './parts.js';
 /** what you stand on. The second line: the floors of the maps from Lil Rippers */
 const FLOORS = new Set(['ground', 'road', 'steps', 'quay', 'roofs',
   'floor', 'carpet', 'planks', 'slate', 'tiles', 'deckfloor']); // prettier-ignore
-const FLOOR = (s) => FLOORS.has(s);
+export const FLOOR = (s) => FLOORS.has(s);
 export const FLAIR = {
   back: { t: 'behind your back', r: 2.5 },
   spin: { t: 'spin all the way around', r: 1.5 },
@@ -43,9 +43,18 @@ export const same = (a, b) =>
   JSON.stringify([b.hits, !!b.back, !!b.spin, !!b.air, !!b.jump, b.into || null, !!b.sac]);
 /** how hard and how pretty a shot is: its style. How likely it is to lose you the ball is danger.js */
 export function risk(c, surf) {
-  let r = 1;
-  for (const s of c.hits) r += 0.6 + (surf[s]?.risk ?? 1);
-  r += Math.max(0, c.hits.length - 1) * 1.2;
+  let r = 1,
+    n = 0,
+    low = false;
+  for (const s of c.hits) {
+    // a ball that hops along the ground: however often, it is one bounce
+    const was = low;
+    low = FLOOR(parent(s));
+    if (low && was) continue;
+    n++;
+    r += 0.6 + (surf[s]?.risk ?? 1);
+  }
+  r += Math.max(0, n - 1) * 1.2;
   if (c.into) r += 3.5;
   for (const k of ['back', 'spin', 'air', 'jump']) if (c[k]) r += FLAIR[k].r;
   if (c.sac) r = Math.max(1, r - 0.5);
@@ -53,10 +62,11 @@ export function risk(c, surf) {
 }
 export const riskWord = (r) =>
   r < 3 ? 'Easy' : r < 5 ? 'Cheeky' : r < 8 ? 'Stylish' : r < 12 ? 'Very stylish' : 'Ridiculous';
-/** Watches one throw. feed() contacts, then ask for .state */
+/** Watches one throw. feed() contacts, then ask for .state. strict: twice on the ground in a row is the end of it, unless that was called */
 export class Judge {
-  constructor(call) {
+  constructor(call, strict = false) {
     this.call = call;
+    this.strict = strict;
     this.i = 0;
     this.ground = 0;
     this.events = [];
@@ -79,17 +89,18 @@ export class Judge {
     if (yes) {
       e.did = true;
       this.i++;
-      this.ground = 0;
+      this.ground = this.strict && FLOOR(e.s) ? 1 : 0;
       return 'hit';
     }
     if (FLOOR(e.s)) {
       this.ground++;
+      if (this.strict && this.ground > 1 && !(c.sac && this.ready)) this.fail = this.fail || 'dead';
       if (!c.into && !c.sac) {
         if (c.air) this.fail = this.fail || 'air';
         else if (this.ready && c.hits.length && FLOOR(c.hits[c.hits.length - 1])) this.fail = this.fail || 'dead';
         else if (this.ground > 2) this.fail = this.fail || 'dead';
       }
-    }
+    } else if (this.strict) this.ground = 0;
     if (want?.includes('.') && e.s === parent(want)) {
       this.nears.push({ id: want, i: this.i, e });
       return 'near';

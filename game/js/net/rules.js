@@ -70,7 +70,7 @@ export class Rules {
   }
   judge(k) {
     const q = this.s.shots[k],
-      j = (this.judges[k] = new Judge(q.call || plain));
+      j = (this.judges[k] = new Judge(q.call || plain, this.s.mode === 'top'));
     if (q.j) [j.i, j.ground, j.fail] = q.j;
     if (q.j?.[3]) j.last = { s: q.j[3][0], t: q.j[3][1], did: q.j[3][2] };
     return j;
@@ -226,7 +226,7 @@ export class Rules {
     else if (e.type === 'catch' && !e.loose) {
       const c = q.call,
         j = this.judges[k];
-      if (s.mode === 'top' && !j.fail) Top.caught(q, e);
+      if (s.mode === 'top' && !j.fail) Top.caught(q);
       if (!c) this.end(k, false, 'caught');
       else {
         const flair = (!c.back || q.back) && (!c.spin || q.spin) && (!c.jump || !!e.air),
@@ -272,7 +272,8 @@ export class Rules {
         }
       }
     q.slow = v2 < 0.13 ? q.slow + 1 : 0;
-    if (j.fail || q.slow > 20 || this.t - q.t > 540) this.end(k, false, j.fail === 'air' ? 'air' : 'dropped');
+    if (j.fail || q.slow > 20 || this.t - q.t > 540)
+      this.end(k, false, j.fail === 'air' ? 'air' : j.strict && j.fail === 'dead' ? 'twice' : 'dropped');
   }
   end(k, ok, why) {
     const s = this.s,

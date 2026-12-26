@@ -4,7 +4,8 @@ Written 22 December 2026. Everything here is on this computer, in this folder. *
 
 ## Everything you see can be called (26 December 2026)
 In the maps from Lil Rippers 50 to 93% of what the reticle landed on could not be called: only what the overlays named could, and no test looked. `rip/bounce/named.js` now gives every other surface a name from its piece (the bakery, the living room wall). One thing, several materials: they are its parts. `call.test.mjs` checks every place. Also: the carpet, the terrace and the other floors there count as ground for "catch it in the air" and for a dead ball, as in the older towns.
-- **Not checked:** how the new targets change the dares people get there. Valparaiso (16%), Bangkok and the snow house outside (8%) still have some things that refuse: far houses, and what is called `misc`
+- The older towns too: `offer()` in `parts.js` makes what their documents leave out callable (far houses, what is called `misc`). Nobody proposes those
+- **Not checked:** how the new targets change the dares people get there
 
 ## Two more people: Avi and Bella (25 December 2026, branch `phones`)
 Sixteen people now. They have what the others have: looks, stats, a colour, a way of moving, a signature move with its own throw, effect, sound, lettering and little film. New moves: **Corner** (a right angle in the air) and **Echo** (one more bounce off thin air). New clothes and hair: `pullover`, `knit`, `fringe`, `honey`. The select screen holds 18 places. `PROTO` is 8 (with Top Shot): everybody reloads before playing together.
@@ -16,7 +17,8 @@ Sixteen people now. They have what the others have: looks, stats, a colour, a wa
 ## Top Shot (25 December 2026, branch `showdown`)
 A fourth way to play in rooms (mode `top`; its name is `TOP_NAME` in `net/clean.js`): a minute to set a shot, everybody is taken to where the best one was thrown from, two minutes to do it, five rounds. Rules in `net/top.js`, the trip in `net/land.js` (command `goto`), the board in `ui.topshot`. `PROTO` is 8. Test: `node assets-src/top.test.mjs`.
 - **Score** is style (`risk()` in `shots.js`). The danger of losing the ball (`danger.js`) is left out: it uses `Math.random` and the world as drawn at that moment, so computers would disagree
-- A shot nobody called never counts as an air catch, however early it was caught: it would beat the same shot called. A call that is made gets the better of the two
+- **Twice on the ground in a row ends a throw** in this mode, unless that was called (`strict` in `Judge`). In every mode a ball that hops along the ground is worth one bounce of style
+- **What was called is the line, exactly that.** Without a call it is up to three things worth aiming at that the ball really hit, and behind the back. Not the ground, a rail or a passer-by, nor a jump, a spin or an early catch: those just happen
 - A shot thrown from a moving thing cannot be the set shot: nobody could be put there
 - **Checked:** two tabs through five rounds; screens at 1211x908, 844x390 and 390x760 (touch buttons added by hand in a desktop browser). **Not checked:** real phones, a controller (no button for "back to the spot"), two real computers, other towns by hand
 

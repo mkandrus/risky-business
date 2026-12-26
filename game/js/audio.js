@@ -67,10 +67,12 @@ export const faint = (dist) => {
   const t = clamp((dist - 8) / 27, 0, 1);
   return (1 - t * t * (3 - 2 * t)) / (1 + dist * 0.22);
 };
+/** how loud somebody else's ball is, where your own is 1.5 */
+const WHISPER = 0.6;
 let there = null; // while from() runs: where all of it comes from
 /** make these sounds over there. dist: metres from the ears. pan: -1 left, 1 right. Far away they are quiet and dull, and then gone */
 export function from(dist, pan, f) {
-  const v = faint(dist);
+  const v = faint(dist) * 0.4;
   if (!A || v < 0.01) return;
   const was = there;
   there = { v, pan, dull: 9000 / (1 + dist * 0.25) };
@@ -124,11 +126,23 @@ const hiss = (d, f, q, a, t, type = 'bandpass', at = 0) => {
   n.start(s, Math.random());
   n.stop(s + t + 0.02);
 };
+let murmured = 0;
+/** somebody else's ball: a soft knock, whatever it hit. With eight people a railing that rings for everybody is all one hears, so no notes,
+ *  nothing for small bounces, and never two at the same moment */
+function murmur(v, r, dist, pan) {
+  const vol = Math.pow(clamp(v / 14, 0.02, 1), 0.8) * WHISPER * faint(dist);
+  if (v < 1.5 || vol < 0.004 || now() - murmured < 0.05) return;
+  murmured = now();
+  const d = place(vol, pan);
+  ping(d, (300 * BALL_R) / r, 0.6, 0.05, 'sine', 0.6);
+  hiss(d, 700, 0.7, 0.35, 0.03, 'lowpass');
+}
 /** theirs: the ball of somebody else in the room. It is only heard near where it bounces; your own you hear all the way */
 export function bounce(tone, v, r, dist, pan, theirs = false) {
   if (!A) return;
+  if (theirs) return murmur(v, r, dist, pan);
   const k = clamp(v / 14, 0.02, 1),
-    vol = Math.pow(k, 0.8) * 1.5 * (theirs ? faint(dist) : 1 / (1 + dist * 0.14));
+    vol = (Math.pow(k, 0.8) * 1.5) / (1 + dist * 0.14);
   if (vol < 0.004) return;
   const d = place(vol, pan),
     p = BALL_R / r,

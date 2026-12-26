@@ -20,7 +20,7 @@ On a Mac, double-click `Living room.command` in this folder (elsewhere: `node se
 In Free play everybody can press G (on a phone: Dare) for a dare run of their own, all at the same time. The board at the top shows who leads.
 
 **Top Shot.** Pick it under Game in the room. Five rounds, up to eight people, also one alone for practice.
-1. **Set a shot, one minute.** Everybody throws at once, anywhere. Call it with C and make it: it counts its full style. Or just bounce it off something and catch it: that counts as what it turned out to be, at three quarters.
+1. **Set a shot, one minute.** Everybody throws at once, anywhere. Call it with C and make it: it counts its full style. Or just bounce it off something and catch it: that counts for the things you really hit, at three quarters. Two bounces on the ground in a row and it is dead, unless you called them; they are never worth more than one.
 2. **The best one becomes the set shot.** Everybody is taken to where it was thrown from and lent the same move and ball trick.
 3. **Do it, two minutes, or until everybody has.** Throw from within a couple of steps of the X. Wandered off? T (on a phone, tap "Back to the spot").
 4. **Points:** the style times ten. The first of the others to do it gets half again. Whoever set it gets a quarter more for doing it too, and another quarter if nobody else manages.

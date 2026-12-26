@@ -1,7 +1,7 @@
 // What goes over the fast, unreliable channel, byte by byte. Everything read here comes from another computer: every read checks its
 // bounds and throws, every number is checked before it is used, and a bad packet is dropped whole by whoever called us.
 import { BYTES as FULL } from '../sim/input.js';
-export const PROTO = 8; // change this when anything here, in the commands or in the state layout changes meaning
+export const PROTO = 9; // change this when anything here, in the commands or in the state layout changes meaning
 export const MAXPACK = 1150; // bytes. Fits one internet packet, so nothing is ever split
 export const RUN = 64; // most ticks one section can carry
 export const KIND = { GUEST: 0x47, HOST: 0x48 };
