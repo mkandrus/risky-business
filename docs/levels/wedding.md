@@ -76,3 +76,10 @@ await import('/town-shots.js'); await shots('w', [[28, 1.6, 10.5, 15, 2.4, 9.4, 
 | `node assets-src/dares.mjs wedding 400` | all six work. Off the pergola's roof is the hardest (0.7 of 1000) |
 
 **Triangles** in view from the lawn to the patio: about 215,000 for the place, the rest of 470,000 is people and dogs. One flower is 24 (`cover`) to 280 triangles (`rose`), most about 130: a thousand in view is 130,000. Plan for 2,000 to 3,000 in the whole garden, not more, and use `grass`, `cover`, `hosta` and shrubs with `blooms` to fill.
+
+## The patio and what hangs over the party (`parts/patio.js`, `parts/flags.js`)
+- **Banner:** 17 cards on a string just on the lawn side of the two trees, x about 19, y 3.0 to 3.6, read from the lawn. Its backs are plain colours. Names: the banner, its H, T, Y and a leaf
+- **Flags:** `flags()` in `flags.js` sews 32 cloths (the kit's prints and the big patterns), about 690 pennants. Six long lines over the lawn; the longest ends in the old leaning tree by the jumping rock. Over `FREE.lawn` and `FREE.patio` nothing hangs below 3.4 m
+- **Dessert table** x 16.4, three tables at z 9.05, 12.4, 15.1. The gaps are the way through at z 10.8 and the pergola post. **DJ** x 7.4 to 9.8, z 8 to 12.4. **Dinner table and parasol** at (13.2, 16)
+- **To land in**, no dare uses them yet: `spoons`, `whitecake` (inside its red rim), `galvbin`
+- The speaker has the liveliest material there is (`marble`); there is no springier one. Only its cones, a small lamp and a mark on the platter move
