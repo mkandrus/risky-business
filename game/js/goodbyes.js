@@ -48,7 +48,7 @@ const FAMILY = [
   ['painter', /(michel|leonard|raphael|raffael|botticel|donatel|picasso|frida|gogh|monet)/i],
   ['sport', /(messi|neymar|ronaldo|pel[eé]\b|champ|jordan)/i],
   ['wheels', /\b(truck|tank|bus|car|tractor|train|taxi|bike|lorry)\b/i],
-  ['animal', /\b(cat|kitty|dog|puppy|frog|bear|fish|bird|turtle|dino|dinosaur|shark|bunny|elephant|tiger|lion|whale|duck|pig|snail)\b/i], // prettier-ignore
+  ['animal', /\b(cat|kitty|dog|puppy|frog|bear|fish|bird|bluebird|turtle|dino|dinosaur|shark|bunny|elephant|tiger|lion|whale|duck|pig|snail)\b/i], // prettier-ignore
   ['sky', /\b(moon|star|luna|sol|planet|mercury|venus|callisto|mars|jupiter|saturn|comet|sun)\b/i],
   ['water', /\b(sea|wave|nemo|splash|river|ocean|marina)\b/i],
   ['food', /(pickle|empanad|plum|tofu|bun\b|taco|noodle|bean|loaf|biscuit|crumb|olive|avocad|dumpling|berry|melon|tangerine|mango|cookie|potato|cheese|egg|soup|pepper)/i], // prettier-ignore

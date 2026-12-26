@@ -15,6 +15,7 @@ export const BTN = {
   RECALL: 2048,
   SIG: 4096, // the signature throw: ready it, and start its move in flight
   USE: 8192, // hold: pet the dog next to you
+  BOUNCE: 16384, // in a room: the ball was just pushed at the ground. Only for the eye (bouncing.js), the simulation takes no notice
 };
 export const YAW = 65536 / 6.283185307179586, // steps per radian
   AIM = 64; // steps per metre

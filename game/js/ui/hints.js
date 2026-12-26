@@ -111,7 +111,7 @@ class Hints {
       if (code === (now ? 'Space' : 'ShiftLeft')) this.did('jump');
       if (now && code === 'ShiftLeft') this.did('sprint');
       if (now && code === 'KeyZ') this.did('slide');
-      if (now && code === 'KeyQ' && this.was?.st === 'dribble') this.did('bounce');
+      if (now && code === 'KeyQ' && (this.was?.st === 'dribble' || this.was?.me?.nb)) this.did('bounce');
       if (code === 'KeyF' && this.was?.st === 'fly') this.did('trick');
     });
   }

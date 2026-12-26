@@ -89,6 +89,12 @@ const sewn = (n, q) =>
   `float st=9.; for(int i=0;i<${n};i++){ float u=float(i)*2.*PI/${n}.,t=u+.11*sin(4.*u),l=.78*cos(2.*t),l2=.78*cos(2.*t+.04); vec3 c=vec3(cos(t)*cos(l),sin(l),sin(t)*cos(l)),e=vec3(cos(t+.02)*cos(l2),sin(l2),sin(t+.02)*cos(l2)); vec3 w=P-c,g=normalize(e-c); if(dot(w,w)>.09) continue; vec2 q=vec2(abs(dot(w,cross(c,g))),dot(w,g)); st=min(st,${q}); }`;
 // the plain side of a ball with a face: one darker brush shape, off to one side, so that you see it spin
 const BACK = `{ vec3 bd=normalize(vec3(-.42,.30,-.86)),bu=normalize(cross(vec3(0,1,0),bd)),bv=cross(bd,bu); vec2 bq=vec2(dot(P,bu),dot(P,bv)); float ba=atan(bq.y,bq.x),br=acos(clamp(dot(P,bd),-1.,1.)); put(m.c,mix(A,D,.56),br-.86-.10*sin(ba*3.+1.)-.05*sin(ba*7.)); put(m.c,A,max(br-.60-.07*sin(ba*3.+1.6),.16-length(bq-vec2(.20,-.10)))); }`;
+// crochet: rows of stitches round and round, each row half a stitch further. kn: how high the yarn is here, 0 between stitches .. 1
+const KNIT = (p) =>
+  `float la=asin(clamp(${p}.y,-1.,1.))/3.14159265*11.+5.5,ri=floor(la),rf=(la-ri)*2.-1.,kc=max(4.,floor(cos((ri-5.)/11.*3.14159265)*21.+.5)),sf=fract(atan(${p}.x,${p}.z)/6.2831853*kc+ri*.5+rf*.24)*2.-1.,kn=sqrt(max(0.,1.-rf*rf*.92-sf*sf*.80));`;
+// where the bird has what: eyes, beak, feet, wings. e: the point, with its left and right side folded together
+const BIRD = (p) =>
+  `vec3 e=vec3(abs(${p}.x),${p}.y,${p}.z); float de=length(e-normalize(vec3(.47,.06,.88))),db=length((e-normalize(vec3(0.,.07,1.)))*vec3(1.,2.1,1.)),df=length(e-normalize(vec3(.40,-.74,.62))),dw=length((e-normalize(vec3(1.,-.24,-.12)))*vec3(1.,1.25,1.));`;
 export const LOOKS = {
   jawbreaker: {
     v: `vec3 d=normalize(vec3(.25,.3,1.)); float k=dot(p,d); return k>.72?p-d*(k-.72):p;`,
@@ -209,6 +215,12 @@ export const LOOKS = {
      float y=abs(P.y),th=atan(P.x,P.z),wr=vn(vec3(P.x*30.,y*7.,P.z*30.)); put(m.c,mix(m.c,B,.40),max(y-.20,.34-wr)*.4); put(m.c,mix(m.c,C,.34),max(P.y-.034+.012*sin(th*9.),.012-P.y)); put(m.c,mix(B,D,.75),y-.011-px*.12);
      // its name, small and black, just above the seam
      if(P.z>.3){ vec2 q=vec2(th,P.y-.105)*.62; float d=min(min(seg(q,vec2(-.210,0.),vec2(-.210,.075)),seg(q,vec2(-.210,.075),vec2(-.178,.018))),min(seg(q,vec2(-.178,.018),vec2(-.146,.075)),seg(q,vec2(-.146,.075),vec2(-.146,0.)))); vec2 w=q-vec2(-.098,.024); d=min(d,max(abs(length(w)-.022),-max(max(-w.x,w.y+.003),-(w.y+.016)))); d=min(d,seg(q,vec2(-.118,.024),vec2(-.078,.024))); w=q-vec2(.006,.024); d=min(d,max(abs(length(w)-.022),-max(.010-w.x,abs(w.y)-.013))); vec2 q3=vec2(q.x<.092?q.x:q.x-.158,q.y); d=min(d,min(seg(q3,vec2(-.056,0.),vec2(-.056,.046)),min(seg(q3,vec2(-.056,.030),vec2(-.043,.045)),seg(q3,vec2(-.043,.045),vec2(-.032,.044))))); d=min(d,min(min(seg(q,vec2(.044,.046),vec2(.045,.014)),seg(q,vec2(.045,.014),vec2(.058,.001))),min(seg(q,vec2(.058,.001),vec2(.080,.014)),seg(q,vec2(.081,.046),vec2(.081,0.))))); d=min(d,min(seg(q,vec2(.142,.046),vec2(.161,.002)),min(seg(q,vec2(.181,.046),vec2(.154,-.024)),seg(q,vec2(.154,-.024),vec2(.142,-.026))))); put(m.c,vec3(.10,.05,.06),(d-.0062)*1.6); } m.gl=.85;`,
+  },
+  bluebird: {
+    v: `${KNIT('p')} ${BIRD('p')} float bare=sm(.17,.23,de)*sm(.22,.28,db)*sm(.19,.25,df)*sm(.18,.26,dw); float r=.95+.105*(kn-.5)*bare; r+=.13*sqrt(max(0.,1.-de*de/.0400)); r+=.11*sqrt(max(0.,1.-db*db/.0676)); r+=.17*sqrt(max(0.,1.-df*df/.0529))+.25*sqrt(max(0.,1.-dw*dw/.0484)); return p*r*vec3(1.-.05*p.y,.97,1.-.05*p.y);`,
+    f: `${KNIT('P')} ${BIRD('P')} float fz=vn(P*vec3(46.,60.,46.)),near=step(px,.03); m.c=mix(A,D,.10); put(m.c,mix(A,D,.75),(kn-.42+(fz-.5)*.20)*.4); put(m.c,mix(A,C,.75),(.90-kn+(vn(P*19.)-.5)*.34)*.4); m.c=mix(m.c,C,step(.70,fz)*near*.45); m.c=mix(m.c,C,smoothstep(.45,.10,nv+(fz-.5)*.3)*.55); m.gl=0.;
+     float w=dw-.215; put(m.c,mix(A,D,.75),w-.035); put(m.c,mix(A,C,.35+.4*step(.55,fz)*near),w); vec3 y=mix(B,vec3(1.,.95,.62),step(.62,fz)*near*.5+.25*step(.55,vn(P*13.))),yd=vec3(.86,.58,.16); float b=min(db-.245,df-.220); put(m.c,mix(A,D,.75),b-.030); put(m.c,mix(B,yd,.6),b); put(m.c,y,b+.030);
+     float i=de-.195; put(m.c,mix(A,D,.85),i-.026); put(m.c,vec3(.075,.06,.10),i); put(m.c,vec3(.15,.13,.22),max(i+.035,.10-length(e-normalize(vec3(.49,.12,.86))))); put(m.c,vec3(1.),length((P-normalize(vec3(P.x>0.?.43:-.51,.15,.87)))*vec3(1.,1.3,1.))-.040); put(m.c,vec3(1.),length(P-normalize(vec3(P.x>0.?.53:-.41,.0,.86)))-.017); m.gl=mix(0.,.95,cut(i));`,
   },
   callisto: {
     v: `float r=1.; for(int i=0;i<12;i++){ vec3 e=icoV(i); float h=h3v(e*3.+uS*9.+1.),w=.12+.17*h,d=length(p-normalize(e+(h-.5)*.6))/w; r-=.040*(1.-sm(.55,.85,d))-.018*sm(.62,.95,d)*(1.-sm(.95,1.2,d)); } float rc=length(p-normalize(vec3(.35,.42,.84))); r-=.035*(1.-sm(.08,.13,rc)); return p*r;`,

@@ -13,6 +13,8 @@ and open http://localhost:5188. Best on a laptop, in Chrome, with sound.
 **Working on it with an AI tool?** Point it at `AGENTS.md`. Gemini CLI reads it by itself.
 
 ## Playing together in the living room
+**The easy way on a Mac: double-click `Play.command`.** It lists every Risky Business server that runs on this computer, with its folder, its branch and whether anything from `main` is missing. Return starts the game (or opens it, if it runs), a number opens that one, `stop 1` stops it. `node play.mjs --list` only shows the list.
+
 On a Mac, double-click `Living room.command` in this folder (elsewhere: `node serve.mjs --living`). The browser opens on a room with a square code. Everybody on the same Wi-Fi points their phone's camera at it, picks who they are and presses Ready; then press Start. If the Mac asks whether `node` may accept incoming connections, allow it. Guest networks usually keep devices apart, so use the main one.
 
 In Free play everybody can press G (on a phone: Dare) for a dare run of their own, all at the same time. The board at the top shows who leads.

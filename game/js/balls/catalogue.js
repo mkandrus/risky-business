@@ -496,6 +496,17 @@ const list = {
       cols: [['#c86f42', '#6e3a2e', '#fbc797', '#3d1e20']],
     },
     {
+      // the real one, from photos: crocheted from fluffy yarn, with bead eyes. Big, light, and yarn grips
+      id: 'bluebird',
+      name: 'Crochet Bird',
+      names: ["Grandma's Bluebird"],
+      joined: 2026.2,
+      stats: S(70, 16, 74, 56, 48, 90),
+      ability: 'feather',
+      level: 0.65,
+      cols: [['#a6cdf0', '#f8d440', '#e2f0fb', '#5f8fca']],
+    },
+    {
       // small, heavy, and hit by everything that ever came past
       id: 'callisto',
       name: 'Cratered Moon',
@@ -749,6 +760,7 @@ const TRAIL = {
   moon: 'stars',
   mercury: 'embers',
   callisto: 'stars',
+  bluebird: 'ribbon',
   summer: 'stars',
   cactus: 'petals',
   terrarium: 'petals',

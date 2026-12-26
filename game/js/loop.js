@@ -515,7 +515,7 @@ export const Loop = {
         v = T.move.run,
         x = (s * mz - c * mx) * v,
         z = (c * mz + s * mx) * v;
-      if (k.st === 'dribble') {
+      if (k.st === 'dribble' || (this.net && k.nb?.on)) {
         this.wish = { x: x * PACE, z: z * PACE };
         const w = (this.eased ||= { x: k.p.vx, z: k.p.vz });
         w.x = damp(w.x, this.wish.x, EASE, dt);
@@ -539,6 +539,7 @@ export const Loop = {
       (play && K.KeyF && this.charge < 0 ? BTN.ABILITY : 0) |
       (play && K.KeyE && this.dogs?.hand ? BTN.USE : 0) |
       (play && K.KeyR ? BTN.SIG : 0) | // the signature move. The simulation knows when it counts
+      (this.net && k.nb?.on && !k.nb.hit ? BTN.BOUNCE : 0) |
       (this.editing || busy ? BTN.FACE : 0) |
       this.pulse;
     // this.aim is as old as the throw once the ball is gone, and some moves go where you point right now

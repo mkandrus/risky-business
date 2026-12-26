@@ -1,5 +1,5 @@
 // The family's own balls, from their photos of the 2015 trip: 24 of the kinds in the catalogue, each with the name its first owner gave it.
-// And Mercury and Callisto, who joined at Christmas 2026.
+// And Mercury, Callisto and Grandma's Bluebird, who joined at Christmas 2026.
 // Whoever plays with others may borrow any of them. A borrowed one is `house: true`: it is in nobody's save, can't be lost and doesn't change.
 //
 //   family()        all of them, always the same objects

@@ -554,7 +554,7 @@ export class Online {
   body(k, dt) {
     const p = k.p,
       a = k.a;
-    a.hold = k.b.mode === BALL.HAND ? 1 : 0;
+    a.hold = !this.game.showBounce(k, dt) && k.b.mode === BALL.HAND ? 1 : 0;
     // somewhere else at once: planted feet and loose cloth start again there
     if (k.hops !== (k.hops = this.session.view(k.slot).leaps)) a.an?.reset();
     if (k.human) return;
@@ -590,6 +590,7 @@ export class Online {
     if (!m.visible) return void (k.was = 0);
     if (v.mode === BALL.HAND) {
       m.position.copy(h.a.hand);
+      if (h.nb) m.position.lerp(h.nb.at, h.nb.mix);
       m.quaternion.premultiply(new THREE.Quaternion().setFromAxisAngle(V(1, 0, 0), dt * 0.5));
       k.was = 1;
       return;

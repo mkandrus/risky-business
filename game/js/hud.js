@@ -600,7 +600,7 @@ export const Hud = {
             if (H.want('sprint')) h.push('<kbd>Sprint</kbd>Sprint');
             if (H.want('slide')) h.push('<kbd>Slide</kbd>Slide');
           }
-          if (!m && !this.run && !this.net && H.want('bounce')) h.push('<kbd>Bounce</kbd>Bounce it');
+          if (!m && !this.run && H.want('bounce')) h.push('<kbd>Bounce</kbd>Bounce it');
           if (H.want('arc')) h.push(`<kbd>X</kbd>${this.lob ? 'High arc' : 'Flat arc'}`);
           if (H.want('bag', String(this.save.balls.length))) h.push('<kbd>J</kbd>Scrotum');
           if (H.all <= 0 && H.mode() === 'learn') h.length = Math.min(h.length, i + 3);
