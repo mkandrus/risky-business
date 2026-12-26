@@ -25,6 +25,7 @@ for (const [f, t] of Object.entries({
   'js/a.js': 'export default 1;'.repeat(50),
   'local/index.js': 'export default ["secret"];',
   'local/home.jpg': 'secret picture',
+  'art/hoodie.js': 'export default "secret drawing";',
   'local/share.json': JSON.stringify({ url: 'https://friends.example', key: KEY }),
 })) {
   fs.mkdirSync(path.dirname(path.join(root, f)), { recursive: true });
@@ -101,6 +102,28 @@ try {
   ok('private things are never kept', r.head['cache-control'] === 'no-store' && !r.head.etag);
   r = await ask('hello', {});
   ok('it says when it is not on the home network', r.open === false && !r.lan.length);
+  // private artwork: the same people as for the characters. Everybody else gets an empty module
+  const art = (p, h) => get(p, h),
+    empty = (q) =>
+      q.status === 200 && q.text === 'export default null;' && q.head['content-type'] === 'text/javascript';
+  ok('this computer gets the artwork', secret(await art('/art/hoodie.js')));
+  ok('the invite key gets it too', secret(await art('/art/hoodie.js?key=' + KEY, FAR)));
+  const shown = [];
+  for (const p of [
+    '/art/hoodie.js',
+    '/ART/hoodie.js',
+    '//art/hoodie.js',
+    '/js/../art/hoodie.js',
+    '/%61rt/hoodie.js',
+    '/art./hoodie.js',
+  ]) {
+    const q = await art(p, FAR);
+    if (secret(q)) shown.push(p);
+  }
+  ok('nobody else does, by any way of writing it', !shown.length, shown.join(' '));
+  ok('they get an empty module', empty(await art('/art/hoodie.js', FAR)));
+  ok('and so does whoever asks for one that is not there', empty(await art('/art/none.js')));
+
   // ---------- the relay ----------
   const h = await ask('host', {}),
     g1 = await ask('join', { code: h.code }),
