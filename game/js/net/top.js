@@ -2,7 +2,7 @@
 // from, and has two minutes to do it. Part of the shared rules (rules.js): confirmed ticks, JSON state, no local anything.
 // Style is risk() in shots.js. The danger of losing the ball (danger.js) is left out: it guesses with many imagined throws, which
 // use Math.random and the world as it is drawn right now, so two computers would not get the same number.
-import { risk, FLOOR } from '../shots.js';
+import { risk } from '../shots.js';
 import { useOf } from '../sim/loan.js';
 import { MAXP, MOVE, BALL } from '../sim/state.js';
 /** in ticks, 60 a second */
@@ -84,7 +84,6 @@ export function thrown(r, k, e) {
     Object.assign(shot, {
       due: 'set',
       hits: [],
-      floor: false,
       // thrown from high in the air: where they last stood, or nobody could get there
       from: S.p(k, 'y') - gy < 1.3 || !q.stood[k] ? [x, gy, z] : q.stood[k],
       yaw: S.p(k, 'yaw'),
@@ -110,7 +109,6 @@ export function touched(r, shot, e) {
   const last = shot.lastHit;
   if (last && last[0] === e.s && e.t - last[1] < 0.05) return;
   shot.lastHit = [e.s, e.t];
-  if (FLOOR(e.s)) shot.floor = true;
   if (shot.hits.length < 5 && r.o.surf[e.s]?.call) shot.hits.push(e.s);
 }
 /** caught cleanly: the shot it turned out to be */
@@ -121,7 +119,7 @@ export function caught(shot, e) {
     into: null,
     back: shot.back,
     spin: shot.spin,
-    air: !shot.floor,
+    air: false, // nobody said so: it would be worth more than the same shot called, and harder to do for the others
     jump: !!e.air,
     sac: false,
   };

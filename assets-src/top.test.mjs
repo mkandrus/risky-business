@@ -145,9 +145,9 @@ const floor = 'ground';
   ok('a plain throw and catch is nothing', !W.top.best);
   W.shot(0, [wall]);
   const un = W.top.best;
-  ok('a bounce nobody called counts as what it was, at three quarters', un?.slot === 0 && un.call.hits.join() === wall && un.call.air && un.style === Math.round(style({ hits: [wall], air: true }) * 7.5) / 10, JSON.stringify(un)); // prettier-ignore
+  ok('a bounce nobody called counts as what it was, at three quarters', un?.slot === 0 && un.call.hits.join() === wall && !un.call.air && un.style === Math.round(style({ hits: [wall] }) * 7.5) / 10, JSON.stringify(un)); // prettier-ignore
   W.shot(1, [wall], { call: [wall] });
-  ok('a call that was made is never worth less than not calling it', W.top.best.slot === 0, `${W.top.best.style}`);
+  ok('the same shot called is worth more', W.top.best.slot === 1 && W.top.best.style > un.style, `${W.top.best.style}`);
   W.shot(1, [wall], { call: [wall], back: true });
   ok('more style takes the lead', W.top.best.slot === 1 && W.top.best.call.back, `${W.top.best.style}`);
   W.shot(2, [wall], { call: [wall], back: true });

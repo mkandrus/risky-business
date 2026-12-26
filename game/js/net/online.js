@@ -523,7 +523,7 @@ export class Online {
     const l = h.filter(
       (x) =>
         !/<kbd>(E<\/kbd>(?!Hold: pet |Ask for it|Pick a ball)|G<\/kbd>(?!Dare|Stop)|[BJ]<\/kbd>)/.test(x) &&
-        !(wait && x.includes('<kbd>C</kbd>')),
+        !((wait || this.topTrying) && x.includes('<kbd>C</kbd>')),
     );
     if (R.mode === 'horse' && R.turn >= 0 && R.turn !== me) l.unshift(`${esc(this.who(R.turn))}'s turn`);
     if (this.mate()) l.push('<kbd>Space</kbd>Catch');
@@ -697,6 +697,7 @@ export class Online {
       g = this.game;
     k.a.catchNow(v);
     k.a.reach = null;
+    k.grade = e.grade === 'perfect' ? 2 : e.grade === 'snatched' ? 0 : 1; // the sound and the spark go by it
     if (me) Snd.sfx.catch();
     else Snd.from(...g.earshot(e), () => Snd.sfx.catch());
     if (me && !loose) g.juiceCatch(k, e.d, v, V(e.x, e.y, e.z));
