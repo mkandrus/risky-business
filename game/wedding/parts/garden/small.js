@@ -1,6 +1,6 @@
 // What one finds on stopping: a snail, ladybirds, a trowel and a pair of gloves that somebody will look for, the watering can, a wren at the bath.
 // Butterflies and bees over the flowers. And lighten(): plants far from the player are drawn without their finest leaves
-import { BED, BOX_RIM, KINDS, cos, piece, shapeOf, sin } from '../../kit/index.js';
+import { BED, BOX_RIM, KINDS, cos, hypot, piece, shapeOf, sin } from '../../kit/index.js';
 export const surf = {
   can2: { label: 'the watering can', mat: 'tin', call: true, risk: 4 },
   trowel: { label: 'the forgotten trowel', mat: 'metal', call: true, risk: 5 },
@@ -172,7 +172,7 @@ function lighten(L) {
     const p = L.me();
     for (const q of list) {
       const c = q.s.center,
-        d = Math.sqrt((p.x - c.x) ** 2 + (p.y - c.y) ** 2 + (p.z - c.z) ** 2) - q.s.radius;
+        d = hypot(p.x - c.x, p.y - c.y, p.z - c.z) - q.s.radius;
       q.mesh.visible = !(d > 18 && TINY.test(q.kind));
       const n = d < 7 ? q.all : d < 24 || !q.far ? q.far || q.all : Math.floor((q.far * 0.75) / 3) * 3;
       q.mesh.geometry.setDrawRange(0, n);

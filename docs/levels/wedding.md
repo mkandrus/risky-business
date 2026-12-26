@@ -76,3 +76,20 @@ await import('/town-shots.js'); await shots('w', [[28, 1.6, 10.5, 15, 2.4, 9.4, 
 | `node assets-src/dares.mjs wedding 400` | all six work. Off the pergola's roof is the hardest (0.7 of 1000) |
 
 **Triangles** in view from the lawn to the patio: about 215,000 for the place, the rest of 470,000 is people and dogs. One flower is 24 (`cover`) to 280 triangles (`rose`), most about 130: a thousand in view is 130,000. Plan for 2,000 to 3,000 in the whole garden, not more, and use `grass`, `cover`, `hosta` and shrubs with `blooms` to fill.
+
+## Lorelie's garden (`parts/garden.js`, `parts/garden/`)
+| File | What |
+|---|---|
+| `roses.js` | the way from the patio down to the lower yard: concrete path (drawn in `base/ground.js`, z 12.93 to 14.44), the bird bath at (6.25, 15.35), 28 tall roses of nine sorts, silver lavender, flat stones, the round shrub on the other side |
+| `planters.js` | the two boxes, the bed round them, pots, the lattice |
+| `fence.js` | the long bed. `F(t, d)`: t metres along the fence, d in front of it. Rust streaks, cap board and post caps on the old boards |
+| `arbour.js` `right.js` `lower.js` | arbour with vine, globes, lantern, bench · arch over the gate, wall bed, laurels, round the jumping rock · along the fence of the lower yard, foot of the rocks |
+| `small.js` | things to find, butterflies and bees, and `lighten()`: from 7 m on a kind is drawn without its finest parts, petals and husks not beyond 18 m |
+| `tools.js` | `pot`, `potted`, `slab`, `label` (a name for a new label: `NAMES`) |
+| `kit/plants.js` | the plants: `clump`, `sprigs`, `climber`, `leafy`, and about 35 kinds. Nine of them roses: a new sort is one line in `ROSES` |
+
+- **Where Lorelie can stand** (about 1 x 1 m, nothing grows there): at the planters **x 21.2, z -0.8**, looking to -x, at the boxes; at the roses **x 7.45, z 15.3**, looking to (-0.8, 0.6), at bird bath and roses
+- **Free for the photo line:** the fence from x 28 to 33. Nothing on the boards, nothing in front higher than 0.8 m but one pot at (33.3, 0.3)
+- **Balls:** flowers have a soft drum up to two thirds of their height, people walk through. A ball stays lying in a rose bush (at 0.8 m), in the bird bath (two bowls), in the watering can, in the big white rose of Sharon. A dare could use `into: 'bath'`, `'roses'` or `'can2'`
+- **Price:** 260,000 triangles of plants in the whole map, up to 210,000 in the widest view (from the lower yard up through everything), 60,000 to 120,000 in most
+- The fences are weathered in `tools/wedding/build.mjs` (`OLD`), icicles and last winter's rose hips go there too, and the fire set stands with its middle at (32.6, 18.5)

@@ -33,7 +33,7 @@ export function pot(out, [x, y, z], r, h, o = {}) {
     const n = 8;
     for (let i = 0; i < n; i++)
       out.in(x, y, z, (i / n) * 2 * PI, (q) => {
-        const oval = (cy, a, b, k, d) => q.poly(Array.from({ length: 8 }, (_, j) => { const t = (j / 8) * 2 * PI, v = cy + sin(t) * b, u = cos(t) * a, l = v < h * 0.48 ? 0.86 + (0.18 * (v - h * 0.2)) / (h * 0.28) : 1.04 - (0.1 * (v - h * 0.48)) / (h * 0.28); return [u, v, Math.sqrt(max(0, (r * l) ** 2 - u * u)) + d]; }), { m: 'mark', c: k, s: null }); // prettier-ignore
+        const oval = (cy, a, b, k, d) => q.poly(Array.from({ length: 8 }, (_, j) => { const t = (j / 8) * 2 * PI, v = cy + sin(t) * b, u = cos(t) * a, l = v < h * 0.48 ? 0.86 + (0.18 * (v - h * 0.2)) / (h * 0.28) : 1.04 - (0.1 * (v - h * 0.48)) / (h * 0.28); return [u, v, Math.sqrt(max(0, r * l * r * l - u * u)) + d]; }), { m: 'mark', c: k, s: null }); // prettier-ignore
         oval(h * 0.47, r * 0.33, h * 0.22, i % 2 ? '#ef8f2a' : '#fbf6e8', 0.006);
         oval(h * 0.47, r * 0.2, h * 0.14, i % 2 ? '#fbf6e8' : '#ef8f2a', 0.01);
         oval(h * 0.47, r * 0.08, h * 0.07, i % 2 ? '#c8372c' : '#2648a6', 0.014);

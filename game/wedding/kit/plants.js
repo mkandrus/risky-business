@@ -207,11 +207,11 @@ Object.assign(KINDS, {
       stalk(b, m, p, 0.008, '#93a65a', a);
       for (const [e, d, l] of [[p, a, 0.24], [p, a + 1.5, 0.19], [m, a - 1.3, 0.22]]) fold(b, e, d, l, l * 0.78, L[(i + (l > 0.2)) % 3], { up: 0.28, fall: 0.42, at: 0.35 });
       const c = i % 3 === 2 ? ['#b7c56a', '#a3b858'] : i % 3 ? ['#e8cc86', '#d9b768'] : ['#efd9a0', '#dfc27a'];
-      husk(b, [p[0] * 1.04, y - 0.07, p[2] * 1.04], 0.052, ...c);
-      husk(b, [m[0] * 1.6, m[1] - 0.08, m[2] * 1.6], 0.047, ...(i % 2 ? c : ['#ead194', '#d8ba70']));
+      husk(b, [p[0] * 1.16, y - 0.06, p[2] * 1.16], 0.066, ...c);
+      husk(b, [m[0] * 1.7, m[1] + 0.02, m[2] * 1.7], 0.058, ...(i % 2 ? c : ['#ead194', '#d8ba70']));
     }); } },
   /** one that has dropped, dry and torn, with the yellow berry in it */
-  husk: { h: 0.08, w: 0.1, ...own, draw(b) { husk(b, [0, 0.05, 0], 0.055, '#eed7a2', '#d9bd7c', 0.55); b.head([0.05, 0.035, 0.035], 0.028, { n: 5, c: '#f5b32a', flat: 1 }); } },
+  husk: { h: 0.08, w: 0.1, ...own, draw(b) { husk(b, [0, 0.055, 0], 0.064, '#eed7a2', '#d9bd7c', 0.55); b.head([0.05, 0.035, 0.035], 0.028, { n: 5, c: '#f5b32a', flat: 1 }); } },
   /** Michaelmas daisies: a bush under a cloud of small stars */
   'aster.g': { h: 0.78, w: 0.6, colors: ['#8a63d2', '#a27be0', '#d678b8', '#f6eef8', '#6a6fd6', '#ec9cc4'], draw(b) {
     spin(17, (a, i, t) => star(b, out2(a, 0.3 * sqrt(t), 0.72 - 0.3 * t + 0.05 * (i % 3)), 0.07 + 0.008 * (i % 3), 8, a, 0.25 + t * 0.75));
@@ -232,7 +232,7 @@ Object.assign(KINDS, {
   /** as high as its cage, with trusses of fruit in every state */
   tomato: { h: 1.75, w: 0.7, ...own, draw(b) {
     stalk(b, [0, 0, 0], [0.03, 0.9, 0], 0.018, '#7f9a55'); stalk(b, [0.03, 0.9, 0], [-0.02, 1.7, 0.03], 0.014, '#7f9a55', 1);
-    spin(20, (a, i, t) => trio(b, out2(a, 0.06, 0.2 + 1.4 * t), a, 0.38 - 0.14 * t, 0.15, ['#54853c', '#6a9c47', '#47773a'][i % 3], { up: 0.35, fall: 0.55 }));
+    spin(30, (a, i, t) => trio(b, out2(a, 0.06, 0.15 + 1.45 * t), a, 0.38 - 0.14 * t, 0.15, ['#54853c', '#6a9c47', '#47773a'][i % 3], { up: 0.35, fall: 0.55 }));
     spin(12, (a, i, t) => b.head(out2(a, 0.2 + 0.04 * (i % 2), 0.32 + 1.05 * t), 0.052 + 0.012 * (i % 3), { n: 6, c: ['#d92c1f', '#e8481f', '#f08a2a', '#c21f1c', '#9fbf4f'][(i * 3) % 5], flat: 0.85 }), 0.5); } },
   /** squash: plates as big as a hat, two yellow stars */
   squash: { h: 0.62, w: 1.25, ...own, draw(b) {
@@ -275,12 +275,16 @@ Object.assign(KINDS, {
       fold(b, out2(a, 0.08, 0.13), a + 0.8, 0.14, 0.08, '#93b884'); fold(b, out2(a, 0.1, 0.22), a - 1.2, 0.13, 0.07, '#a7c795'); }); } },
   /** the big silver cushions beside the bird bath: a dome of fine grey-green blades, a few faded spikes */
   silver: { h: 0.72, w: 1.0, colors: ['#9d8fce', '#b3a6da'], draw(b) {
-    spin(54, (a, i, t) => { const e = 0.75 + 1.15 * t, q = sin(e) * 0.37, y = 0.22 + cos(e) * 0.31, w = 0.03, c = i % 2 ? '#b9c7b3' : '#a3b5a0'; b.put([[sin(a) * q - cos(a) * w, y, cos(a) * q + sin(a) * w], [sin(a) * q + cos(a) * w, y, cos(a) * q - sin(a) * w], [sin(a) * (q + 0.07), y + 0.16, cos(a) * (q + 0.07)]], [sin(a) * 0.8, 0.5, cos(a) * 0.8], c, 0); });
-    b.head([0, 0.22, 0], 0.38, { c: '#879a88', n: 9, flat: 0.86 });
-    spin(150, (a, i, t) => { const e = 1.95 * sqrt(t);
-      b.leaf(out2(a, sin(e) * 0.39, 0.2 + cos(e) * 0.33), a + 0.8 * (i % 3) - 0.8, 0.1 + 0.022 * (i % 4), 0.036, ['#a9bba6', '#c6d2bf', '#93a994', '#d6dfce', '#b5c4ae'][i % 5], { up: 1.5 * cos(e) + 0.75, fall: 0.25 }); });
-    spin(20, (a, i, t) => { const p = out2(a, 0.44 * sqrt(t), 0.68 - 0.24 * t); stalk(b, out2(a, 0.34 * sqrt(t), 0.44 - 0.14 * t), p, 0.004, '#a9bba6', a); b.spike(p, 0.09, 0.018); });
-    far(b); } },
+    const C = ['#a9bba6', '#c6d2bf', '#98ad98', '#d6dfce', '#b8c6b2'],
+      dome = (n, o) => spin(n, (a, i, t) => { const e = 1.98 * sqrt(t), s = sin(e), c = cos(e), d = a + 0.5 * ((i % 3) - 1), l = 0.13 + 0.025 * (i % 4), w = 0.013;
+        // a sprig that stands off the dome, its broad side to whoever looks at it
+        const p = out2(a, s * 0.37, 0.23 + c * 0.33), q = [p[0] + sin(d) * s * l * 0.75, p[1] + l * (0.55 + 0.45 * c), p[2] + cos(d) * s * l * 0.75], m = p.map((v, k) => (v + q[k]) / 2);
+        b.put([p, [m[0] + cos(a) * w, m[1], m[2] - sin(a) * w], q, [m[0] - cos(a) * w, m[1], m[2] + sin(a) * w]], [sin(a) * s * 0.8, 0.45 + 0.5 * c, cos(a) * s * 0.8], C[i % 5], 0); }, o);
+    b.head([0, 0.23, 0], 0.385, { c: '#93a793', n: 10, flat: 0.88 });
+    dome(170, 0);
+    spin(26, (a, i, t) => { const e = 1.5 * sqrt(t), p = out2(a, sin(e) * 0.5, 0.25 + cos(e) * 0.5); stalk(b, out2(a, sin(e) * 0.36, 0.23 + cos(e) * 0.33), p, 0.003, '#b8c6b2', a); b.spike(p, 0.065, 0.012); });
+    far(b);
+    dome(190, 0.9); } },
   santolina: { h: 0.42, w: 0.6, ...own, draw(b) {
     b.head([0, 0.12, 0], 0.25, { c: '#93a68c', n: 8, flat: 0.8 });
     spin(34, (a, i, t) => { const e = 1.6 * sqrt(t); b.leaf(out2(a, sin(e) * 0.22, 0.12 + cos(e) * 0.18), a, 0.13, 0.034, i % 2 ? '#c2cfb8' : '#a5b79c', { up: 1.4 * cos(e) + 0.5, fall: 0.1 }); });
@@ -295,14 +299,14 @@ Object.assign(KINDS, {
     spin(4, (a) => stalk(b, [0, 0, 0], out2(a, 0.1, 0.5), 0.01, '#b5525f', a)); } },
   basil: { h: 0.4, w: 0.44, ...own, draw(b) {
     spin(24, (a, i, t) => fold(b, out2(a, 0.17 * sqrt(t), 0.34 - 0.24 * t), a, 0.13, 0.1, ['#6fb03c', '#86c24a', '#5c9c38'][i % 3], { up: 0.5, fall: 0.6, at: 0.5 }));
-    spin(3, (a) => b.spike(out2(a, 0.07, 0.34), 0.13, 0.018, '#f3f0f8')); } },
+    spin(3, (a) => b.spike(out2(a, 0.07, 0.33), 0.09, 0.009, '#dfe8c8')); } },
   rosemary: { h: 0.7, w: 0.5, ...own, draw(b) {
     spin(11, (a, i, t) => { const p = out2(a, 0.2 * sqrt(t), 0.62 - 0.24 * t), m = out2(a, 0.09 * sqrt(t), 0.1); stalk(b, [m[0] * 0.4, 0, m[2] * 0.4], p, 0.007, '#8a8262', a);
       for (let k = 0; k < 6; k++) { const v = 0.25 + k * 0.14; b.leaf(p.map((q, j) => m[j] + (q - m[j]) * v), a + k * GOLD, 0.11, 0.022, k % 2 ? '#7f9c84' : '#a3b9a0', { up: 1.1, fall: 0.2 }); }
       if (i % 2) star(b, p, 0.03, 5, a, 0.9, { c: '#8fa0e6', eye: null }); }); } },
   /** a tall grass with feathers in the light */
   plume: { h: 1.5, w: 0.9, ...own, draw(b) {
-    spin(26, (a, i) => b.leaf(out2(a, 0.04, 0), a, 0.8 + 0.12 * (i % 3), 0.026, ['#9fb860', '#86a64e', '#c4c97c'][i % 3], { up: 1.3, fall: 0.85 }));
+    spin(26, (a, i) => b.leaf(out2(a, 0.04, 0), a, 0.8 + 0.12 * (i % 3), 0.026, ['#9fb860', '#86a64e', '#c4c97c'][i % 3], { up: 1.55, fall: 0.95 }));
     spin(7, (a, i, t) => { const p = out2(a, 0.12 + 0.2 * t, 1.2 - 0.12 * t); stalk(b, [0, 0, 0], p, 0.006, '#c9bb84', a);
       for (const d of [0, 1.57]) { const [s, c] = [sin(a + d) * 0.045, cos(a + d) * 0.045]; b.put([p, [p[0] + s, p[1] + 0.13, p[2] + c], [p[0] * 1.35, p[1] + 0.34, p[2] * 1.35], [p[0] - s, p[1] + 0.13, p[2] - c]], [0, 0.8, 0.5], d ? '#f1e2bd' : '#e3cb9c', 0); } }); } },
   moss: { h: 0.09, w: 0.4, colors: ['#ffffff', '#d9b8f0', '#f6c4dc'], draw(b) {
@@ -428,7 +432,7 @@ export function leafy(out, [x, y, z], [w, h, d], color, o = {}) {
           e = sqrt(max(0, 1 - v * v)),
           n = [sin(a) * e, v, cos(a) * e],
           p = n.map((k, m) => c[m] + k * q[m] * lift);
-        if (t < 12 && (p[1] < out.f.y + y + 0.08 || L.some(([d, w], m) => m !== j && p.reduce((s, k, g) => s + ((k - d[g]) / w[g]) ** 2, 0) < 0.92))) continue; // prettier-ignore
+        if (t < 12 && (p[1] < out.f.y + y + 0.08 || L.some(([d, w], m) => m !== j && hypot(...p.map((k, g) => (k - d[g]) / w[g])) < 0.96))) continue; // prettier-ignore
         return [...p, n.map((k, m) => k / q[m] + (m === 1 ? 0.25 / q[1] : 0))];
       }
     },

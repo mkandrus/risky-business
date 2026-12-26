@@ -49,20 +49,22 @@ const near = piece('garden box patio', [0, 0, 0], 0, (out) => {
   ])
     tomato(out, x, z, k);
   // the ground cherries have the best place, where one comes from the patio
-  clump(out, 'cherry', [18.95, 3.35], [0.5, 0.75], 6, { ...o, s: 'cherry' });
+  clump(out, 'cherry', [19.35, 2.75], [0.42, 0.95], 7, { ...o, s: 'cherry' });
   clump(out, 'cherry', [18.75, 1.7], [0.35, 0.55], 3, { ...o, s: 'cherry', k: 0.95 });
-  clump(out, 'husk', [19.3, 2.5], [0.5, 1.3], 15, { ...o, hard: 0 });
-  clump(out, 'nasturtium.g', [19.65, 2.2], [0.28, 2.0], 9, { ...o, s: 'nasturtium' });
+  clump(out, 'husk', [20.65, 2.3], [0.22, 0.9], 9, { inside: IN, hard: 0 });
+  clump(out, 'husk', [19.4, 2.7], [0.5, 1.1], 15, { ...o, hard: 0 });
+  clump(out, 'nasturtium.g', [19.75, 1.15], [0.24, 0.45], 3, { ...o, s: 'nasturtium' });
   clump(out, 'nasturtium.g', [18.3, 4.1], [1.0, 0.16], 5, { ...o, s: 'nasturtium', colors: ['#f8b524', '#fbd04a', '#f58a35'] }); // prettier-ignore
   clump(out, 'aster.g', [18.95, 0.45], [0.75, 0.4], 7, { ...o, s: 'asters' });
   clump(out, 'susan', [17.7, 0.3], [0.45, 0.35], 4, { ...o, s: 'susans' });
   clump(out, 'daisy', [18.4, 2.6], [0.25, 0.35], 3, { ...o });
   clump(out, 'zinnia', [19.55, 0.25], [0.25, 0.3], 3, { ...o });
   clump(out, 'basil', [18.45, 1.1], [0.25, 0.2], 3, { ...o });
-  over(out, [RX - 0.04, 0.9], [RX - 0.04, 4.2], 1.571, 8, 1);
+  over(out, [RX - 0.04, 0.8], [RX - 0.04, 1.75], 1.571, 3, 1);
+  over(out, [RX - 0.04, 3.6], [RX - 0.04, 4.25], 1.571, 2, 4);
   over(out, [17.5, END - 0.04], [19.9, END - 0.04], 0, 6, 3);
   label(out, 'nasturtium', [19.55, E, 3.98], 0.7);
-  label(out, 'cherry', [19.42, E, 2.95], 1.4);
+  label(out, 'cherry', [19.9, E, 3.3], 1.4);
   label(out, 'tomato', [18.2, E, 2.05], 1.3);
   label(out, 'aster', [19.75, E, 0.95], 1.4);
 });
@@ -102,7 +104,7 @@ const bed = piece('garden house bed', [0, 0, 0], 0, (out) => {
     drum(out, x, BED, z, 0.4 * k, 0.46 * k, 'silver');
   }
   clump(out, 'santolina', [22.05, 0.85], [0.25, 0.35], 3, o);
-  clump(out, 'zinnia', [20.75, 2.75], [0.25, 0.4], 4, o);
+  clump(out, 'santolina', [20.75, 2.95], [0.2, 0.3], 2, o);
   clump(out, 'coreopsis', [20.85, 3.85], [0.35, 0.35], 4, o);
   clump(out, 'salvia', [21.1, 0.55], [0.35, 0.25], 4, o);
   clump(out, 'sedum', [20.95, 4.45], [0.45, 0.25], 4, { ...o, a: 0.5 });

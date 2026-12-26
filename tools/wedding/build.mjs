@@ -32,7 +32,7 @@ function goes(s, p) {
 // ---------- the fire corner is carried to the lawn first
 const P = new Place(d);
 {
-  const set = P.take([7.25, 11.72, -0.05, 1.05, 4.55, 8.42], { cards: false, mat: (k) => k !== 'snow', solid: (c) => /^(sofa|fire)$/.test(c.s) }); // prettier-ignore
+  const set = P.take([7.25, 11.72, -0.05, 1.05, 4.55, 8.42], { cards: false, mat: (k, c) => k !== 'snow' && c.join() !== '42,37,32', solid: (c) => /^(sofa|fire)$/.test(c.s) }); // prettier-ignore
   P.fire = set;
 }
 const before = { ...d, col: P.col, more: P.more },
@@ -68,7 +68,7 @@ const OLD = {
     const flat = q.t.length <= 2,
       tall = q.hi[1] - q.lo[1] > 1.6,
       wide = max(q.hi[0] - q.lo[0], q.hi[2] - q.lo[2]) > 0.5,
-      base = flat ? '#5d5149' : tall && wide ? ['#b3aea8', '#a59f99', '#bcb6ae', '#aba39a'][i % 4] : tall ? '#8f8982' : '#9b948c', // prettier-ignore
+      base = flat ? '#69666a' : tall && wide ? ['#bcc3cf', '#adb4c0', '#c6ccd6', '#b3b9c4'][i % 4] : tall ? '#98a0ac' : '#a4abb6', // prettier-ignore
       c = rgb(base);
     for (const t of q.t) for (const j of g.T[t]) g.V[j].splice(6, 3, ...c);
     this.seen++;
@@ -105,6 +105,8 @@ for (const [k, g] of Object.entries(P.g)) {
     if (stairs(k, q)) for (const t of q.t) for (const j of g.T[t]) g.V[j].splice(6, 3, 212, 198, 182);
     if (k === 'matte' && HIP.test(q.col.join()) && q.t.length === 8 && inn(p, [3.9, 6, 8.9, 12.4]))
       q.t.forEach((i) => out.add(i));
+    // icicles along the eaves
+    if (k.endsWith('plastic') && q.t.length === 3 && q.col.join() === '223,234,245') q.t.forEach((i) => out.add(i));
     const core = q.col.join() === '34,48,29'; // the dark insides of firs
     if (
       k === 'own:bark' ||

@@ -1,7 +1,7 @@
 // The long bed along the old fence, and what the weather has done to its boards. Low in front, tall behind, every kind in groups.
 // F(t, d): t metres along the fence from its first post, d metres in front of it. The bed is 2.1 to 2.6 deep.
 // Kept free for the photo line: t 1.8 to 8.7 (x 28 to 34), nothing on the boards there and nothing higher than 0.8 in front of them
-import { BED, BEDS, clump, climber, dice, drum, leafy, piece, tone } from '../../kit/index.js';
+import { BED, BEDS, clump, climber, dice, drum, hypot, leafy, piece, tone } from '../../kit/index.js';
 import { label, pot, potted } from './tools.js';
 const U = [0.861, 0.508],
   F = (t, d) => [26.5 + U[0] * t - U[1] * d, -5 + U[1] * t + U[0] * d],
@@ -18,20 +18,20 @@ export const surf = {
 /** old boards: rust brown where the rail keeps the rain off, pale where the sun gets at them, a board for a cap, a hat on every post */
 const old = (out, a, b, seed) => {
   const r = dice(seed),
-    L = Math.sqrt((b[0] - a[0]) ** 2 + (b[1] - a[1]) ** 2),
+    L = hypot(b[0] - a[0], b[1] - a[1]),
     n = Math.round(L / 2.99);
   out.in(a[0], 0, a[1], turn(a, b), (q) => {
     for (let x = 0.12; x < L - 0.1; x += 0.2) {
       if (Math.abs(((x / L) * n) % 1) < 0.05) continue;
       const w = 0.05 + r() * 0.1,
         h = 0.25 + r() * r() * 1.25,
-        c = ['#7d5540', '#8b6047', '#6d4b3b', '#97705a'][Math.floor(r() * 4)],
+        c = ['#80655a', '#8f7060', '#735a50', '#a08474'][Math.floor(r() * 4)],
         flat = (P, k) => q.poly(P.map(([u, v]) => [u, v, 0.028]), { m: 'mark', c: k, s: null }); // prettier-ignore
       if (r() < 0.8) flat([[x - w / 2, 1.95 - h * 0.6], [x + 0.01, 1.95 - h], [x + w / 2, 1.95 - h * 0.45], [x + w / 2, 1.95], [x - w / 2, 1.95]], c); // prettier-ignore
       if (r() < 0.75) flat([[x - w / 2, 2.34], [x - w / 2, 2.1], [x + w / 2, 2.1], [x + w / 2, 2.34]], tone(c, r() * 0.2 - 0.1)); // prettier-ignore
     }
-    for (let i = 0; i < n; i++) q.span([(L * i) / n + 0.13, 2.36, -0.07], [(L * (i + 1)) / n - 0.13, 2.41, 0.1], { c: i % 2 ? '#8d867e' : '#968f87', s: 'boards', d: 1 }); // prettier-ignore
-    for (let i = 0; i <= n; i++) q.lathe([(L * i) / n, 2.57, 0], [[0.19, 0], [0.19, 0.05], [0, 0.17]], { c: '#857e77', seg: 4, turn: 0.785, flat: 1, s: 'boards', d: 1 }); // prettier-ignore
+    for (let i = 0; i < n; i++) q.span([(L * i) / n + 0.13, 2.36, -0.07], [(L * (i + 1)) / n - 0.13, 2.41, 0.1], { c: i % 2 ? '#a19e9d' : '#aaa7a5', s: 'boards', d: 1 }); // prettier-ignore
+    for (let i = 0; i <= n; i++) q.lathe([(L * i) / n, 2.57, 0], [[0.19, 0], [0.19, 0.05], [0, 0.17]], { c: '#979493', seg: 4, turn: 0.785, flat: 1, s: 'boards', d: 1 }); // prettier-ignore
   });
 };
 /** the turn of a piece whose x runs from a to b, so that its front looks to the lawn */
