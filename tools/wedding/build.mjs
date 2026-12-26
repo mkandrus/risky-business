@@ -25,6 +25,7 @@ function goes(s, p) {
   if (s === 'bench') return p[0] > 12;
   if (s === 'sign') return p[2] < -9; // red, white and green flags
   if (s === 'misc') return inn(p, [-1.1, 0.3, -5.8, -5.1]); // a tree nailed together from slats
+  if (s === 'bath') return true; // the garden has its own, with two bowls and water: parts/garden/roses.js
   if (s === 'planter') return inn(p, [0.7, 1.75, -10.4, -8.9]); // presents, and a pot with a snowman in it
   return false;
 }
@@ -60,6 +61,23 @@ const under = (() => {
       return u >= 0 && v >= 0 && u + v <= 1 && h < y && h > y - 0.35;
     });
 })();
+/** the wooden fences were new and yellow. That summer they were old: silver grey, posts and rails darker, each stretch a little different */
+const OLD = {
+  seen: 0,
+  dye(g, q, i) {
+    const flat = q.t.length <= 2,
+      tall = q.hi[1] - q.lo[1] > 1.6,
+      wide = max(q.hi[0] - q.lo[0], q.hi[2] - q.lo[2]) > 0.5,
+      base = flat ? '#5d5149' : tall && wide ? ['#b3aea8', '#a59f99', '#bcb6ae', '#aba39a'][i % 4] : tall ? '#8f8982' : '#9b948c', // prettier-ignore
+      c = rgb(base);
+    for (const t of q.t) for (const j of g.T[t]) g.V[j].splice(6, 3, ...c);
+    this.seen++;
+  },
+};
+/** the stone steps to the lower yard are plain pale concrete, like the patio. The hips of last year's roses are gone */
+const STEP = /^(160,163,164|146,150,154|169,170,168|104,109,116)$/,
+  HIP = /^(180,70,58|143,138,92)$/,
+  stairs = (k, q) => k === 'matte' && STEP.test(q.col.join()) && q.lo[0] > 0 && q.hi[0] < 2.8 && q.lo[2] > 9.3 && q.hi[2] < 10.8; // prettier-ignore
 const count = {};
 for (const [k, g] of Object.entries(P.g)) {
   const out = new Set(),
@@ -83,6 +101,10 @@ for (const [k, g] of Object.entries(P.g)) {
     const s = Object.entries(votes).sort((a, b) => b[1] - a[1])[0]?.[0],
       p = [0, 1, 2].map((i) => (q.lo[i] + q.hi[i]) / 2);
     const twig = s === 'planter' && k === 'matte' && q.col.join() === '143,138,92'; // bare stalks in the pots
+    if (s === 'boards' && /(^|:)wood$/.test(k)) OLD.dye(g, q, OLD.seen);
+    if (stairs(k, q)) for (const t of q.t) for (const j of g.T[t]) g.V[j].splice(6, 3, 212, 198, 182);
+    if (k === 'matte' && HIP.test(q.col.join()) && q.t.length === 8 && inn(p, [3.9, 6, 8.9, 12.4]))
+      q.t.forEach((i) => out.add(i));
     const core = q.col.join() === '34,48,29'; // the dark insides of firs
     if (
       k === 'own:bark' ||
@@ -142,7 +164,7 @@ const melt = (c) => {
 };
 P.col = P.col.map(melt).filter(Boolean);
 P.more = P.more.map(melt).filter(Boolean);
-P.put(P.fire, [11.3, 0, 7.0]); // beside the big rock
+P.put(P.fire, [14.8, 0, 6.7]); // right beside the big rock
 // ---------- the file
 const out = P.file();
 for (const m of Object.values(out.mesh)) delete m.uv1; // the picture of baked light had snow in it
@@ -159,4 +181,4 @@ Object.assign(out.surf, {
 const s = JSON.stringify(out);
 fs.writeFileSync(TO, s);
 const all = Object.values(out.mesh).reduce((n, m) => n + open(m).T.length, 0);
-console.log(`wedding.json: ${(s.length / 1e6).toFixed(1)} MB, ${all} triangles, ${out.col.length} + ${out.more.length} solids; ${roofs.length} roofs; gone:`, count); // prettier-ignore
+console.log(`wedding.json: ${(s.length / 1e6).toFixed(1)} MB, ${all} triangles, ${out.col.length} + ${out.more.length} solids; ${roofs.length} roofs, ${OLD.seen} pieces of fence; gone:`, count); // prettier-ignore

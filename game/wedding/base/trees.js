@@ -71,7 +71,6 @@ const north = one('north', (out) => {
 const low = one('low', (out) => {
   tree(out, on(-3.35, 8.6), { h: 9.6, w: 7.8, clear: 3.0, n: 12, r: 0.2, bark: '#8f7d6b', color: '#86bb3c', color2: '#a9cf52', share: 0.4, seed: 6, lean: [-0.5, 0.7], s: 'acer' }); // prettier-ignore
   for (const [x, z, h, i] of [[-13.8, 15.5, 21, 1], [-11.6, 15.9, 19.5, 2], [6.2, 15.95, 22.5, 3], [8.4, 16.05, 21, 4]]) tree(out, on(x, z), { column: 1, h, w: 2.7, clear: 2.7, n: 6, r: 0.2, bark: '#a59a86', color: '#4f7f42', color2: '#6a9850', share: 0.25, seed: i + 40, dab: 0.5, s: 'poplar' }); // prettier-ignore
-  shrub(out, on(0.45, 8.72), [2.7, 2.7, 1.9], '#a3c765', { color2: '#c0da86', share: 0.35, seed: 8, dab: 0.3 });
 });
 const front = one('front', (out) => {
   tree(out, on(0.95, -12.85), {
