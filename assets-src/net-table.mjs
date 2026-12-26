@@ -155,6 +155,22 @@ export class Bot {
         this.next = this.t + 0.2;
       }
     }
+    // Top Shot: say what you are going to hit, or just throw; then ask to be taken back if you wander off
+    if (g?.mode === 'top' && b.mode === 1 && !this.hold) {
+      if (g.phase === 'set' && this.seen && this.r() < 0.3 && this.t > (this.asked || 0) + 1) {
+        this.asked = this.t;
+        s.ask({ type: 'call', call: { hits: [this.seen] } });
+      }
+      // stands where they were put, and throws at what was called
+      if (g.phase === 'copy' && !g.top.done[s.slot]) {
+        this.go = [p.x, p.z];
+        this.next = Math.min(this.next, this.t + 0.5);
+        if (this.t > (this.asked || 0) + 3) {
+          this.asked = this.t;
+          s.ask({ type: 'spot' });
+        }
+      }
+    }
     const far = (x, z) => Math.hypot(x - p.x, z - p.z);
     if (b.mode === 1 && p.sigOn && r() < 0.05) k |= BTN.ABILITY; // pinball: mark this place
     if (b.sigR || b.sig ? b.sigR !== VOLLEY && r() < 0.06 : b.mode === 1 && p.meter >= 1 && !p.sigOn && r() < 0.2)

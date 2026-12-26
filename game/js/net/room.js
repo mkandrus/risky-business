@@ -39,6 +39,11 @@ const person = (o) => ({
     .map(one)
     .map(({ look, ...q }) => q), // eslint-disable-line no-unused-vars
 });
+const keyOf = (name) => {
+  let h = 2166136261;
+  for (let i = 0; i < name.length; i++) h = Math.imul(h ^ name.charCodeAt(i), 16777619);
+  return (h >>> 1) + 1 || 1;
+};
 const place = (s) => (typeof s === 'string' && /^[a-z][\w-]{0,40}$/.test(s) ? s : 'valparaiso');
 export class Room {
   constructor(o) {
@@ -205,6 +210,7 @@ export class Room {
       s.loaded = s.inside = true;
       this.session.addPeer(s.slot, null);
     } else g.l.tell(this.beginMsg());
+    if (back) this.session?.issue({ type: 'away', slot: s.slot, away: false });
   }
   beginMsg() {
     return { t: 'begin', game: this.game, place: this.place, gate: this.gate || '', mode: this.mode };
@@ -245,6 +251,7 @@ export class Room {
     s.goneAt = this.clock();
     if (this.phase === 'lobby') return this.remove(g.slot, 'left');
     this.session?.peers.delete(g.slot);
+    this.session?.issue({ type: 'away', slot: g.slot, away: true });
     this.say('notice', { what: 'away', slot: g.slot, name: s.name });
     this.tellAll();
     this.askAgain();
@@ -290,7 +297,7 @@ export class Room {
     this.makeSession(w, true);
     const me = this.seats[this.slot];
     me.inside = true;
-    this.session.addPeer(this.slot, { ...w.spawn(this.slot), spec: me.spec, pick: me.pick });
+    this.session.addPeer(this.slot, { ...w.spawn(this.slot), spec: me.spec, pick: me.pick, key: keyOf(me.name) });
     this.openAt = this.clock();
     this.say('session', this.session);
     for (const s of this.people) if (s.loaded) this.seatIn(s);
@@ -315,7 +322,7 @@ export class Room {
     }
     s.inside = true;
     this.askAgain();
-    this.session.addPeer(s.slot, { ...this.world.spawn(s.slot), spec: s.spec, pick: s.pick });
+    this.session.addPeer(s.slot, { ...this.world.spawn(s.slot), spec: s.spec, pick: s.pick, key: keyOf(s.name) });
     this.say('notice', { what: 'inside', slot: s.slot });
   }
   // ---------- doors: everybody or nobody ----------

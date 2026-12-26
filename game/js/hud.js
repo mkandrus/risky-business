@@ -343,7 +343,7 @@ export const Hud = {
     if (this.flash && (this.flash.t -= dt) <= 0) this.flash = null;
     ui.run(this.net ? null : this.run, this.streak); // in a room the board at the top says it for everybody
     if (!m) {
-      const sp = (this.run && this.call && this.spot) || this.found?.spot;
+      const sp = this.net ? this.net.mark() : (this.run && this.call && this.spot) || this.found?.spot;
       w.x.visible = !!sp;
       if (sp?.x !== undefined) w.x.position.set(sp.x, sp.y + 0.015, sp.z);
     }

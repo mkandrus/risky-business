@@ -3,11 +3,18 @@
 Written 22 December 2026. Everything here is on this computer, in this folder. **Read `CLOTHES.md` as well**: it holds the research and reasoning behind the clothes.
 
 ## Two more people: Avi and Bella (25 December 2026, branch `phones`)
-Sixteen people now. They have what the others have: looks, stats, a colour, a way of moving, a signature move with its own throw, effect, sound, lettering and little film. New moves: **Corner** (a right angle in the air) and **Echo** (one more bounce off thin air). New clothes and hair: `pullover`, `knit`, `fringe`, `honey`. The select screen holds 18 places. `PROTO` is 7: everybody reloads before playing together.
+Sixteen people now. They have what the others have: looks, stats, a colour, a way of moving, a signature move with its own throw, effect, sound, lettering and little film. New moves: **Corner** (a right angle in the air) and **Echo** (one more bounce off thin air). New clothes and hair: `pullover`, `knit`, `fringe`, `honey`. The select screen holds 18 places. `PROTO` is 8 (with Top Shot): everybody reloads before playing together.
 - **A private print** for one top is in `game/art/hoodie.js`, which is not in git: copy it by hand to any folder the game is run from. Without it the hoodie is plain. The server gives `/art/` only to who may have `/characters`
 - **Checked:** the signature, lend, sim, net, server and clear tests; 10 set shots each, all copied by p14 and p09; the select screen at 1211x908, 844x390, 390x760 and 390x660; both moves in the game on this computer
 - **Red:** `anim.test.mjs` says the baby's hand misses the release point by 22 mm. The same throw on the code from before misses by up to 29 mm in 34 of 200 tries: it depends on the dice, and two more people shifted the dice
 - **Not checked:** the sounds by ear (only their loudness was measured), a phone, a controller, two computers, how balanced the two are, the new moves in scout searches
+
+## Top Shot (25 December 2026, branch `showdown`)
+A fourth way to play in rooms (mode `top`; its name is `TOP_NAME` in `net/clean.js`): a minute to set a shot, everybody is taken to where the best one was thrown from, two minutes to do it, five rounds. Rules in `net/top.js`, the trip in `net/land.js` (command `goto`), the board in `ui.topshot`. `PROTO` is 8. Test: `node assets-src/top.test.mjs`.
+- **Score** is style (`risk()` in `shots.js`). The danger of losing the ball (`danger.js`) is left out: it uses `Math.random` and the world as drawn at that moment, so computers would disagree
+- A shot nobody called never counts as an air catch, however early it was caught: it would beat the same shot called. A call that is made gets the better of the two
+- A shot thrown from a moving thing cannot be the set shot: nobody could be put there
+- **Checked:** two tabs through five rounds; screens at 1211x908, 844x390 and 390x760 (touch buttons added by hand in a desktop browser). **Not checked:** real phones, a controller (no button for "back to the spot"), two real computers, other towns by hand
 
 ## Five towns and a house from Lil Rippers (25 December 2026, branch `lil-maps`)
 The maps of LUNCHBOY/lil-rippers as ball towns: the alley, Mexico City, Orem, Malibu, Cappadocia. And his house as the inside of the snow house. **Read `docs/levels/rippers.md`**; each town has its own notes beside it, the house `house.md`.
