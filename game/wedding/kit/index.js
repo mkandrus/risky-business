@@ -36,3 +36,4 @@ export const clothMesh = (outs) => {
       for (let i = 0; i < q.i.length; i += 3) tri.push([0, 1, 2].map((e) => q.p.slice(q.i[i + e] * 3, q.i[i + e] * 3 + 3))); // prettier-ignore
   return tri.length ? { 'near|cloth of the party': { tri } } : {};
 };
+export * from './soft.js';

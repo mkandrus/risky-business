@@ -76,3 +76,10 @@ await import('/town-shots.js'); await shots('w', [[28, 1.6, 10.5, 15, 2.4, 9.4, 
 | `node assets-src/dares.mjs wedding 400` | all six work. Off the pergola's roof is the hardest (0.7 of 1000) |
 
 **Triangles** in view from the lawn to the patio: about 215,000 for the place, the rest of 470,000 is people and dogs. One flower is 24 (`cover`) to 280 triangles (`rose`), most about 130: a thousand in view is 130,000. Plan for 2,000 to 3,000 in the whole garden, not more, and use `grass`, `cover`, `hosta` and shrubs with `blooms` to fill.
+
+## The lower yard and the front (parts/lower.js, parts/front.js)
+- **Mushroom tent:** middle (-13.6, 10.5), stem 2.45 m, cap 2.75 m (5.5 across), tip 3.6 over its floor, room for six. Its floor is a round deck level with the slab (PAD), north of `FREE.lower`; the door looks east (100 degrees). At this size it does not fit between `FREE.lower` and the swings
+- Cap, frill, stem (four pieces) and curtain are `loose` pieces: the camera goes through them and they fade in front of it. People do not walk through them
+- **Materials:** `kit/soft.js` adds `canopy` (high quiet bounce) and `plush` (a ball stops) to `MATS`
+- **To land in:** `softbasket`, `chalkbucket`, `drinktub`, `wateringcan`. **Worth aiming at, for dares:** `bigspot`, `tentcap`, `hula`, `arrowsign`, `bluehydrangea`, `gnomecake`
+- **Triangles** (without the painted leaves): lower about 16,000, front about 45,000
