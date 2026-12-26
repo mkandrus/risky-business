@@ -86,3 +86,10 @@ await import('/town-shots.js'); await shots('w', [[28, 1.6, 10.5, 15, 2.4, 9.4, 
 
 ## The upper lawn (parts/lawn.js)
 Five big tables (red gingham, the pink runner, the patchwork, the sari stripe, the far gingham), mixed chairs, five mosaic tables with pictures, 18 quilts in eight cloths in five islands with cushions and trays, the low checked table and the yellow stool, two benches and the wicker cube under the banner, the fire corner's dressing round `FIRE` (it must match where `tools/wedding/build.mjs` puts the sofas), the drinks table with both jars and cards, and the photo line (`parts/lawn-prints.js`, 45 drawn pictures). To land in: the two juice jars (the juice is sticky), the upturned hat, the basket. The quilts may reach into `FREE.lawn`: they are flat. `level.mjs` counts people standing on cloth table tops and cushions as FLOOR, because it does not see cloth.
+
+## The lower yard and the front (parts/lower.js, parts/front.js)
+- **Mushroom tent:** middle (-13.6, 10.5), stem 2.45 m, cap 2.75 m (5.5 across), tip 3.6 over its floor, room for six. Its floor is a round deck level with the slab (PAD), north of `FREE.lower`; the door looks east (100 degrees). At this size it does not fit between `FREE.lower` and the swings
+- Cap, frill, stem (four pieces) and curtain are `loose` pieces: the camera goes through them and they fade in front of it. People do not walk through them
+- **Materials:** `kit/soft.js` adds `canopy` (high quiet bounce) and `plush` (a ball stops) to `MATS`
+- **To land in:** `softbasket`, `chalkbucket`, `drinktub`, `wateringcan`. **Worth aiming at, for dares:** `bigspot`, `tentcap`, `hula`, `arrowsign`, `bluehydrangea`, `gnomecake`
+- **Triangles** (without the painted leaves): lower about 16,000, front about 45,000
