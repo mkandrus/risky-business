@@ -448,6 +448,9 @@ export class Game {
       this.bounceHit(k, e);
       this.transit?.touched(k, e);
       this.advSecretHit?.(k, e);
+    } else if (e?.s === 'adv_snowhouse_icicle') {
+      this.world?.adventureProps?.onHit(e, this.world);
+      if (k === this.me) this.triggerIcicle?.();
     }
     if (k.st === 'fly' || (e.v > 2 && k.st !== 'dribble')) this.juiceHit(k, e, r);
     if (k.human && e.v > 5.5 && k.data && Math.random() < 0.5) {

@@ -58,7 +58,10 @@ export const Gates = {
       return true;
     }
     const id = c === 'KeyE' && this.gateNear();
-    if (!id) return false;
+    if (!id) {
+      if (c === 'KeyE' && this.nearIcicle?.()) return !!this.triggerIcicle?.();
+      return false;
+    }
     if (R) R.ask(id);
     else this.gateGo(id);
     return true;

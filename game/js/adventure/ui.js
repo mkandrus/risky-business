@@ -352,7 +352,8 @@ export function trajectoryHtml(game) {
 export const AdventureUI = {
   /** returns hidden icicle info if player is standing near the shaded porch icicle, else null */
   nearIcicle() {
-    if (this.net || this.sneak || this.match || this.run || this.advModeActive?.()) return null;
+    if (this.sneak || this.match || this.run || this.advModeActive?.() || this.gateVote?.()) return null;
+    if (this.net && this.net.rule.mode !== 'free') return null;
     if (this.place?.name !== 'wedding' && this.place?.name !== 'snowhouse') return null;
     const ic = this.world?.adventureProps?.iciclePos?.();
     if (!ic) return null;
@@ -368,16 +369,13 @@ export const AdventureUI = {
     };
   },
 
-  /** switch between Tandrus Day and the snowy snow house via the hidden icicle */
+  /** switch between Tandrus Day and the snowy snow house via the hidden icicle (votes online, direct offline) */
   triggerIcicle() {
-    if (this._icicleBusy || this.net || this.sneak || this.match || this.run || this.advModeActive?.()) return false;
+    if (this._icicleBusy || this.sneak || this.match || this.run || this.advModeActive?.()) return false;
+    if (this.net && (this.net.rule.mode !== 'free' || this.gateVote?.())) return false;
     if (this.place?.name !== 'wedding' && this.place?.name !== 'snowhouse') return false;
     const toWinter = this.place.name === 'wedding';
     const target = toWinter ? 'snowhouse' : 'wedding';
-    this._icicleBusy = true;
-    const adv = (this.save.adv ||= { towns: {} });
-    adv.snowUnlocked = true;
-    this.persist?.();
     const ic = this.world?.adventureProps?.iciclePos?.();
     if (ic) {
       this.fx?.spray?.(
@@ -393,6 +391,15 @@ export const AdventureUI = {
     }
     Snd.sfx.pure?.();
     Snd.sfx.land?.(9);
+    // Online multiplayer: ask the room through the standard unanimous map vote
+    if (this.net?.room) {
+      this.net.room.ask('map:' + target);
+      return true;
+    }
+    this._icicleBusy = true;
+    const adv = (this.save.adv ||= { towns: {} });
+    adv.snowUnlocked = true;
+    this.persist?.();
     this.ui?.stamp?.(
       toWinter ? 'A sudden chill…' : 'Warm August air…',
       toWinter ? 'The snow house freezes over' : 'Back to Tandrus Day',
