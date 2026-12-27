@@ -24,11 +24,23 @@ function goes(s, p) {
   if (PARTY.has(s)) return p[0] > 5 && p[1] < 3; // the porch keeps its table and chairs, the lower yard its ping-pong
   if (s === 'bench') return p[0] > 12;
   if (s === 'sign') return p[2] < -9; // red, white and green flags
-  if (s === 'misc') return inn(p, [-1.1, 0.3, -5.8, -5.1]) || inn(p, [6.8, 13, -7.8, -6.9]); // a tree nailed together from slats, and the trunks of the firs
+  if (s === 'misc')
+    return (
+      inn(p, [-1.1, 0.3, -5.8, -5.1]) || // a tree nailed together from slats
+      inn(p, [4.2, 13, -7.8, -6.9]) || // the trunks of the firs along the north fence, including the two at the gate
+      inn(p, [30.2, 31.1, 6.5, 12.2]) || // the trunks of the firs along the east stone wall
+      inn(p, [-3.6, -2.1, -13.7, -12.2]) || // front-yard birch/tree core
+      (p[1] < 2.0 && inn(p, [7.0, 12.0, 4.4, 8.6])) // leftover patio seating slats in front of the DJ
+    );
   if (s === 'rocks') return inn(p, [28.6, 29.4, 15, 15.8]); // a black stone in front of the big rock
   if (s === 'lamp') return inn(p, [1.6, 1.9, -9.4, -9]); // it stood in the big pot by the steps: that has flowers in it now
   if (s === 'bath') return true; // the garden has its own, with two bowls and water: parts/garden/roses.js
-  if (s === 'planter') return inn(p, [0.7, 1.75, -10.4, -8.9]); // presents, and a pot with a snowman in it
+  if (s === 'planter')
+    return (
+      inn(p, [0.7, 1.75, -10.4, -8.9]) || // presents, and a pot with a snowman in it
+      inn(p, [-13.0, -11.6, -3.0, -1.6]) || // ghost planter on the west side path
+      (p[1] > 0.7 && inn(p, [1.7, 2.3, -9.4, -8.6])) // bare winter stalk rod in front pot
+    );
   return false;
 }
 // ---------- the fire corner is carried to the lawn first

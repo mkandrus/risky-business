@@ -292,7 +292,9 @@ const stools = piece('patio stools', [0, 0, 0], 0, (out) => {
 });
 const pots = piece('patio pots', [0, 0, 0], 0, (out) => {
   const bowl = (x, z, r, h, c) => {
-    out.lathe([x, 0, z], [[0, 0], [r * 0.65, 0], [r, h], [r * 0.86, h], [r * 0.84, h * 0.82], [0, h * 0.84]], { ...W(c, 'herbpot'), seg: 12 }); // prettier-ignore
+    out.lathe([x, 0, z], [[0, 0], [r * 0.65, 0], [r, h], [r * 0.86, h], [r * 0.84, h * 0.82], [0, h * 0.84]], { ...W(c, null), seg: 12 }); // prettier-ignore
+    // solid cylinder collider so walking onto a patio pot never wedges into its inner bowl or slips under the slab
+    out.hard({ t: 'cyl', c: out.P(x, h / 2, z), r: r * 0.96, h: h / 2 }, { s: 'herbpot' });
   };
   const herbs = (x, z, y, kind, k, n, r) => {
     for (let i = 0; i < n; i++) flower(out, kind, [x + cos(i * 2.4) * r * (i / n), y, z + sin(i * 2.4) * r * (i / n)], { k, yaw: i }); // prettier-ignore
@@ -309,8 +311,8 @@ const pots = piece('patio pots', [0, 0, 0], 0, (out) => {
   herbs(8.25, 14.35, 0.24, 'lavender', 0.55, 3, 0.16);
   bowl(9.15, 15.85, 0.42, 0.22, '#c9c4ba');
   for (const [x, z, k, c] of [[9.05, 15.75, 0.17, '#7fae90'], [9.35, 15.95, 0.13, '#9abf7a'], [9.0, 16.05, 0.11, '#b58aa0']]) succulent(x, 0.2, z, k, c); // prettier-ignore
-  bowl(9.85, 17.0, 0.27, 0.42, '#2f5fa8');
-  herbs(9.85, 17.0, 0.36, 'salvia', 0.6, 4, 0.14);
+  bowl(9.55, 16.55, 0.27, 0.42, '#2f5fa8');
+  herbs(9.55, 16.55, 0.36, 'salvia', 0.6, 4, 0.14);
   // wrought iron plant stand by the wall: three steps of pots
   const x = 9.75,
     z = 6.15;

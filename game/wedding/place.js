@@ -48,10 +48,21 @@ function join(d, doc, outs, own) {
   for (const c of [...fresh, ...all.more.slice(n)]) {
     const it = outs.find((o) => o.item.id === c.of)?.item;
     if (it?.surf && it.surf !== 'misc' && PLAIN.has(c.s)) c.s = it.surf;
-    // leaves overhead, flags and lamps stop balls, not people
-    if ((c.s === 'leaves' || c.s === 'flowers') && !c.airy) {
+    // leaves overhead, hanging flags, strings, garlands, chains and chimes stop balls, not people
+    if (!c.airy) {
       const low = c.c[1] - (Array.isArray(c.h) ? c.h[1] : c.h);
-      if (c.s === 'flowers' || low > ground(c.c[0], c.c[2]) + 1.5) c.airy = 1;
+      if (
+        c.s === 'flowers' ||
+        c.s === 'pennant' ||
+        c.s === 'flagline' ||
+        c.s === 'garland' ||
+        c.s === 'swingchain' ||
+        c.s === 'chime' ||
+        c.s === 'evileye' ||
+        c.s === 'chandelier' ||
+        (c.s === 'leaves' && low > ground(c.c[0], c.c[2]) + 1.15)
+      )
+        c.airy = 1;
     }
   }
   place.col = all.col;

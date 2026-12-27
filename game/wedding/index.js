@@ -1,10 +1,56 @@
 // Tandrus Day: the snow house (../snowhouse/) on the late summer afternoon of a wedding. Same house, same size, same rooms and doors. What is where:
 // docs/levels/wedding.md. The numbers here are metres of the game: ../snowhouse/index.js has made them large already
-import snow, { walker } from '../snowhouse/index.js';
-import { EDGE, LOW, S } from './plan.js';
+import snow from '../snowhouse/index.js';
+import * as exact from '../js/sim/dmath.js';
+import { EDGE, LOW, S, SIZE } from './plan.js';
 import { locals } from './parts/people.js';
 import { dares, over, ride, said } from './parts/play.js';
 const [old] = snow,
+  clamp = (v, a, b) => Math.min(b, Math.max(a, v)),
+  // where feet can be in the wedding (old metres, then scaled by SIZE): open front lawn right up to the wooden gate & fence
+  WALK = [
+    [-28.6, 2.9, -40.6, -13.9],
+    [-15.9, 5.4, -13.9, -7],
+    [-15.9, 2.9, -7, -5.3],
+    [-13, -11.98, -5.6, 0],
+    [-15.9, -11.98, -4.9, 16.5],
+    [-12, 3.35, 4.45, 16.5],
+    [2.6, 12.6, 7.3, 16.5],
+    [3.4, 12.8, 4.6, 16.5],
+    [11.98, 30.94, -4.8, 16.24],
+    [2.6, 15.6, -7.6, -4.85],
+    [12, 20.2, -7.5, -4],
+    [14, 22.4, -5, 4],
+    [2.5, 5.4, -7.3, -6.2],
+  ],
+  weddingWalk = (p) => {
+    p.x /= SIZE;
+    p.y /= SIZE;
+    p.z /= SIZE;
+    if (p.y < LOW / SIZE - 1.2) [p.x, p.y, p.z] = [-1, LOW / SIZE + 0.05, 9.6];
+    let best = 1e9,
+      bx = p.x,
+      bz = p.z;
+    for (const [a, b, c, d] of WALK) {
+      const x = clamp(p.x, a, b),
+        z = clamp(p.z, c, d),
+        l = exact.sq(x - p.x) + exact.sq(z - p.z);
+      if (l < best) [best, bx, bz] = [l, x, z];
+    }
+    if (best > 0 && !(p.y > 2.4 && p.x > -12.6 && p.x < 12.6 && p.z > -9.2 && p.z < 10.2)) [p.x, p.z] = [bx, bz];
+    const wall = (ax, az, nx, nz) => {
+      const d = (p.x - ax) * nx + (p.z - az) * nz - 0.36;
+      if (d < 0) (p.x -= nx * d), (p.z -= nz * d);
+    };
+    // front-east diagonal fence from street (3.2, -13.95) to (5.1, -11.75)
+    if (p.x > 2.8 && p.z < -11.5 && p.z > -14.1) wall(3.2, -13.95, -0.757, 0.654);
+    // back wooden fence along the lawn and behind the arbour
+    if (p.x > 19.6) wall(19.6, -3.7, -0.506, 0.863);
+    else if (p.x > 15.7 && p.z < -3) wall(15.5, -7.9, -0.716, 0.699);
+    p.x *= SIZE;
+    p.y *= SIZE;
+    p.z *= SIZE;
+  },
   // what is about snow or winter stays there
   { dares: _d, locals: _l, digs: _g, ride: _r, said: _s, lost: _o, skins: _k, dress: _t, gates, snowlight: _i, ambient: _a, ...same } = old, // prettier-ignore
   /** a tree stands in the old way from the terrace to the lawn, and a bed in the one to the wooden gate */
@@ -56,7 +102,7 @@ export default [
     gates: Object.fromEntries(
       Object.entries(gates).map(([k, g]) => [k, g.to === 'house' ? { ...g, to: 'summerhouse' } : g]),
     ),
-    walk: walker(),
+    walk: weddingWalk,
     edge: EDGE,
     low: LOW, // the deepest floor, for tools/level.mjs
     /** where solid.test.mjs looks for invisible walls from */

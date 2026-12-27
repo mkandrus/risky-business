@@ -109,6 +109,17 @@ const low = one('low', (out) => {
   lay(out, less([box(-16.2, -4.5, 7.2, 9.9)], ...beds), ground, green);
   lay(out, less([box(-16.2, -11.7, 0, 7.2)], ...beds), ground, { ...green, cell: S(4.2) });
   lay(out, less(ramp, S(G.FLOOR), S(G.GARDEN), ...beds), (x) => S(G.hill(x / SIZE)), green);
+  // solid floor under the entire patio slab (including its diagonal edge where the pots sit), so nobody can ever fall through a pot or seam
+  {
+    const f = S(G.FLOOR),
+      v = [],
+      ix = [];
+    for (const [x, z] of f) v.push(x, 0, z);
+    for (let i = 1; i < f.length - 1; i++) ix.push(0, i, i + 1);
+    const lo = [Math.min(...f.map((p) => p[0])), -0.05, Math.min(...f.map((p) => p[1]))],
+      hi = [Math.max(...f.map((p) => p[0])), 0.05, Math.max(...f.map((p) => p[1]))];
+    out.hard({ t: 'mesh', c: lo.map((q, k) => (q + hi[k]) / 2), h: lo.map((q, k) => (hi[k] - q) / 2), v, i: ix }, { s: 'ground' }); // prettier-ignore
+  }
   // the garden over it: mulch, and the path from the patio to the steps, the same pale concrete with a joint at every slab
   lay(out, [S(G.GARDEN)], () => S(-0.05), { c: H.soil, s: 'bed' });
   const [a, b, c, d] = [3.32, 12.93, 14.44, -0.012];
