@@ -267,7 +267,7 @@ export const locals = [
   }),
   // ---------- the lawn
   guest('p04', {
-    at: [26.55, 0.07, 3.12],
+    at: [26.55, 0.09, 3.12],
     yaw: -PI / 2,
     sits: 1,
     floor: 1,
@@ -290,7 +290,7 @@ export const locals = [
     },
   }),
   guest('p14', {
-    at: [25.4, 0.07, 3.3],
+    at: [25.4, 0.09, 3.3],
     yaw: PI / 2,
     sits: 1,
     floor: 1,
@@ -359,7 +359,7 @@ export const locals = [
     },
   }),
   guest('p09', {
-    at: [34.95, 0, 16.55],
+    at: [35.18, 0.61 - SEAT, 16.08],
     yaw: 0,
     sits: 1,
     mood: 'happy',
@@ -426,7 +426,7 @@ export const locals = [
     },
   }),
   guest('p03', {
-    at: [-14.8, LOW - 0.03, 17.62],
+    at: [-14.76, LOW + 0.04, 17.65],
     yaw: PI + 0.44,
     sits: 1,
     soft: 1,
@@ -448,15 +448,16 @@ export const locals = [
       back: ['(quietly) Here.'],
     },
   }),
-  // ---------- in front, on the steps
+  // ---------- in front, sitting cross-legged on the porch landing above the steps (avoids legs clipping into shallow risers)
   guest('p05', {
-    at: [0.98, 1.22 - SEAT, -10.41],
+    at: [0.55, 1.49, -9.55],
     yaw: PI - 0.12,
     sits: 1,
+    floor: 1,
     mood: 'smirk',
     does: [
-      ['sit', 12],
-      ['sittalk', 7],
+      ['cross', 12],
+      ['cross', 7, { mood: 'happy' }],
     ],
     says: {
       hello: [

@@ -29,8 +29,8 @@ const can = piece('garden watering can', [21.7, BED, -1.75], 200, (out) => {
   out.rod([0.44, 0.365, 0], [0.5, 0.42, 0], 0.03, { ...o, r2: 0.07, seg: 9, c: '#d9a441' });
   out.tube([[-0.13, 0.08, 0], [-0.27, 0.16, 0], [-0.27, 0.34, 0], [-0.12, 0.42, 0], [0.04, 0.42, 0], [0.12, 0.33, 0]], 0.014, { ...o, seg: 5 }); // prettier-ignore
 });
-/** on the rim of the near box, beside where she stands */
-const tools = piece('garden trowel', [20.08, BOX_RIM + 0.005, -0.02], 82, (out) => {
+/** on the rim of the near box, beside where she stands (shifted along the rim so both trowel and gloves rest on the wood) */
+const tools = piece('garden trowel', [20.08, BOX_RIM + 0.005, 0.65], 82, (out) => {
   out.rod([-0.02, 0.022, 0], [0.13, 0.022, 0.01], 0.019, { c: '#c8452f', s: 'trowel', d: 1, seg: 7 });
   out.rod([-0.09, 0.03, 0], [-0.02, 0.022, 0], 0.007, { m: 'metal', c: '#9a9da3', s: 'trowel', d: 1, seg: 5 });
   out.poly([[-0.09, 0.03, -0.035], [-0.09, 0.012, 0], [-0.09, 0.03, 0.035], [-0.19, 0.025, 0.035], [-0.27, 0.012, 0], [-0.19, 0.025, -0.035]], { m: 'metal', c: '#b6b9bf', s: 'trowel', d: 1, two: 1 }); // prettier-ignore

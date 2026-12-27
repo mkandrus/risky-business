@@ -108,7 +108,7 @@ const PLOTS = {
       [2.4, 9.4],
     ],
   ),
-  // the lower yard: under the poplars, at the fence, and round the big light green shrub by the steps
+  // the lower yard: under the poplars, narrowed bed continuing along the ramp fence to the south bed, at the west fence, and round the big shrub
   poplars: plot(
     [
       [-1.4, 16.72],
@@ -120,7 +120,21 @@ const PLOTS = {
       [-9.4, 15.35],
       [-6.2, 14.9],
       [-3.0, 15.4],
-      [-1.6, 16.0],
+      [-1.5, 15.68],
+    ],
+  ),
+  ramp: plot(
+    [
+      [13.65, 16.72],
+      [-1.4, 16.72],
+    ],
+    [
+      [-1.3, 15.72],
+      [1.8, 15.78],
+      [5.5, 15.62],
+      [8.6, 15.62],
+      [11.8, 15.68],
+      [13.6, 15.55],
     ],
   ),
   west: plot(

@@ -92,16 +92,16 @@ const low = one('low', (out) => {
       b = 1.0 + (11.64 * (i + 1)) / 24;
     ramp.push(box(a, b, G.side((a + b) / 2) - 0.45, 16.84));
   }
-  // a path of slabs from the foot of the steps, round under the balcony and on to the ping-pong table
+  // a path of slabs from the foot of the steps, curving cleanly past the stepped stone sandbox up to the ping-pong steps
   const way = band(
     S([
       [0.35, 10.05],
-      [-1.2, 9.95],
-      [-2.6, 9.3],
-      [-3.4, 8.2],
-      [-3.55, 6.6],
+      [-1.1, 9.85],
+      [-2.05, 8.9],
+      [-2.5, 7.45],
+      [-2.95, 5.45],
     ]),
-    S(1.15),
+    S(1.12),
   );
   lay(out, less([box(-4.5, 3.64, 4, 13.0), box(-16.2, 1.0, 13.0, 16.84), box(-16.2, -4.5, 9.9, 13.0)], pave, way, ...ramp, ...beds), () => LOW, green); // prettier-ignore
   lay(out, less([way], pave), () => LOW, { s: null, c: H.walk });
@@ -120,12 +120,19 @@ const low = one('low', (out) => {
       hi = [Math.max(...f.map((p) => p[0])), 0.05, Math.max(...f.map((p) => p[1]))];
     out.hard({ t: 'mesh', c: lo.map((q, k) => (q + hi[k]) / 2), h: lo.map((q, k) => (hi[k] - q) / 2), v, i: ix }, { s: 'ground' }); // prettier-ignore
   }
-  // the garden over it: mulch, and the path from the patio to the steps, the same pale concrete with a joint at every slab
+  // the garden over it: mulch, and natural flagstone stepping slabs from the patio to the top of the flagstone steps (flush, no raised concrete lip)
   lay(out, [S(G.GARDEN)], () => S(-0.05), { c: H.soil, s: 'bed' });
-  const [a, b, c, d] = [3.32, 12.93, 14.44, -0.012];
-  lay(out, [[[a, b], [6.62, b], [7.6, 14.26], [7.6, c], [a, c]]], () => d, { s: null, c: H.path }); // prettier-ignore
-  for (const [p, q] of [[[a, b], [a, c]], [[a, c], [7.6, c]], [[6.62, b], [a, b]]]) out.poly([[p[0], d - 0.2, p[1]], [q[0], d - 0.2, q[1]], [q[0], d, q[1]], [p[0], d, p[1]]], { m: 'wall', c: H.joint, s: null, two: 1 }); // prettier-ignore
-  for (const x of [4.4, 5.5, 6.6]) lay(out, [band([[x, b], [x, c]], 0.018)], () => d, { m: 'mark', s: null, c: H.joint }); // prettier-ignore
+  const [a, b, c, d] = [3.32, 12.93, 14.44, -0.025];
+  for (const [x0, x1, z0, z1, col] of [
+    [3.34, 4.18, 13.02, 13.68, '#9fa3a6'],
+    [3.42, 4.35, 13.76, 14.36, '#93989c'],
+    [4.26, 5.22, 13.0, 13.72, '#a7aaa9'],
+    [4.44, 5.42, 13.8, 14.38, '#999da0'],
+    [5.3, 6.26, 13.02, 13.75, '#92979b'],
+    [5.5, 6.52, 13.82, 14.38, '#a6a9a8'],
+    [6.34, 7.25, 13.14, 14.28, '#9fa2a4'],
+  ])
+    lay(out, [[[x0, z0], [x1, z0], [x1, z1], [x0, z1]]], () => d, { s: null, c: col }); // prettier-ignore
   out.hardBox([(a + 6.62) / 2, d - 0.1, (b + c) / 2], [6.62 - a, 0.2, c - b], { s: 'steps' });
   out.hardBox([7.0, d - 0.1, (b + c) / 2 + 0.4], [0.9, 0.2, c - b - 0.8], { s: 'steps' });
   lay(out, less([yard], ...[S(G.FLOOR)]), () => LOW - 0.07, { s: null, convex: 1, c: H.soil }); // under it all, for the cracks
@@ -149,7 +156,7 @@ const front = one('front', (out) => {
 /** the beds: dark mulch, and small grey-brown stones along the free side */
 const plots = one('beds', (out) => {
   for (const [k, ring] of Object.entries(BEDS)) {
-    const even = !/porch|door|birch/.test(k),
+    const even = !/porch|door|birch|ramp/.test(k),
       r = dice(k.length * 13 + ring.length);
     lay(out, [ring], (x, z) => ground(x, z) + BED, { c: H.mulch, s: 'bed', cell: even ? 0 : S(0.3) });
     if (k === 'roses' || k === 'corner') continue; // beside the path to the lower yard: a few natural stones, parts/garden/roses.js
@@ -167,8 +174,9 @@ const plots = one('beds', (out) => {
       }
     }
   }
-  // fresh earth in the two boxes
+  // fresh earth in the two boxes, and dark soil/mulch in the strip between them up to the lattice (instead of grass)
   for (const [a, b, c, d] of BOXES) lay(out, [[[a, c], [b, c], [b, d], [a, d]]], () => BOX_EARTH + 0.01, { c: H.mulch, s: 'planter' }); // prettier-ignore
+  lay(out, [[[15.82, -1.46], [20.45, -1.46], [20.45, -0.18], [15.82, -0.18]]], () => BED, { c: H.mulch, s: 'bed' }); // prettier-ignore
 });
 export const surf = {
   bed: { label: 'a flower bed', mat: 'mulch', call: true, risk: 0 },

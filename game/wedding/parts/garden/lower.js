@@ -60,4 +60,16 @@ const rocks = piece('garden foot of the rocks', [0, 0, 0], 0, (out) => {
     flower(out, 'cover', [x, y, z], { k: 0.9, yaw: a });
   }
 });
-export const items = [poplars, west, rocks];
+/** narrowed planter bed continuing along the south fence up the grassy ramp, enclosing the ramp-side poplars */
+const ramp = piece('garden ramp border', [0, 0, 0], 0, (out) => {
+  const o = { inside: BEDS.ramp };
+  clump(out, 'fern', [0.8, 21.85], [1.4, 0.35], 6, o);
+  clump(out, 'hosta', [4.2, 21.85], [1.5, 0.35], 7, o);
+  clump(out, 'heuchera', [7.0, 21.7], [0.9, 0.3], 5, { ...o, s: 'coralbell' });
+  clump(out, 'calendula', [9.8, 21.75], [1.1, 0.3], 6, { ...o, s: 'calendula' });
+  clump(out, 'fern', [13.2, 21.85], [1.4, 0.35], 6, o);
+  clump(out, 'hosta', [16.2, 21.85], [1.2, 0.35], 5, o);
+  clump(out, 'squill', [6.0, 21.45], [3.5, 0.16], 10, { ...o, hard: 0 });
+  clump(out, 'cover', [8.5, 21.75], [8.5, 0.35], 24, o);
+});
+export const items = [poplars, west, rocks, ramp];

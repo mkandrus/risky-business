@@ -68,6 +68,10 @@ export const surf = {
   hula: named('the hula hoop', 'plastic', 4),
   chalkbucket: named('the bucket of chalk', 'plastic', 3),
   wand: named('the bubble mixture', 'plastic', 4),
+  sandbox: named('the stepped stone sandbox', 'mulch', 2),
+  sandstone: named('the sandbox stones', 'rough', 2),
+  basementdoor: named('the basement door', 'wood', 2),
+  balconydoor: named('the sliding glass door', 'glass', 3),
 };
 
 // ---------------------------------------------------------------- the tent
@@ -470,7 +474,113 @@ const chalk = piece('lower chalk', [0, PAD, 0], 0, (out) => {
   // bubble mixture and its wand
   out.lathe([-7.4, 0, 9.55], [[0.055, 0], [0.055, 0.15], [0.03, 0.18], [0.03, 0.21], [0, 0.215]], { m: 'wall', c: '#4fb0c8', s: 'wand', seg: 9 }); // prettier-ignore
 });
-export const items = [fairy, cap, frill, ...stem, curtain, ropes, inside, board, toadstools, lamps, pong, shoes, hoop, chalk]; // prettier-ignore
+/** stepped stone sandbox in the lower yard beside the ping-pong steps (replaces the old stone retaining wall; room for 4 kids) */
+const sandbox = piece('lower sandbox', [0, 0, 0], 0, (out) => {
+  const STONES = ['#9b8d7e', '#8c8075', '#a89987', '#7f766e', '#948678'],
+    block = (x, y, z, w, h, d, i, yaw = 0) =>
+      out.box([x, y + h / 2, z], [w, h, d], { m: 'wall', c: STONES[i % STONES.length], s: 'sandstone', yaw });
+  // stepped stone back wall dropping from the ping-pong slab (y -1.42) down to the sand pit (y -2.14)
+  for (let i = 0; i < 6; i++) {
+    const z = 8.0 + i * 0.46;
+    block(-5.92, -1.84, z, 0.46, 0.42, 0.44, i, ((i % 3) - 1) * 0.03);
+    block(-5.5, -2.29, z, 0.44, 0.46, 0.44, i + 2, ((i % 2) - 0.5) * 0.04);
+  }
+  // flat seating stones bordering north, south, and east edges of the sandbox
+  for (let i = 0; i < 4; i++) {
+    const x = -5.22 + i * 0.36;
+    block(x, -2.29, 7.86, 0.34, 0.36, 0.3, i + 1);
+    block(x, -2.29, 10.56, 0.34, 0.36, 0.3, i + 3);
+  }
+  for (let i = 0; i < 6; i++) {
+    const z = 8.05 + i * 0.46;
+    block(-3.98, -2.29, z, 0.32, 0.34, 0.44, i + 4, ((i % 3) - 1) * 0.02);
+  }
+  // warm golden sand pit inside (x -5.32..-4.14, z 8.00..10.42), plus a gentle sand castle mound & tiny toys in a corner
+  out.box([-4.73, -2.21, 9.21], [1.22, 0.16, 2.44], { m: 'wall', c: '#e3c68b', s: 'sandbox' });
+  out.lathe(
+    [-5.02, -2.13, 9.95],
+    [
+      [0.34, 0],
+      [0.24, 0.07],
+      [0.12, 0.11],
+      [0, 0.12],
+    ],
+    { m: 'wall', c: '#ebd09a', s: 'sandbox', seg: 10 },
+  );
+  // little teal sand bucket & yellow plastic shovel tucked in the corner
+  out.lathe(
+    [-4.36, -2.13, 8.32],
+    [
+      [0, 0.01],
+      [0.08, 0],
+      [0.11, 0.18],
+      [0.098, 0.18],
+      [0.072, 0.02],
+      [0, 0.02],
+    ],
+    { m: 'wall', c: '#38a6a8', s: 'sandbox', seg: 10 },
+  );
+  out.rod([-4.55, -2.11, 8.48], [-4.38, -2.07, 8.66], 0.014, { m: 'wall', c: '#f2c22e', s: null, seg: 5 });
+  out.box([-4.6, -2.11, 8.43], [0.09, 0.02, 0.11], { m: 'wall', c: '#f2c22e', s: null, yaw: 0.78 });
+});
+/** basement exterior door beside the ping-pong table (sits cleanly inside the white doorframe at z 5.69) */
+const basementDoor = piece('lower basement door', [2.4, -2.29, 5.69], 0, (out) => {
+  const s = 'basementdoor';
+  // door slab & threshold
+  out.box([0, 1.385, 0], [1.26, 2.75, 0.05], { m: 'wall', c: '#edeae2', s });
+  out.box([0, 0.025, 0.03], [1.3, 0.05, 0.09], { m: 'metal', c: '#6e6a66', s });
+  // outer stiles & rails framing recessed lower panels and upper glass window
+  for (const x of [-0.55, 0.55]) out.box([x, 1.385, 0.032], [0.16, 2.74, 0.02], { m: 'wall', c: '#f7f5ef', s });
+  for (const [y, h] of [
+    [0.16, 0.28],
+    [1.22, 0.2],
+    [2.64, 0.22],
+  ])
+    out.box([0, y, 0.032], [1.24, h, 0.02], { m: 'wall', c: '#f7f5ef', s });
+  // recessed lower panels
+  for (const x of [-0.24, 0.24]) out.box([x, 0.72, 0.022], [0.38, 0.72, 0.014], { m: 'wall', c: '#dedad0', s: null });
+  // upper half-lite dark glass window + white grid mullions
+  out.box([0, 1.92, 0.024], [0.92, 1.16, 0.012], { m: 'pane', c: '#293845', s });
+  out.box([0, 1.92, 0.034], [0.035, 1.18, 0.016], { m: 'wall', c: '#f7f5ef', s: null });
+  out.box([0, 1.92, 0.034], [0.94, 0.035, 0.016], { m: 'wall', c: '#f7f5ef', s: null });
+  // brushed metal handle & deadbolt on the left stile (visible beside the folded ping-pong table)
+  out.box([-0.5, 1.24, 0.058], [0.05, 0.16, 0.02], { m: 'metal', c: '#9fa4ac', s: null });
+  out.ball([-0.5, 1.21, 0.088], 0.032, { m: 'metal', c: '#b8bdc4', s: null, seg: 7, rings: 5 });
+});
+/** 2-panel glass sliding patio door on the second-floor balcony wall (x 4.55..7.05, y 5.73..8.33, z 5.885) */
+const balconyDoor = piece('balcony sliding door', [5.8, 5.73, 5.885], 0, (out) => {
+  const s = 'balconydoor',
+    W = 2.5,
+    H = 2.6,
+    trim = '#f4f3ee';
+  // outer perimeter frame & bottom aluminum track
+  out.box([0, H - 0.055, 0.04], [W + 0.16, 0.11, 0.1], { m: 'wall', c: trim, s });
+  for (const x of [-W / 2 - 0.04, W / 2 + 0.04]) out.box([x, H / 2, 0.04], [0.1, H, 0.1], { m: 'wall', c: trim, s });
+  out.box([0, 0.035, 0.05], [W + 0.14, 0.07, 0.12], { m: 'metal', c: '#969a9f', s });
+  // two overlapping sliding sashes (left panel slightly forward, right panel recessed)
+  for (const [cx, zOff] of [
+    [-0.6, 0.045],
+    [0.6, 0.015],
+  ]) {
+    out.box([cx, H / 2, zOff], [1.26, H - 0.14, 0.03], { m: 'pane', c: '#293a48', s });
+    // sash perimeter white frame
+    for (const dx of [-0.6, 0.6]) out.box([cx + dx, H / 2, zOff + 0.012], [0.075, H - 0.14, 0.036], { m: 'wall', c: trim, s: null }); // prettier-ignore
+    for (const dy of [0.11, H - 0.11]) out.box([cx, dy, zOff + 0.012], [1.26, 0.085, 0.036], { m: 'wall', c: trim, s: null }); // prettier-ignore
+    // diagonal sky-glint reflection across the glass
+    out.poly(
+      [
+        [cx - 0.42, 0.55, zOff + 0.02],
+        [cx - 0.18, 0.55, zOff + 0.02],
+        [cx + 0.36, H - 0.35, zOff + 0.02],
+        [cx + 0.12, H - 0.35, zOff + 0.02],
+      ],
+      { m: 'mark', c: '#7fa0b8', s: null },
+    );
+  }
+  // vertical pull handle on the sliding left sash
+  out.rod([-0.08, 1.06, 0.1], [-0.08, 1.32, 0.1], 0.015, { m: 'metal', c: '#cfd4dc', s: null, seg: 6 });
+});
+export const items = [fairy, cap, frill, ...stem, curtain, ropes, inside, board, toadstools, lamps, pong, shoes, hoop, chalk, sandbox, basementDoor, balconyDoor]; // prettier-ignore
 
 /** bubbles: drawn only, they are nothing to a ball */
 export const life = (L) => {

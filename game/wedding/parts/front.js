@@ -470,14 +470,20 @@ function pot(out, x, y, z, r, c, kind, seed, o = {}) {
   for (let i = 0; i < 3; i++) flower(out, kind, [x + sin(i * 2.1 + seed) * r * 0.45, y + h * 0.82, z + cos(i * 2.1 + seed) * r * 0.45], { k: o.k || 0.5, color: o.color, yaw: i * 2 + seed }); // prettier-ignore
 }
 const steps = bush('steps', (out) => {
-  const L = [[1.22, -10.3], [1.0, -10.62], [0.81, -10.95], [0.62, -11.3]]; // the top of each step and its z
+  // exact tread tops, z centers, and left/right x margins of the four concrete front steps so no pot sits buried inside a step
+  const L = [
+    [1.21, -10.22, -0.42, 1.22],
+    [1.01, -10.75, -0.45, 1.25],
+    [0.81, -11.4, -0.52, 1.32],
+    [0.62, -12.1, -0.7, 1.5],
+  ];
   const left = [['geranium', '#c9704a'], ['daisy', '#3f62a8', '#f6c23a'], ['fern', '#d9d0c2'], ['cushion', '#c9704a', '#e06fae']],
     right = [['aster', '#e9e0cf'], ['geranium', '#2f8f8a', '#f0608a'], ['box', '#c9704a'], ['grass', '#3f62a8']]; // prettier-ignore
-  L.forEach(([y, z], i) => {
+  L.forEach(([y, z, lx, rx], i) => {
     const [a, b, c] = left[i],
       [d, e, f] = right[i];
-    pot(out, -0.5, y, z, 0.13, b, a, i + 1, { color: c });
-    pot(out, 1.32, y, z, 0.13, e, d, i + 5, { color: f });
+    pot(out, lx, y, z, 0.13, b, a, i + 1, { color: c });
+    pot(out, rx, y, z, 0.13, e, d, i + 5, { color: f });
   });
   // on the porch, either side of the door, and at the foot of the steps
   pot(out, -1.55, 1.46, -7.5, 0.26, '#3f62a8', 'geranium', 3, { color: '#e0342c', k: 0.75 });

@@ -21,6 +21,7 @@ const WINTER = new Set(
 /** s: the name of a thing, p: its middle in the measure of the old file */
 function goes(s, p) {
   if (WINTER.has(s)) return true;
+  if (s === 'table') return p[2] > 7 || (p[0] > 5 && p[1] < 3); // lower-yard tables were moved up to the lawn for the wedding; keep porch table & house bench
   if (PARTY.has(s)) return p[0] > 5 && p[1] < 3; // the porch keeps its table and chairs, the lower yard its ping-pong
   if (s === 'bench') return p[0] > 12;
   if (s === 'sign') return p[2] < -9; // red, white and green flags
@@ -32,7 +33,11 @@ function goes(s, p) {
       inn(p, [-3.6, -2.1, -13.7, -12.2]) || // front-yard birch/tree core
       (p[1] < 2.0 && inn(p, [7.0, 12.0, 4.4, 8.6])) // leftover patio seating slats in front of the DJ
     );
-  if (s === 'rocks') return inn(p, [28.6, 29.4, 15, 15.8]); // a black stone in front of the big rock
+  if (s === 'rocks')
+    return (
+      inn(p, [28.6, 29.4, 15, 15.8]) || // a black stone in front of the big rock
+      inn(p, [-4.8, -3.95, 5.55, 7.95]) // replaced by the stepped stone sandbox in parts/lower.js
+    );
   if (s === 'lamp') return inn(p, [1.6, 1.9, -9.4, -9]); // it stood in the big pot by the steps: that has flowers in it now
   if (s === 'bath') return true; // the garden has its own, with two bowls and water: parts/garden/roses.js
   if (s === 'planter')
@@ -97,10 +102,8 @@ const OLD = {
     this.seen++;
   },
 };
-/** the stone steps to the lower yard are plain pale concrete, like the patio. The hips of last year's roses are gone */
-const STEP = /^(160,163,164|146,150,154|169,170,168|104,109,116)$/,
-  HIP = /^(180,70,58|143,138,92)$/,
-  stairs = (k, q) => k === 'matte' && STEP.test(q.col.join()) && q.lo[0] > 0 && q.hi[0] < 2.8 && q.lo[2] > 9.3 && q.hi[2] < 10.8; // prettier-ignore
+/** the hips of last year's roses are gone; the lower-yard stairs keep their original flagstone greys */
+const HIP = /^(180,70,58|143,138,92)$/;
 const count = {};
 for (const [k, g] of Object.entries(P.g)) {
   const out = new Set(),
@@ -125,7 +128,6 @@ for (const [k, g] of Object.entries(P.g)) {
       p = [0, 1, 2].map((i) => (q.lo[i] + q.hi[i]) / 2);
     const twig = s === 'planter' && k === 'matte' && q.col.join() === '143,138,92'; // bare stalks in the pots
     if (s === 'boards' && /(^|:)wood$/.test(k)) OLD.dye(g, q, OLD.seen);
-    if (stairs(k, q)) for (const t of q.t) for (const j of g.T[t]) g.V[j].splice(6, 3, 212, 198, 182);
     if (k === 'matte' && HIP.test(q.col.join()) && q.t.length === 8 && inn(p, [3.9, 6, 8.9, 12.4]))
       q.t.forEach((i) => out.add(i));
     // icicles along the eaves

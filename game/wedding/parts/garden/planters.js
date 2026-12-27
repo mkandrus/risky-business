@@ -135,6 +135,12 @@ const bed = piece('garden house bed', [0, 0, 0], 0, (out) => {
   clump(out, 'hollyhock', [16.45, -2.2], [0.12, 0.35], 2, { y: 0, colors: ['#8f1f3e', '#fbe7b0'] });
   climber(out, [[16.79, 0.1, -1.0], [16.79, 1.1, -0.85], [16.79, 2.1, -0.4], [16.79, 2.5, 0.2]], [1, 0, 0], 0.34, 46, { seed: 3, k: 0.8, blooms: [['clematis', 17, ['#7a4ac0', '#9a6ad8'], 0.9]] }); // prettier-ignore
   climber(out, [[16.79, 0.1, 1.1], [16.79, 0.9, 1.0], [16.79, 1.7, 0.9]], [1, 0, 0], 0.26, 26, { seed: 4, k: 0.75, blooms: [['clematis', 8, ['#c23f7a', '#fff6fa'], 0.8]] }); // prettier-ignore
+  // in the dark-soil strip between the two boxes, leading up to the lattice
+  clump(out, 'fern', [17.4, -0.82], [0.4, 0.35], 4, { y: BED, k: 0.95 });
+  clump(out, 'hosta', [18.4, -0.82], [0.45, 0.35], 4, { y: BED, k: 0.95 });
+  clump(out, 'heuchera', [19.4, -0.82], [0.4, 0.32], 4, { y: BED, s: 'coralbell' });
+  clump(out, 'petunia.veined', [19.8, -0.82], [0.22, 0.3], 3, { y: BED, s: 'petunia' });
+  clump(out, 'cover', [18.5, -0.82], [1.4, 0.38], 10, { y: BED });
   // at the corner of the house, by the iron trellis
   leafy(out, [16.35, 0, 5.75], [0.75, 0.75, 0.6], '#6b9a4a', { seed: 4, n: 22, k: 0.7 });
 });
