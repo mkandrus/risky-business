@@ -27,6 +27,7 @@ export const tokenOf = (d) => ({
   col: [...d.col],
   trait: d.trait,
   scuff: d.scuffs?.length ? { ...d.scuffs[d.scuffs.length - 1] } : null,
+  heirloom: d.perks?.[0] || null,
 });
 /** p: a token. nth: how many children it had before. traits: every way a ball can bounce. rnd: 0 to 1 */
 export function junior(p, { seed, place, nth = 0, traits, rnd = Math.random }) {
@@ -47,6 +48,7 @@ export function junior(p, { seed, place, nth = 0, traits, rnd = Math.random }) {
     name: '',
     called: `${p.name} ${RANK[Math.min(nth, RANK.length - 1)]}`.slice(0, 22),
     parent: { id: p.id, name: p.name },
+    bornPerk: p.heirloom || null,
     bond: 0,
     /* the parent's last mark, a little fainter */
     scuffs: p.scuff ? [{ ...p.scuff, r: +(p.scuff.r * 0.8).toFixed(3), s: `${p.name}, before it was born` }] : [],

@@ -3,6 +3,7 @@
 // anywhere in the game means "a little more familiar". Nothing in here draws or needs the game.
 import { level } from './ui.js';
 import { PLACES } from './places.js';
+import { perkEffects } from './balls/perks.js';
 
 /** the ball's own history. Balls from before there was one start theirs now */
 export const storyOf = (d) =>
@@ -22,15 +23,23 @@ export const NATURES = [
 export const natureOf = (d) => NATURES[Math.abs(Math.floor(d.seed || 0)) % NATURES.length];
 export function grow(d, { risk = 0, known = 0 }) {
   if (d.house) return; // borrowed from the family: the same for everybody, always
-  const n = natureOf(d);
+  const n = natureOf(d),
+    was = level(d.bond);
   sides(d);
   d.story.risk += risk * n.risk;
   d.bond += risk * n.risk + known * n.known;
+  const now = level(d.bond);
+  if (now > was) {
+    const part = d.bond > 0 ? d.story.risk / d.bond : 0.5,
+      lean = part > 0.67 ? 2 : part < 0.33 ? 0 : 1;
+    d.story.lvlLean ||= {};
+    for (let k = was + 1; k <= now; k++) d.story.lvlLean[k] ??= lean;
+  }
 }
 
 /** how far you see into its bounces comes from familiarity, and how often the world gives it back from risk. 0 to 4 each */
-export const seeing = (d) => level(2 * sides(d).known);
-export const luckOf = (d) => level(2 * sides(d).risk);
+export const seeing = (d) => Math.min(4, level(2 * sides(d).known) + (perkEffects(d).sight || 0));
+export const luckOf = (d) => Math.min(4, level(2 * sides(d).risk) + (perkEffects(d).grit || 0));
 const NAMES = [
   /* mostly familiar, both, mostly risk */
   ['Just met', 'Just met', 'Just met'],

@@ -23,6 +23,10 @@ export const LOAN = {
   curve: [0, 10],
   grav: [0.1, 3],
   drag: [0, 5],
+  calm: [0, 0.55],
+  grab: [0, 0.2],
+  bite: [0, 0.4],
+  poise: [0, 0.22],
 };
 export const NAMES = Object.keys(LOAN);
 /**

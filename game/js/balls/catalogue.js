@@ -17,6 +17,9 @@
 import { define, T } from '../tuning.js';
 import { abilityIndex } from '../sim/abilities.js';
 import { THEIRS, paintOf } from './theirs.js';
+import { STAND_BALLS, standBallsFor } from './stand-balls.js';
+import { PERK_BY, BUDGET, perkEffects } from './perks.js';
+export { STAND_BALLS, standBallsFor, perkEffects };
 define(
   'balls',
   'Balls: what stats mean',
@@ -817,10 +820,18 @@ const entries = (l) =>
       look: { id: b.id, cols: b.cols, glow: b.glow || 0, wobble: b.wobble || 0, trail: TRAIL[b.id] || 'stroke' },
     })),
   );
+const entries_stand = STAND_BALLS.map((b) => ({
+  ability: 'none',
+  level: 0,
+  learns: null,
+  lop: 0,
+  ...b,
+  look: { id: b.id, cols: b.cols, glow: b.glow || 0, wobble: b.wobble || 0, trail: b.trail || 'stroke' },
+}));
 /** what the machine has */
 export const BALLS = entries(list);
 export const RETIRED = entries(retired);
-export const BY = Object.fromEntries([...BALLS, ...RETIRED].map((b) => [b.id, b]));
+export const BY = Object.fromEntries([...BALLS, ...RETIRED, ...entries_stand].map((b) => [b.id, b]));
 // ---- balls from before the catalogue: nine kinds and seven tempers. They keep exactly the bounce they always had ----
 export const KINDS = [
   { id: 'swirl', n: 0, name: 'ribbon swirl' },
@@ -912,8 +923,21 @@ export const bondBonus = (b) => {
 };
 export function statsOf(b) {
   const s = { ...entryOf(b).stats },
-    k = bondBonus(b);
-  for (const q of QUALITY) s[q] = lim(s[q] + k);
+    q = T.balls,
+    n = bondStep(b?.bond),
+    flat = [q.bond1, q.bond2 - q.bond1, q.bond3 - q.bond2, q.bond4 - q.bond3];
+  for (let k = 1; k <= n; k++) {
+    const p = PERK_BY[b?.perks?.[k - 1]];
+    if (p) {
+      const bud = BUDGET[k];
+      for (const stat of QUALITY) s[stat] += (p.share[stat] || 0) * bud;
+      if (p.fx?.body?.weight) s.weight += p.fx.body.weight;
+      if (p.fx?.body?.size) s.size += p.fx.body.size;
+    } else {
+      for (const stat of QUALITY) s[stat] += flat[k - 1];
+    }
+  }
+  for (const stat of [...QUALITY, 'weight', 'size']) s[stat] = lim(s[stat]);
   return s;
 }
 /** one number for how good it is right now: for sorting, never for shaming */
@@ -929,7 +953,8 @@ export function abilityOf(b) {
     id = own ? e.ability : e.learns || 'none';
   if (id === 'none') return { id, lvl: 0, later: null };
   if (!b?.dreamed) return { id: 'none', lvl: 0, later: id };
-  return { id, lvl: Math.min(1, own ? e.level + n * q.bondTrick : 0.3 + n * q.bondTrick * 2), later: null };
+  const bonus = perkEffects(b).trickLvl || 0;
+  return { id, lvl: Math.min(1, (own ? e.level + n * q.bondTrick : 0.3 + n * q.bondTrick * 2) + bonus), later: null };
 }
 const mix = (a, b, k) => a + ((b - a) * lim(k)) / 100;
 const num = (v, d) => (Number.isFinite(v) ? v : d);
@@ -939,14 +964,20 @@ export function specOf(b) {
     e = entryOf(b),
     s = statsOf(b),
     a = abilityOf(b),
+    pf = perkEffects(b),
+    inn = e.innate || {},
     o = {
       r: mix(q.rLo, q.rHi, num(s.size, 50)),
       e: mix(q.eLo, q.eHi, num(s.bounce, 50)),
       ex: mix(q.exLo, q.exHi, num(s.grip, 50)),
-      lop: Math.max(0, Math.min(0.05, num(e.lop, 0))),
+      lop: Math.max(0, Math.min(0.05, num(e.lop, 0) + (pf.lop || 0))),
       curve: mix(q.curveLo, q.curveHi, num(s.curve, 50)),
       grav: mix(q.gravLo, q.gravHi, num(s.weight, 50)),
       drag: mix(q.dragHi, q.dragLo, num(s.speed, 50)),
+      calm: Math.max(0, Math.min(0.55, (pf.calm || 0) + (inn.calm || 0))),
+      grab: Math.max(0, Math.min(0.2, (pf.grab || 0) + (inn.grab || 0))),
+      bite: Math.max(0, Math.min(0.4, (pf.bite || 0) + (inn.bite || 0))),
+      poise: Math.max(0, Math.min(0.22, (pf.poise || 0) + (inn.poise || 0))),
       kind: abilityIndex(a.id),
       lvl: a.lvl,
     };

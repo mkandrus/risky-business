@@ -89,6 +89,10 @@ export function fit(o) {
   o.curve = clamp(n(o.curve, 1), 0, F.curveMax);
   o.grav = clamp(n(o.grav, 1), F.gravMin, F.gravMax);
   o.drag = clamp(n(o.drag, 1), 0, F.dragMax);
+  o.calm = clamp(n(o.calm, 0), 0, 0.55);
+  o.grab = clamp(n(o.grab, 0), 0, 0.2);
+  o.bite = clamp(n(o.bite, 0), 0, 0.4);
+  o.poise = clamp(n(o.poise, 0), 0, 0.22);
   o.kind = ABILITIES[o.kind | 0] ? o.kind | 0 : 0;
   o.lvl = clamp(n(o.lvl, 0));
   return o;
@@ -97,7 +101,7 @@ export function fit(o) {
 export const speedOf = (power, lob = 0, b = BF) => {
   const p = clamp(power),
     q = 2 * p - 1,
-    f = 1 - (1 - T.throw.fine) * stat(b.sAim ?? 6, 'fine');
+    f = clamp(1 - (1 - T.throw.fine) * stat(b.sAim ?? 6, 'fine') + (b.poise || 0) * 0.5, 0, 0.9);
   return lerp(
     T.throw.slow,
     (lob ? T.throw.lobFast : T.throw.fast) * stat(b.sArm ?? 6, 'arm'),
@@ -187,6 +191,7 @@ function over(b, v, th, h, dy) {
   F.curve = b.curve;
   F.grav = b.grav;
   F.drag = b.drag;
+  F.bite = b.bite || 0;
   F.sSpin = b.sSpin;
   F.x = F.y = F.z = F.vz = F.wx = F.wy = 0;
   F.vx = cos(th) * v;
@@ -342,7 +347,7 @@ export function stepBall(phys, b, dt, on, sim = null, p = null) {
 export const reachOf = (p) => ({ x: p.x + sin(p.yaw) * 0.28, y: p.y + 1.18, z: p.z + cos(p.yaw) * 0.28 });
 const FLAT = 0.82; // hands reach a little further up and down than sideways
 /** distance from the hands, counting that there is more to hold on a big ball and less on a small one */
-const gap = (b, x, y, z) => max(0, hypot3(x, y, z) - (b.r - BALL_R) * T.catch.big);
+const gap = (b, x, y, z) => max(0, hypot3(x, y, z) - (b.r - BALL_R) * T.catch.big - (b.grab || 0));
 export const catchDist = (p, b) => {
   const c = reachOf(p);
   return gap(b, b.x - c.x, (b.y - c.y) * FLAT, b.z - c.z);

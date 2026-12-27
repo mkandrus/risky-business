@@ -16,7 +16,9 @@ import * as Snd from '../audio.js';
 import { BallMesh, warm } from '../ball.js';
 import { inkFor } from '../balls/ink.js';
 import { RARITIES, TRAITS, TRICKS, abilityOf, bondStep, entryOf, rarityIndex, statsOf } from '../balls/catalogue.js';
-import { change, fixLuck, makeBall, metOf, oddsNow, pull } from '../balls/odds.js';
+import { change, fixLuck, legendByOf, makeBall, maxRarityOf, metOf, oddsNow, pull } from '../balls/odds.js';
+import { TIER, maxOpenedTier, tierOf } from '../fares.js';
+import { sameAs, townOf } from '../places.js';
 import { clamp, damp, lerp, TAU } from '../util.js';
 import { NAMES } from '../lines.js';
 import { junior } from '../junior.js';
@@ -269,17 +271,29 @@ export class Pull {
     return !!(k.KeyE || k.mouse || k.Enter);
   }
   // ---------- the odds card ----------
+  tier() {
+    const g = this.g;
+    if (!g.rules.fares) return null;
+    const id = g.place?.name || g.placeId;
+    if (g.place?.through || !Object.hasOwn(TIER, sameAs(townOf(id)))) return Math.max(1, maxOpenedTier(g.save));
+    return tierOf(id);
+  }
   card() {
     const s = this.g.save,
       l = (s.luck = fixLuck(s.luck)),
       q = T.odds,
+      tier = this.tier(),
+      cap = maxRarityOf(tier),
       a = Math.max(1, q.rareBy - l.dry),
-      b = Math.max(1, q.legendBy - l.wait);
-    this.cab.card(
-      oddsNow(l),
-      l,
-      `Rare or better: ${a === 1 ? 'next ball' : `within ${a}`}\nLegendary: ${b === 1 ? 'next ball' : `within ${b}`}`,
-    );
+      b = Math.max(1, legendByOf(tier) - l.wait),
+      line1 = `${cap === 2 ? 'Rare' : 'Rare or better'}: ${a === 1 ? 'next ball' : `within ${a}`}`,
+      line2 =
+        cap < 4
+          ? cap === 2
+            ? 'Travel further for Epic & up'
+            : 'Travel further for Legendary'
+          : `Legendary: ${b === 1 ? 'next ball' : `within ${b}`}`;
+    this.cab.card(oddsNow(l, tier), l, `${line1}\n${line2}`, cap);
   }
   /** the rare ones that are out there somewhere */
   photos() {
@@ -582,9 +596,10 @@ export class Pull {
       S.tokens = S.tokens.filter((t) => t !== T0);
       got.push(d);
     }
+    const tier = this.tier();
     for (let i = 0; !T0 && i < this.n; i++) {
       const force = this.force?.shift(),
-        r = pull(Math.random, luck, seen);
+        r = pull(Math.random, luck, seen, tier);
       const e = force ? { entry: entryOf(makeBall(force)), col: undefined } : r;
       const d = makeBall(e.entry, { col: e.col, from: g.cf.from });
       d.fresh = !seen.has(d.kind);

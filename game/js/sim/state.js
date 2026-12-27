@@ -119,6 +119,10 @@ export const BF = {
   curve: 1,
   grav: 1,
   drag: 1,
+  calm: 0,
+  grab: 0,
+  bite: 0,
+  poise: 0,
   kind: 0, // index of its ability in abilities.js, 0 for none
   lvl: 0, // how strong the ability is, 0..1
   // this throw
@@ -186,7 +190,7 @@ export const DF = {
  * as strong for everybody. Only for a match on one computer with several people
  */
 export const EVEN = { arm: 6, aim: 6, hands: 6, speed: 6, jump: 6, spin: 6, lvl: 0.5 };
-for (const n of ['r', 'e', 'ex', 'lop', 'curve', 'grav', 'drag']) EVEN[n] = BF[n];
+for (const n of ['r', 'e', 'ex', 'lop', 'curve', 'grav', 'drag', 'calm', 'grab', 'bite', 'poise']) EVEN[n] = BF[n];
 export const PK = Object.keys(PF),
   BK = Object.keys(BF),
   DK = Object.keys(DF),

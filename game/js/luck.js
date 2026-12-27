@@ -5,6 +5,7 @@ import * as Snd from './audio.js';
 import { esc } from './ui.js';
 import { LOCAL } from './local.js';
 import { luckOf } from './bond.js';
+import { perkEffects } from './balls/perks.js';
 import { wantsToGo } from './secrets.js';
 import { clamp, lerp, damp, smooth, pick, TAU } from './util.js';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
@@ -119,7 +120,7 @@ function bird(kind) {
 const saidIn = (id) => (SAID[id] ||= LOCAL[id]?.said);
 export const Luck = {
   seaWindow(d) {
-    return WINDOW[luckOf(d)];
+    return WINDOW[luckOf(d)] + (perkEffects(d).grit || 0) * 1.25;
   },
   /** decided the moment a ball is lost; nobody is told */
   roll(k, how) {
