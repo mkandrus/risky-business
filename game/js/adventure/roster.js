@@ -24,6 +24,21 @@ export function townState(save, townId) {
 
 export const isDone = (v) => v === true || !!(v && typeof v === 'object' && v.done);
 
+/** resolve town roster with optional per-season overrides (e.g. Tandrus Day vs winter Snow House) */
+export function rosterFor(placeName) {
+  const townId = sameAs(placeName || '');
+  const base = ROSTER[townId];
+  if (!base) return null;
+  if (!placeName || placeName === townId) return base;
+  const apply = (o) => (o && o[placeName] ? { ...o, ...o[placeName] } : o);
+  return {
+    ...base,
+    stand: apply(base.stand),
+    challengers: (base.challengers || []).map(apply),
+    boss: apply(base.boss),
+  };
+}
+
 export function townProgress(save, townId) {
   const id = sameAs(townId || 'valparaiso');
   const r = ROSTER[id];
@@ -1053,6 +1068,11 @@ export const ROSTER = {
       yaw: 0.9,
       colors: ['#c8262c', '#fffaf0', '#6b4c35'],
       note: 'A pine stand on the shovelled edge of the driveway.',
+      wedding: {
+        name: 'Tandrus Ball Stand',
+        colors: ['#e8609a', '#ffd23f', '#6b4c35'],
+        note: 'A painted wooden stand at the edge of the driveway.',
+      },
     },
     challengers: [
       {
@@ -1062,14 +1082,24 @@ export const ROSTER = {
         name: 'Gus',
         mode: 'jam',
         title: 'Driveway Shovel Jam',
-        desc: 'Score 660 trick points in 60 seconds on bare concrete and packed snow.',
-        target: 660,
+        desc: 'Score 420 trick points in 60 seconds on bare concrete and packed snow.',
+        target: 420,
         time: 60,
-        coins: 8,
-        tier: 4,
+        coins: 6,
+        tier: 0,
         line: 'Bare concrete bounces, white stuff slides. Warm yourself up in sixty seconds.',
         winLine: 'I put the shovel down for that one. Look. Down.',
         loseLine: 'It is the ice. It is always the ice.',
+        wedding: {
+          localId: 'guest-luke',
+          at: [7.98, 0, 10.35],
+          name: 'Cousin Luke',
+          title: 'Patio Beat Jam',
+          desc: 'Score 420 trick points in 60 seconds on the patio and yard.',
+          line: 'Sixty seconds on the concrete patio. Keep the bounces on the beat.',
+          winLine: 'Every bounce landed on the downbeat. Turning it up for you!',
+          loseLine: 'There is always another verse. Run it back.',
+        },
       },
       {
         id: 'sh_catch',
@@ -1078,15 +1108,26 @@ export const ROSTER = {
         name: 'Pip',
         mode: 'catch',
         title: 'Snowman Catch',
-        desc: 'Catch 5 frosty rebounds in a row beside Gerald.',
-        target: 5,
-        rounds: 5,
+        desc: 'Catch 4 frosty rebounds in a row beside Gerald.',
+        target: 4,
+        rounds: 4,
         strikes: 3,
-        coins: 8,
-        tier: 4,
-        line: 'Five catches in a row! Gerald is watching every single one.',
+        coins: 6,
+        tier: 0,
+        line: 'Four catches in a row! Gerald is watching every single one.',
         winLine: 'Gerald is speechless! Take the coins!',
         loseLine: 'Gerald says it is okay. Go again!',
+        wedding: {
+          localId: 'guest-p06',
+          fallbackLocalId: 'guest-p11',
+          at: [35.7, 0, 5.95],
+          name: 'Tom',
+          title: 'Lawn Juice Catch',
+          desc: 'Catch 4 escalating throws across the lawn without spilling.',
+          line: 'Four catches across the lawn. Keep it out of the juice jars!',
+          winLine: 'Clean hands! Come have a glass of orange juice.',
+          loseLine: 'Bend your knees! Give it another go.',
+        },
       },
       {
         id: 'sh_dare',
@@ -1100,11 +1141,23 @@ export const ROSTER = {
         contract: 'tour',
         dares: ['s1', 's7', 's9'],
         lives: 3,
-        coins: 9,
-        tier: 4,
+        coins: 6,
+        tier: 0,
         line: 'Three proper winter marks. I will try to film it without my thumb in the way.',
         winLine: 'Marvellous! Got the whole last bounce on tape.',
         loseLine: 'The swing always wins. Try again.',
+        wedding: {
+          localId: 'guest-p08',
+          fallbackLocalId: 'guest-p07',
+          at: [-4.0, -2.29, 19.25],
+          name: 'Dax',
+          title: 'Tandrus Yard Dare',
+          desc: 'Land 3 Tandrus Day dares in a row around the patio and lawn.',
+          dares: ['w1', 'w7', 'w2'],
+          line: 'Three party marks: a cloth table, the big speaker, and the golden maple!',
+          winLine: 'Peri, did you see that?! We are trying that next!',
+          loseLine: 'The grass ate the bounce. Go again!',
+        },
       },
     ],
     boss: {
@@ -1113,21 +1166,36 @@ export const ROSTER = {
       at: [15.39, 0, 11.475],
       name: 'Jeanette',
       title: 'Keeper of the Fire Table',
-      tier: 4,
-      nerve: 0.03,
-      skill: 0.008,
-      want: 4.4,
-      parts: 1,
+      tier: 0,
+      nerve: 0.055,
+      skill: 0.014,
+      want: 2.8,
+      parts: 0,
       ballKind: 'snowglobe',
-      coins: 25,
+      coins: 15,
       arena: [-12.7, 0, -15.4],
       line: 'I only came over to return a dish, and now we are playing for letters. Show me what warms you up.',
       intro: 'I only came over to return a dish, and now we are playing for letters. Show me what warms you up.',
-      lockedLine: 'Finish two winter spots around the yard first. I have a warm blanket here.',
+      lockedLine: 'Finish all the yard challenges first. I have a warm blanket here.',
       winLine: 'Extra blanket for that! Take the snowhouse stamp before it freezes.',
       loseLine: 'Come warm up by the fire table, then try me again.',
-      stampTitle: 'SNOW',
+      stampTitle: 'HOME',
       stampColor: '#c8262c',
+      wedding: {
+        localId: 'guest-p10',
+        fallbackLocalId: 'guest-p09',
+        at: [21.2, 0, -0.8],
+        name: 'Lorelie',
+        title: 'Keeper of the Garden',
+        arena: [12.9, 0, 10.4],
+        line: 'You know every corner of this yard now. Let us play for letters — mind the flowers.',
+        intro: 'Let us play for letters on the patio. Mind the nasturtiums!',
+        lockedLine: 'Finish every party challenge around the yard first, love.',
+        winLine: 'Lovely — and not one flower broken! Take our yard stamp.',
+        loseLine: 'Have a bite of cake and try me again.',
+        stampTitle: 'TANDRUS',
+        stampColor: '#e8609a',
+      },
     },
     secrets: [
       {

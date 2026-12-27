@@ -115,6 +115,7 @@ export class AdventureProps {
     this.items = new Map();
     this.rings = [];
     this.standData = null;
+    this.icicleData = null;
     this.pedestals = [];
     this.t = 0;
 
@@ -510,6 +511,54 @@ export class AdventureProps {
 
       item.glowMat = hoopMat;
       item.shimmerMat = innerMat;
+    } else if (prop.kind === 'icicle') {
+      const isSummer = this.place?.name === 'wedding';
+      const iceMat = new THREE.MeshStandardMaterial({
+        color: isSummer ? '#bfefff' : '#ffe08a',
+        emissive: new THREE.Color(isSummer ? '#7be3ff' : '#ffb84d'),
+        emissiveIntensity: isSummer ? 0.36 : 0.42,
+        roughness: 0.14,
+        metalness: 0.16,
+        transparent: true,
+        opacity: 0.9,
+      });
+      const frostMat = new THREE.MeshStandardMaterial({
+        color: isSummer ? '#eefaff' : '#fff4d2',
+        emissive: new THREE.Color(isSummer ? '#b8efff' : '#ffd57a'),
+        emissiveIntensity: 0.2,
+        roughness: 0.35,
+      });
+      // rime-frost cap tucked up against the shaded porch pillar
+      const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.14, 0.08, 10), frostMat);
+      cap.position.y = 0.28;
+      root.add(cap);
+      // 3 sculpted crystalline icicle cones hanging downward
+      for (const [ox, oz, r, h, tilt] of [
+        [0, 0, 0.075, 0.58, 0],
+        [-0.085, 0.04, 0.046, 0.36, 0.08],
+        [0.08, 0.05, 0.042, 0.28, -0.09],
+      ]) {
+        const cone = new THREE.Mesh(new THREE.ConeGeometry(r, h, 6), iceMat);
+        cone.rotation.x = Math.PI;
+        cone.rotation.z = tilt;
+        cone.position.set(ox, 0.26 - h / 2, oz);
+        cone.castShadow = true;
+        root.add(cone);
+      }
+      // faint frosty/sunlit sparkle crystals orbiting the tip
+      const sparks = new THREE.Group();
+      sparks.position.y = -0.18;
+      const sMat = new THREE.MeshBasicMaterial({ color: isSummer ? '#e6fbff' : '#fff3b8' });
+      for (let i = 0; i < 4; i++) {
+        const mote = new THREE.Mesh(new THREE.OctahedronGeometry(0.024, 0), sMat);
+        const a = (i / 4) * Math.PI * 2;
+        mote.position.set(Math.cos(a) * 0.15, (i % 2) * 0.12, Math.sin(a) * 0.15);
+        sparks.add(mote);
+      }
+      root.add(sparks);
+      item.glowMat = iceMat;
+      item.motes = sparks;
+      this.icicleData = { x: px, y: gy, z: pz, surf: prop.surf, isSummer };
     }
 
     this.group.add(root);
@@ -561,6 +610,9 @@ export class AdventureProps {
     } else if (item.prop.kind === 'ring') {
       item.flash = 1.0;
       Snd.sfx.tick?.();
+    } else if (item.prop.kind === 'icicle') {
+      item.flash = 1.6;
+      Snd.sfx.pure?.();
     }
     void world;
   }
@@ -634,6 +686,13 @@ export class AdventureProps {
         } else if (item.prop.kind === 'target') {
           item.glowMat.emissive.set(item.tagged || item.flash > 0.05 ? '#ffd56b' : '#000000');
           item.glowMat.emissiveIntensity = item.flash * 0.7 + (item.tagged ? 0.14 : 0);
+        } else if (item.prop.kind === 'icicle') {
+          const base = 0.34 + 0.14 * Math.sin(this.t * 3.1);
+          item.glowMat.emissiveIntensity = base + item.flash * 1.4;
+          if (item.motes) {
+            item.motes.rotation.y += dt * 1.4;
+            item.motes.position.y = -0.18 + Math.sin(this.t * 2.4) * 0.04;
+          }
         } else {
           item.glowMat.emissiveIntensity = 0.12 + item.flash * 1.2;
         }
@@ -656,5 +715,10 @@ export class AdventureProps {
     if (!this.standData) return null;
     const { x, y, z, yaw, name } = this.standData;
     return { x, y, z, yaw, name };
+  }
+
+  iciclePos() {
+    if (!this.icicleData) return null;
+    return { ...this.icicleData };
   }
 }

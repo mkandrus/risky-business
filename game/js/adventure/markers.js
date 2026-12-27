@@ -5,7 +5,7 @@ import { esc } from '../ui/el.js';
 import { PLACES } from '../places.js';
 import { standBallsFor, standUnlocked, standPrice } from '../balls/stand-balls.js';
 import { pendingLevel } from '../balls/perks.js';
-import { ROSTER, townState, townProgress, isDone, BOSS_OBJECTIVES } from './roster.js';
+import { ROSTER, rosterFor, townState, townProgress, isDone, BOSS_OBJECTIVES } from './roster.js';
 
 const MODE_LABEL = {
   jam: 'Tape Jam',
@@ -70,13 +70,16 @@ export class AdventureMarkers {
     this.slips.set(id, { text: String(text), until: this.t + sec });
   }
 
-  /** resolve world position for a localId (live NPC position if spawned, else fallback [x, y, z]) */
-  _posForLocal(localId, fallback) {
+  /** resolve world position for a localId / fallbackLocalId (live NPC position if spawned, else fallback [x, y, z]) */
+  _posForLocal(localId, fallback, fallbackLocalId) {
     const locals = this.g.locals?.list || [];
-    const hit = localId ? locals.find((p) => p.d?.id === localId && !p.away) : null;
-    if (hit) {
-      const h = (hit.d.sits ? 1.45 : (hit.d.wear?.body?.height || 1.72) + 0.16) + 0.12;
-      return { x: hit.pos.x, y: hit.pos.y + h, z: hit.pos.z };
+    for (const lid of [localId, fallbackLocalId]) {
+      if (!lid) continue;
+      const hit = locals.find((p) => p.d?.id === lid && !p.away);
+      if (hit) {
+        const h = (hit.d.sits ? 1.45 : (hit.d.wear?.body?.height || 1.72) + 0.16) + 0.12;
+        return { x: hit.pos.x, y: hit.pos.y + h, z: hit.pos.z };
+      }
     }
     if (fallback) {
       const y = this.g.phys?.ground
@@ -92,7 +95,7 @@ export class AdventureMarkers {
   _entries() {
     const g = this.g;
     const townId = g.placeId;
-    const roster = ROSTER[townId];
+    const roster = rosterFor(g.place?.name || townId);
     if (!roster) return [];
     const st = townState(g.save, townId);
     const prog = townProgress(g.save, townId);
@@ -123,7 +126,7 @@ export class AdventureMarkers {
       const speaking =
         (this.slips.get(ch.id)?.until || 0) > this.t || (this.slips.get(ch.localId)?.until || 0) > this.t;
       if (done && !pinged && !speaking) continue;
-      const pos = this._posForLocal(ch.localId, ch.at);
+      const pos = this._posForLocal(ch.localId, ch.at, ch.fallbackLocalId);
       if (!pos) continue;
       out.push({
         id: ch.id,
@@ -142,7 +145,7 @@ export class AdventureMarkers {
     // 3. Town Boss — only appears once all of the location's challenges are completed
     const boss = roster.boss;
     if (boss && (prog.bossReady || prog.bossBeaten)) {
-      const pos = this._posForLocal(boss.localId, boss.at);
+      const pos = this._posForLocal(boss.localId, boss.at, boss.fallbackLocalId);
       if (pos) {
         const beaten = prog.bossBeaten;
         const ready = prog.bossReady && !beaten;
@@ -195,13 +198,13 @@ export class AdventureMarkers {
     const g = this.g;
     const townId = g.placeId;
     const prog = townProgress(g.save, townId);
-    const title = PLACES[townId]?.title || townId;
+    const title = PLACES[g.place?.name]?.title || PLACES[townId]?.title || townId;
     const balls = standBallsFor(townId);
     const hasStandNew = balls.some((b) => standUnlocked(g.save, b) && standPrice(g.save, b) === 0);
     const lvlUp = g.you?.data && pendingLevel(g.you.data) > 0;
 
     const key = [
-      townId,
+      g.place?.name || townId,
       prog.challengesDone,
       prog.challengesTotal,
       prog.secretsDone,

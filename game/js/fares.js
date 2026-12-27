@@ -1,8 +1,8 @@
-// In Adventure you begin in Valparaíso, and every other town has to be earned along a braided 5-tier path:
+// In Adventure you begin at the snow house on Tandrus Day, and every other town has to be earned along a braided 5-tier path:
 // stamp a town (beat its boss, or finish 60% of its dares) to open the route beyond it, then pay its fare once.
 // Freeplay and playing online ask nothing (the rule `fares` in modes.js). Rome has no price in coins: it takes the ball you bring.
 //
-// Another season of a town (`version` in its entry) costs a little more, once, and only for whoever has the town itself.
+// The snow house's snowy winter version is unlocked free in-world via the hidden icicle on the front porch.
 //
 //   tierOf(id)           0..4 tier along the world trajectory
 //   isStamped(save, id)  boss beaten or >=60% of town dares finished
@@ -10,38 +10,37 @@
 //   isOpen(save, id)     may you go there?          openTown(save, id)   pays. False: unreachable or not enough coins
 //   within(save, was)    a reachable town the coins have just become enough for, or undefined
 import { PLACES, TOWNS, sameAs, seasonOf, townOf, versionsOf } from './places.js';
-export const HOME = 'valparaiso',
+export const HOME = 'snowhouse',
   TIER = {
-    valparaiso: 0,
-    bangkok: 1,
-    alley: 1,
-    mexico: 2,
-    perugia: 2,
-    malibu: 3,
-    orem: 3,
-    snowhouse: 4,
+    snowhouse: 0,
+    orem: 1,
+    valparaiso: 1,
+    alley: 2,
+    bangkok: 2,
+    perugia: 3,
+    mexico: 3,
+    malibu: 4,
     anatolia: 4,
   },
   REQUIRES = {
+    snowhouse: [],
+    orem: [],
     valparaiso: [],
-    bangkok: [],
-    alley: [],
-    mexico: ['bangkok'],
+    alley: ['orem'],
+    bangkok: ['valparaiso'],
     perugia: ['alley'],
+    mexico: ['bangkok'],
     malibu: ['mexico'],
-    orem: ['perugia'],
-    snowhouse: ['orem'],
-    anatolia: ['malibu', 'snowhouse'],
+    anatolia: ['perugia', 'mexico'],
   },
   FARE = {
-    bangkok: 20,
-    alley: 25,
-    mexico: 30,
-    perugia: 35,
-    malibu: 40,
-    orem: 45,
-    snowhouse: 50,
-    wedding: 15 /* a version of the snow house: only on top of the snow house itself */,
+    orem: 20,
+    valparaiso: 25,
+    alley: 30,
+    bangkok: 35,
+    perugia: 40,
+    mexico: 45,
+    malibu: 50,
     anatolia: 55,
   };
 const keyOf = (id) => sameAs(townOf(id));
@@ -71,12 +70,17 @@ export const isOpen = (s, id) => {
 export function isStamped(s, id) {
   const t = keyOf(id);
   if (s?.adv?.towns?.[t]?.boss?.done) return true;
-  const dares = PLACES[t]?.dares || [];
-  if (!dares.length) return false;
-  const need = Math.ceil(dares.length * 0.6);
-  let done = 0;
-  for (const d of dares) if (s?.dares?.[d[0]]) done++;
-  return done >= need;
+  const vers = versionsOf(t);
+  const pools = vers.length ? vers : [t];
+  for (const pid of pools) {
+    const dares = PLACES[pid]?.dares || [];
+    if (!dares.length) continue;
+    const need = Math.ceil(dares.length * 0.6);
+    let done = 0;
+    for (const d of dares) if (s?.dares?.[d[0]]) done++;
+    if (done >= need) return true;
+  }
+  return false;
 }
 export function isReachable(s, id) {
   if (s?.free) return true;

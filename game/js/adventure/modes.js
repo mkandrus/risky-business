@@ -219,13 +219,14 @@ function resolveLook(g, cfg, local) {
 function findLocal(g, cfg) {
   const list = g.locals?.list || [];
   if (!list.length) return null;
-  if (cfg?.localId) {
-    const byId = list.find((p) => p.d.id === cfg.localId);
+  for (const lid of [cfg?.localId, cfg?.fallbackLocalId]) {
+    if (!lid) continue;
+    const byId = list.find((p) => p.d.id === lid && !p.away);
     if (byId) return byId;
   }
   if (cfg?.name) {
     const low = cfg.name.toLowerCase();
-    return list.find((p) => p.name?.toLowerCase() === low || p.d.id?.toLowerCase() === low) || null;
+    return list.find((p) => !p.away && (p.name?.toLowerCase() === low || p.d.id?.toLowerCase() === low)) || null;
   }
   return null;
 }

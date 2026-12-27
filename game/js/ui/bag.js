@@ -136,7 +136,7 @@ const wanted = (S, id) => {
 };
 /** which season of a town its card shows, chosen on this visit. Otherwise the one you are in, or were in last */
 let shown = null;
-export const showSeason = (g, id) => (shown = { id, from: g.place.name });
+export const showSeason = (g, id) => (shown = g._shownSeason = { id, from: g.place.name });
 const seasonHere = (g, id) => {
   const l = versionsOf(id),
     now = seasonOf(g.place.name);

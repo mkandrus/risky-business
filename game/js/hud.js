@@ -674,7 +674,12 @@ export const Hud = {
       if (this.transit || this.terminal) h.unshift(...(this.transit || this.terminal).hints());
     }
     const say = this.net ? this.net.hints(h, list) : h,
-      gate = this.gateHint();
+      gate = this.gateHint(),
+      icicle =
+        play && !this.editing && !m && !this.run && !this.advModeActive?.() && me.st !== 'fly'
+          ? this.nearIcicle?.()
+          : null;
+    if (icicle) say.unshift(`<kbd>E</kbd>${esc(icicle.say)}`);
     if (gate) say.unshift(gate);
     this.gateShow();
     ui.hint(

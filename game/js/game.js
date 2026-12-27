@@ -883,6 +883,7 @@ export class Game {
       const r = this.near,
         offer = r && this.found?.k === r && !this.taken && !this.nearDisp(); // at the machine E is for the machine
       if (this.nearDisp() && !m && !offer) return this.buy();
+      if (!m && !this.run && !this.advModeActive?.() && this.nearIcicle?.()) return this.triggerIcicle();
       if (!m && !this.run && !this.advModeActive?.() && this.nearStand?.()) return this.openStand();
       if (this.dogs.hand) return; // held, not pressed: loop.js sends it on
       /* a ball that got away: who saw it? Or, when it counts, somebody throws it back */

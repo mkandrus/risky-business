@@ -21,23 +21,23 @@ import { call as cleanCall } from '../game/js/net/clean.js';
 assert.equal(RULES.adventure.sigs, false, 'Adventure disables R signature moves');
 assert.equal(RULES.freeplay.sigs, true, 'Freeplay keeps R signature moves');
 
-// 2. World trajectory graph: ~2 reachable towns at start, boss or 60% dares unlocks next tier
+// 2. World trajectory graph: ~2 reachable towns at start (from snowhouse/Tandrus Day), boss or 60% dares unlocks next tier
 {
   const s = fresh();
-  const startReach = TOWNS.filter((t) => t !== 'valparaiso' && isReachable(s, t));
-  assert.deepEqual(startReach.sort(), ['alley', 'bangkok'], 'only Bangkok and The alley reachable initially');
-  assert(!isStamped(s, 'bangkok'));
+  const startReach = TOWNS.filter((t) => t !== 'snowhouse' && isReachable(s, t));
+  assert.deepEqual(startReach.sort(), ['orem', 'valparaiso'], 'only Orem and Valparaíso reachable initially');
+  assert(!isStamped(s, 'valparaiso'));
   // 60% dare fallback stamps a town
-  const bDares = PLACES.bangkok.dares;
-  const need = Math.ceil(bDares.length * 0.6);
-  for (let i = 0; i < need; i++) s.dares[bDares[i][0]] = 1;
-  assert(isStamped(s, 'bangkok'), '60% dares stamps Bangkok');
-  assert(isReachable(s, 'mexico'), 'stamping Bangkok opens Mexico City');
-  assert(!isReachable(s, 'malibu'), 'Malibu still waits for Mexico City');
+  const vDares = PLACES.valparaiso.dares;
+  const need = Math.ceil(vDares.length * 0.6);
+  for (let i = 0; i < need; i++) s.dares[vDares[i][0]] = 1;
+  assert(isStamped(s, 'valparaiso'), '60% dares stamps Valparaíso');
+  assert(isReachable(s, 'bangkok'), 'stamping Valparaíso opens Bangkok');
+  assert(!isReachable(s, 'mexico'), 'Mexico City still waits for Bangkok');
   s.coins = 500;
-  assert.equal(within(s, FARE.mexico - 1), 'mexico');
-  assert(openTown(s, 'bangkok') && openTown(s, 'mexico'));
-  assert(!openTown(s, 'malibu'), 'cannot buy Malibu before Mexico is stamped');
+  assert.equal(within(s, FARE.bangkok - 1), 'bangkok');
+  assert(openTown(s, 'valparaiso') && openTown(s, 'bangkok'));
+  assert(!openTown(s, 'mexico'), 'cannot buy Mexico City before Bangkok is stamped');
 }
 
 // 3. Progressive machine rarity tiers
@@ -140,37 +140,42 @@ for (const town of TOWNS) {
   }
 
   // Verify Stand & Secret Props integrate cleanly with real town Physics & callable surface rules
-  const place = await readPlace(town);
-  const cf = PLACES[town];
-  const def = propsFor(town);
-  assert(def && def.colliders.length > 0, `${town} prop-defs built`);
+  for (const variant of town === 'snowhouse' ? ['snowhouse', 'wedding'] : [town]) {
+    const place = await readPlace(variant);
+    const cf = PLACES[variant];
+    const def = propsFor(variant);
+    assert(def && def.colliders.length > 0, `${variant} prop-defs built`);
 
-  // Stand is safely separated from ball machine `disp`
-  if (cf.disp) {
-    const dDisp = Math.hypot(def.stand.at[0] - cf.disp[0], def.stand.at[2] - cf.disp[2]);
-    assert(dDisp >= 4.0, `${town} Stand too close to ball machine (${dDisp.toFixed(2)}m)`);
-  }
+    // Stand is safely separated from ball machine `disp`
+    if (cf.disp) {
+      const dDisp = Math.hypot(def.stand.at[0] - cf.disp[0], def.stand.at[2] - cf.disp[2]);
+      assert(dDisp >= 4.0, `${variant} Stand too close to ball machine (${dDisp.toFixed(2)}m)`);
+    }
 
-  // Check zero duplicate callable labels and valid net surface keys
-  const existingLabels = new Map();
-  for (const [k, v] of Object.entries(place.surf || {})) {
-    if (v?.call && v?.label) existingLabels.set(v.label, k);
-  }
-  const advLabels = new Set();
-  for (const [k, v] of Object.entries(def.surfs)) {
-    assert(cleanCall({ hits: [k] }), `${town} surf key "${k}" passes net/clean call check`);
-    assert(v.call && v.label, `${town} surf "${k}" is callable with label`);
-    assert(!existingLabels.has(v.label), `${town} surf "${k}" label "${v.label}" collides with town surf "${existingLabels.get(v.label)}"`);
-    assert(!advLabels.has(v.label), `${town} duplicate adventure label "${v.label}"`);
-    advLabels.add(v.label);
-  }
+    // Check zero duplicate callable labels and valid net surface keys
+    const existingLabels = new Map();
+    for (const [k, v] of Object.entries(place.surf || {})) {
+      if (v?.call && v?.label) existingLabels.set(v.label, k);
+    }
+    const advLabels = new Set();
+    for (const [k, v] of Object.entries(def.surfs)) {
+      assert(cleanCall({ hits: [k] }), `${variant} surf key "${k}" passes net/clean call check`);
+      assert(v.call && v.label, `${variant} surf "${k}" is callable with label`);
+      assert(!existingLabels.has(v.label), `${variant} surf "${k}" label "${v.label}" collides with town surf "${existingLabels.get(v.label)}"`);
+      assert(!advLabels.has(v.label), `${variant} duplicate adventure label "${v.label}"`);
+      advLabels.add(v.label);
+    }
 
-  // Mount colliders into real Physics instance and verify zero throw errors
-  place.col.push(...def.colliders);
-  Object.assign(place.surf, def.surfs);
-  const phys = new Physics(place, cf);
-  const gY = phys.ground(def.stand.at[0], def.stand.at[1] + 2, def.stand.at[2], 0, 'feet');
-  assert(Number.isFinite(gY), `${town} Stand ground is finite`);
+    // Mount colliders into real Physics instance and verify zero throw errors
+    place.col.push(...def.colliders);
+    Object.assign(place.surf, def.surfs);
+    const phys = new Physics(place, cf);
+    const gY = phys.ground(def.stand.at[0], def.stand.at[1] + 2, def.stand.at[2], 0, 'feet');
+    assert(Number.isFinite(gY), `${variant} Stand ground is finite`);
+    if (variant === 'wedding' || variant === 'snowhouse') {
+      assert(def.props.some((p) => p.kind === 'icicle'), `${variant} includes hidden icicle prop`);
+    }
+  }
 }
 
 // 7. Boss readiness helper: requires ALL of the town's challenges to be completed

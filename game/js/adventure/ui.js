@@ -15,7 +15,7 @@ import { dreamOf } from '../secrets.js';
 import { isRelic } from '../story.js';
 import { T } from '../tuning.js';
 import * as Snd from '../audio.js';
-import { ROSTER, townState, townProgress, bossReady, isDone, BOSS_OBJECTIVES } from './roster.js';
+import { ROSTER, rosterFor, townState, townProgress, bossReady, isDone, BOSS_OBJECTIVES } from './roster.js';
 
 const MODE_META = {
   jam: ['Tape Jam', 'Score trick points before the clock runs out'],
@@ -25,11 +25,11 @@ const MODE_META = {
 };
 
 const TIER_NAMES = [
-  'Tier 0 · Starting Hill',
-  'Tier 1 · First Horizon',
+  'Tier 0 · Home Yard',
+  'Tier 1 · First Stops',
   'Tier 2 · Crossroads',
-  'Tier 3 · Coast & Valley',
-  'Tier 4 · High Peaks',
+  'Tier 3 · Old Streets',
+  'Tier 4 · High Horizons',
 ];
 
 const LANE_LABEL = {
@@ -110,8 +110,8 @@ const wantedByBall = (S, id) => {
 export function townTabHtml(game) {
   const S = game.save;
   const townId = game.placeId;
-  const roster = ROSTER[townId];
-  const place = PLACES[townId];
+  const roster = rosterFor(game.place?.name || townId);
+  const place = PLACES[game.place?.name] || PLACES[townId];
   if (!roster || !place) {
     return `<div class="adv-journal-empty"><p>No town journal notes for this stop.</p></div>`;
   }
@@ -227,12 +227,13 @@ export function bindTownTab(game, el) {
       game.closeSheet();
       game.advMarkers?.ping(target, 12);
       Snd.sfx.tick?.();
+      const r = rosterFor(game.place?.name || game.placeId);
       const label =
         target === 'stand'
-          ? ROSTER[game.placeId]?.stand?.name || 'Ball Stand'
+          ? r?.stand?.name || 'Ball Stand'
           : target === 'boss'
-            ? ROSTER[game.placeId]?.boss?.name || 'Town Boss'
-            : ROSTER[game.placeId]?.challengers?.find((c) => c.id === target)?.name || 'Challenger';
+            ? r?.boss?.name || 'Town Boss'
+            : r?.challengers?.find((c) => c.id === target)?.name || 'Challenger';
       game.ui?.stamp?.('Wayfinder on', `Follow the arrow to ${label}`, 'good', 2.0);
     };
   });
@@ -254,15 +255,22 @@ export function trajectoryHtml(game) {
 
   const cardFor = (town) => {
     const allV = versionsOf(town);
-    const id =
-      allV.length && isOpen(S, town) ? (allV.includes(nowSeason) ? nowSeason : inSeason(town, S.season)) : town;
+    const snowSecretLocked = town === 'snowhouse' && !S.free && !S.adv?.snowUnlocked && game.place.name !== 'snowhouse';
+    const pickedSeason =
+      game._shownSeason?.from === game.place.name && allV.includes(game._shownSeason.id) ? game._shownSeason.id : '';
+    const id = snowSecretLocked
+      ? 'wedding'
+      : allV.length && isOpen(S, town)
+        ? pickedSeason ||
+          (allV.includes(nowSeason) ? nowSeason : inSeason(town, S.season || (town === 'snowhouse' ? 'wedding' : '')))
+        : town;
     const P = PLACES[id] || PLACES[town];
     const open = isOpen(S, id);
     const reachable = isReachable(S, id);
     const stamped = isStamped(S, town);
     const pay = fareOf(id);
     const here = id === game.place.name;
-    const roster = ROSTER[town];
+    const roster = rosterFor(id) || ROSTER[town];
     const prog = roster ? townProgress(S, town) : null;
 
     let action = '';
@@ -293,11 +301,11 @@ export function trajectoryHtml(game) {
 
     return `<li class="adv-t-card ${cls}">
       <span class="poster">${POSTER[id] || ''}${stamped ? `<span class="adv-t-stamp">${stampSvg(roster?.boss?.stampTitle || PLACES[town].title, roster?.boss?.stampColor || '#f2552c', 'mini')}</span>` : ''}</span>
-      <b class="slab">${esc(PLACES[town].title)}</b>
+      <b class="slab">${esc(snowSecretLocked ? PLACES.wedding.title : PLACES[town].title)}</b>
       ${reqText}
       ${pips}
       ${!open && id === town ? wantedByBall(S, id) : ''}
-      ${allV.length && open ? seasonsLocal(town, id) : ''}
+      ${allV.length && open && !snowSecretLocked ? seasonsLocal(town, id) : ''}
       <div class="row">${action}${P.looks && free && open ? `<button data-look="${id}">Look: ${esc(lookOfLocal(S, id)[1])}</button>` : ''}</div>
     </li>`;
   };
@@ -342,6 +350,64 @@ export function trajectoryHtml(game) {
 
 /** AdventureUI mixin for Game.prototype */
 export const AdventureUI = {
+  /** returns hidden icicle info if player is standing near the shaded porch icicle, else null */
+  nearIcicle() {
+    if (this.net || this.sneak || this.match || this.run || this.advModeActive?.()) return null;
+    if (this.place?.name !== 'wedding' && this.place?.name !== 'snowhouse') return null;
+    const ic = this.world?.adventureProps?.iciclePos?.();
+    if (!ic) return null;
+    const p = this.me?.a?.pos;
+    if (!p) return null;
+    const d = Math.hypot(p.x - ic.x, p.z - ic.z);
+    if (d >= 2.4 || Math.abs(p.y - ic.y) >= 2.0) return null;
+    const toWinter = this.place.name === 'wedding';
+    return {
+      ...ic,
+      to: toWinter ? 'snowhouse' : 'wedding',
+      say: toWinter ? 'Touch the hidden icicle' : 'Warm the hidden icicle',
+    };
+  },
+
+  /** switch between Tandrus Day and the snowy snow house via the hidden icicle */
+  triggerIcicle() {
+    if (this._icicleBusy || this.net || this.sneak || this.match || this.run || this.advModeActive?.()) return false;
+    if (this.place?.name !== 'wedding' && this.place?.name !== 'snowhouse') return false;
+    const toWinter = this.place.name === 'wedding';
+    const target = toWinter ? 'snowhouse' : 'wedding';
+    this._icicleBusy = true;
+    const adv = (this.save.adv ||= { towns: {} });
+    adv.snowUnlocked = true;
+    this.persist?.();
+    const ic = this.world?.adventureProps?.iciclePos?.();
+    if (ic) {
+      this.fx?.spray?.(
+        { x: ic.x, y: ic.y, z: ic.z },
+        { x: 0, y: 1, z: 0 },
+        34,
+        3.2,
+        toWinter ? ['#bfefff', '#ffffff', '#7be3ff', '#dbeeff'] : ['#ffd56b', '#fff4d2', '#ff8c42', '#ffffff'],
+        0.022,
+        0.9,
+        1.2,
+      );
+    }
+    Snd.sfx.pure?.();
+    Snd.sfx.land?.(9);
+    this.ui?.stamp?.(
+      toWinter ? 'A sudden chill…' : 'Warm August air…',
+      toWinter ? 'The snow house freezes over' : 'Back to Tandrus Day',
+      'good',
+      2.2,
+    );
+    setTimeout(() => {
+      this._icicleBusy = false;
+      if (window.game === this && this.mode === 'play') {
+        this.travel?.(target, { direct: true });
+      }
+    }, 550);
+    return true;
+  },
+
   /** returns stand world position if player is standing at the counter, else null */
   nearStand() {
     if (this.net || this.sneak || this.match || this.run || this.advModeActive?.()) return null;
@@ -356,20 +422,23 @@ export const AdventureUI = {
   /** returns { kind: 'challenger'|'boss', data, dist } if player is near a challenger or town boss */
   nearChallenger() {
     if (this.net || this.sneak || this.match || this.run || this.advModeActive?.() || this.save?.free) return null;
-    const roster = ROSTER[this.placeId];
+    const roster = rosterFor(this.place?.name || this.placeId);
     if (!roster) return null;
     const p = this.me?.a?.pos;
     if (!p) return null;
 
-    const posOf = (localId, fallback) => {
-      const hit = localId ? this.locals?.list?.find((q) => q.d?.id === localId && !q.away) : null;
-      if (hit) return hit.pos;
-      return fallback ? { x: fallback[0], y: fallback[1], z: fallback[2] } : null;
+    const posOf = (item) => {
+      for (const lid of [item.localId, item.fallbackLocalId]) {
+        if (!lid) continue;
+        const hit = this.locals?.list?.find((q) => q.d?.id === lid && !q.away);
+        if (hit) return hit.pos;
+      }
+      return item.at ? { x: item.at[0], y: item.at[1], z: item.at[2] } : null;
     };
 
     let best = null;
     for (const ch of roster.challengers || []) {
-      const q = posOf(ch.localId, ch.at);
+      const q = posOf(ch);
       if (!q) continue;
       const d = Math.hypot(p.x - q.x, p.z - q.z);
       if (d < 2.6 && Math.abs(p.y - q.y) < 1.8 && (!best || d < best.dist)) {
@@ -378,7 +447,7 @@ export const AdventureUI = {
     }
     const prog = townProgress(this.save, this.placeId);
     if (roster.boss && (prog.bossReady || prog.bossBeaten)) {
-      const q = posOf(roster.boss.localId, roster.boss.at);
+      const q = posOf(roster.boss);
       if (q) {
         const d = Math.hypot(p.x - q.x, p.z - q.z);
         if (d < 2.7 && Math.abs(p.y - q.y) < 1.8 && (!best || d < best.dist)) {
@@ -392,10 +461,11 @@ export const AdventureUI = {
   /** hide the town's Boss NPC in Adventure until every local challenge in this town is finished */
   advSyncBoss(announce = false) {
     if (this.net || this.save?.free) return;
-    const boss = ROSTER[this.placeId]?.boss;
-    if (!boss?.localId || !this.locals?.list?.length) return;
+    const boss = rosterFor(this.place?.name || this.placeId)?.boss;
+    const lids = [boss?.localId, boss?.fallbackLocalId].filter(Boolean);
+    if (!lids.length || !this.locals?.list?.length) return;
     if (this._adv?.kind === 'boss') return; // active Boss match manages the local NPC itself
-    const local = this.locals.list.find((p) => p.d?.id === boss.localId);
+    const local = lids.map((id) => this.locals.list.find((p) => p.d?.id === id)).find(Boolean);
     if (!local) return;
     const prog = townProgress(this.save, this.placeId);
     const show = prog.bossReady || prog.bossBeaten;
@@ -420,8 +490,12 @@ export const AdventureUI = {
     if (this.advMarkers) this.advMarkers._pipsKey = '';
   },
 
-  /** convenience E-key trigger: opens Stand, Challenger, or Boss briefing if nearby */
+  /** convenience E-key trigger: opens Icicle, Stand, Challenger, or Boss briefing if nearby */
   advInteract() {
+    if (this.nearIcicle()) {
+      this.triggerIcicle();
+      return true;
+    }
     if (this.nearStand()) {
       this.openStand();
       return true;
@@ -438,7 +512,7 @@ export const AdventureUI = {
   // ---------- 1. Ball Stand Counter Sheet ----------
   openStand() {
     const townId = this.placeId;
-    const roster = ROSTER[townId];
+    const roster = rosterFor(this.place?.name || townId);
     if (!roster?.stand) return;
     const S = this.save;
     const [c1, c2] = roster.stand.colors || ['#f2552c', '#ffd56b'];

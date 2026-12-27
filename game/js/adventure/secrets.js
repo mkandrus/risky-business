@@ -72,6 +72,18 @@ export const AdventureSecrets = {
   advSecretHit(k, e) {
     if (!e?.s) return;
     this.world?.adventureProps?.onHit(e, this.world);
+    if (
+      e.s === 'adv_snowhouse_icicle' &&
+      k?.human &&
+      !this.net &&
+      !this.match &&
+      !this.run &&
+      !this.sneak &&
+      !this.advModeActive?.()
+    ) {
+      this.triggerIcicle?.();
+      return;
+    }
     if (!k?.human || !this.save || !this.rules?.story) return;
 
     const townId = this.placeId;

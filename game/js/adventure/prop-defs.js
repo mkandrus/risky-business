@@ -1,7 +1,7 @@
 // Pure geometric definitions for Adventure Ball Stands and interactive Throwing-Secret props.
 // Zero THREE or DOM imports so Node tests (adventure.test.mjs, call.test.mjs) can validate every collider and surface.
 import { sameAs } from '../places.js';
-import { ROSTER } from './roster.js';
+import { ROSTER, rosterFor } from './roster.js';
 
 const STAND_SURF = 'adv_stand';
 
@@ -52,6 +52,9 @@ export function propColliders(prop, yOverride) {
     const r = prop.radius || 0.26,
       h = prop.height || 0.25;
     return [{ t: 'cup', s, c: [at[0], at[1] + h, at[2]], r, h, wall: 0.024 }];
+  }
+  if (prop.kind === 'icicle') {
+    return [{ t: 'cyl', s, c: [at[0], at[1], at[2]], r: 0.14, h: 0.34 }];
   }
   if (prop.kind === 'ring') {
     // 8 rod segments around the rim so balls bounce off the physical hoop and pass cleanly through the center
@@ -634,6 +637,18 @@ const PROP_SPECS = {
       mat: 'tin',
       risk: 3.5,
     },
+    {
+      key: 'icicle',
+      kind: 'icicle',
+      at: [-5.96, 2.75, -9.56],
+      yaw: 0.78,
+      color: '#bfefff',
+      accent: '#ffffff',
+      label: 'the hidden icicle',
+      mat: 'glass',
+      risk: 4.0,
+      seasonToggle: true,
+    },
   ],
   anatolia: [
     {
@@ -701,7 +716,7 @@ const PROP_SPECS = {
  */
 export function propsFor(townId) {
   const id = sameAs(townId || '');
-  const r = ROSTER[id];
+  const r = rosterFor(townId || '') || ROSTER[id];
   if (!r) return { stand: null, props: [], colliders: [], surfs: {} };
 
   const stand = {
