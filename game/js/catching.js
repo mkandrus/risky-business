@@ -236,6 +236,7 @@ export const Catching = {
       m.wait = good && k.human && r >= 6 ? 3.4 : 2.0;
       m.next = () => this.turnOver(k, ok, did);
     }
+    if (!this.net) this.advModeResult?.(k, good, why, did, r);
   },
   crowd() {
     for (const k of this.voices())
@@ -259,6 +260,7 @@ export const Catching = {
           this.save.dares[x.id] = 1;
           const paid = this.pay(x.pay);
           Snd.sfx.coin();
+          this.advRefreshWorld?.();
           setTimeout(() => this.ui.say('Dare done', `${x.t}. ${paid}`), 1800);
         }
     this.wishShot(k, did);

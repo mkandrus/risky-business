@@ -241,7 +241,9 @@ export const Match = {
   },
   /** end a match whatever state everybody is in */
   dropMatch() {
+    const wasBoss = !!this.match?.boss;
     this.match = null;
+    if (wasBoss && this._adv?.kind === 'boss') this.advModeCleanup?.();
     this.lendFrame(true);
     this.editing = false;
     this.ui.score(null);
@@ -263,6 +265,7 @@ export const Match = {
   },
   endMatch(w) {
     if (this.match?.stranger) return this.strangerEnd(w.human ? 'won' : 'lost');
+    if (this.match?.boss) return this.advMatchEnded?.(w.human);
     this.match = null;
     this.lendFrame(true);
     this.world.x.visible = false;

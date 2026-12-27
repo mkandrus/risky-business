@@ -26,6 +26,7 @@ import {
   countries,
   untold,
 } from './bond.js';
+import { pendingLevel } from './balls/perks.js';
 import * as Snd from './audio.js';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const MOST = 5; /* risky shots remembered */
@@ -216,9 +217,31 @@ export const Story = {
                 `You reach for ${d.name} before you think about it`,
               ][l];
       s.lvl = l;
+      s.lvlLean ||= {};
+      if (s.lvlLean[l] === undefined) {
+        relation(d);
+        s.lvlLean[l] = s.lean ?? 1;
+      }
       this.better(d);
+      this.advRefreshWorld?.();
       this.ui.stamp(relation(d), more, 'good', 3.2);
       Snd.sfx.land(9);
+      if (pendingLevel(d) > 0 && !this.advModeActive?.()) {
+        const pickBall = d;
+        setTimeout(() => {
+          if (
+            this.mode === 'play' &&
+            !this.ui.open &&
+            !this.match &&
+            !this.run &&
+            !this.advModeActive?.() &&
+            this.you.data === pickBall &&
+            this.you.st === 'hand' &&
+            pendingLevel(pickBall) > 0
+          )
+            this.openLevelUp?.(pickBall);
+        }, 1250);
+      }
     } else if (l >= 3 && s.like !== undefined && !s.owned && (s.like < 0.25 || s.like > 0.8)) {
       s.owned = 1;
       this.ui.say(

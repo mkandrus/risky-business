@@ -538,7 +538,7 @@ export const Loop = {
       // F is behind the back while winding up, and the ball's own trick once it flies
       (play && K.KeyF && this.charge < 0 ? BTN.ABILITY : 0) |
       (play && K.KeyE && this.dogs?.hand ? BTN.USE : 0) |
-      (play && K.KeyR ? BTN.SIG : 0) | // the signature move. The simulation knows when it counts
+      (play && K.KeyR && this.rules.sigs ? BTN.SIG : 0) | // the signature move. The simulation knows when it counts
       (this.net && k.nb?.on && !k.nb.hit ? BTN.BOUNCE : 0) |
       (this.editing || busy ? BTN.FACE : 0) |
       this.pulse;

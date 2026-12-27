@@ -16,6 +16,8 @@ import { fareOf, openTown } from './fares.js';
 import { clamp } from './util.js';
 import { spots } from './parts.js';
 import { bagHtml, showSeason, bindControls, about, lookOf, textSize, SIZES, DOORS } from './ui/bag.js';
+import { bindTownTab } from './adventure/ui.js';
+import { pendingLevel } from './balls/perks.js';
 import { tabs } from './ui/nav.js';
 import { capsule } from './ui/shapes.js';
 import { hints, MODES } from './ui/hints.js';
@@ -113,6 +115,7 @@ export const Hud = {
         {
           home: () => this.travel(homeOf(this.save)),
           quit: () => (this.match?.stranger ? this.strangerQuit() : this.dropMatch()),
+          quitAdv: () => this.advModeCancel?.(),
           tapes: () => this.shelf(),
           menu: () => this.leave?.(),
         },
@@ -146,6 +149,12 @@ export const Hud = {
             this.travel('chapel');
           }),
       );
+      a.querySelectorAll('[data-lvlup]').forEach(
+        (q) =>
+          (q.onclick = () => {
+            this.openLevelUp?.(b);
+          }),
+      );
       this.bindBalls(a);
     };
     e.querySelectorAll('[data-look-at]').forEach((b) => (b.onclick = b.onfocus = () => show(b.dataset.lookAt)));
@@ -158,6 +167,7 @@ export const Hud = {
         }),
     );
     this.bindSettings(e);
+    bindTownTab?.(this, e);
     // paying for the way to a new town, once. The second press pays
     e.querySelectorAll('[data-open]').forEach(
       (b) =>
@@ -353,7 +363,9 @@ export const Hud = {
     if (this.flash && (this.flash.t -= dt) <= 0) this.flash = null;
     ui.run(this.net ? null : this.run, this.streak); // in a room the board at the top says it for everybody
     if (!m) {
-      const sp = this.net ? this.net.mark() : (this.run && this.call && this.spot) || this.found?.spot;
+      const sp = this.net
+        ? this.net.mark()
+        : (this.run && this.call && this.spot) || this.found?.spot || this.advSpot?.();
       w.x.visible = !!sp;
       if (sp?.x !== undefined) w.x.position.set(sp.x, sp.y + 0.015, sp.z);
     }
@@ -566,6 +578,18 @@ export const Hud = {
           h.push(
             `<kbd>E</kbd>${this.save.tokens?.length ? 'Golden token' : this.save.coins > 0 ? 'Ball: 1 coin' : 'Ball: no coin'}`,
           );
+      } else if (this.nearStand?.() && !m && !this.run && !this.advModeActive?.() && me.st !== 'fly') {
+        h.push(`<kbd>E</kbd>Open ${esc(this.nearStand().name)}`);
+      } else if (
+        this.nearChallenger?.() &&
+        !m &&
+        !this.run &&
+        !this.advModeActive?.() &&
+        me.st === 'hand' &&
+        this.charge < 0
+      ) {
+        const nc = this.nearChallenger();
+        h.push(`<kbd>E</kbd>${nc.kind === 'boss' ? `Boss: ${esc(nc.data.name)}` : `Talk to ${esc(nc.data.name)}`}`);
       } else if (this.near && me.data && me.st === 'hand' && this.charge < 0 && !this.run) {
         if (offer) h.push(`<kbd>E</kbd>Try ${this.near.name}'s shot`);
         else if (H.want('use')) h.push(`<kbd>E</kbd>Play ${this.near.name}`);
@@ -577,9 +601,18 @@ export const Hud = {
         if (canUp(this.sim, me.p)) h.push('<kbd>Shift</kbd>Up');
         h.push('<kbd>Slide</kbd>Let go');
       } else if (me.st === 'hand' && me.data && !(m && m.cur !== me)) {
-        // the signature move: with a full meter, and the same button takes it back
-        if (me.p.sig && (me.p.sigOn || me.p.meter >= 1) && H.want('sig'))
+        // the signature move: with a full meter, and the same button takes it back (Freeplay/Online only)
+        if (this.rules.sigs && me.p.sig && (me.p.sigOn || me.p.meter >= 1) && H.want('sig'))
           h.unshift(`<kbd>Sig</kbd>${me.p.sigOn ? 'Cancel' : esc(SIGS[me.p.sig].name)}`);
+        if (
+          !m &&
+          !this.run &&
+          !this.advModeActive?.() &&
+          this.rules.story &&
+          pendingLevel(me.data) > 0 &&
+          this.charge < 0
+        )
+          h.unshift(`<kbd>L</kbd>Level up ${esc(me.data.name)}`);
         if (this.charge >= 0)
           h.push(
             ...(this.hadLine
@@ -618,7 +651,7 @@ export const Hud = {
         }
       } else if (me.st === 'fly' && (list || !me.call?.spin || me.did.spin)) {
         if (H.want('catch', 'drops' + (H.drops || 0))) h.push('<kbd>Space</kbd>Catch');
-        if (me.b.sigR && H.want('sig')) h.push(`<kbd>Sig</kbd>${esc(SIGS[me.b.sigR].name)}`);
+        if (this.rules.sigs && me.b.sigR && H.want('sig')) h.push(`<kbd>Sig</kbd>${esc(SIGS[me.b.sigR].name)}`);
         const trick = ABILITIES[me.spec().kind || 0];
         if (/^(Press|Hold)|Press to/.test(trick?.say || '') && H.want('trick', trick.id))
           h.push(`<kbd>F</kbd>${trick.name}`);
