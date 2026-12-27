@@ -2,6 +2,11 @@
 
 Written 22 December 2026. Everything here is on this computer, in this folder. **Read `CLOTHES.md` as well**: it holds the research and reasoning behind the clothes.
 
+## Reconciled merge: Tandrus Day + Extended Family Cast + Adventure Mode (27 December 2026)
+Merged `gemini-next` (`ff03707`) and `gemini-wedding` (`e9cb81e`) cleanly into `main`. Only `HANDOFF.md` conflicted; `game/wedding/parts/people.js` auto-merged cleanly (combining `gemini-next`'s `CAST`-based DJ Luke lookup with `gemini-wedding`'s sitting pose fixes).
+- **Verified post-merge:** `adventure.test.mjs`, `fares.test.mjs`, `gates.test.mjs`, `characters.test.mjs`, `names.test.mjs`, `mine.test.mjs`, `made.test.mjs`, `balls.test.mjs`, `bond.test.mjs`, `modes.test.mjs`, `saves.test.mjs`, `sim.test.mjs`, `abilities.test.mjs`, `freeplay.test.mjs`, `net.test.mjs` simulation parity (`1656 compared, 0 different`), and privacy scan (no private/local/Inspo/art paths or photo references).
+- **Recommended follow-up tests on the merged `main`:** `physics.test.mjs`, `shots.test.mjs`, `solid.test.mjs wedding`, `call.test.mjs wedding`, `engines.test.mjs wedding`, `dares.mjs wedding 300`, `tools/level.mjs wedding 16 40`, full `net.test.mjs` (including local HTTP checks), `clear.test.mjs` on `p17`–`p26` + `luke`, and a quick live browser spot-check of Tandrus Day + Adventure start + extended family select tabs.
+
 ## Tandrus Day fixes: Grandma's flowers, backdoor pot scenes, collisions (27 December 2026, merged from `gemini-wedding`)
 Built in `.claude/worktrees/gemini-wedding` and reconciled with `gemini-next` into `main`.
 - **Grandma's backyard flowers (`game/wedding/kit/grandma-flowers.js`, `game/wedding/parts/garden/grandma.js`):** 13 lightweight flower kinds (~78–136 triangles each with `far` LOD past 7 m; 194 instances, ~23k triangles total / ~18k past 7 m): lantana, black-and-blue salvia, calendula, meringue and pompom double coneflowers, scarlet coneflower, lime-and-violet veined petunias, bicolor collarette dahlia, gold coreopsis, mahogany heuchera, columbine, squill, and hens-and-chicks. Drifts across the fence, house, rose, wall, south, and lower beds plus the upper terracotta backdoor pot; photo line kept below 0.75 m and Lorelie's spots clear
