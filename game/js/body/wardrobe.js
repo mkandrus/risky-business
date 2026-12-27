@@ -150,6 +150,7 @@ export const WARDROBE = {
     { id: 'ebb', name: 'Combed back, thin on top', piece: 'ebb' },
     { id: 'fringe', name: 'Long loose fringe', piece: 'fringe' },
     { id: 'honey', name: 'Long, with darker roots', piece: 'honey' },
+    { id: 'pixie', name: 'Short pixie, side-swept', piece: 'pixie' },
     { id: 'none', name: 'Shaved' },
   ],
   // print: which drawing. inks: its colours. number, word: what it says
@@ -410,6 +411,7 @@ export const WARDROBE = {
       { main: '#f3f1ee', collar: '#fffdf9', trim: '#fffdf9', cuff: '#fffdf9', seam: '#cfc8dc' },
       { more: ['airy-co'] },
     ),
+    item('tank', 'Sleeveless tank top', { main: '#7b7c6e', trim: '#6d6e61' }),
   ],
   bottom: [
     item('stack', 'Stacked wides', {
@@ -483,6 +485,8 @@ export const WARDROBE = {
     item('worker', 'Work trousers', { main: '#2f3468', patch: '#363c76', seam: '#20244c', cord: '#d9d2c4' }),
     item('panel', 'Narrow trousers, glossy sides', { main: '#24222e', side: '#4e4d68', seam: '#3f3d54' }),
     item('narrow', 'Narrow trousers', { main: '#24232e', seam: '#34324a', crease: '#3d3b52' }),
+    item('shorts', 'Knee shorts', { main: '#1f1e26', seam: '#32303c' }),
+    item('kneeskirt', 'Knee-length skirt', { main: '#1e1d24', seam: '#2e2c36' }),
   ],
   shoes: [
     item('fat', 'Fat skate shoes', {
@@ -523,10 +527,12 @@ export const WARDROBE = {
       lace: '#fff4e0',
       sock: '#fff4e4',
     }),
+    item('sandal', 'Sandals', { main: '#7a4d34', strap: '#6b402a', sole: '#d9c5a8' }),
   ],
   glasses: [
     item('round', 'Round frames', { main: '#e6d9cf', glint: '#fffdf6' }, { piece: 'glasses-round' }),
     item('square', 'Square frames', { main: '#1f1a24', glint: '#5b5468' }, { piece: 'glasses-square' }),
+    item('sunnies', 'Sunglasses', { main: '#1d1c24', lens: '#1f6ae0', glint: '#8fd2ff' }, { piece: 'glasses-sunnies' }),
   ],
   hat: [
     item('cap', 'Cap', {
@@ -567,6 +573,13 @@ export const WARDROBE = {
       { main: '#1b1a24', lens: '#2c2b3c', glint: '#8f8cab' },
       { pieces: ['shades'] },
     ),
+    item(
+      'tie',
+      'Necktie',
+      { main: '#1e1d26', knot: '#1e1d26', flower: '#e85b74', petal: '#fff4ea' },
+      { pieces: ['tie'] },
+    ),
+    item('badge', 'Name badge', { main: '#1c1b22', text: '#f4f1ea' }, { pieces: ['badge'] }),
   ],
   // the face is drawn, so its choices are numbers and names in look.face
   face: {
@@ -576,7 +589,7 @@ export const WARDROBE = {
     nose: ['button', 'baby', 'child', 'soft', 'long', 'straight', 'broad', 'hook'],
     mouth: Object.keys(MOUTHS),
     rest: Object.keys(RESTS),
-    beard: ['stubble', 'shadow', 'short', 'full', 'goatee'],
+    beard: ['stubble', 'shadow', 'short', 'full', 'goatee', 'sideburns'],
     // numbers added to what the shape says, -1..1
     numbers: PARTS,
     toggles: ['freckles', 'plaster'],
@@ -642,6 +655,7 @@ export const HAIR = {
   ebb: { ear: 'out', texture: 'straight', length: 0.3 },
   fringe: { ear: 'out', texture: 'straight', length: 0.4 },
   honey: { ear: 'under', texture: 'straight', length: 1 },
+  pixie: { ear: 'out', texture: 'straight', length: 0.3 },
 };
 const has = (list, id) => list?.find((i) => i.id === id);
 export const find = (slot, id) => has(WARDROBE[slot], id) || has(TOWN[slot], id) || WARDROBE[slot][0] || {};

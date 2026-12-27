@@ -606,6 +606,66 @@ export const PRINTS = {
       kana(p, c[1], -0.024, -0.124, 0.017);
     },
   },
+  // a tiny pickup truck and wavy script over the chest pocket (Luke). inks: truck, wheel, line
+  truck: {
+    name: 'Pocket truck',
+    front(p, c) {
+      const ox = 0.052,
+        oy = 0.036;
+      // truck cab and bed
+      p.poly(c[0], [
+        [ox - 0.028, oy - 0.008],
+        [ox + 0.028, oy - 0.008],
+        [ox + 0.028, oy + 0.005],
+        [ox + 0.012, oy + 0.005],
+        [ox + 0.006, oy + 0.017],
+        [ox - 0.012, oy + 0.017],
+        [ox - 0.016, oy + 0.004],
+        [ox - 0.028, oy + 0.004],
+      ]);
+      // window + two wheels
+      p.poly('#fffaf2', [
+        [ox - 0.009, oy + 0.007],
+        [ox + 0.004, oy + 0.007],
+        [ox + 0.007, oy + 0.014],
+        [ox - 0.009, oy + 0.014],
+      ]);
+      p.disc(c[1], ox - 0.016, oy - 0.01, 0.0065);
+      p.disc(c[1], ox + 0.016, oy - 0.01, 0.0065);
+      // two little script lines above
+      stroke(p, c[2], [[ox - 0.022, oy + 0.028], [ox, oy + 0.03], [ox + 0.022, oy + 0.027]], 0.0042); // prettier-ignore
+      stroke(p, c[2], [[ox - 0.025, oy + 0.02], [ox + 0.002, oy + 0.021], [ox + 0.024, oy + 0.019]], 0.0038); // prettier-ignore
+    },
+  },
+  // mountain bike ring emblem on the chest (Sam). inks: ring, mountain, accent
+  bike: {
+    name: 'Mountain bike',
+    front(p, c, w, h, o) {
+      const paper = o.colors?.main || '#1d1c24';
+      // outer purple ring
+      p.disc(c[0], 0, 0.01, 0.064);
+      p.disc(paper, 0, 0.01, 0.048);
+      // mountain peaks in the middle
+      p.poly(c[1], [
+        [-0.034, -0.006],
+        [-0.012, 0.032],
+        [0.004, 0.008],
+        [0.018, 0.026],
+        [0.034, -0.006],
+      ]);
+      p.poly(paper, [
+        [-0.022, -0.006],
+        [-0.012, 0.014],
+        [-0.002, -0.006],
+      ]);
+      // bike wheel & chainring bar below
+      stroke(p, c[2], [[-0.028, -0.016], [0.028, -0.016]], 0.0045); // prettier-ignore
+      p.disc(c[0], -0.018, -0.022, 0.009);
+      p.disc(paper, -0.018, -0.022, 0.005);
+      p.disc(c[0], 0.018, -0.022, 0.009);
+      p.disc(paper, 0.018, -0.022, 0.005);
+    },
+  },
 };
 /**
  * A private print may be on this computer: game/art/ is not in git. It is tried once with a pen that draws nothing. Without the file, or if

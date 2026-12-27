@@ -134,7 +134,7 @@ if (process.argv[1]?.endsWith('view.js')) {
   let [out, sheet, ...names] = process.argv.slice(2);
   const S = process.env.PACK ? fromPack() : await fromCache();
   if (!names.length) names = ['you'];
-  for (const n of names) if (/^p\d\d$/.test(n)) LOOKS[n] = (await import(`../../game/js/cast/${n}.js`)).default.look;
+  for (const n of names) if (/^(?:p\d\d|luke)$/.test(n)) LOOKS[n] = (await import(`../../game/js/cast/${n}.js`)).default.look;
   // BALD=1: faces without hair or hats, the hardest test of whether two people look alike
   const plain = (l) =>
       process.env.BALD ? { ...l, hair: { ...l.hair, style: 'none' }, wear: { ...l.wear, hat: null } } : l,
