@@ -119,8 +119,7 @@ const right = piece('garden round shrub', [0, 0, 0], 0, (out) => {
   slab(out, [3.05, Y - 0.1, 14.62], [0.42, 0.24], 9, { h: 0.12 });
   slab(out, [4.2, Y, 12.72], [0.4, 0.15], 7);
   slab(out, [3.1, Y, 12.72], [0.3, 0.14], 8);
-  // the pots that stand on the steps of the house: rosemary and basil in the blue one
-  potted(out, [6.16, 0.42, 12.64], 0.34, [['rosemary', '#ffffff', 1.25, 0.3], ['basil', '#ffffff', 1.5, 0.45], ['basil', '#ffffff', 1.3, 0.5], ['rosemary', '#ffffff', 1.1, 0.4]], 3); // prettier-ignore
+  // the large terracotta pot by the steps (the lower blue bowl holds the boot cottage scene in potscenes.js)
   potted(out, [5.21, 0.68, 12.12], 0.42, [['geranium', '#e0342c', 1, 0.45], ['geranium', '#f0608a', 1, 0.5], ['nasturtium.fall', '#f8b524', 1, 0.55]], 5); // prettier-ignore
 });
 export const items = [bath, roses, feet, right];
