@@ -19,7 +19,7 @@ import { ROSTER, townState, townProgress, bossReady, isDone, BOSS_OBJECTIVES } f
 
 const MODE_META = {
   jam: ['Tape Jam', 'Score trick points before the clock runs out'],
-  catch: ['Catch Gauntlet', 'Catch every rebound — your balls stay safe'],
+  catch: ['Catch Gauntlet', 'Toss your ball over and catch every escalating return'],
   top: ['Top Shot', 'Set the best call, then copy from the X'],
   dare: ['Dare Contract', 'Nail the street calls without running out of lives'],
 };
@@ -631,6 +631,12 @@ export const AdventureUI = {
     const st = townState(this.save, this.placeId);
     const done = isDone(st.challenges[ch.id]);
     const [modeName, modeDesc] = MODE_META[ch.mode] || ['Challenge', ''];
+    const catchBallNote =
+      ch.mode === 'catch'
+        ? this.you?.data && !this.you.data.house
+          ? `<p class="adv-subnote"><b>Ball in play:</b> ${esc(this.you.data.name)} — toss it to ${esc(ch.name)} to start, or press B to swap.</p>`
+          : `<p class="adv-subnote">Grab a ball from the machine first.</p>`
+        : '';
 
     const html = `<div class="adv-brief">
       <div class="adv-brief-top">
@@ -641,6 +647,7 @@ export const AdventureUI = {
       <p class="adv-quote">“${esc(ch.line)}” <span>— ${esc(ch.name)}</span></p>
       <p class="adv-goal"><b>Goal:</b> ${esc(ch.desc)}</p>
       <p class="adv-subnote">${esc(modeDesc)}</p>
+      ${catchBallNote}
       <div class="row">
         <button class="hot" data-a="go" autofocus>${done ? 'Rematch' : 'Start'}</button>
         <button data-a="close">Not now</button>
@@ -685,7 +692,7 @@ export const AdventureUI = {
   },
 
   // ---------- 4. Rubber-Stamp Stamping Ceremony ----------
-  advCelebrateStamp(townId, boss) {
+  advCelebrateStamp(townId, boss, bondText = '') {
     const id = sameAs(townId || this.placeId);
     const roster = ROSTER[id];
     const b = boss || roster?.boss;
@@ -703,6 +710,7 @@ export const AdventureUI = {
       <p class="adv-quote">“${esc(b?.winLine || 'The town remembers a clean shot.')}” <span>— ${esc(b?.name || 'Boss')}</span></p>
       <ul class="adv-rewards">
         <li><b>Coins earned:</b> <span class="money">${coin()}${b?.coins || 15}</span></li>
+        ${bondText ? `<li><b>Ball bond:</b> ${esc(bondText)}</li>` : ''}
         ${bossBall ? `<li><b>Trophy unlocked:</b> ${esc(bossBall.name)} is waiting free at <b>${esc(roster?.stand?.name || 'the Stand')}</b>!</li>` : ''}
         ${openedNext.length ? `<li><b>New frontier open on the map:</b> ${esc(openedNext.join(' & '))}</li>` : ''}
       </ul>

@@ -193,6 +193,14 @@ body:has(#task.on) #adv-pips{top:4.1rem}
 .adv-dream-note{margin:0 0 .35rem .2rem!important;font-size:.94rem!important;color:#a8324a}
 .adv-rome-spur .adv-tier-head::before{content:'✦';color:#ffd23f}
 
+/* ---- Passport challenge history tags ---- */
+.adv-pass-ch li{line-height:1.45;margin:.35rem 0}
+.adv-pass-tag{display:inline-block;padding:.08rem .45rem;border-radius:6px;font-size:.75rem;font-weight:800;letter-spacing:.03em;text-transform:uppercase;vertical-align:1px;border:1.5px solid #1e1b45}
+.adv-pass-tag.o-boss{background:#ffd23f;color:#1e1b45}
+.adv-pass-tag.o-won{background:#8fe3cf;color:#1e1b45}
+.adv-pass-tag.o-helped{background:#cfe8ff;color:#1e1b45}
+.adv-pass-tag.o-partial{background:#fff0d4;color:#1e1b45}
+
 /* ---- Bag tab color for Town Journal ---- */
 #sheet:has([data-panel=town]:not([hidden])){--paper:var(--paper-hot);--sec:var(--slab-hot)}
 

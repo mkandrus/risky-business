@@ -14,6 +14,8 @@ import { LOCALS as LOOKS } from '../cast/locals.js';
 import { rollBall } from '../ball.js';
 import { BY } from '../balls/catalogue.js';
 import { makeBall } from '../balls/odds.js';
+import { grow, storyOf, BRAVE } from '../bond.js';
+import { swallowed } from '../holes.js';
 import { sameAs } from '../places.js';
 import { newCall } from '../loop.js';
 import { esc, brief } from '../ui/el.js';
@@ -57,6 +59,131 @@ function townAdv(g) {
   const t = (adv.towns[id] ||= { challenges: {}, boss: null });
   t.challenges ||= {};
   return { id, t };
+}
+
+/** record a real pocket ball as participating in the active challenge */
+function trackBall(s, ball) {
+  if (!s || !ball || ball.house) return;
+  s.usedBalls ||= new Map();
+  s.usedBalls.set(ball.id, ball);
+  s.lastBall = ball;
+}
+
+/** compute partial-credit eligibility, summary detail, and completion fraction for a challenge */
+function partialSnapshot(g, s) {
+  if (!s) return { ok: false, detail: '', frac: 0 };
+  if (s.kind === 'jam') {
+    const total = s.score || 0;
+    const ok = total >= Math.max(40, (s.target || 450) * 0.2) || (s.landed || 0) >= 3;
+    return { ok, detail: `${total} / ${s.target} pts`, frac: clamp(total / Math.max(1, s.target), 0.2, 0.95) };
+  }
+  if (s.kind === 'catch') {
+    const cleared = Math.min(s.rounds || 5, Math.max(0, (s.round || 1) - 1));
+    return {
+      ok: cleared >= 1,
+      detail: `Caught ${cleared} of ${s.rounds}`,
+      frac: clamp(cleared / Math.max(1, s.rounds), 0.2, 0.95),
+    };
+  }
+  if (s.kind === 'top') {
+    const you = s.pts?.you || 0;
+    const rival = s.pts?.rival || 0;
+    return {
+      ok: you > 0,
+      detail: `You ${you} · ${s.challenger} ${rival}`,
+      frac: clamp(you / Math.max(1, rival, 120), 0.25, 0.9),
+    };
+  }
+  if (s.kind === 'dare') {
+    if (s.contract === 'score') {
+      const ok = (s.score || 0) >= Math.max(40, (s.target || 500) * 0.25) || (s.done || 0) >= 1;
+      return {
+        ok,
+        detail: `${s.score || 0} / ${s.target} pts`,
+        frac: clamp((s.score || 0) / Math.max(1, s.target), 0.2, 0.95),
+      };
+    }
+    const done = s.done || 0;
+    return {
+      ok: done >= 1,
+      detail: `${done} of ${s.need} dares`,
+      frac: clamp(done / Math.max(1, s.need), 0.25, 0.95),
+    };
+  }
+  if (s.kind === 'boss') {
+    const bossLetters = g.juno?.letters || 0;
+    const turns = s.turns || 0;
+    const name = s.boss?.name || 'Boss';
+    return {
+      ok: bossLetters >= 1 || turns >= 2,
+      detail:
+        bossLetters >= 1 ? `Took ${'RISKY'.slice(0, bossLetters)} off ${name}` : `Went ${turns} turns with ${name}`,
+      frac: clamp(bossLetters ? bossLetters / 5 : 0.25, 0.2, 0.9),
+    };
+  }
+  return { ok: false, detail: '', frac: 0 };
+}
+
+/** add challenge history entry and a big bond boost to every participating pocket ball */
+function rewardChallengeBalls(g, s, { won = false, partial = false, detail = '', progressFrac = 0 } = {}) {
+  if (!s || s._rewarded || (!won && !partial)) return [];
+  s._rewarded = true;
+  const map = new Map(s.usedBalls || []);
+  if (s.kind === 'catch') {
+    if (s.playerBall && !s.playerBall.house && s.phase !== 'handoff') map.set(s.playerBall.id, s.playerBall);
+  } else if (g.you?.data && !g.you.data.house) {
+    map.set(g.you.data.id, g.you.data);
+  }
+  const balls = [...map.values()].filter((d) => d && !d.house);
+  if (!balls.length) return [];
+
+  const finisher = (s.kind === 'catch' ? s.playerBall : s.lastBall || g.you?.data) || balls[balls.length - 1];
+  const isBoss = s.kind === 'boss';
+  const rewards = [];
+
+  for (const d of balls) {
+    const isFinisher = d === finisher || balls.length === 1;
+    let delta;
+    if (won && isBoss) {
+      delta = isFinisher ? { risk: 22, known: 18 } : { risk: 12, known: 10 };
+    } else if (won) {
+      delta = isFinisher ? { risk: 13, known: 11 } : { risk: 8, known: 7 };
+    } else {
+      const f = clamp(progressFrac, 0.2, 0.95);
+      delta = isBoss
+        ? { risk: Math.round(6 + 10 * f), known: Math.round(4 + 8 * f) }
+        : { risk: Math.round(4 + 7 * f), known: Math.round(4 + 6 * f) };
+    }
+    const before = d.bond || 0;
+    grow(d, delta);
+    const gained = Math.max(1, Math.round((d.bond || 0) - before));
+    const st = storyOf(d);
+    if (won && isBoss && isFinisher) st.top = Math.max(st.top || 0, BRAVE);
+    const outcome = won ? (isBoss ? (isFinisher ? 'boss' : 'helped') : isFinisher ? 'won' : 'helped') : 'partial';
+    st.challenges = [
+      ...(st.challenges || []),
+      {
+        id: s.ch?.id || `${s.kind}_${g.placeId}`,
+        title: s.title || s.ch?.title || 'Challenge',
+        who: s.challenger || s.boss?.name || s.ch?.name || '',
+        kind: s.kind,
+        place: g.placeId,
+        outcome,
+        detail,
+        bond: gained,
+        at: Date.now(),
+      },
+    ].slice(-16);
+    if (d.state === 'pocket') g.better?.(d);
+    rewards.push({ ball: d, name: d.name, gained, outcome });
+  }
+  return rewards;
+}
+
+/** concise bond reward line for result sheets */
+function formatBondSummary(rewards) {
+  if (!rewards?.length) return '';
+  return rewards.map((r) => `${r.name} +${r.gained} bond`).join(' · ');
 }
 
 /** build a safe challenger ball (house: true so it can never corrupt pocket saves) */
@@ -134,7 +261,7 @@ function useChallenger(g, cfg, { hideTeo = true, ball = null } = {}) {
   }
   const name = cfg?.name || 'Challenger';
   const look = resolveLook(g, cfg, local);
-  const stats = { arm: 6, aim: 6, hands: 6, speed: 6, jump: 6, spin: 6, ...(cfg?.stats || {}) };
+  const stats = { arm: 6, aim: 6, hands: 6, speed: 6, jump: 6, ...(cfg?.stats || {}) };
   const rawLines = cfg?.lines || cfg?.says;
   const lines = Array.isArray(rawLines)
     ? { call: rawLines, made: ['Got it.'], miss: ['Close.'], you: ['Nice line.'], youmiss: ['Again.'] }
@@ -407,6 +534,10 @@ function verifyGauntletThrow(g, T, P, bStart, tier, round) {
       peakY = Math.max(peakY, q.y);
       const t = (i + 1) * DT;
       if (q.wet || q.y < cf.seaY + 0.3 || Math.abs(q.x) > cf.bounds[0] - 0.5 || Math.abs(q.z) > cf.bounds[1] - 0.5) {
+        dead = true;
+        return false;
+      }
+      if (cf.holes?.length && swallowed(cf.holes, q)) {
         dead = true;
         return false;
       }
@@ -819,6 +950,7 @@ export const AdventureModes = {
       kind: 'jam',
       ch,
       title: ch.title || 'Tape Jam',
+      challenger: ch.name || '',
       time,
       left: time,
       target,
@@ -834,28 +966,35 @@ export const AdventureModes = {
       abilityThisThrow: false,
       seenKeys: new Map(),
       spots: new Set(),
+      usedBalls: new Map(),
+      lastBall: null,
       ticker: null,
       _hudKey: '',
     };
+    trackBall(this._adv, this.you.data);
     Snd.sfx.tape();
     this.ui.stamp(ch.title || 'Tape Jam', `Score ${target} in ${time}s`, 'good', 2.2);
     return true;
   },
 
   // --------------------------------------------------------------------------
-  // 2. Catch Gauntlet
+  // 2. Catch Gauntlet (uses your own ball — starts with a physical handoff toss)
   // --------------------------------------------------------------------------
   startCatchGauntlet(ch) {
-    const savedBall = this.you.data;
-    const { saved, ball } = useChallenger(this, ch, { hideTeo: true });
-    // dress player's ball slot as challenger's safe ball, hidden until launched
-    this.you.equip(ball);
-    this.you.st = 'none';
-    this.you.ball.visible = false;
-    this.you.a.hold = 0;
+    if (!ensurePlayerBall(this)) {
+      this.ui.say(this.voices()[0]?.name || 'Crew', 'Grab a ball from the machine first.', 3.2);
+      return false;
+    }
+    const playerBall = this.you.data;
+    const { saved } = useChallenger(this, ch, { hideTeo: true });
+    // challenger starts empty-handed, waiting for your handoff toss
+    this.juno.st = 'none';
+    this.juno.ball.visible = false;
+    this.juno.a.hold = 0;
+    this.juno.a.reach = null;
     this.call = this.you.call = null;
     this.editing = false;
-    // build walkable BFS grid near arena/player
+    // build walkable BFS grid near arena/challenger
     const startPt = ch.at
       ? (() => {
           const ax = ch.at[0],
@@ -871,7 +1010,41 @@ export const AdventureModes = {
       if (r.value) grid = r.value;
       if (r.done || grid.length >= 600) break;
     }
-    const s = (this._adv = {
+    // position challenger at startPt and player ~3.4m away with clear line of sight for the handoff toss
+    const me = this.you,
+      j = this.juno;
+    const curD = Math.hypot(me.a.pos.x - startPt.x, me.a.pos.z - startPt.z);
+    const curOk =
+      curD >= 2.5 &&
+      curD <= 5.5 &&
+      Math.abs(me.a.pos.y - startPt.y) < 1.2 &&
+      clearSight(this.phys, me.a.pos, startPt, this.phys.now);
+    let playerPt = curOk ? { x: me.a.pos.x, y: me.a.pos.y, z: me.a.pos.z } : null;
+    if (!playerPt) {
+      let best = null,
+        bestScore = 999;
+      for (const pt of grid) {
+        const d = Math.hypot(pt.x - startPt.x, pt.z - startPt.z);
+        if (d < 2.6 || d > 5.2 || Math.abs(pt.y - startPt.y) > 1.0) continue;
+        if (!clearSight(this.phys, pt, startPt, this.phys.now)) continue;
+        const sc = Math.abs(d - 3.5);
+        if (sc < bestScore) {
+          bestScore = sc;
+          best = pt;
+        }
+      }
+      playerPt = best || { x: me.a.pos.x, y: me.a.pos.y, z: me.a.pos.z };
+    }
+    const yawP = Math.atan2(startPt.x - playerPt.x, startPt.z - playerPt.z);
+    const yawJ = Math.atan2(playerPt.x - startPt.x, playerPt.z - startPt.z);
+    teleportKid(this, j, startPt, yawJ);
+    j.home = { x: startPt.x, z: startPt.z };
+    if (!curOk) teleportKid(this, me, playerPt, yawP);
+    else me.a.yaw = me.a.face = yawP;
+    this.yaw = yawP;
+    this.pitch = 0.04;
+
+    this._adv = {
       kind: 'catch',
       ch,
       title: ch.title || 'Catch Gauntlet',
@@ -880,21 +1053,23 @@ export const AdventureModes = {
       round: 1,
       strikes: ch.strikes || 3,
       maxStrikes: ch.strikes || 3,
-      phase: 'solve',
+      phase: 'handoff',
       phaseT: 0,
       roundSettled: false,
+      wetPending: false,
       origin: startPt,
       grid,
       saved,
-      savedBall,
-      rivalBall: ball,
+      playerBall,
+      usedBalls: new Map(),
+      lastBall: playerBall,
       plan: null,
       solver: null,
       _hudKey: '',
-    });
-    s.solver = makeGauntletSolver(this, s);
+    };
     Snd.sfx.tape();
-    this.ui.stamp(s.title, `Catch ${s.rounds} throws · Your balls stay safe`, 'good', 2.2);
+    this.ui.stamp(`Hand off ${playerBall.name}`, `Throw it to ${this._adv.challenger} to begin`, 'good', 2.4);
+    this.ui.say(this._adv.challenger, `Toss me ${playerBall.name} to start!`, 3.2);
     return true;
   },
 
@@ -929,8 +1104,11 @@ export const AdventureModes = {
       aiShot: null,
       aiWind: 0,
       saved,
+      usedBalls: new Map(),
+      lastBall: null,
       _hudKey: '',
     };
+    trackBall(this._adv, this.you.data);
     Snd.sfx.tape();
     this.ui.stamp(ch.title || 'Top Shot', `Round 1 of ${ch.rounds || 3} · Set the best shot`, 'good', 2.2);
     return true;
@@ -950,6 +1128,7 @@ export const AdventureModes = {
       kind: 'dare',
       ch,
       title: ch.title || 'Dare Contract',
+      challenger: ch.name || '',
       contract,
       lives,
       maxLives: lives,
@@ -965,8 +1144,11 @@ export const AdventureModes = {
       activeCall: null,
       activeText: '',
       dareGen: null,
+      usedBalls: new Map(),
+      lastBall: null,
       _hudKey: '',
     });
+    trackBall(s, this.you.data);
     if (contract === 'tour') {
       const table = this.cf.dares || [];
       const ids = ch.dares?.length ? ch.dares : table.slice(0, 3).map((d) => d[0]);
@@ -1052,10 +1234,15 @@ export const AdventureModes = {
       kind: 'boss',
       ch: boss,
       boss,
+      challenger: boss.name || 'Boss',
       title: boss.title || boss.name || 'Town Boss',
+      turns: 0,
+      usedBalls: new Map(),
+      lastBall: null,
       saved,
       _hudKey: '',
     };
+    trackBall(this._adv, this.you.data);
     if (boss.intro) this.ui.say(boss.name || 'Boss', boss.intro, 4.2);
     return true;
   },
@@ -1065,6 +1252,7 @@ export const AdventureModes = {
     const s = this._adv;
     const boss = s?.boss || this.match?.boss;
     if (!boss) return false;
+    const snap = partialSnapshot(this, s);
     // ensure match state is torn down cleanly
     this.match = null;
     this.lendFrame?.(true);
@@ -1082,10 +1270,11 @@ export const AdventureModes = {
       const coins = clamp(boss.coins || 15, 12, 25);
       const paid = this.pay(coins);
       this.save.stats.wins = (this.save.stats.wins || 0) + 1;
-      if (this.you.data && !this.you.data.house) {
-        this.you.data.bond += 15;
-        this.wishEvent?.(this.you.data, { type: 'win' });
-      }
+      const rewards = rewardChallengeBalls(this, s, {
+        won: true,
+        detail: `Beat ${boss.name || 'Boss'} at R-I-S-K-Y`,
+      });
+      if (this.you.data && !this.you.data.house) this.wishEvent?.(this.you.data, { type: 'win' });
       t.boss = { done: true, byBall: this.you.data?.name || '', at: Date.now() };
       this.persist();
       celebrateWin(this);
@@ -1095,21 +1284,28 @@ export const AdventureModes = {
         if (!p.away && !p.d.in && Math.hypot(p.pos.x - c.x, p.pos.z - c.z) < 22) p.clap(true);
       }
       this.advRefreshWorld?.();
-      this.advCelebrateStamp?.(townId, boss);
+      const bondText = formatBondSummary(rewards);
+      this.advCelebrateStamp?.(townId, boss, bondText);
       if (boss.winLine) this.ui.say(boss.name || 'Boss', boss.winLine, 4.5);
       if (!this.ui.open) {
-        const ballLine = this.you.data ? `<p>Won with <b>${esc(this.you.data.name)}</b> (+15 bond).</p>` : '';
+        const ballLine = bondText ? `<p><b>${esc(bondText)}</b></p>` : '';
         this.openSheet(
           `<div><h2>${esc(boss.name || 'Town Boss')} beaten!</h2><p>${esc(boss.winLine || 'The square belongs to you today.')}</p>${ballLine}<p><b>${esc(paid || `+${coins} coins`)}</b></p><div class="row"><button class="hot" data-a="close" autofocus>Continue</button><button data-a="again">Rematch</button></div></div>`,
           { again: () => this.startBossBattle(boss) },
         );
       }
     } else {
+      const rewards = snap.ok
+        ? rewardChallengeBalls(this, s, { partial: true, detail: snap.detail, progressFrac: snap.frac })
+        : [];
+      if (rewards.length) this.persist();
       Snd.sfx.bail();
       this.ui.stamp(`${boss.name || 'Boss'} wins`, '', 'lose', 3);
       if (boss.loseLine) this.ui.say(boss.name || 'Boss', boss.loseLine, 4.5);
+      const bondText = formatBondSummary(rewards);
+      const bondLine = bondText ? `<p><b>${esc(bondText)}</b> (${esc(snap.detail)})</p>` : '';
       this.openSheet(
-        `<div><h2>${esc(boss.name || 'Town Boss')} took the set</h2><p>${esc(boss.loseLine || 'Run it back whenever you are ready.')}</p><div class="row"><button class="hot" data-a="again" autofocus>Rematch</button><button data-a="close">Continue</button></div></div>`,
+        `<div><h2>${esc(boss.name || 'Town Boss')} took the set</h2><p>${esc(boss.loseLine || 'Run it back whenever you are ready.')}</p>${bondLine}<div class="row"><button class="hot" data-a="again" autofocus>Rematch</button><button data-a="close">Continue</button></div></div>`,
         { again: () => this.startBossBattle(boss) },
       );
     }
@@ -1125,8 +1321,29 @@ export const AdventureModes = {
     suppressSigs(this);
 
     const k = this.you;
+    // If the ball handed off in Catch Gauntlet was genuinely lost (sea, bus, drain, grate, over),
+    // record partial history/bond immediately and cleanly exit Catch without touching any open farewell sheet.
+    if (s.kind === 'catch' && s.playerBall && s.playerBall.state !== 'pocket') {
+      const snap = partialSnapshot(this, s);
+      const rewards = snap.ok
+        ? rewardChallengeBalls(this, s, { partial: true, detail: snap.detail, progressFrac: snap.frac })
+        : [];
+      if (rewards.length) this.persist();
+      this.advModeCleanup({ keepBall: true });
+      if (!this.ui.open) {
+        const bondText = formatBondSummary(rewards);
+        this.ui.stamp('Gauntlet ended', bondText || `${s.playerBall.name} is gone`, 'bad', 2.8);
+      }
+      return;
+    }
+
     // Pause mode clocks while a modal sheet (farewell, bag, etc.) is open
     if (this.ui.open) return;
+
+    // Track pocket ball swaps mid-challenge (except during Catch handoff before tossing)
+    if (k.data && !k.data.house && !(s.kind === 'catch' && s.phase === 'handoff')) {
+      trackBall(s, k.data);
+    }
 
     // 1. Check ball loss recovery in non-gauntlet, non-boss modes
     if (s.kind !== 'catch' && s.kind !== 'boss' && !k.data) {
@@ -1134,17 +1351,23 @@ export const AdventureModes = {
       if (next) {
         k.equip(next);
         k.a.hold = 1;
+        trackBall(s, next);
         this.ui.say(this.voices()[0]?.name || 'Crew', `Next ball up: ${next.name}.`, 2.4);
       } else {
+        const snap = partialSnapshot(this, s);
+        if (snap.ok) {
+          rewardChallengeBalls(this, s, { partial: true, detail: snap.detail, progressFrac: snap.frac });
+          this.persist();
+        }
         this.ui.stamp('Out of balls', 'Visit the machine to get a new one', 'bad', 2.8);
         this.advModeCleanup();
         return;
       }
     }
 
-    // 2. Fast auto-toss on normal loose misses (jam, top, dare) — real hazards still resolve first!
+    // 2. Fast auto-toss on normal loose misses (jam, top, dare, and Catch handoff) — real hazards still resolve first!
     if (
-      (s.kind === 'jam' || s.kind === 'top' || s.kind === 'dare') &&
+      (s.kind === 'jam' || s.kind === 'top' || s.kind === 'dare' || (s.kind === 'catch' && s.phase === 'handoff')) &&
       k.st === 'loose' &&
       k.sim &&
       !k.tossed &&
@@ -1231,12 +1454,18 @@ export const AdventureModes = {
     const best = Math.max(prev?.best || 0, total);
     t.challenges[cid] = { done: !!(prev?.done || won), best, at: Date.now() };
 
+    const snap = partialSnapshot(this, { ...s, score: total });
+    const rewards = rewardChallengeBalls(this, s, {
+      won,
+      partial: !won && snap.ok,
+      detail: `${total} / ${s.target} pts`,
+      progressFrac: snap.frac,
+    });
     this.advModeCleanup();
 
     let paid = '';
     if (won) {
       paid = this.pay(ch.coins || 6);
-      if (this.you.data && !this.you.data.house) this.you.data.bond += 6;
       celebrateWin(this);
     } else {
       Snd.sfx.bail();
@@ -1244,12 +1473,13 @@ export const AdventureModes = {
     this.persist();
     this.advRefreshWorld?.();
 
+    const bondText = formatBondSummary(rewards);
     const tourLine = tourBonus
       ? `<p>Town Tour bonus (${unique} spots): <b>+${tourBonus} pts</b> (+${Math.round(tourPct * 100)}%)</p>`
       : '';
     const rewardLine = won
-      ? `<p><b>${esc(paid || `+${ch.coins || 6} coins`)}</b>${this.you.data && !this.you.data.house ? ` · ${esc(this.you.data.name)} +6 bond` : ''}</p>`
-      : `<p>Target was ${s.target} pts. Best: ${best}.</p>`;
+      ? `<p><b>${esc(paid || `+${ch.coins || 6} coins`)}</b>${bondText ? ` · <b>${esc(bondText)}</b>` : ''}</p>`
+      : `<p>Target was ${s.target} pts. Best: ${best}.${bondText ? ` <b>${esc(bondText)}</b>.` : ''}</p>`;
     this.openSheet(
       `<div><h2>${won ? `${esc(s.title)} cleared!` : 'Time up'}</h2><p>Score: <b>${total}</b> (${s.landed} landed · ${unique} unique spots)</p>${tourLine}${rewardLine}<div class="row"><button class="hot" data-a="again" autofocus>Rematch</button><button data-a="close">Continue</button></div></div>`,
       { again: () => this.startTapeJam(ch) },
@@ -1263,7 +1493,60 @@ export const AdventureModes = {
     j.goal = null;
     j.a.vel.set(0, 0, 0);
 
-    if (s.phase === 'solve') {
+    if (s.phase === 'handoff') {
+      j.a.yaw = j.a.face = Math.atan2(me.a.pos.x - j.a.pos.x, me.a.pos.z - j.a.pos.z);
+      j.st = 'none';
+      j.ball.visible = false;
+      j.a.hold = 0;
+      // Allow swapping balls with B right up until the handoff toss
+      if (me.st === 'hand' && me.data && !me.data.house && me.data !== s.playerBall) {
+        s.playerBall = me.data;
+        s.lastBall = me.data;
+        this.ui.stamp(`Hand off ${s.playerBall.name}`, `Throw it to ${s.challenger} to begin`, 'good', 2.0);
+      }
+      if ((me.st === 'fly' || me.st === 'loose') && me.sim) {
+        const sim = me.sim;
+        const reach = this.reachOf(j);
+        const dx = reach.x - sim.x,
+          dz = reach.z - sim.z;
+        const dH = Math.hypot(dx, (sim.y - reach.y) * 0.72, dz);
+        const toward = sim.vx * dx + sim.vz * dz > -0.1;
+        const hitJuno = me.lastS === 'juno' || me.judge?.events?.some((e) => e.s === 'juno');
+        j.a.reach = dH < 4.5 && toward ? V(sim.x, sim.y, sim.z) : null;
+        if ((((dH < 1.65 && toward) || dH < 1.05) && me.tt > 0.05) || hitJuno) {
+          const ball = me.data || s.playerBall;
+          s.playerBall = ball;
+          trackBall(s, ball);
+          j.a.catchNow(V(sim.vx, sim.vy, sim.vz));
+          Snd.sfx.catch(1);
+          Snd.sfx.pure();
+          this.fx.burst(V(sim.x, sim.y, sim.z), 0.55, '#ffffff', 0.18);
+          me.done = true;
+          me.judge = null;
+          me.call = this.call = null;
+          me.st = 'none';
+          me.ball.visible = false;
+          me.a.hold = 0;
+          me.tossed = false;
+          j.equip(ball);
+          j.st = 'hand';
+          j.ball.visible = true;
+          j.a.hold = 1;
+          j.a.reach = null;
+          s.phase = 'handoff_ok';
+          s.phaseT = 0.85;
+          this.ui.stamp(`${s.challenger} caught ${ball.name}!`, `Get ready for ${s.rounds} throws`, 'yes', 1.6);
+        }
+      } else {
+        j.a.reach = null;
+      }
+    } else if (s.phase === 'handoff_ok') {
+      j.a.yaw = j.a.face = Math.atan2(me.a.pos.x - j.a.pos.x, me.a.pos.z - j.a.pos.z);
+      if ((s.phaseT -= dt) <= 0) {
+        s.phase = 'solve';
+        s.solver = makeGauntletSolver(this, s);
+      }
+    } else if (s.phase === 'solve') {
       const plan = stepGauntletSolver(this, s, 8);
       if (plan) {
         s.plan = plan;
@@ -1271,6 +1554,7 @@ export const AdventureModes = {
         s.phase = 'orient';
         s.phaseT = 1.4;
         s.roundSettled = false;
+        s.wetPending = false;
         // place thrower and player
         const yawP = Math.atan2(plan.T.x - plan.P.x, plan.T.z - plan.P.z);
         const yawT = Math.atan2(plan.b0.vx, plan.b0.vz);
@@ -1279,7 +1563,7 @@ export const AdventureModes = {
         j.home = { x: plan.T.x, z: plan.T.z };
         this.yaw = yawP;
         this.pitch = 0.04;
-        // ball visibly in challenger's hand, hidden from player's hands
+        // player's ball visibly in challenger's hand, hidden from player's hands
         me.st = 'none';
         me.ball.visible = false;
         me.a.hold = 0;
@@ -1315,14 +1599,24 @@ export const AdventureModes = {
       }
     } else if (s.phase === 'fly') {
       s.phaseT += dt;
-      // if ball went loose/sea/none without catching, count as strike
-      if (!s.roundSettled && (me.st === 'loose' || me.st === 'sea' || me.st === 'none' || s.phaseT > 7)) {
-        this._advGauntletMiss(s, 'Dropped');
+      if (!s.roundSettled) {
+        // If ball entered water, let luck rescue / farewell play out naturally instead of swallowing it
+        if (me.st === 'sea') {
+          s.wetPending = true;
+        } else if (s.wetPending) {
+          // Ball survived the water via luck rescue (hurled back & caught or landed safely)
+          if (me.st === 'hand' || (me.st === 'loose' && !me.gift && !this.luck)) {
+            s.wetPending = false;
+            this._advGauntletMiss(s, 'Saved from the water!');
+          }
+        } else if (me.st === 'loose' || me.st === 'none' || s.phaseT > 7) {
+          this._advGauntletMiss(s, 'Dropped');
+        }
       }
     } else if (s.phase === 'between') {
       s.phaseT -= dt;
-      // tuck ball away cleanly after catch anim beat so player can't throw rival's ball
-      if (me.st === 'hand' && s.phaseT < 1.05) {
+      // after catch beat, hand ball back to challenger for next round (keep in your hand if you just won!)
+      if (s.round <= s.rounds && me.st === 'hand' && s.phaseT < 1.05) {
         me.st = 'none';
         me.ball.visible = false;
         me.a.hold = 0;
@@ -1338,17 +1632,28 @@ export const AdventureModes = {
       }
     }
 
+    const ballName = s.playerBall?.name || 'your ball';
     const status =
-      s.phase === 'solve'
-        ? 'Setting up throw…'
-        : s.phase === 'orient'
-          ? GAUNTLET_LABELS[s.round - 1] || 'Get ready'
-          : s.phase === 'wind'
-            ? `${s.challenger} winds up…`
-            : s.phase === 'fly'
-              ? 'Catch it!'
-              : s.lastNote || '';
-    const html = `<div class="adv-bar"><span class="adv-tag">${esc(s.title)}</span><span class="adv-stat">Round ${Math.min(s.round, s.rounds)} / ${s.rounds}</span><span class="adv-stat">${hearts(s.strikes, s.maxStrikes)}</span><button class="adv-quit" data-adv-quit>Quit</button></div>${status ? `<div class="adv-sub">${esc(status)}</div>` : ''}`;
+      s.phase === 'handoff'
+        ? `Throw ${ballName} to ${s.challenger} to start · Press B to swap`
+        : s.phase === 'handoff_ok'
+          ? `${s.challenger} has ${ballName}…`
+          : s.phase === 'solve'
+            ? 'Setting up throw…'
+            : s.phase === 'orient'
+              ? GAUNTLET_LABELS[s.round - 1] || 'Get ready'
+              : s.phase === 'wind'
+                ? `${s.challenger} winds up…`
+                : s.phase === 'fly'
+                  ? s.wetPending
+                    ? `${ballName} is in the water!`
+                    : `Catch ${ballName}!`
+                  : s.lastNote || '';
+    const statMid =
+      s.phase === 'handoff' || s.phase === 'handoff_ok'
+        ? `<span class="adv-stat">Ball: ${esc(ballName)}</span>`
+        : `<span class="adv-stat">Round ${Math.min(s.round, s.rounds)} / ${s.rounds}</span><span class="adv-stat">${hearts(s.strikes, s.maxStrikes)}</span>`;
+    const html = `<div class="adv-bar"><span class="adv-tag">${esc(s.title)}</span>${statMid}<button class="adv-quit" data-adv-quit>Quit</button></div>${status ? `<div class="adv-sub">${esc(status)}</div>` : ''}`;
     drawHud(this, s, html);
   },
 
@@ -1387,7 +1692,7 @@ export const AdventureModes = {
     s.round++;
     s.phase = 'between';
     s.phaseT = 1.45;
-    this.ui.stamp(word, s.round > s.rounds ? 'All 5 caught!' : `Next: Round ${s.round}`, 'yes', 1.4);
+    this.ui.stamp(word, s.round > s.rounds ? `All ${s.rounds} caught!` : `Next: Round ${s.round}`, 'yes', 1.4);
     Snd.sfx.land(8 + s.round);
     this.you.a.emote?.('pump', 1.1);
   },
@@ -1397,7 +1702,7 @@ export const AdventureModes = {
     s.roundSettled = true;
     s.strikes--;
     s.lastNote = s.strikes > 0 ? `${reason} · ${s.strikes} left` : 'Out of strikes';
-    // clean up ball immediately so player never swims or searches
+    // clean up dry ball immediately and return it to challenger for retry
     const me = this.you;
     me.st = 'none';
     me.ball.visible = false;
@@ -1411,7 +1716,12 @@ export const AdventureModes = {
     s.phase = 'between';
     s.phaseT = 1.45;
     Snd.sfx.bail();
-    this.ui.stamp('Missed', s.strikes > 0 ? `Retry Round ${s.round}` : 'No strikes left', 'bad', 1.4);
+    this.ui.stamp(
+      reason === 'Dropped' ? 'Missed' : reason,
+      s.strikes > 0 ? `Retry Round ${s.round}` : 'No strikes left',
+      'bad',
+      1.4,
+    );
   },
 
   _advFinishCatch(s, won) {
@@ -1423,12 +1733,18 @@ export const AdventureModes = {
     const score = won ? s.rounds * 100 + s.strikes * 25 : cleared * 100;
     t.challenges[cid] = { done: !!(prev?.done || won), best: Math.max(prev?.best || 0, score), at: Date.now() };
 
+    const snap = partialSnapshot(this, s);
+    const rewards = rewardChallengeBalls(this, s, {
+      won,
+      partial: !won && snap.ok,
+      detail: won ? `Caught all ${s.rounds} from ${s.challenger}` : snap.detail,
+      progressFrac: snap.frac,
+    });
     this.advModeCleanup();
 
     let paid = '';
     if (won) {
       paid = this.pay(ch.coins || 6);
-      if (this.you.data && !this.you.data.house) this.you.data.bond += 6;
       celebrateWin(this);
     } else {
       Snd.sfx.bail();
@@ -1436,9 +1752,10 @@ export const AdventureModes = {
     this.persist();
     this.advRefreshWorld?.();
 
+    const bondText = formatBondSummary(rewards);
     const reward = won
-      ? `<p><b>${esc(paid || `+${ch.coins || 6} coins`)}</b>${this.you.data && !this.you.data.house ? ` · ${esc(this.you.data.name)} +6 bond` : ''}</p>`
-      : `<p>Caught ${cleared} of ${s.rounds}.</p>`;
+      ? `<p><b>${esc(paid || `+${ch.coins || 6} coins`)}</b>${bondText ? ` · <b>${esc(bondText)}</b>` : ''}</p>`
+      : `<p>Caught ${cleared} of ${s.rounds}.${bondText ? ` <b>${esc(bondText)}</b>.` : ''}</p>`;
     this.openSheet(
       `<div><h2>${won ? `${esc(s.title)} cleared!` : 'Gauntlet over'}</h2>${reward}<div class="row"><button class="hot" data-a="again" autofocus>Rematch</button><button data-a="close">Continue</button></div></div>`,
       { again: () => this.startCatchGauntlet(ch) },
@@ -1567,12 +1884,18 @@ export const AdventureModes = {
     const prev = t.challenges[cid];
     t.challenges[cid] = { done: !!(prev?.done || won), best: Math.max(prev?.best || 0, s.pts.you), at: Date.now() };
 
+    const snap = partialSnapshot(this, s);
+    const rewards = rewardChallengeBalls(this, s, {
+      won,
+      partial: !won && snap.ok,
+      detail: `You ${s.pts.you} · ${s.challenger} ${s.pts.rival}`,
+      progressFrac: snap.frac,
+    });
     this.advModeCleanup();
 
     let paid = '';
     if (won) {
       paid = this.pay(ch.coins || 8);
-      if (this.you.data && !this.you.data.house) this.you.data.bond += 6;
       celebrateWin(this);
     } else {
       Snd.sfx.bail();
@@ -1580,9 +1903,12 @@ export const AdventureModes = {
     this.persist();
     this.advRefreshWorld?.();
 
+    const bondText = formatBondSummary(rewards);
     const reward = won
-      ? `<p><b>${esc(paid || `+${ch.coins || 8} coins`)}</b>${this.you.data && !this.you.data.house ? ` · ${esc(this.you.data.name)} +6 bond` : ''}</p>`
-      : '';
+      ? `<p><b>${esc(paid || `+${ch.coins || 8} coins`)}</b>${bondText ? ` · <b>${esc(bondText)}</b>` : ''}</p>`
+      : bondText
+        ? `<p><b>${esc(bondText)}</b></p>`
+        : '';
     this.openSheet(
       `<div><h2>${won ? 'Top Shot winner!' : `${esc(s.challenger)} takes Top Shot`}</h2><p>Final: <b>You ${s.pts.you}</b> · ${esc(s.challenger)} ${s.pts.rival}</p>${reward}<div class="row"><button class="hot" data-a="again" autofocus>Rematch</button><button data-a="close">Continue</button></div></div>`,
       { again: () => this.startOfflineTopShot(ch) },
@@ -1618,12 +1944,19 @@ export const AdventureModes = {
     const score = s.contract === 'score' ? s.score : s.done * 100 + s.lives * 50;
     t.challenges[cid] = { done: !!(prev?.done || won), best: Math.max(prev?.best || 0, score), at: Date.now() };
 
+    const snap = partialSnapshot(this, s);
+    const winDetail = s.contract === 'score' ? `${s.score} / ${s.target} pts` : `Cleared all ${s.need} dares`;
+    const rewards = rewardChallengeBalls(this, s, {
+      won,
+      partial: !won && snap.ok,
+      detail: won ? winDetail : snap.detail,
+      progressFrac: snap.frac,
+    });
     this.advModeCleanup();
 
     let paid = '';
     if (won) {
       paid = this.pay(ch.coins || 6);
-      if (this.you.data && !this.you.data.house) this.you.data.bond += 6;
       celebrateWin(this);
     } else {
       Snd.sfx.bail();
@@ -1631,9 +1964,10 @@ export const AdventureModes = {
     this.persist();
     this.advRefreshWorld?.();
 
+    const bondText = formatBondSummary(rewards);
     const reward = won
-      ? `<p><b>${esc(paid || `+${ch.coins || 6} coins`)}</b>${this.you.data && !this.you.data.house ? ` · ${esc(this.you.data.name)} +6 bond` : ''}</p>`
-      : `<p>Out of lives.</p>`;
+      ? `<p><b>${esc(paid || `+${ch.coins || 6} coins`)}</b>${bondText ? ` · <b>${esc(bondText)}</b>` : ''}</p>`
+      : `<p>Out of lives.${bondText ? ` <b>${esc(bondText)}</b> (${esc(snap.detail)}).` : ''}</p>`;
     this.openSheet(
       `<div><h2>${won ? `${esc(s.title)} complete!` : 'Contract failed'}</h2>${reward}<div class="row"><button class="hot" data-a="again" autofocus>Rematch</button><button data-a="close">Continue</button></div></div>`,
       { again: () => this.startDareContract(ch) },
@@ -1652,6 +1986,13 @@ export const AdventureModes = {
   advModeResult(k, ok, why, did, r) {
     const s = this._adv;
     if (!s) return;
+    if (k === this.you && k.data && !k.data.house && !(s.kind === 'catch' && s.phase === 'handoff')) {
+      trackBall(s, k.data);
+    }
+    if (s.kind === 'boss' && k === this.you) {
+      s.turns = (s.turns || 0) + 1;
+      return;
+    }
     // keep timed/structured challenges brisk: suppress auto slow-mo replays mid-challenge
     if (s.kind !== 'boss' && this.queueReplay > 0) {
       this.queueReplay = 0;
@@ -1738,9 +2079,21 @@ export const AdventureModes = {
     }
 
     // ---- Catch Gauntlet ----
-    if (s.kind === 'catch' && k === this.you && s.phase === 'fly') {
-      if (k.st === 'hand') this._advGauntletCatch(s);
-      else this._advGauntletMiss(s, why === 'wet' ? 'Into the water' : 'Dropped');
+    if (s.kind === 'catch' && k === this.you) {
+      if (s.phase === 'handoff') {
+        if (k.st !== 'hand' && why !== 'wet') {
+          this.ui.say(s.challenger, `Right to me — toss ${s.playerBall?.name || 'it'} over!`, 2.2);
+        }
+        return;
+      }
+      if (s.phase === 'fly') {
+        if (why === 'wet') {
+          s.wetPending = true;
+          return;
+        }
+        if (k.st === 'hand' && !s.wetPending) this._advGauntletCatch(s);
+        else if (!s.wetPending && s.playerBall?.state === 'pocket') this._advGauntletMiss(s, 'Dropped');
+      }
       return;
     }
 
@@ -1840,17 +2193,25 @@ export const AdventureModes = {
   // Teardown & Cancel
   // --------------------------------------------------------------------------
   advModeCancel(silent = false) {
-    if (!this._adv) return false;
-    const title = this._adv.title;
+    const s = this._adv;
+    if (!s) return false;
+    const title = s.title;
+    const snap = partialSnapshot(this, s);
+    const rewards =
+      !silent && snap.ok
+        ? rewardChallengeBalls(this, s, { partial: true, detail: snap.detail, progressFrac: snap.frac })
+        : [];
     this.advModeCleanup();
+    if (rewards.length) this.persist();
     if (!silent) {
       Snd.sfx.tick();
-      this.ui.stamp('Left challenge', title || '', 'good', 1.5);
+      const bondText = formatBondSummary(rewards);
+      this.ui.stamp('Left challenge', bondText || title || '', 'good', bondText ? 2.2 : 1.5);
     }
     return true;
   },
 
-  advModeCleanup() {
+  advModeCleanup({ keepBall = false } = {}) {
     const s = this._adv;
     if (!s) return;
     this._adv = null;
@@ -1858,6 +2219,7 @@ export const AdventureModes = {
     this.editing = false;
     this.call = this.you.call = null;
     this.world.x.visible = false;
+    if (this.juno?.a) this.juno.a.reach = null;
 
     // if a boss match is still running, drop it cleanly
     if (s.kind === 'boss' && this.match?.boss) {
@@ -1867,15 +2229,17 @@ export const AdventureModes = {
     // restore juno, teo, and local NPC
     if (s.saved) restoreChallenger(this, s.saved);
 
-    // restore player's original ball after Catch Gauntlet
-    if (s.kind === 'catch') {
+    // return player's ball cleanly to hand after Catch Gauntlet (unless it was lost to a hazard)
+    if (s.kind === 'catch' && !keepBall) {
       const me = this.you;
       this.seaT = 0;
       this.luck = null;
       this.ui.chase('');
-      if (s.savedBall && s.savedBall.state === 'pocket') {
-        me.equip(s.savedBall);
-        me.a.hold = 1;
+      if (s.playerBall && s.playerBall.state === 'pocket') {
+        if (me.data !== s.playerBall || me.st !== 'hand') {
+          me.equip(s.playerBall);
+          me.a.hold = 1;
+        }
       } else {
         const next = this.save.balls.find((b) => b.state === 'pocket');
         if (next) {
