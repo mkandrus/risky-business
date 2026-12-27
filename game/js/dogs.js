@@ -671,11 +671,11 @@ export class Dogs {
   people() {
     const L = this.g.kids.map((k) => k.a.pos);
     for (const p of this.g.locals.list)
-      if (this.yard.node(p.pos.x, p.pos.z) || this.yard.close(p.pos.x, p.pos.z, 1.2)) L.push(p.pos);
+      if (!p.away && (this.yard.node(p.pos.x, p.pos.z) || this.yard.close(p.pos.x, p.pos.z, 1.2))) L.push(p.pos);
     return L.filter((q) => this.yard.close(q.x, q.z, 1.5));
   }
   bodies(d) {
-    const L = this.g.kids.map((k) => k.a.pos).concat(this.g.locals.list.map((p) => p.pos));
+    const L = this.g.kids.map((k) => k.a.pos).concat(this.g.locals.list.filter((p) => !p.away).map((p) => p.pos));
     const o = this.other(d);
     if (o) L.push(o.pos);
     return L;

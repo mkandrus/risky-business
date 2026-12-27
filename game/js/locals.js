@@ -594,7 +594,7 @@ export class Locals {
   /** a ball touched something: was it one of them, or what one of them drives? */
   hit(k, e) {
     if (e.v < 1 || !this.list.length) return;
-    for (const p of this.list) if (e.s === p.id || (p.d.minds === e.s && e.v > 3)) p.hit(e, k);
+    for (const p of this.list) if (!p.away && (e.s === p.id || (p.d.minds === e.s && e.v > 3))) p.hit(e, k);
   }
   saw(k, ok) {
     if (!this.list.length) return;
@@ -602,7 +602,7 @@ export class Locals {
       r = ok && k.shown ? risk(k.shown, g.phys.surf) : 0,
       q = k.a.pos,
       L = this.list
-        .filter((p) => !p.d.in && !p.holds && !(p.duckT > 0) && this.t - (p.hitT ?? -9) > 2.5)
+        .filter((p) => !p.away && !p.d.in && !p.holds && !(p.duckT > 0) && this.t - (p.hitT ?? -9) > 2.5)
         .map((p) => [Math.hypot(p.pos.x - q.x, p.pos.y - q.y, p.pos.z - q.z), p])
         .filter((a) => a[0] < 17)
         .sort((a, b) => a[0] - b[0])
@@ -643,7 +643,9 @@ export class Locals {
     let face = null,
       late = 0;
     this.all.forEach((p, i) => {
-      if (!p.d.extra && dt > 0) p.think(dt);
+      /* somebody who is not here right now, say because you are playing them: gone(game) */
+      if (p.d.gone) p.away = p.d.gone(g);
+      if (!p.d.extra && !(p.away && p.d.gone) && dt > 0) p.think(dt);
       const q = p.root.getWorldPosition(v0),
         x = q.x - c.position.x,
         y = q.y + 1 - c.position.y,
@@ -651,8 +653,6 @@ export class Locals {
         d = Math.hypot(x, y, z),
         seen = d < 5 || (x * fx + y * fy + z * fz) / d > 0.45;
       p.due = (p.due || 0) + dt;
-      /* somebody who is not here right now, say because you are playing them: gone(game) */
-      if (p.d.gone) p.away = p.d.gone(g);
       /* somebody the camera has backed into would fill the whole picture */
       p.root.visible =
         !p.away &&

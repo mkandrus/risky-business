@@ -8,6 +8,7 @@
 // What they say: docs/WRITING.md. Whole sentences, about what is here. Nothing about who anybody is outside the game
 import { CAST } from '../../js/cast/index.js';
 import luke from '../../js/cast/luke.js';
+import { cos, sin } from '../../js/sim/dmath.js';
 import { LOW } from '../plan.js';
 const { PI } = Math,
   SEAT = 0.45,
@@ -27,7 +28,7 @@ export function guest(id, o) {
   };
 }
 /** Lorelie's ways: from the planters over the lawn and through under the banner to the roses, and along the long bed */
-const ROSES = [[22.7, 1.2], [22.9, 5.4], [22.3, 10.75], [17.6, 10.75], [13, 11.2], [10.2, 13.0], [8.1, 13.7], [7.45, 15.1]], // prettier-ignore
+const ROSES = [[22.7, 1.2], [22.9, 5.4], [22.3, 10.75], [17.6, 10.75], [13, 11.2], [10, 12.7], [7.9, 12.9], [7.4, 13.8], [7.45, 15.1]], // prettier-ignore
   HOME = [21.2, -0.8],
   FENCE = [[23.4, -1.6], [27.4, -0.9]]; // prettier-ignore
 export const locals = [
@@ -482,7 +483,7 @@ export const life = (L) => {
     /** where hands are, in front of the chest */
     at = (p, h) => {
       const S = p.d.wear.body.height / 1.66;
-      return [p.pos.x + Math.sin(p.yaw) * 0.34 * S - Math.cos(p.yaw) * 0.16 * S, p.pos.y + h * S, p.pos.z + Math.cos(p.yaw) * 0.34 * S + Math.sin(p.yaw) * 0.16 * S]; // prettier-ignore
+      return [p.pos.x + sin(p.yaw) * 0.34 * S - cos(p.yaw) * 0.16 * S, p.pos.y + h * S, p.pos.z + cos(p.yaw) * 0.34 * S + sin(p.yaw) * 0.16 * S]; // prettier-ignore
     };
   L.each((dt, now) => {
     const all = globalThis.game?.locals?.list || [],
