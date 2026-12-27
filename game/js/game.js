@@ -296,6 +296,7 @@ export class Game {
     this.transit?.begin();
     if (place.name === 'airport') this.terminal = new Terminal(this);
     this.advMarkers = new AdventureMarkers(this);
+    this.advSyncBoss?.(false);
   }
   /** before their very first landed shot, a ball somebody misses is thrown back to them. Never after that: `tut` alone goes on until a called shot */
   get learning() {

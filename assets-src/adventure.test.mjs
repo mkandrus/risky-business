@@ -173,15 +173,19 @@ for (const town of TOWNS) {
   assert(Number.isFinite(gY), `${town} Stand ground is finite`);
 }
 
-// 7. Boss readiness helper
+// 7. Boss readiness helper: requires ALL of the town's challenges to be completed
 {
   const s = fresh();
-  assert(!bossReady(s, 'valparaiso'));
-  townState(s, 'valparaiso').challenges[ROSTER.valparaiso.challengers[0].id] = { done: true };
+  const chs = ROSTER.valparaiso.challengers;
   assert(!bossReady(s, 'valparaiso'));
   townState(s, 'valparaiso').secrets[ROSTER.valparaiso.secrets[0].id] = { done: true };
-  assert(bossReady(s, 'valparaiso'), '1 challenge + 1 secret unlocks town boss');
-  assert.equal(townProgress(s, 'valparaiso').challengesDone, 1);
+  for (let i = 0; i < chs.length - 1; i++) {
+    townState(s, 'valparaiso').challenges[chs[i].id] = { done: true };
+    assert(!bossReady(s, 'valparaiso'), 'boss stays hidden until every town challenge is done');
+  }
+  townState(s, 'valparaiso').challenges[chs[chs.length - 1].id] = { done: true };
+  assert(bossReady(s, 'valparaiso'), 'completing all town challenges spawns the boss');
+  assert.equal(townProgress(s, 'valparaiso').challengesDone, chs.length);
   assert.equal(townProgress(s, 'valparaiso').secretsDone, 1);
 }
 

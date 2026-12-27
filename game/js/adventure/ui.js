@@ -177,11 +177,11 @@ export function townTabHtml(game) {
   const bossBanner = boss
     ? `<div class="adv-boss-banner ${prog.bossBeaten ? 'beaten' : prog.bossReady ? 'ready' : 'locked'}">
         <div>
-          <span class="adv-boss-kicker">${prog.bossBeaten ? '★ Town Stamped' : prog.bossReady ? '♛ Ready for Letters' : `♛ Locked · ${Math.min(prog.objectives, BOSS_OBJECTIVES)}/${BOSS_OBJECTIVES} Objectives`}</span>
-          <h4>${esc(boss.name)} — ${esc(boss.title)}</h4>
-          <p>${esc(prog.bossBeaten ? boss.winLine : prog.bossReady ? boss.line : boss.lockedLine)}</p>
+          <span class="adv-boss-kicker">${prog.bossBeaten ? '★ Town Stamped' : prog.bossReady ? '♛ Ready for Letters' : `♛ Waiting · ${prog.challengesDone}/${prog.challengesTotal} Challenges`}</span>
+          <h4>${prog.bossReady || prog.bossBeaten ? `${esc(boss.name)} — ${esc(boss.title)}` : 'Town Boss'}</h4>
+          <p>${esc(prog.bossBeaten ? boss.winLine : prog.bossReady ? boss.line : `Finish all ${prog.challengesTotal} town challenges for the Boss to show up.`)}</p>
         </div>
-        <button type="button" class="adv-guide-btn" data-adv-guide="boss">Guide</button>
+        ${prog.bossReady || prog.bossBeaten ? '<button type="button" class="adv-guide-btn" data-adv-guide="boss">Guide</button>' : ''}
       </div>`
     : '';
 
@@ -376,7 +376,8 @@ export const AdventureUI = {
         best = { kind: 'challenger', data: ch, dist: d };
       }
     }
-    if (roster.boss) {
+    const prog = townProgress(this.save, this.placeId);
+    if (roster.boss && (prog.bossReady || prog.bossBeaten)) {
       const q = posOf(roster.boss.localId, roster.boss.at);
       if (q) {
         const d = Math.hypot(p.x - q.x, p.z - q.z);
@@ -388,9 +389,34 @@ export const AdventureUI = {
     return best;
   },
 
-  /** reactively sync 3D stand shelf & overhead markers after any Adventure state change */
+  /** hide the town's Boss NPC in Adventure until every local challenge in this town is finished */
+  advSyncBoss(announce = false) {
+    if (this.net || this.save?.free) return;
+    const boss = ROSTER[this.placeId]?.boss;
+    if (!boss?.localId || !this.locals?.list?.length) return;
+    if (this._adv?.kind === 'boss') return; // active Boss match manages the local NPC itself
+    const local = this.locals.list.find((p) => p.d?.id === boss.localId);
+    if (!local) return;
+    const prog = townProgress(this.save, this.placeId);
+    const show = prog.bossReady || prog.bossBeaten;
+    if (!show) {
+      local.away = true;
+      local.root.visible = false;
+      local._advBossHidden = true;
+    } else if (local._advBossHidden) {
+      local.away = false;
+      local._advBossHidden = false;
+      if (announce) {
+        this.ui?.stamp?.(`♛ ${boss.name} arrived!`, 'Town Boss is ready for R-I-S-K-Y', 'good', 3.4);
+        this.advMarkers?.ping?.('boss', 12);
+      }
+    }
+  },
+
+  /** reactively sync 3D stand shelf, boss presence & overhead markers after any Adventure state change */
   advRefreshWorld() {
     this.world?.adventureProps?.syncProgress?.(this.save);
+    this.advSyncBoss(true);
     if (this.advMarkers) this.advMarkers._pipsKey = '';
   },
 
@@ -644,8 +670,8 @@ export const AdventureUI = {
       ${
         !ready
           ? `<div class="adv-lock-bar">
-              <b>Town Objectives: ${prog.objectives} / ${BOSS_OBJECTIVES}</b>
-              <p>Finish any ${BOSS_OBJECTIVES - prog.objectives} more challenge${BOSS_OBJECTIVES - prog.objectives === 1 ? '' : 's'} or throwing secret${BOSS_OBJECTIVES - prog.objectives === 1 ? '' : 's'} in ${esc(PLACES[townId]?.title || 'this town')} to unlock this match.</p>
+              <b>Town Challenges: ${prog.challengesDone} / ${prog.challengesTotal}</b>
+              <p>Complete all ${prog.challengesTotal} town challenges in ${esc(PLACES[townId]?.title || 'this town')} for ${esc(boss.name)} to appear.</p>
             </div>`
           : `<p class="adv-goal">Win to earn the <b>${esc(boss.stampTitle)}</b> Town Stamp${bossBall ? ` and unlock <b>${esc(bossBall.name)}</b> at the Stand` : ''}.</p>`
       }

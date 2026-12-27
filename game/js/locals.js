@@ -645,6 +645,7 @@ export class Locals {
     this.all.forEach((p, i) => {
       /* somebody who is not here right now, say because you are playing them: gone(game) */
       if (p.d.gone) p.away = p.d.gone(g);
+      if (p._advBossHidden) p.away = true;
       if (!p.d.extra && !(p.away && p.d.gone) && dt > 0) p.think(dt);
       const q = p.root.getWorldPosition(v0),
         x = q.x - c.position.x,

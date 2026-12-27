@@ -42,7 +42,7 @@ export function townProgress(save, townId) {
     secretsTotal,
     objectives,
     bossBeaten,
-    bossReady: objectives >= BOSS_OBJECTIVES,
+    bossReady: challengesTotal > 0 ? challengesDone >= challengesTotal : true,
     totalDone: objectives + (bossBeaten ? 1 : 0),
     totalAll: challengesTotal + secretsTotal + (r?.boss ? 1 : 0),
   };

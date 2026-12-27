@@ -139,18 +139,14 @@ export class AdventureMarkers {
       });
     }
 
-    // 3. Town Boss
+    // 3. Town Boss — only appears once all of the location's challenges are completed
     const boss = roster.boss;
-    if (boss) {
+    if (boss && (prog.bossReady || prog.bossBeaten)) {
       const pos = this._posForLocal(boss.localId, boss.at);
       if (pos) {
         const beaten = prog.bossBeaten;
         const ready = prog.bossReady && !beaten;
-        const tag = beaten
-          ? '★'
-          : ready
-            ? '♛ BOSS'
-            : `♛ Boss (${Math.min(prog.objectives, BOSS_OBJECTIVES)}/${BOSS_OBJECTIVES})`;
+        const tag = beaten ? '★' : '♛ BOSS';
         out.push({
           id: 'boss',
           localId: boss.localId,
@@ -159,9 +155,9 @@ export class AdventureMarkers {
           tag,
           hot: ready,
           beaten,
-          locked: !ready && !beaten,
+          locked: false,
           pos,
-          prio: ready ? 1 : beaten ? 4 : 3,
+          prio: ready ? 1 : 4,
         });
       }
     }
@@ -294,6 +290,18 @@ export class AdventureMarkers {
 
     const taken = [[12, 10, 320, 56]]; // reserve top-left for #adv-pips
 
+    const cam = g.R.cam.position;
+    const isVisible = (pos, skip) => {
+      if (!g.phys?.ray) return true;
+      const dx = pos.x - cam.x,
+        dy = pos.y - 0.35 - cam.y,
+        dz = pos.z - cam.z,
+        l = Math.hypot(dx, dy, dz);
+      if (l < 1.5) return true;
+      const hit = g.phys.ray(cam.x, cam.y, cam.z, dx / l, dy / l, dz / l, l, g.phys.now, 0, skip);
+      return hit >= l - 0.9;
+    };
+
     for (const q of entries) {
       let node = this.tags.get(q.id);
       if (!node) {
@@ -302,7 +310,7 @@ export class AdventureMarkers {
         this.tags.set(q.id, node);
       }
 
-      const maxDist = q.pinged || q.says ? 999 : q.beaten ? 10 : q.hot ? 42 : 34;
+      const maxDist = q.pinged || q.says ? 999 : q.beaten ? 8 : q.hot ? 16 : q.kind === 'stand' ? 10 : 11;
       if (q.dist > maxDist) {
         node.style.display = 'none';
         continue;
@@ -313,6 +321,15 @@ export class AdventureMarkers {
       if (off && !q.pinged) {
         node.style.display = 'none';
         continue;
+      }
+
+      // Never show markers through solid walls, buildings, or fences unless explicitly pinged via Guide
+      if (!q.pinged && !off) {
+        const skip = q.localId ? 'lo_' + q.localId : q.kind === 'stand' ? 'adv_stand' : 'crew';
+        if (!isVisible(q.pos, skip)) {
+          node.style.display = 'none';
+          continue;
+        }
       }
 
       let x = u.x,
@@ -354,7 +371,8 @@ export class AdventureMarkers {
         node.innerHTML = `${q.says ? `<q>${esc(q.says)}</q>` : ''}<b>${arrowL}<span class="adv-nm">${esc(q.name)}</span><em class="adv-chip">${esc(q.tag)}</em>${arrowR}</b>`;
       }
 
-      const fade = q.pinged || q.says || q.hot ? 1 : Math.min(1, Math.max(0.28, 1 - (q.dist - 14) / 22));
+      const fade =
+        q.pinged || q.says ? 1 : Math.min(1, Math.max(0.25, 1 - Math.max(0, q.dist - 6) / Math.max(4, maxDist - 5)));
       node.style.display = '';
       node.style.left = x * 100 + '%';
       node.style.top = y * 100 + '%';
