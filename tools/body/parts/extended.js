@@ -260,16 +260,19 @@ const EX = 0.0405,
     Math.min(slens(x, Y, z), smin(smin(srim(x, Y, z), sarm(x, Y, z), 0.002), snose(x, Y, z), 0.002)),
   );
 
-// ---- beard-sideburns: warm sideburns in front of the ears, chin and lip clean (Luke)
+// ---- beard-sideburns: prominent curved sideburns running from temple/cap down in front of the ears onto the cheek (Luke)
 const sideburnZone = (x, y, z) => {
-  const X = Math.abs(x);
+  const X = Math.abs(x),
+    // starts neat at the temple and curves smoothly forward onto the lower cheek
+    fwd = 0.048 + 0.024 * smooth(1.47, 1.405, y),
+    back = 0.004 + 0.012 * smooth(1.42, 1.385, y);
   return Math.max(
-    0.064 - X, // only on the side cheeks
-    X - 0.108,
-    y - 1.482,
-    1.39 - y,
-    0.01 - z,
-    z - 0.072,
+    0.056 - X, // leaves front cheeks, mouth, and chin clean
+    X - 0.114,
+    y - 1.525, // connects seamlessly up under the cap/hairline
+    1.385 - y,
+    back - z,
+    z - fwd,
   );
 };
 
@@ -301,14 +304,14 @@ export const extendedFace = [
     name: 'beard-sideburns',
     f: (x, y, z) => {
       const s = bare(x, y, z);
-      return smax(smax(s - 0.0075, sideburnZone(x, y, z), 0.004), -s - 0.004, 0.001);
+      return smax(smax(s - 0.0052, sideburnZone(x, y, z), 0.0045), -s - 0.004, 0.001);
     },
     box: [
-      [-0.118, 1.37, 0.0],
-      [0.118, 1.495, 0.088],
+      [-0.12, 1.365, -0.01],
+      [0.12, 1.535, 0.095],
     ],
     cell: 0.0022,
-    tris: 600,
+    tris: 750,
     aoMin: 0.7,
     nf: headLight,
     mixN: () => 0.6,
@@ -517,6 +520,142 @@ const pixie = cut('pixie', {
   ],
 });
 
-export const extendedHair = [pixie];
+// ---- shortcrop: neat modern short crop with tapered sides, clean nape, and slightly brushed-up top (Jon)
+const shortcrop = cut('shortcrop', {
+  nape: false,
+  edge: [
+    [-180, 1.415],
+    [-150, 1.42],
+    [-125, 1.445],
+    [-108, 1.485],
+    [-92, 1.5],
+    [-76, 1.472],
+    [-64, 1.488],
+    [-52, 1.525],
+    [-34, 1.545],
+    [-16, 1.552],
+    [0, 1.555],
+    [16, 1.552],
+    [34, 1.545],
+    [52, 1.525],
+    [64, 1.488],
+    [76, 1.472],
+    [92, 1.5],
+    [108, 1.485],
+    [125, 1.445],
+    [150, 1.42],
+    [180, 1.415],
+  ],
+  lift: (e, y) => 0.005 + 0.009 * smooth(0, 0.03, e) + 0.018 * smooth(1.54, 1.62, y),
+  join: 0.004,
+  lock: { ridge: 0.14, n: 12 },
+  locks: [
+    // subtle brushed-up front quiff swept gently from left to right
+    [
+      [26, 62, 0.02, 0.016, 0.011],
+      [6, 56, 0.028, 0.022, 0.014],
+      [-18, 52, 0.026, 0.018, 0.012],
+      [-36, 46, 0.02, 0.002, 0.003],
+    ],
+    [
+      [16, 68, 0.02, 0.018, 0.011],
+      [-8, 62, 0.028, 0.022, 0.013],
+      [-30, 56, 0.024, 0.016, 0.011],
+      [-46, 44, 0.018, 0.002, 0.003],
+    ],
+    [
+      [34, 58, 0.018, 0.016, 0.01],
+      [44, 46, 0.022, 0.016, 0.01],
+      [54, 34, 0.018, 0.002, 0.003],
+    ],
+  ],
+  top: [
+    [
+      [145, 68, 0.018, 0.02, 0.012],
+      [84, 80, 0.03, 0.03, 0.016],
+      [22, 70, 0.032, 0.026, 0.015],
+      [-8, 54, 0.024, 0.003, 0.004],
+    ],
+    [
+      [-145, 68, 0.018, 0.02, 0.012],
+      [-84, 78, 0.03, 0.03, 0.016],
+      [-26, 66, 0.03, 0.024, 0.014],
+      [-34, 48, 0.022, 0.003, 0.004],
+    ],
+  ],
+  shine: [
+    [0, 0.25, 0.65, 0.3],
+    [1, 0.25, 0.65, 0.3],
+  ],
+});
+
+// ---- backflow: wavy hair pushed behind the ears and flowing out the back of a cap, leaving ears & sideburns clear (Luke)
+const backflow = cut('backflow', {
+  nape: true,
+  edge: [
+    [-180, 1.365],
+    [-150, 1.37],
+    [-125, 1.395],
+    [-108, 1.445],
+    [-95, 1.495],
+    [-76, 1.505],
+    [-58, 1.525],
+    [-34, 1.54],
+    [0, 1.545],
+    [34, 1.54],
+    [58, 1.525],
+    [76, 1.505],
+    [95, 1.495],
+    [108, 1.445],
+    [125, 1.395],
+    [150, 1.37],
+    [180, 1.365],
+  ],
+  lift: (e, y) => 0.006 + 0.012 * smooth(0, 0.03, e) + 0.012 * smooth(1.52, 1.6, y),
+  join: 0.004,
+  lock: { ridge: 0.16, n: 14 },
+  locks: [
+    // wavy locks strictly BEHIND the ears, flaring out cleanly from under a cap
+    ...[1, -1].map((s) => [
+      [s * 108, 34, 0.018, 0.022, 0.012],
+      [s * 114, 10, 0.03, 0.028, 0.015],
+      [s * 122, -16, 0.034, 0.026, 0.014],
+      [s * 128, -36, 0.03, 0.003, 0.004],
+    ]),
+    ...[1, -1].map((s) => [
+      [s * 126, 36, 0.02, 0.024, 0.013],
+      [s * 134, 8, 0.034, 0.032, 0.016],
+      [s * 142, -18, 0.038, 0.03, 0.015],
+      [s * 148, -40, 0.032, 0.003, 0.004],
+    ]),
+    // full wavy curls sticking out the back and flaring slightly behind the neck
+    ...[0.085, 0.042, 0, -0.042, -0.085].map((x, idx) => [
+      [x, 1.515, -0.122, 0.032, 0.014, 1],
+      [x * 1.15, 1.445, -0.145 - (idx % 2) * 0.008, 0.036, 0.018, 1],
+      [x * 1.24, 1.38, -0.158 + (idx % 2) * 0.01, 0.034, 0.016, 1],
+      [x * 1.18, 1.328, -0.146, 0.004, 0.005, 1],
+    ]),
+  ],
+  top: [
+    [
+      [150, 62, 0.018, 0.02, 0.012],
+      [90, 74, 0.028, 0.028, 0.014],
+      [25, 64, 0.028, 0.024, 0.013],
+      [0, 48, 0.02, 0.003, 0.004],
+    ],
+    [
+      [-150, 62, 0.018, 0.02, 0.012],
+      [-90, 74, 0.028, 0.028, 0.014],
+      [-25, 64, 0.028, 0.024, 0.013],
+      [0, 48, 0.02, 0.003, 0.004],
+    ],
+  ],
+  shine: [
+    [0, 0.2, 0.65, 0.35],
+    [1, 0.2, 0.65, 0.35],
+  ],
+});
+
+export const extendedHair = [pixie, shortcrop, backflow];
 void ARM;
 void neckline;

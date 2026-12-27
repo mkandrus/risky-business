@@ -151,6 +151,8 @@ export const WARDROBE = {
     { id: 'fringe', name: 'Long loose fringe', piece: 'fringe' },
     { id: 'honey', name: 'Long, with darker roots', piece: 'honey' },
     { id: 'pixie', name: 'Short pixie, side-swept', piece: 'pixie' },
+    { id: 'shortcrop', name: 'Short neat crop', piece: 'shortcrop' },
+    { id: 'backflow', name: 'Wavy back flow', piece: 'backflow' },
     { id: 'none', name: 'Shaved' },
   ],
   // print: which drawing. inks: its colours. number, word: what it says
@@ -656,6 +658,8 @@ export const HAIR = {
   fringe: { ear: 'out', texture: 'straight', length: 0.4 },
   honey: { ear: 'under', texture: 'straight', length: 1 },
   pixie: { ear: 'out', texture: 'straight', length: 0.3 },
+  shortcrop: { ear: 'out', texture: 'straight', length: 0.25 },
+  backflow: { ear: 'out', texture: 'wavy', length: 0.55 },
 };
 const has = (list, id) => list?.find((i) => i.id === id);
 export const find = (slot, id) => has(WARDROBE[slot], id) || has(TOWN[slot], id) || WARDROBE[slot][0] || {};

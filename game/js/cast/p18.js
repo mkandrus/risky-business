@@ -27,9 +27,9 @@ export default {
       blush: 0.65,
       lashes: 0.65,
       wing: 0,
-      brow: '#6f675f',
+      brow: '#5a493d',
     },
-    hair: { style: 'comb', color: '#76706a', color2: '#b8b2ab' },
+    hair: { style: 'shortcrop', color: '#5a4a3f', color2: '#8c8076' },
     body: { skin: '#f2b89b', height: 1.86, weight: 0.3, shoulders: 1.2, neck: 0.35 },
     wear: {
       hat: null,
