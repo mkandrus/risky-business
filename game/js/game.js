@@ -57,6 +57,11 @@ import { Stranger } from './transit/stranger.js';
 import { rulesOf } from './modes.js';
 import { within } from './fares.js';
 import { Terminal } from './transit/terminal.js';
+import { AdventureModes } from './adventure/modes.js';
+import { AdventureSecrets } from './adventure/secrets.js';
+import { AdventureUI } from './adventure/ui.js';
+import { AdventureMarkers } from './adventure/markers.js';
+import { pendingLevel } from './balls/perks.js';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const fallOf = (b) => T.ball.gravity * b.grav; // how hard gravity pulls on this ball
 const MODES = ['none', 'hand', 'fly', 'loose', 'held', 'mouth'];
@@ -243,7 +248,7 @@ export class Game {
       ['you', 'you'],
     ])
       p.surf[id] = { label: n, mat: 'body', call: false, risk: 2 };
-    this.world = new World(R, place, p, props);
+    this.world = new World(R, place, p, props, save);
     this.movers = this.world.poses;
     if (cf.city) this.transit = new Onboard(this);
     this.locals = new Locals(this);
@@ -290,6 +295,8 @@ export class Game {
     this.dogs = new Dogs(this);
     this.transit?.begin();
     if (place.name === 'airport') this.terminal = new Terminal(this);
+    this.advMarkers = new AdventureMarkers(this);
+    this.advSyncBoss?.(false);
   }
   /** before their very first landed shot, a ball somebody misses is thrown back to them. Never after that: `tut` alone goes on until a called shot */
   get learning() {
@@ -384,6 +391,7 @@ export class Game {
     if (!this.net) {
       this.riskThrow(k);
       this.howThrown(k);
+      this.advSecretThrow?.(k);
     }
     k.from = { x: k.a.pos.x, y: k.a.pos.y, z: k.a.pos.z, sim: { ...k.sim }, log: [], use: useOf(k.p, k.b) };
     if (!this.net)
@@ -439,6 +447,10 @@ export class Game {
       this.storyHit(k, e);
       this.bounceHit(k, e);
       this.transit?.touched(k, e);
+      this.advSecretHit?.(k, e);
+    } else if (e?.s === 'adv_snowhouse_icicle') {
+      this.world?.adventureProps?.onHit(e, this.world);
+      if (k === this.me) this.triggerIcicle?.();
     }
     if (k.st === 'fly' || (e.v > 2 && k.st !== 'dribble')) this.juiceHit(k, e, r);
     if (k.human && e.v > 5.5 && k.data && Math.random() < 0.5) {
@@ -508,6 +520,7 @@ export class Game {
       return this.toss(k);
     }
     if (k.st === 'fly' && k.judge) {
+      if (!this.net && k.human) this.advSecretStep?.(k);
       const bin = this.place.col.find(
         (q) =>
           q.t === 'cup' &&
@@ -516,6 +529,7 @@ export class Game {
           s.y > q.c[1] - q.h,
       );
       if (bin && sp < 2.5) {
+        if (!this.net && k.human) this.advSecretCup?.(k, bin.s);
         const did = k.judge.ready,
           fl = ['back', 'spin'].every((q) => !c[q] || k.did[q]);
         return this.result(
@@ -819,9 +833,22 @@ export class Game {
       else this.toggleCall();
     }
     if (c === 'KeyG') {
-      if (this.run) this.endRun();
+      if (this.advModeActive?.()) this.advModeCancel();
+      else if (this.run) this.endRun();
       else this.startRun();
     }
+    if (
+      c === 'KeyL' &&
+      !this.net &&
+      this.rules.story &&
+      this.you.data &&
+      pendingLevel(this.you.data) > 0 &&
+      k.st === 'hand' &&
+      !m &&
+      !this.run &&
+      !this.advModeActive?.()
+    )
+      return this.openLevelUp(this.you.data);
     if (c === 'KeyF' && this.charge >= 0) this.back = !this.back;
     if (c === 'Space') this.leap(true);
     if (c === 'ShiftLeft' || c === 'ShiftRight' || c === 'KeyV') this.hop(); // scripts only: a real Shift key sprints, see main.js
@@ -831,7 +858,7 @@ export class Game {
     }
     if (c === 'KeyB') this.swapBall();
     // a tap shorter than one step of the game counts too
-    if (c === 'KeyR') this.pulse |= BTN.SIG;
+    if (c === 'KeyR' && this.rules.sigs) this.pulse |= BTN.SIG;
     if (c === 'KeyF' && this.charge < 0) this.pulse |= BTN.ABILITY;
     if (c === 'KeyR' && k.st === 'mouth') this.pulse |= BTN.RECALL;
     if (c === 'KeyT' && this.rec.length > 30 && k.st === 'hand' && !m) this.replay();
@@ -859,9 +886,21 @@ export class Game {
       const r = this.near,
         offer = r && this.found?.k === r && !this.taken && !this.nearDisp(); // at the machine E is for the machine
       if (this.nearDisp() && !m && !offer) return this.buy();
+      if (!m && !this.run && !this.advModeActive?.() && this.nearIcicle?.()) return this.triggerIcicle();
+      if (!m && !this.run && !this.advModeActive?.() && this.nearStand?.()) return this.openStand();
       if (this.dogs.hand) return; // held, not pressed: loop.js sends it on
       /* a ball that got away: who saw it? Or, when it counts, somebody throws it back */
       if (k.st === 'loose') return this.searching(k) ? this.askWhere(k) : this.toss(k, this.inPlay(k.sim));
+      if (
+        !m &&
+        !this.run &&
+        !this.advModeActive?.() &&
+        k.st === 'hand' &&
+        !k.pend &&
+        this.charge < 0 &&
+        this.advInteract?.()
+      )
+        return;
       if (r && !m && k.data && k.st === 'hand' && !k.pend && this.charge < 0 && !this.run) {
         if (offer) this.scoutTake();
         else this.askMatch(r);
@@ -976,8 +1015,12 @@ export class Game {
         this.stepBall(k, dt);
       }
     }
+    if (!this.net && !this.rules.sigs) for (const k of this.kids) if (k.p) k.p.sig = k.p.meter = k.p.sigOn = 0;
     this.tapeStep(rdt);
-    if (!this.net) this.storyStep(rdt);
+    if (!this.net) {
+      this.storyStep(rdt);
+      this.advModeFrame?.(rdt);
+    }
     if (this.queueReplay > 0 && (this.queueReplay -= rdt) <= 0) {
       this.replay(this.queueTape);
       this.queueTape = null;
@@ -999,6 +1042,7 @@ export class Game {
     this.fx.update(rdt, dt);
     this.camera(dt, rdt);
     this.feedback(rdt);
+    if (!this.net) this.advMarkers?.update(rdt);
     this.after(rdt);
   }
   after(dt) {
@@ -1048,5 +1092,6 @@ export class Game {
 for (const o of [
   ...[Catching, Machine, Match, Lending, Camera, Hud, Loop, Luck, Scouts, Players, Tapes],
   ...[Story, Bouncing, Relics, Search, Marks, NetTool, Drains, Traffic, Passport, Transit, Stranger, Gates],
+  ...[AdventureModes, AdventureSecrets, AdventureUI],
 ])
   Object.defineProperties(Game.prototype, Object.getOwnPropertyDescriptors(o));

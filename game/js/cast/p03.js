@@ -52,7 +52,7 @@ export default {
     },
   },
   moves: 'springy',
-  stats: { arm: 6, aim: 8, hands: 8, speed: 4, jump: 4, spin: 6 },
+  stats: { arm: 6, aim: 8, hands: 8, speed: 4, jump: 4 },
   sig: 'freeze',
   colour: '#7a74b8',
 };

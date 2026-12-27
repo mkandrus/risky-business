@@ -23,7 +23,8 @@ export const Search = {
       !this.match &&
       !this.run &&
       !this.sneak &&
-      !this.learning
+      !this.learning &&
+      !this.advModeLooseGuard?.(k)
     );
   },
   /** find out where one can stand in this town: a little every frame, so that it is known before the first ball is missed */

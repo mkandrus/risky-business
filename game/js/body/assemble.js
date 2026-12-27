@@ -156,6 +156,7 @@ export function assemble(S, given) {
     // a shaved beard is one flat shape a step darker than the skin
     shadow =
       beard &&
+      beard.style !== 'sideburns' &&
       rgb(
         blendHex(tone.base, beard.color || look.hair.color, beard.amount ?? (beard.style === 'shadow' ? 0.16 : 0.34)),
       );
@@ -214,7 +215,7 @@ export function assemble(S, given) {
       m.UV[k * 2] = m.UV[k * 2 + 1] = 0.004;
       if (pr) {
         // without a drawing a panel is the cloth it lies on, pocket and strings too
-        q = col[a] || col.main;
+        q = col[a] || (p.name.endsWith('-in') && col.tee) || col.main;
         if (art) {
           const back = a === 'back',
             u = (p.P[i * 3] - pr[0]) / (pr[1] - pr[0]),

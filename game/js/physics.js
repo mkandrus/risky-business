@@ -93,7 +93,7 @@ function pull(b) {
     own = b.r / (b.big ?? 1), // a giant flies like the ball it was
     big = own / BALL_R, // a bigger ball meets more air
     k = B.drag * (b.drag ?? 1) * big * big * hypot(b.vx, b.vy, b.vz),
-    c = B.curve * (b.curve ?? 1) * stat(b.sSpin ?? 6, 'spin') * big * 0.065;
+    c = B.curve * (b.curve ?? 1) * big * 0.065;
   P.x = -k * b.vx + c * (b.wy * b.vz - b.wz * b.vy);
   P.y = -B.gravity * (b.grav ?? 1) - k * b.vy + c * (b.wz * b.vx - b.wx * b.vz);
   P.z = -k * b.vz + c * (b.wx * b.vy - b.wy * b.vx);
@@ -104,7 +104,7 @@ export function glide(b, dt) {
   const x = P.x * dt,
     y = P.y * dt,
     z = P.z * dt,
-    f = 1 - T.ball.spinFade * dt;
+    f = 1 - T.ball.spinFade * (1 - (b.bite || 0)) * dt;
   b.x += (b.vx + x / 2) * dt;
   b.y += (b.vy + y / 2) * dt;
   b.z += (b.vz + z / 2) * dt;
@@ -810,7 +810,7 @@ export class Physics {
         b.z = z;
       }
     } else {
-      const q = 1 - T.ball.spinFade * dt;
+      const q = 1 - T.ball.spinFade * (1 - (b.bite || 0)) * dt;
       b.wx *= q;
       b.wy *= q;
       b.wz *= q;
@@ -875,9 +875,11 @@ export class Physics {
     let tx = rx - vn * nx + jx,
       ty = ry - vn * ny + jy,
       tz = rz - vn * nz + jz; // how it leaves, along the surface
+    const calm = b.calm || 0,
+      bite = b.bite || 0;
     if (!stays) {
       if (mt.scrub) {
-        const k = 1 - mt.scrub * w;
+        const k = 1 - mt.scrub * (1 - calm) * w;
         tx *= k;
         ty *= k;
         tz *= k;
@@ -888,7 +890,7 @@ export class Physics {
         const ux = nz / lean,
           uz = -nx / lean,
           a = tx * ux + tz * uz,
-          k = mt.combed * w * Math.min(1, lean / 0.2);
+          k = mt.combed * (1 - calm) * w * Math.min(1, lean / 0.2);
         if (mt.comb === 'down') {
           tx -= a * k * ux;
           tz -= a * k * uz;
@@ -917,15 +919,19 @@ export class Physics {
     b.wx += (cy * jz - cz * jy) * f;
     b.wy += (cz * jx - cx * jz) * f;
     b.wz += (cx * jy - cy * jx) * f;
-    const o = hypot(b.wx, b.wy, b.wz) * b.r;
-    if (o > B.spinMax) {
-      const k = B.spinMax / o;
+    const smax = B.spinMax * (1 + bite * 0.5),
+      o = hypot(b.wx, b.wy, b.wz) * b.r;
+    if (o > smax) {
+      const k = smax / o;
       b.wx *= k;
       b.wy *= k;
       b.wz *= k;
     }
     // deep snow swallows most of every movement
-    if (mt.stick) for (const q of ['vx', 'vy', 'vz', 'wx', 'wy', 'wz']) b[q] *= 1 - mt.stick;
+    if (mt.stick) {
+      const k = 1 - mt.stick * (1 - calm * 0.5);
+      for (const q of ['vx', 'vy', 'vz', 'wx', 'wy', 'wz']) b[q] *= k;
+    }
     if (onHit && !stays) {
       const x = b.x - nx * b.r,
         y = b.y - ny * b.r,

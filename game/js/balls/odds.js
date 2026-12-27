@@ -34,29 +34,52 @@ define(
   },
   { note: 'The card on the machine shows these numbers, live.' },
 );
+export const TIER_ODDS = {
+  0: { w: [60, 30, 10, 0, 0] },
+  1: { w: [50, 30, 15, 5, 0] },
+  2: { w: [44, 28, 16, 8.5, 3.5] },
+  3: { w: [36, 27, 19, 12, 6], warmAt: 13, legendBy: 25 },
+  4: { w: [28, 25, 21, 16, 10], warmAt: 10, legendBy: 20 },
+};
+const clampTier = (tier) => Math.max(0, Math.min(4, Math.floor(tier)));
+export const maxRarityOf = (tier) => {
+  if (tier == null) return 4;
+  const t = clampTier(tier);
+  return t === 0 ? 2 : t === 1 ? 3 : 4;
+};
+export const legendByOf = (tier) =>
+  tier == null ? T.odds.legendBy : (TIER_ODDS[clampTier(tier)]?.legendBy ?? T.odds.legendBy);
 export const newLuck = () => ({ dry: 0, wait: 0, n: 0 }); // balls since a rare or better, since a legendary, and in all
 export const fixLuck = (l) => {
   const o = newLuck();
   for (const k in o) if (Number.isFinite(l?.[k]) && l[k] >= 0) o[k] = Math.floor(l[k]);
   return o;
 };
-export function oddsNow(luck = newLuck()) {
+export function oddsNow(luck = newLuck(), tier = null) {
   const q = T.odds,
-    w = RARITIES.map((r) => Math.max(0, q[r.id])),
+    row = tier == null ? null : TIER_ODDS[clampTier(tier)],
+    cap = maxRarityOf(tier),
+    w = row ? row.w.map((v, i) => (i <= cap ? Math.max(0, v) : 0)) : RARITIES.map((r) => Math.max(0, q[r.id])),
     sum = w.reduce((a, b) => a + b, 0) || 1,
     p = w.map((v) => v / sum);
-  // the longer you wait for a legendary, the likelier it gets. What it gains comes off everything else, evenly
-  let L = p[4] + (Math.max(0, luck.wait - q.warmAt + 1) * q.warmBy) / 100;
-  if (luck.wait >= q.legendBy - 1) L = 1;
-  L = Math.min(1, L);
-  const k = p[4] < 1 ? (1 - L) / (1 - p[4]) : 0;
-  for (let i = 0; i < 4; i++) p[i] *= k;
-  p[4] = L;
+  if (cap >= 4) {
+    // the longer you wait for a legendary, the likelier it gets. What it gains comes off everything else, evenly
+    const warmAt = row?.warmAt ?? q.warmAt,
+      legendBy = row?.legendBy ?? q.legendBy;
+    let L = p[4] + (Math.max(0, luck.wait - warmAt + 1) * q.warmBy) / 100;
+    if (luck.wait >= legendBy - 1) L = 1;
+    L = Math.min(1, L);
+    const k = p[4] < 1 ? (1 - L) / (1 - p[4]) : 0;
+    for (let i = 0; i < 4; i++) p[i] *= k;
+    p[4] = L;
+  }
   if (luck.dry >= q.rareBy - 1) {
     // this one is rare or better, whatever happens
-    const up = p[2] + p[3] + p[4] || 1;
+    let up = 0;
+    for (let i = 2; i <= cap; i++) up += p[i];
+    up ||= 1;
     p[0] = p[1] = 0;
-    for (let i = 2; i < 5; i++) p[i] /= up;
+    for (let i = 2; i <= cap; i++) p[i] /= up;
   }
   return Object.fromEntries(RARITIES.map((r, i) => [r.id, p[i]]));
 }
@@ -65,13 +88,15 @@ export const freshness = (luck) => {
   const q = T.odds;
   return q.fresh + (q.first - q.fresh) * Math.max(0, 1 - (luck?.n || 0) / Math.max(1, q.firstFor));
 };
-export function pull(rnd, luck, seen = new Set()) {
-  const p = oddsNow(luck),
+export function pull(rnd, luck, seen = new Set(), tier = null) {
+  const p = oddsNow(luck, tier),
     q = T.odds,
+    cap = maxRarityOf(tier),
+    legendBy = legendByOf(tier),
     fresh = freshness(luck);
   let x = rnd(),
-    n = RARITIES.length - 1;
-  for (let i = 0; i < RARITIES.length; i++) {
+    n = cap;
+  for (let i = 0; i <= cap; i++) {
     x -= p[RARITIES[i].id];
     if (x < 0) {
       n = i;
@@ -79,7 +104,7 @@ export function pull(rnd, luck, seen = new Set()) {
     }
   }
   while (n > 0 && !p[RARITIES[n].id]) n--;
-  const sure = luck.wait >= q.legendBy - 1 || luck.dry >= q.rareBy - 1,
+  const sure = (cap >= 4 && luck.wait >= legendBy - 1) || luck.dry >= q.rareBy - 1,
     of = BALLS.filter((b) => b.rarity === RARITIES[n].id),
     w = of.map((b) => (seen.has(b.id) ? 1 : fresh));
   let y = rnd() * w.reduce((a, b) => a + b, 0),
@@ -89,7 +114,7 @@ export function pull(rnd, luck, seen = new Set()) {
     c = entry.look.cols;
   luck.n++;
   luck.dry = n >= 2 ? 0 : luck.dry + 1;
-  luck.wait = n === 4 ? 0 : luck.wait + 1;
+  if (cap >= 4) luck.wait = n === 4 ? 0 : luck.wait + 1;
   return { entry, rarity: entry.rarity, step: n, col: c[Math.floor(rnd() * c.length) % c.length], sure };
 }
 /** coins the machine gives back after a big pull: always at least one */
@@ -100,13 +125,13 @@ export function change(rnd) {
 }
 let made = 0;
 export function makeBall(entry, o = {}) {
-  const e = typeof entry === 'string' ? BY[entry] : entry;
+  const e = typeof entry === 'string' ? BY[entry] : BY[entry?.id] || entry;
   return {
     id: 'b' + Date.now().toString(36) + (made++ % 36).toString(36),
     seed: o.seed ?? (Math.random() * 1e9) | 0,
     kind: e.id,
     trait: OWN,
-    col: o.col || e.look.cols[0],
+    col: o.col || (e.look?.cols || e.cols)[0],
     from: o.from || '',
     name: '',
     bond: 0,

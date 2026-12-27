@@ -8,10 +8,10 @@
 // The lists of colours and the first choices come from the other half's wardrobe (origin/main game/js/wardrobe.js). The bodies, the hair
 // and the clothes are ours (body/wardrobe.js).
 import { find } from '../body/wardrobe.js';
-export const POINTS = 36, // to spread, as everybody in the cast has
+export const POINTS = 30, // to spread, as everybody in the cast has
   LEAST = 2,
   MOST = 10;
-const KEYS = ['arm', 'aim', 'hands', 'speed', 'jump', 'spin'],
+const KEYS = ['arm', 'aim', 'hands', 'speed', 'jump'],
   MOVES = ['swap', 'freeze', 'steer', 'giant', 'rewind', 'volley', 'ghost', 'roller', 'pinball', 'zip', 'bubble', 'wall', 'portal', 'anchor', 'corner', 'echo']; // prettier-ignore
 export const SKINS = [['Porcelain', '#fdd2b4'], ['Peach', '#f6bb93'], ['Warm tan', '#e2a273'], ['Honey', '#cf8a5b'], ['Caramel', '#b97348'], ['Chestnut', '#965338'], ['Cocoa', '#74402c'], ['Espresso', '#553024']]; // prettier-ignore
 export const HAIR_COLS = [['Ink', '#241c26'], ['Espresso', '#3a2620'], ['Chestnut', '#6e3d24'], ['Copper', '#c4522a'], ['Honey', '#c9934c'], ['Bleach', '#ecd59b'], ['Bubble pink', '#e8558f'], ['Mint', '#58bda3'], ['Cobalt', '#3b5fc4'], ['Silver', '#c3c6d2']]; // prettier-ignore
@@ -93,7 +93,7 @@ function inks(id, a) {
 const FIRST = {
   name: '', hand: 'right', shape: 'soft', skin: SKINS[1][1], hair: 'chop', hairCol: HAIR_COLS[0][1], eyes: 'tall', brows: 'soft', nose: 'button', mouth: 'plain', rest: 'smirk',
   top: 'hoodie', topA: '#f2552c', topB: '#fff1d6', bottom: 'cargo', botA: '#2f2b38', botB: '#fff1d6', shoes: 'fat', shoeA: '#fff4e4', shoeB: '#f2552c',
-  sig: 'swap', stats: { arm: 6, aim: 6, hands: 6, speed: 6, jump: 6, spin: 6 },
+  sig: 'swap', stats: { arm: 6, aim: 6, hands: 6, speed: 6, jump: 6 },
 }; // prettier-ignore
 /** numbers that add up to no more than there are points */
 function fair(s) {

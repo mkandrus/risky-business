@@ -81,7 +81,6 @@ export const PF = {
   sHands: 6,
   sSpeed: 6,
   sJump: 6,
-  sSpin: 6,
   tall: 1.74, // metres. Says where the throwing hand is, and who has to duck. The body that walks and climbs is 1.74 m for everybody
   room: 2.4, // for whoever is taller than that: metres from the feet to the lowest thing over the head, at most 2.4
   roomA: 2.4, // the lowest of that from here to a quarter of a second ahead, at least half a metre
@@ -119,6 +118,10 @@ export const BF = {
   curve: 1,
   grav: 1,
   drag: 1,
+  calm: 0,
+  grab: 0,
+  bite: 0,
+  poise: 0,
   kind: 0, // index of its ability in abilities.js, 0 for none
   lvl: 0, // how strong the ability is, 0..1
   // this throw
@@ -138,7 +141,6 @@ export const BF = {
   // the thrower's own numbers that count in flight (sim/stats.js)
   sArm: 6,
   sAim: 6,
-  sSpin: 6,
   // a signature move (sim/signature.js)
   sigR: 0, // the one that waits in this ball
   sig: 0, // the one that is on now
@@ -185,8 +187,8 @@ export const DF = {
  * A loan that makes everybody the same (loan.js): the ordinary player with the ordinary ball. Moves, tricks and height stay their own; a trick is
  * as strong for everybody. Only for a match on one computer with several people
  */
-export const EVEN = { arm: 6, aim: 6, hands: 6, speed: 6, jump: 6, spin: 6, lvl: 0.5 };
-for (const n of ['r', 'e', 'ex', 'lop', 'curve', 'grav', 'drag']) EVEN[n] = BF[n];
+export const EVEN = { arm: 6, aim: 6, hands: 6, speed: 6, jump: 6, lvl: 0.5 };
+for (const n of ['r', 'e', 'ex', 'lop', 'curve', 'grav', 'drag', 'calm', 'grab', 'bite', 'poise']) EVEN[n] = BF[n];
 export const PK = Object.keys(PF),
   BK = Object.keys(BF),
   DK = Object.keys(DF),

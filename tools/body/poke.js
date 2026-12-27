@@ -38,11 +38,12 @@ const args = process.argv.slice(2),
     overshirt: 0.375,
     airy: 0.345,
     oxford: 0.215,
+    tank: 0.001,
   },
-  // skirts, and how high the leg shows under them
-  SKIRT = { apronskirt: 0.42, longskirt: 0.42, checkskirt: 0.21, dotted: 0.3, kneeskirt: 0.51 },
+  // skirts and shorts, and how high the leg shows under them
+  SKIRT = { apronskirt: 0.42, longskirt: 0.42, checkskirt: 0.21, dotted: 0.3, kneeskirt: 0.51, shorts: 0.49 },
   // tops with an open neck, and how low it stands open
-  VEE = { chore: 1.2, wind: 1.165, bomber: 1.142, polo: 1.184, airy: 1.142, oxford: 1.2 },
+  VEE = { chore: 1.2, wind: 1.165, bomber: 1.142, polo: 1.184, airy: 1.142, oxford: 1.2, tank: 1.14 },
   hidden = (x, y, z, sleeve, vee = 9, leg = 0.21) => {
     const b = y > 0.84 ? y - LEGS : y,
       s = (Math.abs(x) - ARM.x) * Math.SQRT1_2 - (b - ARM.y) * Math.SQRT1_2;

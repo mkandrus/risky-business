@@ -687,12 +687,12 @@ void main(){ vec2 p=vP*vec2(1.,.5); float sx=sign(p.x); vec2 e=vec2(abs(p.x)-.40
     this.paper.rotation.x = Math.sin(this.t * 1.3) * 0.015 - 0.04 + s * 1.5;
     this.paper.rotation.z = Math.sin(this.t * 0.9) * 0.02 + this.lean * 1.2;
   }
-  card(odds, luck, by) {
+  card(odds, luck, by, maxStep = 4) {
     const c = this.cv,
       x = c.getContext('2d'),
       W = c.width,
       H = c.height,
-      key = Object.values(odds).map((v) => v.toFixed(4)) + '|' + by;
+      key = Object.values(odds).map((v) => v.toFixed(4)) + '|' + by + '|' + maxStep;
     if (key === this.cardK) return;
     this.cardK = key;
     x.fillStyle = '#fff4dc';
@@ -706,19 +706,25 @@ void main(){ vec2 p=vP*vec2(1.,.5); float sx=sign(p.x); vec2 e=vec2(abs(p.x)-.40
     x.fillText('1 coin', 34, 62);
     RARITIES.forEach((r, i) => {
       const y = 168 + i * 74,
-        p = odds[r.id];
-      x.fillStyle = i ? r.color : '#e9d3a6';
+        p = odds[r.id],
+        locked = i > maxStep;
+      x.fillStyle = locked ? '#d8ccb4' : i ? r.color : '#e9d3a6';
       x.beginPath();
       x.arc(58, y, 24, 0, 7);
       x.fill();
-      x.fillStyle = '#1e1b45';
+      x.fillStyle = locked ? '#8a7d8a' : '#1e1b45';
       x.textAlign = 'left';
       x.font = '700 40px Bahnschrift,"DIN Alternate",Roboto,sans-serif';
       x.fillText(r.name, 102, y + 2);
       x.textAlign = 'right';
-      x.font = '400 40px "Dela Gothic One",sans-serif';
-      const v = p * 100;
-      x.fillText((v === 100 || v === 0 ? v.toFixed(0) : v < 10 ? v.toFixed(1) : Math.round(v)) + '%', W - 34, y + 2);
+      if (locked) {
+        x.font = '700 32px Bahnschrift,"DIN Alternate",Roboto,sans-serif';
+        x.fillText('Locked', W - 34, y + 2);
+      } else {
+        x.font = '400 40px "Dela Gothic One",sans-serif';
+        const v = p * 100;
+        x.fillText((v === 100 || v === 0 ? v.toFixed(0) : v < 10 ? v.toFixed(1) : Math.round(v)) + '%', W - 34, y + 2);
+      }
     });
     x.fillStyle = '#4a2747';
     x.textAlign = 'center';

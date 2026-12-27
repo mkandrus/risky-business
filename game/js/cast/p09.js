@@ -60,7 +60,7 @@ export default {
     },
   },
   moves: 'springy',
-  stats: { arm: 9, aim: 8, hands: 8, speed: 2, jump: 2, spin: 7 },
+  stats: { arm: 9, aim: 8, hands: 9, speed: 2, jump: 2 },
   sig: 'rewind',
   colour: '#e8bf3a',
 };

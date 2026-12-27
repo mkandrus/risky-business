@@ -50,6 +50,8 @@ try {
   /** the town we leave: its walls and shapes go before the next one is built. A phone has no room for two */
   const forget = (g) => {
     if (!g) return;
+    g.advMarkers?.destroy?.();
+    g.advModeCleanup?.();
     const { phys, place } = g;
     phys.grid.clear();
     phys.fine.clear();

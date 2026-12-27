@@ -2,18 +2,46 @@
 // look: as in cast/, in the townsfolk's clothes (body/town.js). stats, sig: how they play. seen: about the ball in their hand, if you two knew each other, and if you hardly did.
 // stake: about the one you hold up. won, lost, even, walk: how it ended for you
 /* a person as the files in cast/ describe them, but they are nobody you can play as. x: what is theirs alone */
-const who = (id, name, stand, stats, sig, look, lines) => ({ id: 'x_' + id, name, stand, stats, sig, look, lines, moves: 'springy', colour: '#f0569a' });
-const look = (face, hair, body, wear) => ({ face, hair, body, wear: { hat: null, extra: [], shoes: { id: 'ankleshoe' }, ...wear } });
+const who = (id, name, stand, stats, sig, look, lines) => ({
+  id: 'x_' + id,
+  name,
+  stand,
+  stats,
+  sig,
+  look,
+  lines,
+  moves: 'springy',
+  colour: '#f0569a',
+});
+const look = (face, hair, body, wear) => ({
+  face,
+  hair,
+  body,
+  wear: { hat: null, extra: [], shoes: { id: 'ankleshoe' }, ...wear },
+});
 export const STRANGERS = [
   {
     name: 'Ines',
     look: look(
-      { shape: 'oval', rest: 'warm', eyes: 'almond', brows: 'thick', nose: 'soft', mouth: 'full', lashes: 1, glasses: { shape: 'round', color: '#d4ac47' } },
+      {
+        shape: 'oval',
+        rest: 'warm',
+        eyes: 'almond',
+        brows: 'thick',
+        nose: 'soft',
+        mouth: 'full',
+        lashes: 1,
+        glasses: { shape: 'round', color: '#d4ac47' },
+      },
       { style: 'braid', color: '#1e1918', color2: '#4a342a', tie: '#e2413a' },
       { skin: '#a8704a', height: 1.68, weight: 0, age: 34 },
-      { top: { id: 'buttoned', colors: { main: '#ffc928' } }, bottom: { id: 'slacks', colors: { main: '#2f456e' } }, shoes: { id: 'ankleshoe', colors: { main: '#355c42' } } },
+      {
+        top: { id: 'buttoned', colors: { main: '#ffc928' } },
+        bottom: { id: 'slacks', colors: { main: '#2f456e' } },
+        shoes: { id: 'ankleshoe', colors: { main: '#355c42' } },
+      },
     ),
-    stats: { arm: 5, aim: 8, hands: 7, speed: 4, jump: 4, spin: 6 },
+    stats: { arm: 5, aim: 8, hands: 7, speed: 5, jump: 5 },
     sig: 'freeze',
 
     hello: 'I am four hours early. I am always four hours early. You meet people that way. You meet balls.',
@@ -53,12 +81,25 @@ export const STRANGERS = [
   {
     name: 'Tomasz',
     look: look(
-      { shape: 'long', rest: 'easy', eyes: 'gentle', brows: 'soft', nose: 'long', mouth: 'plain', freckles: 1, brow: '#a8683a' },
+      {
+        shape: 'long',
+        rest: 'easy',
+        eyes: 'gentle',
+        brows: 'soft',
+        nose: 'long',
+        mouth: 'plain',
+        freckles: 1,
+        brow: '#a8683a',
+      },
       { style: 'crew', color: '#b5793c', color2: '#d99a5c' },
       { skin: '#f6cdb0', height: 1.84, weight: 0.1, shoulders: 0.6, age: 41 },
-      { hat: { id: 'woolly', colors: { main: '#88ab91', cuff: '#6f927a' } }, top: { id: 'rollneck', colors: { main: '#6f7f4a', trim: '#5d6b4a' } }, bottom: { id: 'cords', colors: { main: '#8a4f30' } } },
+      {
+        hat: { id: 'woolly', colors: { main: '#88ab91', cuff: '#6f927a' } },
+        top: { id: 'rollneck', colors: { main: '#6f7f4a', trim: '#5d6b4a' } },
+        bottom: { id: 'cords', colors: { main: '#8a4f30' } },
+      },
     ),
-    stats: { arm: 7, aim: 5, hands: 6, speed: 4, jump: 5, spin: 5 },
+    stats: { arm: 8, aim: 5, hands: 7, speed: 5, jump: 5 },
     sig: 'wall',
 
     hello: 'I am moving house. My cactus has its own seat. I thought it could use a friend who gets about more.',
@@ -93,9 +134,14 @@ export const STRANGERS = [
       { shape: 'heart', rest: 'smile', eyes: 'tall', brows: 'arch', nose: 'broad', mouth: 'full', lashes: 1.2 },
       { style: 'cloud', color: '#1e1918', color2: '#4a3a34' },
       { skin: '#7a4a32', height: 1.7, weight: 0.3, age: 29 },
-      { hat: { id: 'kerchief', colors: { main: '#e4572e', dot: '#ffd23f' } }, top: { id: 'breton', colors: { stripe: '#2f456e', trim: '#2f456e' } }, bottom: { id: 'flares', colors: { main: '#86a6d8' } }, shoes: { id: 'ankleshoe', colors: { main: '#8c72b8' } } },
+      {
+        hat: { id: 'kerchief', colors: { main: '#e4572e', dot: '#ffd23f' } },
+        top: { id: 'breton', colors: { stripe: '#2f456e', trim: '#2f456e' } },
+        bottom: { id: 'flares', colors: { main: '#86a6d8' } },
+        shoes: { id: 'ankleshoe', colors: { main: '#8c72b8' } },
+      },
     ),
-    stats: { arm: 6, aim: 6, hands: 6, speed: 6, jump: 6, spin: 6 },
+    stats: { arm: 6, aim: 6, hands: 6, speed: 6, jump: 6 },
     sig: 'swap',
 
     hello: 'I read the tags. It is the best book in the building. This one had no tag, so I had to guess.',
@@ -123,12 +169,27 @@ export const STRANGERS = [
   {
     name: 'Bea',
     look: look(
-      { shape: 'soft', rest: 'kind', eyes: 'gentle', eyeSize: 0.9, brows: 'thin', nose: 'button', mouth: 'small', jowl: 0.9, brow: '#a8a29c', glasses: { shape: 'round', color: '#5c341d' } },
+      {
+        shape: 'soft',
+        rest: 'kind',
+        eyes: 'gentle',
+        eyeSize: 0.9,
+        brows: 'thin',
+        nose: 'button',
+        mouth: 'small',
+        jowl: 0.9,
+        brow: '#a8a29c',
+        glasses: { shape: 'round', color: '#5c341d' },
+      },
       { style: 'bun', color: '#c9c4bd', color2: '#f4f0ea' },
       { skin: '#f6d0b2', height: 1.58, weight: 0.4, age: 74 },
-      { top: { id: 'cardigan', colors: { main: '#c92e3b', trim: '#f09bb7' } }, bottom: { id: 'longskirt', colors: { main: '#3a3540' } }, shoes: { id: 'ankleshoe', colors: { main: '#f09bb7' } } },
+      {
+        top: { id: 'cardigan', colors: { main: '#c92e3b', trim: '#f09bb7' } },
+        bottom: { id: 'longskirt', colors: { main: '#3a3540' } },
+        shoes: { id: 'ankleshoe', colors: { main: '#f09bb7' } },
+      },
     ),
-    stats: { arm: 4, aim: 8, hands: 8, speed: 3, jump: 3, spin: 8 },
+    stats: { arm: 5, aim: 9, hands: 9, speed: 3, jump: 4 },
     sig: 'anchor',
 
     hello: 'I collect single gloves. I have forty-one. The idea is that one day I meet the other half.',
@@ -163,9 +224,15 @@ export const STRANGERS = [
       { shape: 'round', rest: 'easy', eyes: 'almond', brows: 'straight', nose: 'button', mouth: 'small' },
       { style: 'mop', color: '#2d1f18', color2: '#5a4034' },
       { skin: '#ecbd98', height: 1.72, weight: -0.3, age: 23 },
-      { hat: { id: 'trucker', colors: { main: '#86a6d8' } }, top: { id: 'pushed', colors: { stripe: '#2e5eb8' } }, bottom: { id: 'slacks', colors: { main: '#3a3a48' } }, extra: ['backpack'], shoes: { id: 'ankleshoe', colors: { main: '#ffd23f' } } },
+      {
+        hat: { id: 'trucker', colors: { main: '#86a6d8' } },
+        top: { id: 'pushed', colors: { stripe: '#2e5eb8' } },
+        bottom: { id: 'slacks', colors: { main: '#3a3a48' } },
+        extra: ['backpack'],
+        shoes: { id: 'ankleshoe', colors: { main: '#ffd23f' } },
+      },
     ),
-    stats: { arm: 6, aim: 5, hands: 6, speed: 8, jump: 7, spin: 5 },
+    stats: { arm: 6, aim: 5, hands: 5, speed: 8, jump: 6 },
     sig: 'bubble',
 
     hello: 'I am on my way to see snow. For the first time. I wanted to bring somebody who has not seen it either.',

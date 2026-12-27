@@ -28,69 +28,112 @@ const face = (p) =>
     from(capsule([p.colour, deep(p.colour)])),
     el('b', {}, p.name[0]),
   );
+const copyCanvas = (c) => {
+  const d = Object.assign(document.createElement('canvas'), { width: c.width, height: c.height });
+  d.getContext('2d').drawImage(c, 0, 0);
+  return d;
+};
 export function select(o) {
-  const cast = o.cast;
-  let at = Math.max(
+  const tabs = o.tabs?.length ? o.tabs : [{ id: 'all', label: 'All', cast: o.cast }];
+  let tab = Math.max(
+      0,
+      tabs.findIndex((t) => t.cast.some((p) => p.id === o.who)),
+    ),
+    cast = tabs[tab].cast,
+    at = Math.max(
       0,
       cast.findIndex((p) => p.id === o.who),
     ),
+    rows = [],
     film = null,
     done = false,
     room = o.room || null,
     drawn = '',
     locked = false; // online: picked, and waiting for the others
-  const blank = o.onMake && !cast.some((p) => p.id === 'me');
-  const names = el('ol.names', {
-      'aria-label': 'Players',
-      style: { '--half': Math.ceil((cast.length + (blank ? 1 : 0) + (o.onMore ? 1 : 0)) / 2) },
-    }),
+  const portraits = new Map(),
+    names = el('ol.names', { 'aria-label': 'Players' }),
     big = el('div.big', { 'aria-hidden': 'true' }),
     side = el('div.side'),
     pickB = el('button.hot.big.pickme', { type: 'button', onclick: () => pick() }, 'Pick'),
     stage = el('div.stage');
-  const rows = cast.map((p, i) => {
-    const b = el(
-      'button',
-      { type: 'button', data: { who: p.id } },
-      face(p),
-      el('span.nm', {}, p.name),
-      el('span.seen'),
-    );
-    b.onfocus = () => look(i);
-    // a click on somebody new shows them, and on the one already standing there picks them
-    b.onpointerdown = () => (b.was = at === i);
-    b.onclick = (e) => (e.detail && !b.was ? look(i) : pick());
-    names.append(el('li', {}, b));
-    return b;
-  });
+  const tabBar =
+    tabs.length > 1
+      ? el(
+          'div.ftabs',
+          { role: 'tablist', 'aria-label': 'Family' },
+          ...tabs.map((t, ti) =>
+            el(
+              'button',
+              {
+                type: 'button',
+                role: 'tab',
+                data: { tab: t.id },
+                'aria-selected': String(ti === tab),
+                onclick: () => switchTab(ti),
+              },
+              t.label,
+            ),
+          ),
+        )
+      : null;
+  const tabButtons = tabBar ? [...tabBar.querySelectorAll('[role=tab]')] : [];
   // the last capsule in the machine is still open: whoever you make
   const makeB = o.onMake && el('button', { type: 'button', onclick: () => o.onMake() }, 'Change');
-  if (blank)
-    names.append(
-      el(
-        'li',
-        {},
+  function paintFace(b, id) {
+    const c = portraits.get(id);
+    if (!c) return;
+    const f = b?.querySelector('.face');
+    if (!f) return;
+    f.classList.add('drawn');
+    f.replaceChildren(copyCanvas(c));
+  }
+  function buildNames() {
+    const blank = o.onMake && !cast.some((p) => p.id === 'me');
+    names.style.setProperty('--half', Math.ceil((cast.length + (blank ? 1 : 0) + (o.onMore ? 1 : 0)) / 2));
+    names.replaceChildren();
+    rows = cast.map((p, i) => {
+      const b = el(
+        'button',
+        { type: 'button', data: { who: p.id } },
+        face(p),
+        el('span.nm', {}, p.name),
+        el('span.seen'),
+      );
+      paintFace(b, p.id);
+      b.onfocus = () => look(i);
+      // a click on somebody new shows them, and on the one already standing there picks them
+      b.onpointerdown = () => (b.was = at === i);
+      b.onclick = (e) => (e.detail && !b.was ? look(i) : pick());
+      names.append(el('li', {}, b));
+      return b;
+    });
+    if (blank)
+      names.append(
         el(
-          'button.new',
-          { type: 'button', data: { make: '' }, onclick: () => locked || o.onMake() },
-          el('span.face', { 'aria-hidden': 'true' }, from(capsule('lilac', { open: true }))),
-          el('span.nm', {}, 'New'),
+          'li',
+          {},
+          el(
+            'button.new',
+            { type: 'button', data: { make: '' }, onclick: () => locked || o.onMake() },
+            el('span.face', { 'aria-hidden': 'true' }, from(capsule('lilac', { open: true }))),
+            el('span.nm', {}, 'New'),
+          ),
         ),
-      ),
-    );
-  if (o.onMore)
-    names.append(
-      el(
-        'li',
-        {},
+      );
+    if (o.onMore)
+      names.append(
         el(
-          'button.more',
-          { type: 'button', data: { more: '' }, onclick: () => locked || done || o.onMore() },
-          el('span.face', { 'aria-hidden': 'true' }, from(capsule('cobalt')), el('b', {}, '+')),
-          el('span.nm', {}, 'Additional characters'),
+          'li',
+          {},
+          el(
+            'button.more',
+            { type: 'button', data: { more: '' }, onclick: () => locked || done || o.onMore() },
+            el('span.face', { 'aria-hidden': 'true' }, from(capsule('cobalt')), el('b', {}, '+')),
+            el('span.nm', {}, 'Additional characters'),
+          ),
         ),
-      ),
-    );
+      );
+  }
   const bars = STATS.map(([k, t]) => {
     const n = el('b'),
       m = el('span.ten', { 'aria-hidden': 'true' }, el('i'));
@@ -117,17 +160,21 @@ export function select(o) {
   };
   const off = (e, no) => e.hidden !== no && (e.hidden = no);
   /** where everybody is looking: a tag with their name on that person, in the colour of their seat */
-  function seen() {
+  function seen(force) {
     if (!room) return;
     const now = JSON.stringify(room);
-    if (now === drawn) return; // it is called for every ping too
+    if (!force && now === drawn) return; // it is called for every ping too
     drawn = now;
     const rest = room.people.filter((q) => !q.me && q.here);
     rows.forEach((b, i) => {
-      const at = rest.filter((q) => q.who === cast[i].id);
+      const atHere = rest.filter((q) => q.who === cast[i].id);
       b.lastChild.replaceChildren(
-        ...at.map((q) =>
-          el(q.ready ? 'b.on' : 'b', { title: q.name, style: { '--q': q.color } }, at.length > 2 ? q.name[0] : q.name),
+        ...atHere.map((q) =>
+          el(
+            q.ready ? 'b.on' : 'b',
+            { title: q.name, style: { '--q': q.color } },
+            atHere.length > 2 ? q.name[0] : q.name,
+          ),
         ),
       );
     });
@@ -158,6 +205,18 @@ export function select(o) {
     if (turned && root.isConnected)
       (locked ? (room.hosting ? startB : changeB) : rows[at]).focus({ preventScroll: true });
   }
+  function switchTab(ti, preferId) {
+    if (done || locked || ti === tab || !tabs[ti]) return;
+    const keepId = preferId ?? cast[at]?.id;
+    tab = ti;
+    cast = tabs[tab].cast;
+    tabButtons.forEach((b, k) => b.setAttribute('aria-selected', String(k === tab)));
+    const next = cast.findIndex((p) => p.id === keepId);
+    at = next >= 0 ? next : 0;
+    buildNames();
+    look(at, true);
+    seen(true);
+  }
   function look(i, first) {
     i = (i + cast.length) % cast.length;
     if (done || locked || (i === at && !first)) return;
@@ -187,8 +246,9 @@ export function select(o) {
     o.onPick?.(cast[at]);
   }
   const root = el(
-    'div.pick',
+    'div.pick' + (tabBar ? '.has-tabs' : ''),
     {},
+    tabBar,
     names,
     stage,
     side,
@@ -231,6 +291,7 @@ export function select(o) {
     x = e.clientX;
   };
   stage.onpointerup = stage.onpointercancel = () => (x = null);
+  buildNames();
   look(at, true);
   seen();
   return {
@@ -242,16 +303,26 @@ export function select(o) {
     },
     set(q) {
       if (q.room) room = q.room;
-      if (q.who) look(cast.findIndex((p) => p.id === q.who));
+      if (q.who) {
+        const idx = cast.findIndex((p) => p.id === q.who);
+        if (idx >= 0) look(idx);
+        else {
+          const ti = tabs.findIndex((t) => t.cast.some((p) => p.id === q.who));
+          if (ti >= 0) switchTab(ti, q.who);
+        }
+      }
       seen();
     },
-    portrait(id, canvas) {
-      const f = rows[cast.findIndex((p) => p.id === id)]?.querySelector('.face');
-      f?.classList.add('drawn');
-      f?.replaceChildren(canvas);
+    portrait(id, c) {
+      portraits.set(id, c);
+      const i = cast.findIndex((p) => p.id === id);
+      if (i >= 0) paintFace(rows[i], id);
     },
     get person() {
       return cast[at];
+    },
+    get visible() {
+      return cast;
     },
   };
 }

@@ -1,3 +1,4 @@
+import { STAND_LOOKS } from './stand-looks.js';
 // How every ball is painted. One small shader per ball, only made when that ball is on screen.
 //
 // LIB is shared: noise, shapes drawn with distance functions, and the light. LOOKS[id] = { f, v?, glass?, sheer? }
@@ -426,3 +427,4 @@ LOOKS.rosewindow = LOOKS.window;
 LOOKS.stitch = {
   f: `${SEAM} m.c=A; put(m.c,mix(A,D,.35),(vn(P*5.)-.36)*.4); put(m.c,C,(.66-vn(P*6.+4.))*.4); float a=abs(sd); put(m.c,mix(A,D,.75),a-.016); float k=fract(th*24./(2.*PI)+a*2.2),t=max(abs(a-.095)-.070,abs(k-.5)*.25-.040); put(m.c,mix(A,D,.75),t-.014+.006*step(.5,k)); put(m.c,B,t); m.gl=.3;`,
 };
+Object.assign(LOOKS, STAND_LOOKS);

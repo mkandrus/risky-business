@@ -3,6 +3,7 @@
 //   at, r   where you have to stand, and how near      yaw   how you stand when you come out of it      to, gate   the place behind it, and its door there
 // With friends online nobody goes alone: everybody has to agree first. The asking is in net/room.js (ask, answer). Mixed into Game.prototype.
 import { PLACES, inSeason, nameOf, seasonOf } from './places.js';
+import { isOpen } from './fares.js';
 import { esc } from './ui.js';
 import * as Snd from './audio.js';
 /** what is behind a door, or null. Everybody asks this, the host of an online room too: only doors that are listed lead anywhere.
@@ -57,7 +58,10 @@ export const Gates = {
       return true;
     }
     const id = c === 'KeyE' && this.gateNear();
-    if (!id) return false;
+    if (!id) {
+      if (c === 'KeyE' && this.nearIcicle?.()) return !!this.triggerIcicle?.();
+      return false;
+    }
     if (R) R.ask(id);
     else this.gateGo(id);
     return true;
@@ -65,6 +69,10 @@ export const Gates = {
   gateGo(id) {
     const g = behind(this.place.name, id, this.save.season);
     if (!g) return;
+    if (this.rules.fares && !isOpen(this.save, g.to)) {
+      this.ui.say(this.juno.name, `${nameOf(g.to)} isn't open yet. Check the Map in your scrotum.`, 3.4);
+      return this.journal('places');
+    }
     Snd.sfx.click?.();
     this.travel(g.to, { direct: true, gate: g.gate });
   },

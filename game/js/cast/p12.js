@@ -40,7 +40,7 @@ export default {
     },
   },
   moves: 'springy',
-  stats: { arm: 6, aim: 7, hands: 4, speed: 6, jump: 6, spin: 7 },
+  stats: { arm: 6, aim: 8, hands: 4, speed: 6, jump: 6 },
   sig: 'wall',
   colour: '#2fb7b0',
 };

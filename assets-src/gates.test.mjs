@@ -41,7 +41,11 @@ assert.equal(behind('snowhouse', 'constructor'), null);
 assert.equal(behind('nowhere', 'front'), null);
 assert.ok(!TOWNS.includes('house') && inside(PLACES.house.edge, { x: 0, z: 0 }));
 assert.equal(fareOf('house'), 0);
-assert.ok(!isOpen({ open: ['valparaiso'], balls: [] }, 'house') && isOpen({ open: ['snowhouse'], balls: [] }, 'house'));
+assert.ok(
+  isOpen({ open: ['snowhouse'], balls: [] }, 'house') &&
+    isOpen({ open: ['snowhouse'], balls: [] }, 'summerhouse') &&
+    !isOpen({ open: ['snowhouse'], balls: [] }, 'orem'),
+);
 // ---------- two seasons of one place
 const SNOW = 'snowhouse',
   SUN = 'wedding';
@@ -54,7 +58,7 @@ assert.equal(inSeason('orem', SUN), 'orem');
 assert.equal(inSeason(SNOW, 'constructor'), SNOW);
 assert.deepEqual(
   [{ at: SNOW }, { at: SNOW, season: SUN }, { at: SNOW, season: SNOW }, { at: 'orem', season: SUN }, { at: SUN }, { at: 'x' }].map(homeOf), // prettier-ignore
-  [SNOW, SUN, SNOW, 'orem', SNOW, 'valparaiso'],
+  [SUN, SUN, SNOW, 'orem', SUN, SUN],
 );
 /** every way out of either garden, and back in: always the garden you came from, whatever the save thought before */
 for (const [garden, inside] of [

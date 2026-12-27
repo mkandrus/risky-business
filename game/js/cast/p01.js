@@ -52,7 +52,7 @@ export default {
     },
   },
   moves: 'springy',
-  stats: { arm: 5, aim: 8, hands: 6, speed: 5, jump: 4, spin: 8 },
+  stats: { arm: 5, aim: 7, hands: 5, speed: 5, jump: 8 },
   sig: 'steer',
   colour: '#2b4fd8',
 };

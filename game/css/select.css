@@ -4,8 +4,15 @@
 #sheet:has(.pick)::after{content:'';position:fixed;z-index:-1;right:-1rem;top:-1rem;bottom:-1rem;width:min(32rem,40vw);background:var(--paper-hot-r) 0 0/100% 100% no-repeat;animation:paper-in-r .2s cubic-bezier(.2,.9,.3,1)}
 #sheet>.pick{position:absolute;inset:0;width:auto;max-width:none;margin:0;padding:0;animation-name:none}
 .pick .stage{position:absolute;inset:0;cursor:grab;touch-action:none}.pick .stage:active{cursor:grabbing}
+/* family tabs above the character list (Andrus / Fuller / Sanford) */
+.pick .ftabs{position:absolute;z-index:3;left:clamp(1rem,2.4vw,3.4rem);top:1.7dvh;display:flex;gap:.25rem;padding:.15rem .3rem}
+.pick .ftabs button{--s:none;min-height:2.4rem;padding:.35rem .85rem .42rem .75rem;font-size:1.05rem;color:var(--cream);text-shadow:0 0 .5rem #120f2e}
+.pick .ftabs button:is([aria-selected=true],:hover,:focus-visible){--s:var(--slab-butter);color:var(--ink);text-shadow:none}
+.pick .ftabs button[aria-selected=true]::before{inset:0 -.45em 0 -.25em}
+.pick.locked .ftabs button{opacity:.6;pointer-events:none}
 /* everybody at once, 18 places, in two columns (on a phone in two rows): a portrait and a name. --half: how many in one. The one you are on lifts off in butter */
-.pick .names{position:absolute;z-index:2;left:clamp(1rem,2.4vw,3.4rem);top:2.4dvh;display:grid;grid-template-columns:repeat(2,9.9rem);grid-auto-rows:clamp(3.2rem,calc(78dvh/var(--half) - 1.5dvh),6rem);gap:1.5dvh 1.2rem;margin:0;padding:.6rem;list-style:none;overflow:visible}
+.pick .names{position:absolute;z-index:2;left:clamp(1rem,2.4vw,3.4rem);top:2.4dvh;display:grid;grid-template-columns:repeat(2,9.9rem);grid-auto-rows:clamp(3.2rem,calc(78dvh/var(--half) - 1.5dvh),4.6rem);gap:1.5dvh 1.2rem;margin:0;padding:.6rem;list-style:none;overflow:visible}
+.pick.has-tabs .names{top:calc(1.7dvh + 2.95rem);grid-auto-rows:clamp(2.85rem,calc(72dvh/var(--half) - 1.15dvh),4.5rem);gap:1.15dvh 1.2rem}
 .pick .names button{--s:var(--slab-ink);display:grid;grid-template-columns:3.4rem minmax(0,1fr);align-items:center;gap:.15rem;width:100%;min-height:0;height:100%;padding:0 .2rem;font-size:1.05rem;color:var(--cream)}
 .pick .names button::before{inset:.35rem -.9rem .35rem -.1rem}.pick .names button::after{inset:.75rem -1.1rem 0 .2rem}
 .pick .face{position:relative;display:grid;place-items:center;width:3.3rem;height:3.3rem;--cs:3.3rem}.pick img.face{object-fit:contain}
@@ -43,16 +50,20 @@
 .pick .side h3{position:relative;z-index:1;width:max-content;margin:0 0 -.75rem -1rem!important;padding:.35rem 1.6rem .5rem .9rem;font-size:2.5rem;line-height:1;color:#fff8e8;transform:rotate(-3deg);background:none;isolation:isolate}
 .pick .side h3::before{content:'';position:absolute;z-index:-1;inset:0 -1rem 0 -.2rem;border:0 solid transparent;border-image:var(--slab-ink) 0 64 0 30 fill/0 1.6em 0 .7em stretch}.pick .side h3::after{display:none}
 .pick .mv canvas{display:block;width:100%;aspect-ratio:16/10}
-.pick.done .big:not(button),.pick.done .crowd,.pick.done .said,.pick.done .names,.pick.done .side,.pick.done .go{opacity:0;transition:opacity .15s}#sheet:has(.pick.done)::after{transform:translateX(110%);transition:transform .22s ease-in}
+.pick.done .big:not(button),.pick.done .crowd,.pick.done .said,.pick.done .ftabs,.pick.done .names,.pick.done .side,.pick.done .go{opacity:0;transition:opacity .15s}#sheet:has(.pick.done)::after{transform:translateX(110%);transition:transform .22s ease-in}
 @media(max-aspect-ratio:1/1){
   #sheet:has(.pick)::after{left:-1rem;right:-1rem;width:auto;top:var(--cut,47.5dvh);background:linear-gradient(177deg,transparent 0 1.4rem,var(--hot) 1.5rem 2.3rem,var(--cream) 2.4rem)}
   /* the name on top, then the person, then faces alone: the name of the one you are on is big enough */
   .pick .big:not(button){position:fixed;left:50%;top:.7rem;margin:0;transform:translateX(-50%);height:auto}.pick .big .shout{font-size:min(3.3rem,calc(19rem/var(--n)))}
+  .pick .ftabs{left:0;right:0;top:49dvh;justify-content:center;gap:.35rem;padding:0 1.2rem}
+  .pick .ftabs button{min-height:2.1rem;padding:.25rem .7rem .32rem;font-size:.95rem;color:var(--ink);text-shadow:none}
   .pick .names{left:0;right:0;top:53.5dvh;grid-template-columns:repeat(var(--half),max-content);--fs:min(2.9rem,calc((100vw - 2.4rem)/var(--half) - .4rem));justify-content:space-between;grid-auto-rows:max-content;gap:.7rem 0;padding:0 1.2rem}
+  .pick.has-tabs .names{top:54.8dvh;grid-auto-rows:max-content;gap:.7rem 0}
   .pick .names button{display:block;width:max-content;min-height:0;height:auto;padding:0;font-size:0}.pick .names button::before,.pick .names button::after{display:none}
   .pick .face{width:var(--fs);height:var(--fs);--cs:var(--fs)}.pick .face b{font-size:1.1rem;top:.5rem}
   .pick .names button[aria-current=true] .face{box-shadow:0 0 0 .22rem var(--cream),0 0 0 .5rem var(--hot)}
   .pick .side{left:0;width:auto;top:69dvh;bottom:1.3rem;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:repeat(3,max-content) max-content 1fr;align-content:start;gap:.55rem 1.4rem;padding:0 1.2rem}
+  .pick.has-tabs .side{top:71dvh}
   .pick .st{grid-template-columns:3.4rem minmax(0,1fr) 1.5rem;gap:.4rem}.pick .ten{-webkit-mask:none;mask:none;height:1rem}
   .pick .hand{grid-column:1;margin:.2rem 0 0!important;gap:.4rem;white-space:nowrap;align-self:start}.pick .hand svg{width:1.4rem;height:1.4rem}
   .pick .mv{grid-column:2;grid-row:4/span 2;align-self:end;margin:0;padding-left:1.3rem}.pick .side h3{font-size:1.7rem;margin-bottom:-.6rem!important}
@@ -143,8 +154,12 @@
 /* ---- a phone upright with the browser's bars on it: no room for the little film. The name of the move stands beside the buttons ---- */
 @media(max-aspect-ratio:1/1) and (max-height:740px){
   .pick:not(.maker) :is(.mv canvas,.hand){display:none}
+  .pick:not(.maker) .ftabs{top:48.5dvh}
+  .pick:not(.maker) .ftabs button{min-height:1.9rem;padding:.2rem .55rem .25rem;font-size:.86rem}
   .pick:not(.maker) .names{top:52dvh}
+  .pick:not(.maker).has-tabs .names{top:54.5dvh}
   .pick:not(.maker) .side{top:68dvh;gap:.5rem 1.4rem}
+  .pick:not(.maker).has-tabs .side{top:70dvh}
   .pick:not(.maker) .mv{grid-column:1/-1;grid-row:4;align-self:start;margin:.1rem 0 0;padding:0}
   .pick:not(.maker) .names button[aria-current=true] .face{box-shadow:0 0 0 .16rem var(--cream),0 0 0 .36rem var(--hot)}
 }
@@ -158,7 +173,11 @@
   #sheet:has(.pick:not(.maker)){--sw:calc(16rem + env(safe-area-inset-right))}
   #sheet:has(.pick:not(.maker))::after{width:calc(var(--sw) + 1rem)}
   .pick:not(.maker){--in:calc(.9rem + env(safe-area-inset-left));--fs:min(2.9rem,calc((100dvh - 6.4rem)/4 - .55rem))}
+  .pick:not(.maker).has-tabs{--fs:min(2.55rem,calc((100dvh - 8.4rem)/4 - .45rem))}
+  .pick:not(.maker) .ftabs{left:var(--in);top:.45rem;gap:.15rem;padding:0}
+  .pick:not(.maker) .ftabs button{min-height:1.85rem;padding:.18rem .5rem .24rem;font-size:.82rem}
   .pick:not(.maker) .names{left:var(--in);top:.7rem;grid-template-columns:repeat(5,var(--fs));grid-auto-rows:var(--fs);gap:.55rem;padding:0}
+  .pick:not(.maker).has-tabs .names{top:2.75rem;grid-auto-rows:var(--fs);gap:.45rem}
   .pick:not(.maker) .names button{display:block;width:var(--fs);height:var(--fs);min-height:0;padding:0;font-size:0}
   .pick:not(.maker) .names button::before,.pick:not(.maker) .names button::after{display:none}
   .pick:not(.maker) .face{width:var(--fs);height:var(--fs);--cs:var(--fs)}

@@ -35,7 +35,7 @@ export default {
     wear: { hat: null, top: { id: 'romper' }, bottom: { id: 'none' }, shoes: { id: 'bootie' }, extra: [] },
   },
   moves: 'springy',
-  stats: { arm: 4, aim: 5, hands: 10, speed: 2, jump: 6, spin: 9 },
+  stats: { arm: 4, aim: 6, hands: 10, speed: 2, jump: 8 },
   sig: 'anchor',
   colour: '#35b6e6',
 };

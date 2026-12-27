@@ -48,7 +48,7 @@ export default {
     },
   },
   moves: 'springy',
-  stats: { arm: 8, aim: 6, hands: 6, speed: 6, jump: 6, spin: 4 },
+  stats: { arm: 8, aim: 5, hands: 6, speed: 6, jump: 5 },
   sig: 'giant',
   colour: '#e0a03c',
 };

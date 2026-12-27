@@ -1,0 +1,217 @@
+/* Adventure Mode UI: overhead markers, Town Progress Pips, Ball Stand counter, 3-card Level-Up Picker,
+   Challenger/Boss briefings, Rubber-Stamp Ceremony, 2-page Town Journal, and 5-tier World Trajectory Map.
+   Palette matches Risky Business: cream #fffaf0, coral #ff5a1f, mint #8fe3cf, butter #ffd23f, ink #1e1b45 / #2a2438. */
+
+/* ---- Top-left Town Progress Pips ---- */
+#adv-pips{--s:none;position:absolute;left:1.35rem;top:1.1rem;z-index:12;pointer-events:auto;display:flex;align-items:center;gap:.55rem;padding:.34rem 1.05rem .38rem .8rem;border:0;min-height:0;background:#1e1b45ee;color:#fffaf0;font:600 .95rem/1.2 var(--text,system-ui,sans-serif);clip-path:polygon(0 0,100% 0,calc(100% - .55rem) 100%,0 100%);cursor:pointer;transition:transform .14s ease,background .14s ease}
+#adv-pips::before,#adv-pips::after{display:none!important}
+#adv-pips:hover,#adv-pips:focus-visible{background:#2a2438;transform:translateY(-1px);outline:2px solid #ffd23f;outline-offset:2px}
+/* Keep #adv-hud cleanly separated from #task and #stamp */
+body:has(#adv-hud:not(:empty)) #task{opacity:0!important;pointer-events:none}
+body:has(#adv-hud:not(:empty)) #stamp{top:5.9rem}
+body:has(#task.on) #adv-pips{top:4.1rem}
+#adv-pips .p-town{font:400 1.02rem/1 var(--show,sans-serif);letter-spacing:.01em;margin-right:.15rem}
+#adv-pips .p-grp{display:inline-flex;align-items:center;gap:.16rem}
+#adv-pips i{font-style:normal;font-size:.9rem;opacity:.34;transition:opacity .2s,color .2s}
+#adv-pips i.p-ch.on{opacity:1;color:#8fe3cf}
+#adv-pips i.p-sec.on{opacity:1;color:#ffd23f}
+#adv-pips i.p-boss{font-size:1.05rem;margin-left:.15rem}
+#adv-pips i.p-boss.ready{opacity:1;color:#ffd23f;animation:adv-pulse 1.3s ease-in-out infinite}
+#adv-pips i.p-boss.on{opacity:1;color:#8fe3cf}
+#adv-pips .p-new,#adv-pips .p-lvl{padding:.1rem .4rem .12rem;border-radius:4px;font:400 .72rem/1.1 var(--show,sans-serif);letter-spacing:.04em}
+#adv-pips .p-new{background:#ff5a1f;color:#fffaf0}
+#adv-pips .p-lvl{background:#ffd23f;color:#1e1b45}
+
+@keyframes adv-pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.18)}}
+
+/* ---- Overhead Adventure Markers & Floating Speech Slips ---- */
+#adv-heads{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:6}
+.adv-head{position:absolute;display:grid;justify-items:center;gap:4px;transform:translate(-50%,-100%);font:600 13px/1.2 var(--text,system-ui,sans-serif);color:#fffaf0;transition:opacity .18s ease}
+.adv-head.l{transform:translate(0,-50%);justify-items:start}
+.adv-head.r{transform:translate(-100%,-50%);justify-items:end}
+.adv-head b{display:inline-flex;align-items:center;gap:6px;padding:4px 9px;border-radius:6px;background:#1e1b45de;border:2px solid #fffaf033;font-weight:700;white-space:nowrap;box-shadow:0 3px 0 #1e1b4555}
+.adv-head .adv-chip{font-style:normal;font-size:11px;font-weight:800;padding:1px 6px;border-radius:4px;background:#fffaf024;color:#ffd23f;text-transform:uppercase;letter-spacing:.03em}
+.adv-head.adv-stand b{background:#2a2438eb;border-color:#ffd23f99}
+.adv-head.adv-stand.hot b{background:#ff5a1f;color:#fffaf0;border-color:#fffaf0}
+.adv-head.adv-stand.hot .adv-chip{background:#ffd23f;color:#1e1b45;animation:adv-pulse 1.4s ease-in-out infinite}
+.adv-head.adv-boss.hot b{background:#ffd23f;color:#1e1b45;border-color:#1e1b45}
+.adv-head.adv-boss.hot .adv-chip{background:#ff5a1f;color:#fffaf0;animation:adv-pulse 1.2s ease-in-out infinite}
+.adv-head.adv-boss.locked b{opacity:.82}
+.adv-head.adv-boss.locked .adv-chip{color:#fffaf0bb}
+.adv-head.adv-boss.beaten b{background:#1e1b45b8;border-color:#8fe3cf80}
+.adv-head.adv-boss.beaten .adv-chip{background:#8fe3cf;color:#1e1b45}
+.adv-head.ping b{background:#ff5a1f;color:#fffaf0;border-color:#ffd23f;box-shadow:0 0 0 3px #ffd23f88}
+.adv-head.ping .adv-chip{background:#fffaf0;color:#1e1b45}
+.adv-head q{quotes:none;max-width:230px;padding:6px 11px;border-radius:12px 12px 12px 3px;background:#fffaf0;color:#1e1b45;border:2px solid #1e1b45;font-size:14px;font-weight:700;text-align:center;box-shadow:0 3px 0 #1e1b4540}
+
+/* ---- Rubber Ink Stamps ---- */
+.adv-stamp-svg{display:block;width:100%;height:auto;transform:rotate(-8deg);filter:drop-shadow(0 2px 0 rgba(30,27,69,.18))}
+.adv-stamp-svg.mini{width:5.4rem}
+.adv-stamp-svg.slam{width:13.5rem;animation:adv-stamp-slam .46s cubic-bezier(.16,1.2,.3,1) both}
+@keyframes adv-stamp-slam{0%{opacity:0;transform:scale(2.4) rotate(-22deg)}65%{opacity:1;transform:scale(.92) rotate(-6deg)}100%{opacity:1;transform:scale(1) rotate(-8deg)}}
+
+/* ---- Mode Pills & Shared Tags ---- */
+.adv-mode-pill,.adv-boss-pill,.adv-done-tag,.adv-new-badge,.adv-pillar-tag,.adv-lane-tag,.adv-heirloom-tag,.adv-owned-pill{display:inline-flex;align-items:center;padding:.18rem .58rem .22rem;border-radius:5px;font:700 .8rem/1.15 var(--text,system-ui,sans-serif);text-transform:uppercase;letter-spacing:.04em}
+.adv-mode-pill.m-jam{background:#ff5a1f;color:#fffaf0}
+.adv-mode-pill.m-catch{background:#8fe3cf;color:#1e1b45}
+.adv-mode-pill.m-top{background:#ffd23f;color:#1e1b45}
+.adv-mode-pill.m-dare{background:#2a2438;color:#fffaf0}
+.adv-boss-pill{background:#ffd23f;color:#1e1b45;border:2px solid #1e1b45}
+.adv-done-tag{background:#8fe3cf;color:#1e1b45}
+.adv-new-badge{background:#ff5a1f;color:#fffaf0;font-size:.72rem;vertical-align:middle}
+.adv-pillar-tag{background:#1e1b4514;color:#2a2438}
+.adv-owned-pill{background:#8fe3cf;color:#1e1b45;font-size:.9rem;padding:.32rem .75rem}
+
+/* ---- 1. Ball Stand Counter Sheet ---- */
+.adv-stand-sheet{display:grid;gap:1.15rem}
+.adv-awning-bar{position:relative;padding:1rem 1.25rem .95rem;border-radius:12px;border:3px solid #1e1b45;background:#fffaf0;overflow:hidden;box-shadow:0 4px 0 #1e1b45}
+.adv-awning-bar::before{content:'';position:absolute;left:0;right:0;top:0;height:14px;background:repeating-linear-gradient(90deg,var(--a1,#ff5a1f) 0 26px,var(--a2,#ffd23f) 26px 52px);border-bottom:2.5px solid #1e1b45}
+.adv-awning-bar h2{margin:.55rem 0 .2rem!important;font-size:2.1rem!important}
+.adv-awning-bar p{margin:0!important;font-size:1.02rem!important;opacity:.88}
+
+.adv-stand-grid{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1rem}
+.adv-stand-card{display:flex;flex-direction:column;gap:.55rem;padding:.85rem .9rem;background:#fffaf0;border:3px solid #1e1b45;border-radius:12px;box-shadow:0 4px 0 #1e1b4530}
+.adv-stand-card.locked{background:#f3ebde;border-style:dashed}
+.adv-stand-top{display:flex;justify-content:space-between;align-items:center;gap:.4rem;flex-wrap:wrap}
+.adv-stand-pic{display:grid;place-items:center;min-height:8.4rem}
+.adv-stand-pic .pod{position:relative;width:7.8rem;height:7.8rem}
+.adv-stand-pic .pod img{position:absolute;left:15%;top:4%;width:70%;height:70%}
+.adv-sil-pod{position:relative;display:grid;place-items:center;width:6.8rem;height:6.8rem;--cs:6.8rem;opacity:.8}
+.adv-sil-pod b{position:absolute;font:400 2.3rem/1 var(--show,sans-serif);color:#ffd23f;text-shadow:0 2px 0 #1e1b45}
+.adv-stand-card h3{margin:0!important;font-size:1.35rem!important}
+.adv-stand-card h3::after{display:none!important}
+.adv-stand-ab{margin:0!important;font-size:.92rem!important;line-height:1.3;padding:.4rem .55rem;border-radius:6px;background:#1e1b450f}
+.adv-stand-clue{margin:0!important;font-size:.95rem!important;color:#2a2438cc;text-align:center}
+.adv-stand-act{margin-top:auto;display:flex;justify-content:center;padding-top:.35rem}
+
+.adv-claim-box{display:grid;gap:1rem}
+.adv-claim-hero{display:flex;align-items:center;gap:1rem}
+.adv-claim-hero .pod{position:relative;width:8rem;height:8rem;flex:none}
+.adv-claim-hero .pod img{position:absolute;left:15%;top:4%;width:70%;height:70%}
+.adv-name-label{display:grid;gap:.35rem;font-weight:700}
+.adv-name-label input{padding:.55rem .8rem;font:700 1.2rem/1.2 var(--text,system-ui,sans-serif);border:3px solid #1e1b45;border-radius:8px;background:#fffaf0;color:#1e1b45;max-width:22rem}
+
+/* ---- 2. 3-Card Skate-Setup Level-Up Picker ---- */
+.adv-lvlup{display:grid;gap:1.15rem}
+.adv-lvlup-head{display:flex;align-items:center;gap:1.1rem}
+.adv-lvlup-head .pod{position:relative;width:7.2rem;height:7.2rem;flex:none}
+.adv-lvlup-head .pod img{position:absolute;left:15%;top:4%;width:70%;height:70%}
+.adv-lvl-kicker{display:inline-block;padding:.18rem .6rem;border-radius:5px;background:#ffd23f;color:#1e1b45;font:700 .85rem/1.2 var(--text,sans-serif);text-transform:uppercase;letter-spacing:.04em}
+.adv-lvlup-head h2{margin:.3rem 0 .2rem!important}
+.adv-lvlup-head p{margin:0!important;font-size:1.05rem!important}
+
+.adv-perk-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1rem}
+.adv-perk-card{--s:none;display:flex;flex-direction:column;align-items:flex-start;text-align:left;gap:.55rem;padding:1rem;background:#fffaf0;color:#1e1b45;border:3px solid #1e1b45;border-radius:12px;box-shadow:0 5px 0 #1e1b45;cursor:pointer;transition:transform .14s ease,box-shadow .14s ease,background .14s ease;min-height:13.5rem}
+.adv-perk-card::before,.adv-perk-card::after{display:none!important}
+.adv-perk-card:hover,.adv-perk-card:focus-visible{background:#fff3c8;transform:translateY(-4px) rotate(-.6deg);box-shadow:0 8px 0 #ff5a1f;outline:none}
+.adv-perk-card.heirloom{border-color:#ff5a1f;background:linear-gradient(180deg,#fffaf0,#fff0d6)}
+.adv-perk-top{display:flex;align-items:center;justify-content:space-between;gap:.4rem;width:100%}
+.adv-lane-tag{background:#1e1b45;color:#fffaf0}
+.adv-perk-card.lane-craft .adv-lane-tag{background:#2a2438}
+.adv-perk-card.lane-known .adv-lane-tag{background:#2a9d8f}
+.adv-perk-card.lane-risk .adv-lane-tag{background:#ff5a1f}
+.adv-perk-card.lane-wild .adv-lane-tag{background:#7a4a9e}
+.adv-heirloom-tag{background:#ffd23f;color:#1e1b45;border:2px solid #1e1b45}
+.adv-perk-card h3{margin:.15rem 0 0!important;font:400 1.4rem/1.1 var(--show,sans-serif)!important}
+.adv-perk-card h3::after{display:none!important}
+.adv-perk-card p{margin:0!important;font-size:.96rem!important;line-height:1.32;font-weight:600;color:#2a2438dd}
+.adv-deltas{margin-top:auto;display:flex;flex-wrap:wrap;gap:.32rem;padding-top:.4rem}
+.adv-delta{padding:.18rem .48rem;border-radius:5px;font:700 .78rem/1.15 var(--text,sans-serif)}
+.adv-delta.up{background:#8fe3cf;color:#1e1b45}
+.adv-delta.dn{background:#f6d0d8;color:#1e1b45}
+.adv-delta.feel{background:#ffd23f;color:#1e1b45}
+
+/* ---- 3. Challenger & Boss Briefings + Stamping Ceremony ---- */
+.adv-brief{display:grid;gap:.75rem}
+.adv-brief-top{display:flex;align-items:center;gap:.65rem;flex-wrap:wrap}
+.adv-boss-sub{margin:-.3rem 0 0!important;font-size:.98rem!important;opacity:.78}
+.adv-quote{margin:0!important;padding:.65rem .9rem;border-left:4px solid #ff5a1f;background:#1e1b450c;border-radius:0 8px 8px 0;font-style:italic}
+.adv-quote span{display:block;margin-top:.2rem;font-style:normal;font-size:.88rem;opacity:.75}
+.adv-goal{margin:0!important}
+.adv-subnote{margin:0!important;font-size:.94rem!important;opacity:.78}
+.adv-lock-bar{padding:.75rem .95rem;border:2.5px dashed #1e1b4588;border-radius:10px;background:#fffaf099}
+.adv-lock-bar p{margin:.3rem 0 0!important;font-size:.98rem!important}
+
+.adv-ceremony{display:grid;gap:.85rem;justify-items:start}
+.adv-ceremony-stamp{margin:.2rem 0 .25rem}
+.adv-rewards{list-style:none;margin:0;padding:.75rem 1rem;border-radius:10px;border:3px solid #1e1b45;background:#fffaf0;display:grid;gap:.45rem;width:100%;max-width:34rem}
+.adv-rewards li{font-size:1.05rem;line-height:1.3}
+
+/* ---- 4. 2-Page Town Adventure Journal (Scrotum 'Town' Tab) ---- */
+.adv-journal{display:grid;grid-template-columns:minmax(15rem,21rem) minmax(0,1fr);gap:1.6rem;align-items:start}
+.adv-j-left,.adv-j-right{display:grid;gap:.95rem}
+.adv-j-postcard{position:relative;display:flex;flex-direction:column}
+.adv-j-postcard .poster{position:relative;display:block;width:100%;aspect-ratio:16/9;clip-path:polygon(.6% 2%,99% 0,100% 97%,1.4% 100%);overflow:hidden;background:#1e1b45}
+.adv-j-postcard .poster svg{position:absolute;inset:0;width:100%;height:100%}
+.adv-j-city{position:relative;z-index:2;align-self:flex-start;margin:-1.3rem 0 0 .6rem;padding:.2rem .75rem .28rem;font:400 1.45rem/1.1 var(--show,sans-serif);--s:var(--slab-cream);transform:rotate(-1.5deg)}
+.adv-j-stamp{position:absolute;right:.5rem;top:.5rem;width:7.2rem;z-index:3;pointer-events:none}
+.adv-j-summary{display:flex;flex-wrap:wrap;gap:.45rem .9rem;padding:.45rem .7rem;border-radius:8px;background:#1e1b450f;font-size:.96rem}
+
+.adv-boss-banner{display:flex;align-items:center;justify-content:space-between;gap:.75rem;padding:.75rem .85rem;border-radius:10px;border:3px solid #1e1b45;background:#fffaf0}
+.adv-boss-banner.ready{background:#fff4cb;border-color:#ff5a1f}
+.adv-boss-banner.beaten{background:#e4faf3;border-color:#2a9d8f}
+.adv-boss-kicker{font:700 .78rem/1.1 var(--text,sans-serif);text-transform:uppercase;letter-spacing:.04em;color:#ff5a1f}
+.adv-boss-banner.beaten .adv-boss-kicker{color:#1f7f78}
+.adv-boss-banner h4{margin:.15rem 0 .2rem;font:400 1.15rem/1.15 var(--show,sans-serif)}
+.adv-boss-banner p{margin:0!important;font-size:.9rem!important;line-height:1.28}
+
+.adv-stand-strip{padding:.75rem .85rem;border-radius:10px;border:3px solid #1e1b45;background:#fffaf0;display:grid;gap:.65rem}
+.adv-stand-head{display:flex;align-items:center;justify-content:space-between;gap:.6rem}
+.adv-stand-head small{display:block;font-size:.86rem;opacity:.75}
+.adv-mini-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.45rem}
+.adv-mini-ball{display:flex;align-items:center;gap:.4rem;padding:.35rem .45rem;border-radius:8px;background:#1e1b450c;font-size:.82rem}
+.adv-mini-ball.free{background:#fff0c2;outline:2px solid #ff5a1f}
+.adv-mini-dot{width:1.45rem;height:1.45rem;border-radius:50%;flex:none;display:grid;place-items:center;color:#ffd23f;font-weight:900;font-size:.85rem;border:2px solid #1e1b45}
+.adv-mini-ball b{display:block;font-size:.8rem;line-height:1.1}
+.adv-mini-ball small{font-size:.74rem;opacity:.78}
+
+.adv-j-right h3{margin-top:0!important}
+.adv-j-list{list-style:none;margin:0;padding:0;display:grid;gap:.55rem}
+.adv-j-list li{display:flex;align-items:center;justify-content:space-between;gap:.75rem;padding:.6rem .75rem;border-radius:10px;border:2.5px solid #1e1b4530;background:#fffaf0}
+.adv-j-list li.done{background:#eefbf6;border-color:#2a9d8f66}
+.adv-j-main{display:grid;gap:.16rem}
+.adv-j-main b{font:400 1.08rem/1.15 var(--show,sans-serif)}
+.adv-j-main small{font-size:.88rem;line-height:1.25;opacity:.82}
+.adv-j-act{display:flex;align-items:center;gap:.45rem;flex:none}
+.adv-guide-btn{min-height:2.2rem!important;padding:.24rem .7rem .28rem!important;font-size:.9rem!important}
+.adv-sec-icon{font-size:1.05rem;color:#ff5a1f;margin-right:.25rem}
+
+/* ---- 5. Braided 5-Tier World Trajectory Travel Map ---- */
+.adv-trajectory{display:grid;gap:1.5rem}
+.adv-tier{position:relative;display:grid;gap:.65rem;padding-bottom:1rem;border-bottom:2px dashed #1e1b4528}
+.adv-tier:last-child{border-bottom:0;padding-bottom:0}
+.adv-tier-head{margin:0;font:400 1.05rem/1.1 var(--show,sans-serif);text-transform:uppercase;letter-spacing:.05em;color:#2a2438;display:flex;align-items:center;gap:.5rem}
+.adv-tier-head::before{content:'▸';color:#ff5a1f}
+.adv-tier-grid{grid-template-columns:repeat(auto-fill,minmax(17.5rem,1fr))!important}
+.adv-t-card{position:relative}
+.adv-t-card.horizon .poster{filter:grayscale(1) contrast(.72) brightness(1.06);opacity:.72}
+.adv-t-card.horizon b.slab{opacity:.78}
+.adv-t-stamp{position:absolute;right:.45rem;top:.45rem;z-index:3;pointer-events:none}
+.adv-from-req{font-size:.82rem;font-weight:700;opacity:.7;margin:0 0 .2rem .2rem}
+.adv-t-pips{font-size:.84rem;font-weight:700;color:#2a2438cc;margin:0 0 .3rem .2rem}
+.adv-lock-req{display:inline-block;padding:.25rem .6rem;border-radius:6px;background:#1e1b4514;font-size:.88rem;font-weight:700;color:#2a2438bb}
+.adv-dream-note{margin:0 0 .35rem .2rem!important;font-size:.94rem!important;color:#a8324a}
+.adv-rome-spur .adv-tier-head::before{content:'✦';color:#ffd23f}
+
+/* ---- Passport challenge history tags ---- */
+.adv-pass-ch li{line-height:1.45;margin:.35rem 0}
+.adv-pass-tag{display:inline-block;padding:.08rem .45rem;border-radius:6px;font-size:.75rem;font-weight:800;letter-spacing:.03em;text-transform:uppercase;vertical-align:1px;border:1.5px solid #1e1b45}
+.adv-pass-tag.o-boss{background:#ffd23f;color:#1e1b45}
+.adv-pass-tag.o-won{background:#8fe3cf;color:#1e1b45}
+.adv-pass-tag.o-helped{background:#cfe8ff;color:#1e1b45}
+.adv-pass-tag.o-partial{background:#fff0d4;color:#1e1b45}
+
+/* ---- Bag tab color for Town Journal ---- */
+#sheet:has([data-panel=town]:not([hidden])){--paper:var(--paper-hot);--sec:var(--slab-hot)}
+
+/* ---- Narrow & Mobile Layout ---- */
+@media(max-width:62rem){
+  .adv-stand-grid,.adv-perk-row{grid-template-columns:minmax(0,1fr)}
+  .adv-journal{grid-template-columns:minmax(0,1fr)}
+}
+@media(max-aspect-ratio:1/1),(max-width:46rem){
+  #adv-pips{left:.75rem;top:.75rem;font-size:.82rem;padding:.28rem .85rem .32rem .65rem;gap:.38rem}
+  body:has(#task.on) #adv-pips{top:3.8rem}
+  body:has(#adv-hud:not(:empty)) #stamp{top:8.6rem}
+  .adv-mini-row{grid-template-columns:minmax(0,1fr)}
+}

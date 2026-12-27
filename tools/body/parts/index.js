@@ -15,6 +15,14 @@ import { glasses } from './glasses.js';
 import { duoBottoms, duoExtras, duoTops } from './duo.js';
 import { seaExtras, seaHair } from './sea.js';
 import { townBottoms, townExtras, townHair, townHats, townShoes, townTops } from './town.js';
+import {
+  extendedBottoms,
+  extendedExtras,
+  extendedFace,
+  extendedHair,
+  extendedShoes,
+  extendedTops,
+} from './extended.js';
 void head;
 const of = (slot, file, list) => list.map((p) => ({ slot, file, ...p }));
 // the body's edges dip a little under the hands and the head, so no seam shows
@@ -160,6 +168,12 @@ export const PIECES = [
   ...of('extra', 'duo.js', duoExtras),
   ...of('hair', 'sea.js', seaHair),
   ...of('extra', 'sea.js', seaExtras),
+  ...of('top', 'extended.js', extendedTops),
+  ...of('bottom', 'extended.js', extendedBottoms),
+  ...of('shoes', 'extended.js', extendedShoes),
+  ...of('face', 'extended.js', extendedFace),
+  ...of('extra', 'extended.js', extendedExtras),
+  ...of('hair', 'extended.js', extendedHair),
 ];
 /** may a hide corners of b? */
 const UNDER = { top: ['skin', 'bottom'], bottom: ['skin', 'shoes'], shoes: ['skin'], extra: ['skin'] };

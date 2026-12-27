@@ -14,7 +14,6 @@ const WHAT = {
     speed: [0.88, 1.12, 'Speed: run and sprint'],
     jump: [0.9, 1.1, 'Jump: take-off speed'],
     air: [0.75, 1.25, 'Jump: steering in the air'],
-    spin: [0.3, 2, 'Spin: how much the ball curves'],
   },
   rows = {};
 for (const [n, [lo, hi, label]] of Object.entries(WHAT)) {
@@ -25,8 +24,8 @@ define('stats', 'Player stats', rows, { sim: true, note: 'Times the ordinary num
 /** how many times the ordinary number somebody with v points gets */
 export const k = (v, what) =>
   v === 6 ? 1 : v < 6 ? lerp(T.stats[what + '1'], 1, (v - 1) / 5) : lerp(1, T.stats[what + '10'], (v - 6) / 4);
-export const STATS = { arm: 'sArm', aim: 'sAim', hands: 'sHands', speed: 'sSpeed', jump: 'sJump', spin: 'sSpin' };
-/** write { arm, aim, hands, speed, jump, spin } on a player. What is left out is 6 */
+export const STATS = { arm: 'sArm', aim: 'sAim', hands: 'sHands', speed: 'sSpeed', jump: 'sJump' };
+/** write { arm, aim, hands, speed, jump } on a player. What is left out is 6 */
 export function setStats(p, s) {
   for (const [n, f] of Object.entries(STATS)) p[f] = Number.isFinite(+s?.[n]) ? clamp(+s[n], 1, 10) : 6;
   return p;
@@ -35,7 +34,6 @@ export function setStats(p, s) {
 export function combine(p, ball) {
   ball.sArm = p.sArm;
   ball.sAim = p.sAim;
-  ball.sSpin = p.sSpin;
   ball.sigR = p.sigOn ? p.sig : 0;
   return ball;
 }

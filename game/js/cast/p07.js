@@ -53,7 +53,7 @@ export default {
     },
   },
   moves: 'springy',
-  stats: { arm: 3, aim: 5, hands: 7, speed: 7, jump: 7, spin: 7 },
+  stats: { arm: 3, aim: 5, hands: 8, speed: 7, jump: 7 },
   sig: 'volley',
   colour: '#e8332f',
 };

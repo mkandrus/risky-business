@@ -738,10 +738,10 @@ export const seasonOf = (id) => {
 };
 /** this town in that season, or as usual */
 export const inSeason = (id, season) => (entry(season)?.version === id ? season : id);
-/** where a save is, in the season it was in last */
+/** where a save is, in the season it was in last (new saves start at the snow house on Tandrus Day) */
 export const homeOf = (save) => {
   const t = townOf(save.at);
-  return TOWNS.includes(t) ? inSeason(t, save.season) : TOWNS[0];
+  return TOWNS.includes(t) ? inSeason(t, save.season || (t === 'snowhouse' ? 'wedding' : '')) : 'wedding';
 };
 /** what the player calls it. A version: 'The snow house: Tandrus Day' */
 export const nameOf = (id) =>

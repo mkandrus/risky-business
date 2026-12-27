@@ -10,6 +10,7 @@ import { PLACES } from './places.js';
 import { isOpen } from './fares.js';
 import { canAscend } from './relics.js';
 import { feeling } from './machine.js';
+import { PERK_BY, pendingLevel } from './balls/perks.js';
 import { knows, inBag, isRelic, placeName } from './story.js';
 import * as Snd from './audio.js';
 const day = (t) => new Date(t).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }),
@@ -65,6 +66,26 @@ const dreamNote = (d, with_) => {
   if (!knows(d) || !heard.length) return '';
   return `<p>${esc(heard.join(' '))}</p>${with_ && todo.length ? `<p>There is something it hasn't told you. Before it does: ${todo.join(', ')}.</p>` : ''}`;
 };
+const OUTCOME_LABEL = {
+  boss: 'Boss Won',
+  won: 'Cleared',
+  helped: 'Helped Clear',
+  partial: 'Attempted',
+};
+
+const challengeLog = (s) => {
+  const list = s.challenges || [];
+  if (!list.length) return '';
+  return `<h3>Challenges &amp; battles</h3><ul class="plain adv-pass-ch">${[...list]
+    .reverse()
+    .map((q) => {
+      const tag = OUTCOME_LABEL[q.outcome] || 'Played';
+      const vs = q.who ? ` vs. ${esc(q.who)}` : '';
+      const det = q.detail ? ` — ${esc(q.detail)}` : '';
+      return `<li><span class="adv-pass-tag o-${esc(q.outcome || 'partial')}">${esc(tag)}</span> <b>${esc(q.title)}</b>${vs}${det}. ${placeName(q.place)}, ${day(q.at)}.</li>`;
+    })
+    .join('')}</ul>`;
+};
 /** a button that asks once more, on itself, before it does something you can't take back */
 const sure = (b, ask, f) =>
   b &&
@@ -88,8 +109,9 @@ export const Passport = {
       star = (b) => (b.id === S.fav ? '<span class="fav" title="Your favorite">★</span> ' : ''),
       page = (b) => `<button data-p="${b.id}">Passport</button>`;
     pocket.sort((a, b) => (b.id === S.fav) - (a.id === S.fav));
+    const catchLocked = this.advModeActive?.()?.kind === 'catch' && this.advModeActive().phase !== 'handoff';
     const li = (b) =>
-      `<li>${pic(b)}<div><b>${star(b)}${esc(b.name)}</b><p>${relation(b)}. ${looks(b)}</p><div class="row">${this.you.data === b ? (this.searching() ? `<span>Lying around somewhere</span><button data-stop>Stop looking</button>` : '<span>In your hand</span>') : this.sneak || this.match?.stranger ? '' : `<button data-b="${b.id}">Play with ${esc(b.name)}</button>`}${page(b)}${b.dream === 'chapel' && !busy ? (level(b.bond) >= 2 ? `<button class="hot" data-r="${b.id}">Take ${esc(b.name)} to Rome</button>` : '<span>Rome can wait until you are travel buddies</span>') : ''}</div></div></li>`;
+      `<li>${pic(b)}<div><b>${star(b)}${esc(b.name)}</b><p>${relation(b)}. ${looks(b)}</p><div class="row">${this.you.data === b ? (this.searching() ? `<span>Lying around somewhere</span><button data-stop>Stop looking</button>` : catchLocked ? `<span>In Catch Gauntlet</span>` : '<span>In your hand</span>') : this.sneak || this.match?.stranger || catchLocked ? '' : `<button data-b="${b.id}">Play with ${esc(b.name)}</button>`}${page(b)}${b.dream === 'chapel' && !busy ? (level(b.bond) >= 2 ? `<button class="hot" data-r="${b.id}">Take ${esc(b.name)} to Rome</button>` : '<span>Rome can wait until you are travel buddies</span>') : ''}</div></div></li>`;
     const wait = (b) =>
       `<li class="left">${pic(b)}<div><b>${esc(b.name)}</b><p>${whereabouts(b)}.</p><div class="row">${page(b)}${busy ? '' : `<button data-x="${b.id}">Abandon</button>`}</div></div></li>`;
     const old = (b) =>
@@ -121,9 +143,11 @@ export const Passport = {
       D = dreamOf(d),
       been = Object.entries(s.places).sort((a, b) => a[1].first - b[1].first),
       mins = Math.round(s.secs / 60),
+      lvlUp = with_ && !d.house && this.rules.story ? pendingLevel(d) : 0,
+      perks = (d.perks || []).map((id) => PERK_BY[id]).filter(Boolean),
       hit = [...new Set(d.scuffs.map((q) => q.s))].filter((q) => q !== 'something').slice(-6);
     const e = this.openSheet(
-      `<div class="pass"><h2>${d.id === S.fav ? '<span class="fav">★</span> ' : ''}${esc(d.name)}</h2><p>${relation(d)}${with_ ? '' : `. ${whereabouts(d)}`}.</p><div class="faces">${d.thumb ? `<img src="${d.thumb}" width="132" height="132" alt="${esc(d.name)}">` : ''}${s.pic ? `<figure><img src="${s.pic}" alt="You and ${esc(d.name)}"><figcaption>You two in ${placeName(s.picAt)}</figcaption></figure>` : ''}</div><p>${looks(d)}${d.got ? ` You met on ${day(d.got)}.` : ''}</p>${d.parent ? `<p>The child of ${esc(d.parent.name)}.</p>` : ''}${s.like !== undefined ? `<p>When you first saw it: "${feeling(s.like)}".</p>` : ''}${knows(d) ? `<p>${natureOf(d).t}.</p>` : ''}${meters(d)}${D ? `<p>Dreams ${esc(D.t)}.${D.why ? ` "${esc(D.why)}"` : ''}${d.dreamed ? ' You two did that.' : ''}${d.dreamed && with_ ? (canAscend(d) ? ' It could go up to Rome now and stay there. You would not carry it any more, and you would always know where it is.' : ' One day, when you are best friends, it can ascend.') : ''}</p>` : dreamNote(d, with_)}<h3>Bounced in</h3>${been.length ? `<ul class="stamps">${been.map(([id, p], i) => `<li style="--tilt:${[-3, 2, -1, 3][i % 4]}deg"><b>${placeName(id)}</b><span>${esc((PLACES[id]?.from || '').split(', ').pop())}</span><small>${day(p.first)}</small><small>${n1(p.bounces, 'bounce')}</small></li>`).join('')}</ul>` : '<p>Nowhere yet. Throw it at something.</p>'}<h3>Riskiest shots together</h3>${s.shots.length ? `<ol class="shots">${s.shots.map((q) => `<li><span class="risk r${dangerStep(q.danger)}">${dangerWord(q.danger)}</span><p>${esc(cap(q.t))}. ${placeName(q.place)}, ${day(q.at)}.</p></li>`).join('')}</ol>` : '<p>Nothing dangerous yet.</p>'}${d.bestT ? `<h3>Most stylish</h3><p>${esc(cap(d.bestT))}. ${riskWord(d.best)}.</p>` : ''}${
+      `<div class="pass"><h2>${d.id === S.fav ? '<span class="fav">★</span> ' : ''}${esc(d.name)}</h2><p>${relation(d)}${with_ ? '' : `. ${whereabouts(d)}`}.</p><div class="faces">${d.thumb ? `<img src="${d.thumb}" width="132" height="132" alt="${esc(d.name)}">` : ''}${s.pic ? `<figure><img src="${s.pic}" alt="You and ${esc(d.name)}"><figcaption>You two in ${placeName(s.picAt)}</figcaption></figure>` : ''}</div><p>${looks(d)}${d.got ? ` You met on ${day(d.got)}.` : ''}</p>${d.parent ? `<p>The child of ${esc(d.parent.name)}.</p>` : ''}${s.like !== undefined ? `<p>When you first saw it: "${feeling(s.like)}".</p>` : ''}${knows(d) ? `<p>${natureOf(d).t}.</p>` : ''}${meters(d)}${perks.length ? `<h3>Ball setup</h3><ul class="plain">${perks.map((p, i) => `<li><b>Lv.${i + 1} ${esc(p.name)}</b> — ${esc(p.say)}</li>`).join('')}</ul>` : ''}${D ? `<p>Dreams ${esc(D.t)}.${D.why ? ` "${esc(D.why)}"` : ''}${d.dreamed ? ' You two did that.' : ''}${d.dreamed && with_ ? (canAscend(d) ? ' It could go up to Rome now and stay there. You would not carry it any more, and you would always know where it is.' : ' One day, when you are best friends, it can ascend.') : ''}</p>` : dreamNote(d, with_)}<h3>Bounced in</h3>${been.length ? `<ul class="stamps">${been.map(([id, p], i) => `<li style="--tilt:${[-3, 2, -1, 3][i % 4]}deg"><b>${placeName(id)}</b><span>${esc((PLACES[id]?.from || '').split(', ').pop())}</span><small>${day(p.first)}</small><small>${n1(p.bounces, 'bounce')}</small></li>`).join('')}</ul>` : '<p>Nowhere yet. Throw it at something.</p>'}${challengeLog(s)}<h3>Riskiest shots together</h3>${s.shots.length ? `<ol class="shots">${s.shots.map((q) => `<li><span class="risk r${dangerStep(q.danger)}">${dangerWord(q.danger)}</span><p>${esc(cap(q.t))}. ${placeName(q.place)}, ${day(q.at)}.</p></li>`).join('')}</ol>` : '<p>Nothing dangerous yet.</p>'}${d.bestT ? `<h3>Most stylish</h3><p>${esc(cap(d.bestT))}. ${riskWord(d.best)}.</p>` : ''}${
         s.close.length
           ? `<h3>Close calls</h3><ul class="plain">${[...s.close]
               .reverse()
@@ -136,7 +160,7 @@ export const Passport = {
               .map((q) => `<li>${esc(q.t)} ${placeName(q.place)}, ${day(q.at)}.</li>`)
               .join('')}</ul>`
           : ''
-      }${d.bye ? `<h3>The last day</h3><p>${esc(d.bye)}</p>` : ''}<h3>Together</h3><p>${n1(d.landed, 'shot')} landed, ${n1(d.dropped, 'called shot')} missed${s.brave ? `, ${n1(s.brave, 'brave miss', 'brave misses')}` : ''}. ${n1(s.bounces, 'bounce')}${mins ? ` in ${n1(mins, 'minute')}` : ''}${s.days > 1 ? `, on ${s.days} different days` : ''}.${s.rhythm > 9 ? ` Longest walk: ${s.rhythm} bounces in a row.` : ''}${hit.length ? ` Scuffed by ${esc(hit.join(', '))}.` : ''}</p><div class="row"><button class="hot" data-a="bag" autofocus>Back to the scrotum</button>${canAscend(d) && !busy && !rolling ? '<button data-up>Let it ascend</button>' : ''}${with_ && !busy ? `<button data-fav>${d.id === S.fav ? 'Not my favorite any more' : 'Make it my favorite'}</button>${knows(d) ? '<button data-a="photo">Take a new photo</button>' : ''}${rolling ? '' : '<button data-leave>Leave it here</button>'}` : ''}</div></div>`,
+      }${d.bye ? `<h3>The last day</h3><p>${esc(d.bye)}</p>` : ''}<h3>Together</h3><p>${n1(d.landed, 'shot')} landed, ${n1(d.dropped, 'called shot')} missed${s.brave ? `, ${n1(s.brave, 'brave miss', 'brave misses')}` : ''}. ${n1(s.bounces, 'bounce')}${mins ? ` in ${n1(mins, 'minute')}` : ''}${s.days > 1 ? `, on ${s.days} different days` : ''}.${s.rhythm > 9 ? ` Longest walk: ${s.rhythm} bounces in a row.` : ''}${hit.length ? ` Scuffed by ${esc(hit.join(', '))}.` : ''}</p><div class="row"><button class="hot" data-a="bag" autofocus>Back to the scrotum</button>${lvlUp && !busy ? `<button class="hot" data-lvlup>Level Up (Lv.${lvlUp})</button>` : ''}${canAscend(d) && !busy && !rolling ? '<button data-up>Let it ascend</button>' : ''}${with_ && !busy ? `<button data-fav>${d.id === S.fav ? 'Not my favorite any more' : 'Make it my favorite'}</button>${knows(d) ? '<button data-a="photo">Take a new photo</button>' : ''}${rolling ? '' : '<button data-leave>Leave it here</button>'}` : ''}</div></div>`,
       {
         bag: () => this.journal(),
         photo: () => {
@@ -144,6 +168,8 @@ export const Passport = {
         },
       },
     );
+    const lv = e.querySelector('[data-lvlup]');
+    if (lv) lv.onclick = () => this.openLevelUp?.(d);
     sure(e.querySelector('[data-up]'), 'Let it go for good?', () => {
       this.closeSheet();
       this.ascend(d);

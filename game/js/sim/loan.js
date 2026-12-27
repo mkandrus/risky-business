@@ -11,7 +11,6 @@ export const LOAN = {
   hands: [1, 10],
   speed: [1, 10],
   jump: [1, 10],
-  spin: [1, 10],
   tall: [0.8, 2.3],
   sig: [0, 16],
   kind: [0, 8],
@@ -23,6 +22,10 @@ export const LOAN = {
   curve: [0, 10],
   grav: [0.1, 3],
   drag: [0, 5],
+  calm: [0, 0.55],
+  grab: [0, 0.2],
+  bite: [0, 0.4],
+  poise: [0, 0.22],
 };
 export const NAMES = Object.keys(LOAN);
 /**
@@ -46,7 +49,6 @@ const ON = {
     hands: 'sHands',
     speed: 'sSpeed',
     jump: 'sJump',
-    spin: 'sSpin',
     tall: 'tall',
     sig: 'sig',
   }, // on the player. The rest is on the ball
@@ -124,7 +126,6 @@ function hold(p, b) {
   if (b.mode !== 1) return;
   b.sArm = p.sArm;
   b.sAim = p.sAim;
-  b.sSpin = p.sSpin;
   b.sigR = p.sigOn ? p.sig : 0;
 }
 /** Sim.give: a new ball in the hand of somebody with a loan. before: what the loan had made of the last one. The new one is theirs, underneath */

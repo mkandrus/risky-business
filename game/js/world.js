@@ -13,6 +13,7 @@ import { PLACES } from './places.js';
 import { soiSigns, soiPaint, steam, takraw } from './soi.js';
 import { LOCAL } from './local.js';
 import { BOUNCES, BOWL, CAT, FISH, PEZ, STICKS, WHALE, covers, hangSign, neonSize, size, spots } from './parts.js';
+import { AdventureProps } from './adventure/props.js';
 import { sin as dsin, cos as dcos } from './sim/dmath.js'; // moving things are part of the simulation: the same on every computer
 /** the solid shapes of one of our own models (assets-src/solids.py makes them), named and put where the model stands. */
 const solids = (prop, s, at = [0, 0, 0], yaw = 0, k = 1) => {
@@ -1395,7 +1396,7 @@ const glaze = (v) => {
   return v;
 };
 export class World {
-  constructor(R, place, phys, props) {
+  constructor(R, place, phys, props, save = null) {
     Object.assign(this, { R, place, phys, props, t: 0, marks: [], bells: [], neons: [], poses: {}, riders: [] });
     const g = (this.g = new THREE.Group());
     R.scene.add(g);
@@ -1499,6 +1500,8 @@ export class World {
       packed(place, PLACES[place.name]);
       sprout(g, place.group, PLACES[place.name]?.patches?.ground);
     }
+    if (save && !save.free && !PLACES[place.name]?.through && place.name !== 'chapel' && !PLACES[place.name]?.inside)
+      this.adventureProps = new AdventureProps(this, place, phys, save);
     size(phys, place);
     if (PLACES[place.name].disp) this.machine(...PLACES[place.name].disp);
     // paint the ball leaves behind
@@ -2541,6 +2544,7 @@ export class World {
         n.material.color.setScalar(
           n.flick === 1 ? 4.2 * (Math.sin(t * 31) * Math.sin(t * 7.3) > 0.86 ? 0.25 : 1) : 3.4 + Math.sin(t * 5) * 1.0,
         );
+    this.adventureProps?.update(dt, t);
     for (const b of this.bells) {
       b.v += -b.a * 26 * dt;
       b.v *= Math.exp(-0.55 * dt);

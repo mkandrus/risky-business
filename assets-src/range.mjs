@@ -201,13 +201,13 @@ export class Range {
     p.sHands = me.hands;
     p.sSpeed = me.speed;
     p.sJump = me.jump;
-    p.sSpin = me.spin;
+    p.sJump = me.jump;
     p.tall = me.tall;
     p.sig = me.sig;
     return p;
   }
   ball(me, c) {
-    const b = { ...BF, skip: this.sim.who[0], sArm: me.arm, sAim: me.aim, sSpin: me.spin };
+    const b = { ...BF, skip: this.sim.who[0], sArm: me.arm, sAim: me.aim };
     for (const n of BALLS) b[n] = me[n];
     fit(b);
     if (c.use) this.arm(b, me, c);

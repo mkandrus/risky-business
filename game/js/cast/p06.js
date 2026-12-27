@@ -51,7 +51,7 @@ export default {
     },
   },
   moves: 'springy',
-  stats: { arm: 9, aim: 6, hands: 7, speed: 3, jump: 3, spin: 8 },
+  stats: { arm: 9, aim: 7, hands: 8, speed: 3, jump: 3 },
   sig: 'pinball',
   colour: '#2f55c8',
 };
