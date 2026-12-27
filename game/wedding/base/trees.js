@@ -65,7 +65,7 @@ const lawn = one('lawn', (out) => {
   shrub(out, on(11.25, -5.12), [1.1, 1.3, 0.95], '#4f7d3e', { seed: 2 });
 });
 const north = one('north', (out) => {
-  for (let i = 0; i < 7; i++) conifer(out, on(4.6 + i * 1.35, -7.38), [1.05, 1.9 + (i % 2) * 0.35], { seed: i + 30 });
+  for (let i = 0; i < 7; i++) conifer(out, on(4.6 + i * 1.35, -7.38), [1.05, 1.9 + (i % 2) * 0.35], { seed: i + 30, color: '#7fae5c' });
 });
 const low = one('low', (out) => {
   tree(out, on(-3.35, 8.6), { h: 9.6, w: 7.8, clear: 3.0, n: 12, r: 0.2, bark: '#8f7d6b', color: '#86bb3c', color2: '#a9cf52', share: 0.4, seed: 6, lean: [-0.5, 0.7], s: 'acer' }); // prettier-ignore
@@ -79,8 +79,8 @@ const front = one('front', (out) => {
     n: 9,
     r: 0.19,
     bark: '#efebe4',
-    color: '#7fa94a',
-    color2: '#9bc05f',
+    color: '#a3cc55',
+    color2: '#bfdc6c',
     seed: 17,
   });
   tree(out, on(-3.46, -9.98), {
@@ -90,8 +90,8 @@ const front = one('front', (out) => {
     n: 8,
     r: 0.14,
     bark: '#efebe4',
-    color: '#8db454',
-    color2: '#a5c66a',
+    color: '#add25c',
+    color2: '#c6df74',
     seed: 18,
   });
   tree(out, on(4.5, -10.93), {
@@ -106,9 +106,9 @@ const front = one('front', (out) => {
     share: 0.35,
     seed: 19,
   });
-  conifer(out, on(-3.3, -12.8), [3.2, 8.6], { seed: 5 });
-  conifer(out, on(4.95, -8.55), [1.3, 2.7], { seed: 6 });
-  for (const [x, z, w, h, c, s] of [[-5.25, -8.2, 1.5, 2.1, '#55853f', 1], [-5.3, -13.6, 1.7, 1.8, '#5f8f42', 2], [-3.85, -8.36, 1.2, 1.5, '#7fa652', 3], [-2.7, -8.32, 1.1, 1.3, '#4f7f43', 4], [-1.62, -8.3, 1.2, 1.6, '#6b9a48', 5], [-1.9, -9.6, 1.1, 0.85, '#456f3c', 6]]) shrub(out, on(x, z, -0.04), [w, h, w * 0.9], c, { seed: s + 60 }); // prettier-ignore
+  conifer(out, on(-3.3, -12.8), [3.2, 8.6], { seed: 5, color: '#8fc06a', color2: '#b4d67f', share: 0.35 }); // the front lies in the shade of the house: lighter than they are
+  conifer(out, on(4.95, -8.55), [1.3, 2.7], { seed: 6, color: '#9cc872', color2: '#bddb88', share: 0.35 });
+  for (const [x, z, w, h, c, s] of [[-5.25, -8.2, 1.5, 2.1, '#86bd55', 1], [-5.3, -13.6, 1.7, 1.8, '#93c65a', 2], [-3.85, -8.36, 1.2, 1.5, '#a9cf62', 3], [-2.7, -8.32, 1.1, 1.3, '#7fb65a', 4], [-1.62, -8.3, 1.2, 1.6, '#9acb5c', 5], [-1.9, -9.6, 1.1, 0.85, '#76ad52', 6]]) shrub(out, on(x, z, -0.04), [w, h, w * 0.9], c, { seed: s + 60 }); // prettier-ignore
   shrub(out, [S(-11.45), S(0.55), S(-5.6)], [0.8, 0.9, 0.8], '#5d8b44', { seed: 71 });
 });
 /** the gardens all round: nobody gets there */

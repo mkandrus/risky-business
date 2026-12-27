@@ -166,7 +166,7 @@ const melt = (c) => {
 };
 P.col = P.col.map(melt).filter(Boolean);
 P.more = P.more.map(melt).filter(Boolean);
-P.put(P.fire, [14.8, 0, 6.7]); // right beside the big rock
+P.put(P.fire, [16.1, 0, 6.7]); // right beside the big rock, with 0.9 m between them to climb it
 // ---------- the file
 const out = P.file();
 for (const m of Object.values(out.mesh)) delete m.uv1; // the picture of baked light had snow in it

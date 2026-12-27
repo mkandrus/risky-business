@@ -29,18 +29,36 @@ export function chair(out, kind = 'wicker', o = {}) {
     for (const a of [-1, 1]) out.rod([a * 0.2, 0.6, -0.2], [a * 0.21, 1.14, -0.28], 0.02, { ...W(c), seg: 5 });
     for (const y of [0.8, 0.94, 1.09]) out.box([0, y, -0.2 - (y - 0.6) * 0.15], [0.42, 0.075, 0.022], W(tone(c, 0.06)));
   } else {
-    const c = o.c || '#4a3a34',
-      n = 9;
-    legs(0.24, 0.22, 0.57, 0.017, '#3a3234', 'metal');
-    out.lathe([0, 0.55, 0], [[0, 0], [0.26, 0], [0.285, 0.03], [0.26, 0.06], [0, 0.055]], { ...W(o.seat || tone(c, 0.12)), seg: 12, d: 0 }); // prettier-ignore
-    // a woven back that comes round to the arms
-    const at = (t, y) => [sin(t) * (0.29 + (y - 0.6) * 0.1), y, -cos(t) * (0.28 + (y - 0.6) * 0.16)];
+    // woven bistro chair: thin dark legs, and one thin round tube that is arm rail and top of the back. Between tube and seat an open weave
+    const c = o.c || '#3f2f29',
+      pale = o.weave || '#8a6b52',
+      tube = o.tube || '#b9b2a8',
+      M = { m: 'metal', c: tube, s, d: 1, seg: 5, open: 1 },
+      K = (q) => ({ m: 'thin', c: q, s: null, seg: 3, open: 1 });
+    legs(0.24, 0.22, 0.57, 0.014, '#2e2829', 'metal');
+    out.lathe([0, 0.55, 0], [[0, 0], [0.255, 0], [0.275, 0.025], [0.25, 0.05], [0, 0.045]], { ...W(o.seat || tone(c, 0.1)), seg: 12, d: 0 }); // prettier-ignore
+    for (const r of [0.09, 0.17]) for (let i = 0; i < 10; i++) out.rod([sin(i * 0.628) * r, 0.598, cos(i * 0.628) * r], [sin((i + 1) * 0.628) * r, 0.598, cos((i + 1) * 0.628) * r], 0.005, K(pale)); // prettier-ignore
+    const n = 10,
+      E = 1.8,
+      H = (t) => 0.87 + 0.27 * (0.5 + 0.5 * cos(t * 1.55)),
+      at = (t, k, o = 0) => { const y = 0.6 + (H(t) - 0.6) * k, r = 0.285 + (y - 0.6) * 0.14 + o; return [sin(t) * r, y, -cos(t) * r]; }, // prettier-ignore
+      T = (i) => -E + (2 * E * i) / n;
+    // the tube, down to the front legs at both ends
+    for (let i = 0; i < n; i++) out.rod(at(T(i), 1), at(T(i + 1), 1), 0.015, M);
+    for (const q of [-E, E]) out.rod(at(q, 1), at(q, 0), 0.013, M);
+    // strands going up, crossing from seat to rail, and bands round it: dark ones thick, pale ones thin
     for (let i = 0; i < n; i++) {
-      const [a, b] = [i, i + 1].map((k) => -1.75 + (3.5 * k) / n),
-        h = (t) => 0.86 + 0.24 * cos(t * 0.8);
-      out.poly([at(a, 0.6), at(b, 0.6), at(b, h(b)), at(a, h(a))], { ...W(i % 2 ? c : tone(c, 0.1)), two: 1 });
-      out.rod(at(a, h(a)), at(b, h(b)), 0.018, { m: 'wall', c: tone(c, 0.18), s, d: 1, seg: 5 });
+      out.rod(at(T(i), 0), at(T(i + 1), 1), 0.009, K(c));
+      out.rod(at(T(i + 1), 0, 0.004), at(T(i), 1, 0.004), 0.009, K(c));
+      out.rod(at(T(i + 0.5), 0, 0.002), at(T(i + 0.5), 1, 0.002), 0.006, K(pale));
+      for (const [k, r, q] of [[0.06, 0.012, c], [0.34, 0.007, pale], [0.62, 0.007, pale], [0.88, 0.014, c]]) out.rod(at(T(i), k), at(T(i + 1), k), r, K(q)); // prettier-ignore
     }
+    // a ball feels the whole back: nobody can throw one through a weave
+    const v = [],
+      t = [];
+    for (let i = 0; i <= n; i += 2) v.push(at(T(i), 0), at(T(i), 1));
+    for (let i = 0; i < n; i += 2) t.push(i, i + 1, i + 3, i, i + 3, i + 2);
+    out.skin(v, t, { m: 'wall', s, d: 1 });
   }
 }
 /** n chairs round a table of w by d, a hand away from it and none exactly straight */

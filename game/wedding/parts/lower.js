@@ -293,8 +293,8 @@ const inside = piece('lower tent inside', [C[0], LOW, C[1]], 25, (out) => {
   bag(cx - 0.2, cz + 1.65, '#7d9bb0', -0.1);
   bag(cx - 0.2, cz - 1.65, '#9bb08a', PI + 0.1);
   for (const [dx, dz, c, p, yaw] of [[1.0, 1.4, '#e0b9a8', 'plain', 0.55], [1.05, -1.45, '#c8b8d8', 'dots', -0.6], [1.55, -0.55, '#e9dca8', 'sprig', 1.3], [0.55, 1.75, '#a8c4c0', 'plain', 0.1], [-1.6, -1.35, '#e0b9a8', 'sprig', 0.8]]) cushion(out, [cx + dx, 0.05, cz + dz], [0.62, 0.19, 0.62], p, { tint: c, yaw, s: 'floorpad' }); // prettier-ignore
-  // the lamp: a small glowing mushroom, in the middle
-  const [lx, lz] = [cx + 0.05, cz + 0.15];
+  // the lamp: a small glowing mushroom, at the head of the bed, out of the way of whoever comes in
+  const [lx, lz] = [cx - 0.72, cz - 1.1];
   out.lathe([lx, 0.04, lz], [[0.14, 0], [0.095, 0.05], [0.075, 0.32], [0.095, 0.38]], { m: 'glow', c: '#f6ddb0', s: 'mushlamp', seg: 12 }); // prettier-ignore
   out.lathe([lx, 0.4, lz], [[0, 0], [0.28, 0.01], [0.26, 0.12], [0.15, 0.22], [0, 0.25]], { m: 'glow', c: '#f08a5a', s: 'mushlamp', seg: 14 }); // prettier-ignore
   for (const [a, r, y] of [[0, 0.18, 0.61], [2.1, 0.2, 0.6], [4.2, 0.23, 0.56], [1.0, 0.08, 0.65]]) out.ball([lx + sin(a) * r, y, lz + cos(a) * r], 0.03, { m: 'glow', c: '#fff6dc', s: null, seg: 6, rings: 4 }); // prettier-ignore

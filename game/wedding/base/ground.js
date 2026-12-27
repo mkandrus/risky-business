@@ -7,6 +7,7 @@ import { BED, BEDS, BOXES, BOX_EARTH, FRONTS, LOW, PAD, S, SIZE, ground } from '
 import * as G from '../../snowhouse/ground.js';
 export const HUES = {
   grass: '#79ab45',
+  front: '#93c44f', // the same grass, out of the sun nearly all day: painted lighter, or it is blue
   meadow: '#8faa55', // over the fences
   mulch: '#6d4c3a',
   soil: '#6e5140',
@@ -129,7 +130,7 @@ const low = one('low', (out) => {
 /** the front garden rises to the porch: grass that follows it */
 const front = one('front', (out) => {
   const all = less([FRONT], NORTH, ...HOUSE, S(G.PATH[1].q), S(G.PATH[2].q), ...beds, box(-1, 1.6, -9.6, -7.2));
-  lay(out, all, ground, { convex: 1, cell: S(0.3), c: H.grass, s: 'ground' });
+  lay(out, all, ground, { convex: 1, cell: S(0.3), c: H.front, s: 'ground' });
   const q = S(G.PATH[0].q);
   lay(out, [q], (x, z) => ground(x, z) + 0.02, { cell: S(0.6), c: H.flag, s: 'ground' });
 });

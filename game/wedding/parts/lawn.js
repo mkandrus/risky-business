@@ -229,8 +229,8 @@ function scalloped(out, W, h, wide) {
 }
 // ---------- chairs
 const CHAIR = {
-  w: ['wicker', 'lawnwicker', { c: '#8a6a50', seat: '#a88a68' }],
-  w2: ['wicker', 'lawnwicker', { c: '#66503f', seat: '#8a7058' }],
+  w: ['wicker', 'lawnwicker', { c: '#4a362d', weave: '#9a7a5c' }],
+  w2: ['wicker', 'lawnwicker', { c: '#332a2a', weave: '#7a6252' }],
   f: ['folding', 'lawnfold', {}],
   r: ['wood', 'lawnredchair', { c: '#e2452f' }],
   b: ['wood', 'lawnbluechair', { c: '#2f62b8' }],
@@ -238,20 +238,7 @@ const CHAIR = {
 };
 function sitter(out, k, x, z, turn, y = 0) {
   const [kind, s, o] = CHAIR[k];
-  out.in(x, y, z, turn, (q) => {
-    chair(q, kind, { ...o, s });
-    if (kind !== 'wicker') return;
-    // the weave: pale strands round the back
-    for (const [h, rr] of [
-      [0.7, 0.296],
-      [0.82, 0.31],
-    ])
-      for (let i = 0; i < 5; i++) {
-        const [a, b] = [i, i + 1].map((k) => -1.7 + (3.4 * k) / 5),
-          at = (t) => [sin(t) * rr, h, -cos(t) * (rr + 0.012)];
-        q.rod(at(a), at(b), 0.009, { m: 'thin', c: '#c2a682', s: null, seg: 3, open: 1 });
-      }
-  });
+  out.in(x, y, z, turn, (q) => chair(q, kind, { ...o, s }));
 }
 /** over the back of a chair that stands at x, z */
 function cardigan(out, x, z, turn, c) {
@@ -567,7 +554,7 @@ const benches = [
 ];
 // ---------- the fire corner: the sofas stand there already
 // it stands right by the jumping rock (tools/wedding/build.mjs carries the sofas and the table there)
-const FIRE = [32.6, 18.5];
+const FIRE = [34.355, 18.5];
 const fire = piece('lawn fire corner', [0, 0, 0], 0, (out) => {
   const [x, z] = FIRE,
     bar = { m: 'mark', c: '#a89a86', s: null };
