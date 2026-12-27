@@ -11,7 +11,7 @@ import { THREE, G } from '../render.js';
 import { L } from '../paint/light.js';
 import * as Snd from '../audio.js';
 import { damp, lerp, angleDiff } from '../util.js';
-import { CAST, LINE, SIGS, others, personOf, mine, setMine } from '../cast/index.js';
+import { CAST, LINE, FAMILIES, SIGS, others, personOf, mine, setMine } from '../cast/index.js';
 import { clean, person, roll, fromTheirs, seen, own, HAVE, WAYS } from '../cast/mine.js';
 import { setOwn } from '../net/cast.js';
 import { everybody, remember, be, newId } from '../characters.js';
@@ -155,6 +155,7 @@ function raise(g) {
 export function openSelect(g, o = {}) {
   const { first = false, done, table } = o,
     list = mine ? [...LINE, mine] : LINE,
+    tabs = FAMILIES.map((f) => ({ ...f, cast: mine ? [...f.cast, mine] : f.cast })),
     P = raise(g),
     { s, tint } = P;
   const figures = new Map(),
@@ -187,6 +188,7 @@ export function openSelect(g, o = {}) {
   const S = select({
     ...table,
     cast: list,
+    tabs,
     who: now.id,
     // their own body throwing, as soon as it is filmed
     sketch: (p) => Object.defineProperty(sketch(p), 'film', { get: () => films.get(p.id) }),
@@ -242,9 +244,11 @@ export function openSelect(g, o = {}) {
   const shown = new Set(),
     warm = setInterval(() => {
       if (!ready || s.picked || performance.now() - swapped < 180) return;
-      const i = list.indexOf(now),
-        n = list.length,
-        near = [...list.keys()].sort((a, b) => far(a, i, n) - far(b, i, n)).map((k) => list[k]),
+      const vis = S.visible || list,
+        vi = Math.max(0, vis.indexOf(now)),
+        vn = vis.length,
+        nearVis = [...vis.keys()].sort((a, b) => far(a, vi, vn) - far(b, vi, vn)).map((k) => vis[k]),
+        near = [...nearVis, ...list.filter((p) => !vis.includes(p))],
         face = near.find((p) => !shown.has(p.id)),
         move = near.find((p) => !films.has(p.id));
       // whoever stands there throws first, then the faces, then the other throws
