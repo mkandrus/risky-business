@@ -10,4 +10,5 @@ import * as flags from './flags.js';
 import * as lawn from './lawn.js';
 import * as lower from './lower.js';
 import * as front from './front.js';
-export const PARTS = { garden, patio, flags, lawn, lower, front };
+import { life } from './people.js';
+export const PARTS = { garden, patio, flags, lawn, lower, front, people: { life } };

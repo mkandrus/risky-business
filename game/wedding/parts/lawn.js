@@ -485,7 +485,7 @@ const loose = piece('lawn loose chairs', [0, 0, 0], 0, (out) => {
   hat(out, 39.6, 0.62, 4.9);
   sitter(out, 'r', 39.5, 11.7, -1.9);
   cardigan(out, 39.5, 11.7, -1.9, '#3a4a94');
-  sitter(out, 'w2', 21.3, 13.2, 1.2);
+  sitter(out, 'w2', 21.9, 14.6, 1.2);
   sandals(out, 24.6, 17.3, 1.1, '#e0568a');
   handbag(out, 22.6, 0.06, 13.0, -0.6);
 });

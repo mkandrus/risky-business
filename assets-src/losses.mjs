@@ -38,8 +38,14 @@ function follow(who, catches) {
     const r = cf.ride[last],
       at = r && b['xyz'['xyz'.indexOf(r[2])]];
     if (r && Math.abs(at) > r[3] && (!r[4] || r[4](b))) return 'LOST ' + last;
-    if (Math.abs(b.x) > cf.bounds[0] || Math.abs(b.z) > cf.bounds[1] || b.y < -30) return 'handed back: flew out of town';
+    if (Math.abs(b.x) > cf.bounds[0] || Math.abs(b.z) > cf.bounds[1] || b.y < -30) return cf.over ? 'LOST over' : 'handed back: flew out of town';
     still = Math.hypot(b.vx, b.vy, b.vz) < 0.7 ? still + DT : 0;
+    if (still > 1.2 && cf.over) {
+      // lying where nobody can walk: isOver in game.js
+      const q = { x: b.x, y: b.y, z: b.z };
+      cf.walk?.(q);
+      if (Math.hypot(q.x - b.x, q.z - b.z) > 1) return 'LOST over';
+    }
     if (still > 1.5) return b.y > who.y + 2 ? 'handed back: high up' : b.y < who.y - 1 ? 'lies on a lower level' : b.y > who.y + 0.8 ? 'lies on something' : 'lies on the floor';
   }
   return `never (${b.x.toFixed(0)}, ${b.y.toFixed(0)}, ${b.z.toFixed(0)})`;

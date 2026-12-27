@@ -54,7 +54,7 @@ class Local {
     });
     /* wear: somebody from cast/locals.js, or a whole look for somebody made up on the way (transit/folk.js) */
     const look = LOOKS[d.wear] || d.wear;
-    this.me = new Resident(look, { ...look.does, sits: d.sits });
+    this.me = new Resident(look, { ...look.does, sits: d.sits, ...(d.holds && { holds: d.holds, grip: d.grip }) });
     this.bones = kit.clips.rest.map((r, i) => {
       const b = new THREE.Bone(),
         p = kit.clips.parent[i];
@@ -98,20 +98,31 @@ class Local {
   job(first) {
     // online everybody must find them in the same place, so nobody walks
     // except on board a train: that is never online (transit/onboard.js)
-    const L = this.all.g.transit ? this.d.does : this.d.does.filter((q) => !q[2]?.to),
+    // whoever strolls does so while you play alone, and is back in their place as soon as a room begins (think)
+    const L = this.roams() ? this.d.does : this.d.does.filter((q) => !q[2]?.to),
       s = this.stage;
-    s.i = first ? Math.floor(Math.random() * L.length) : (s.i + 1) % L.length;
+    s.i = first ? (this.d.strolls ? 0 : Math.floor(Math.random() * L.length)) : (s.i + 1) % L.length;
     const [clip, sec, o = {}] = L[s.i];
     if (o.to) {
       if (first) return this.job();
-      this.trip = o.to;
+      const way = Array.isArray(o.to[0]) ? o.to : [o.to];
+      this.trip = way[0];
+      this.way = way.slice(1);
+      this.face1 = o.face;
+      this.gait = o.walk;
+      this.stoop = 0;
       this.base(o.walk || 'walk_guard');
       s.t = 60;
     } else {
       this.base(clip);
       s.t = (sec || 9) * some(0.8, 1.25);
       if (o.mood) this.idleMood = o.mood;
+      this.stoop = o.stoop || 0;
     }
+  }
+  roams() {
+    const g = this.all.g;
+    return !!g.transit || (!!this.d.strolls && !g.net);
   }
   base(n) {
     if (this.bn === n) return;
@@ -168,6 +179,8 @@ class Local {
     this.mood('shock', 0.9);
   }
   clap(big) {
+    /* somebody in a quiet place is just as glad, without the noise */
+    if (this.d.soft) return this.mood('happy', 2.6);
     const [n, o] =
       big && !this.d.sits ? [pick(['w_clap', 'w_one', 'w_clap']), { t: 2.6 }] : ['w_clap', { t: some(1.3, 2.2) }];
     this.act(n, o);
@@ -247,6 +260,13 @@ class Local {
       }
     }
     // ---- where they are in their round ----
+    if (this.d.strolls && g.net && !this.put) {
+      this.put = 1;
+      this.trip = null;
+      this.pos.set(...D.at);
+      this.yaw = this.home;
+      this.job(true);
+    } else if (!g.net) this.put = 0;
     if (this.trip) this.walk(dt);
     else if (!this.over && (this.stage.t -= dt) <= 0) this.job();
     // ---- balls in the air ----
@@ -311,9 +331,10 @@ class Local {
       dx = x - p.x,
       dz = z - p.z,
       d = Math.hypot(dx, dz);
-    if (d < 0.12) {
+    if (d < 0.12 || (d < 0.4 && this.way?.length)) {
+      if (this.way?.length) return void (this.trip = this.way.shift());
       this.trip = null;
-      this.turnTo = this.d.does[this.stage.i][2].face ?? this.home;
+      this.turnTo = this.face1 ?? this.home;
       this.job();
       return;
     }
@@ -326,12 +347,14 @@ class Local {
             b = k.a.pos.z - p.z;
           return Math.hypot(a, b) < 0.95 && a * dx + b * dz > 0;
         });
-    this.base(busy ? 'idle_guard' : this.d.does[this.stage.i][2].walk || 'walk_guard');
+    this.base(busy ? 'idle_guard' : this.gait || 'walk_guard');
     this.yaw += clamp(angleDiff(this.yaw, go), -3.2 * dt, 3.2 * dt);
     if (busy) return;
     const v = (this.bc[1].speed || 0.9) * (this.d.size || 1) * smooth(1.2, 0.4, off) * Math.min(1, d * 4 + 0.35);
     p.x += Math.sin(this.yaw) * v * dt;
     p.z += Math.cos(this.yaw) * v * dt;
+    if (this.d.strolls)
+      p.y += (this.all.g.phys.ground(p.x, p.y + 0.4, p.z, 0, 'crew') - p.y) * (1 - Math.exp(-12 * dt));
     this.pace = v / ((this.bc[1].speed || 0.9) * (this.d.size || 1));
   }
   /** set the bones. Called less often for people far away */
@@ -376,6 +399,21 @@ class Local {
       q0.setFromEuler(e0.set(this.duck * 0.28, 0, 0));
       b[B.neck].quaternion.premultiply(q0);
       if (!this.d.sits && !this.ride) this.squat(this.duck * 0.09);
+    }
+    /* bending down over something to look at it closely */
+    this.bent = (this.bent || 0) + ((this.stoop || 0) - (this.bent || 0)) * (1 - Math.exp(-2.2 * dt));
+    if (this.bent > 0.01) {
+      q0.setFromEuler(e0.set(this.bent * 0.62, 0, 0));
+      b[B.spine].quaternion.premultiply(q0);
+      q0.setFromEuler(e0.set(this.bent * 0.2, 0, 0));
+      b[B.neck].quaternion.premultiply(q0);
+      this.squat(this.bent * 0.12);
+    }
+    /* to the beat, a little deeper on every second one */
+    if (this.d.nods && !o) {
+      const u = (this.t * 1.75) % 2,
+        k = Math.exp(-((u % 1) * 4)) * (u < 1 ? 0.2 : 0.12);
+      b[B.neck].quaternion.premultiply(q0.setFromEuler(e0.set(k, 0, 0)));
     }
     this.look(dt);
     this.me.follow(this.told());
@@ -495,12 +533,17 @@ export class Locals {
       g.phys.surf[s] = { label: d.label || d.name, mat: 'body', call: true, risk: d.risk || 3.5, shy: true };
       const col = d.window
         ? [{ t: 'cyl', s, c: [0, 1.3 * S, 0.34], r: 0.2, h: 0.3 * S }]
-        : d.sits
+        : d.floor
           ? [
-              { t: 'cyl', s, c: [0, 0.66 * S, 0], r: 0.2, h: 0.6 * S },
-              { t: 'box', s, c: [0, 0.26 * S, 0.32], h: [0.18, 0.26 * S, 0.2], r: [0, 0, 0] },
+              { t: 'cyl', s, c: [0, 0.47 * S, 0], r: 0.19, h: 0.47 * S },
+              { t: 'box', s, c: [0, 0.1 * S, 0.14 * S], h: [0.34 * S, 0.1 * S, 0.2 * S], r: [0, 0, 0] },
             ]
-          : [{ t: 'cyl', s, c: [0, 0.8 * S, d.lean ? 0.12 : 0], r: 0.2, h: 0.82 * S }];
+          : d.sits
+            ? [
+                { t: 'cyl', s, c: [0, 0.66 * S, 0], r: 0.2, h: 0.6 * S },
+                { t: 'box', s, c: [0, 0.26 * S, 0.32], h: [0.18, 0.26 * S, 0.2], r: [0, 0, 0] },
+              ]
+            : [{ t: 'cyl', s, c: [0, 0.8 * S, d.lean ? 0.12 : 0], r: 0.2, h: 0.82 * S }];
       if (d.hat) {
         g.phys.surf[s + '.hat'] = { label: d.hat, call: true, risk: 5.5, size: 0.3 };
         col.push({ t: 'cyl', s, p: s + '.hat', c: [0, (d.sits ? 1.33 : 1.75) * S, 0.02], r: 0.12, h: 0.05 });
@@ -513,6 +556,7 @@ export class Locals {
         pose: () => {
           if (p.away) return null; /* not on this train yet, or not any more */
           at.x = p.pos.x;
+          at.y = p.pos.y;
           at.z = p.pos.z;
           at.yaw = p.yaw;
           return at;
@@ -639,6 +683,9 @@ export class Locals {
 // at: where they stand (x, floor, z)   yaw: which way they face, 0 looks south (+z), a quarter turn is pi/2 and looks east
 // does: their round, [clip, seconds, options]. { to: [x, z], face } walks somewhere first
 // says: hit, near, clap, miss, hello, keep (they pocket your ball), back (and return it). Short, silly, never mean
+// sits: on a chair (at: 0.45 under the seat)   floor: as well, for somebody who sits on the ground with crossed legs (clip 'cross')
+// to can be a list of corners. strolls: walks about in a town too, while you play alone. stoop: 0 to 1 in `does`, bent over something
+// soft: glad without clapping   nods: to the beat   holds, grip: what is in their hands, on top of their own look (body/resident.js)
 // lit: how strong the lamp above them is, for somebody indoors
 // gone: (game) => true while they are not there: not seen, and no ball can hit them
 // returns: surfaces a lost ball can come back from through their hands   minds: something they drive, so it hurts them when you hit it

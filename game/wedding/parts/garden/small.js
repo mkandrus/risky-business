@@ -1,5 +1,6 @@
 // What one finds on stopping: a snail, ladybirds, a trowel and a pair of gloves that somebody will look for, the watering can, a wren at the bath.
 // Butterflies and bees over the flowers. And lighten(): plants far from the player are drawn without their finest leaves
+import { D } from '../../../js/detail.js';
 import { BED, BOX_RIM, KINDS, cos, hypot, piece, shapeOf, sin } from '../../kit/index.js';
 export const surf = {
   can2: { label: 'the watering can', mat: 'tin', call: true, risk: 4 },
@@ -159,6 +160,7 @@ export const life = (L) => {
 };
 /** four times a second: what is far from the player is drawn without the leaves nobody can tell from there. Every place where a kind grows for itself */
 function lighten(L) {
+  const near = D.light ? 0.55 : 1; // a phone goes rough sooner, and leaves out the ground cover far away
   const beds = L.group.getObjectByName('flowers')?.children || [],
     TINY = /^(petal|husk|moss)$/,
     list = beds.map((mesh) => {
@@ -173,8 +175,8 @@ function lighten(L) {
     for (const q of list) {
       const c = q.s.center,
         d = hypot(p.x - c.x, p.y - c.y, p.z - c.z) - q.s.radius;
-      q.mesh.visible = !(d > 18 && TINY.test(q.kind));
-      const n = d < 7 ? q.all : d < 24 || !q.far ? q.far || q.all : Math.floor((q.far * 0.75) / 3) * 3;
+      q.mesh.visible = !(d > 18 * near && TINY.test(q.kind)) && !(D.light && d > 16 && q.tall < 0.2);
+      const n = d < 7 * near ? q.all : d < 24 * near || !q.far ? q.far || q.all : Math.floor((q.far * 0.75) / 3) * 3;
       q.mesh.geometry.setDrawRange(0, n);
     }
   });

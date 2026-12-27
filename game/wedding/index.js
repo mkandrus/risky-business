@@ -3,12 +3,19 @@
 import snow, { walker } from '../snowhouse/index.js';
 import { EDGE, LOW, S } from './plan.js';
 import { locals } from './parts/people.js';
-import { dares, ride, said } from './parts/play.js';
+import { dares, over, ride, said } from './parts/play.js';
 const [old] = snow,
   // what is about snow or winter stays there
   { dares: _d, locals: _l, digs: _g, ride: _r, said: _s, lost: _o, skins: _k, dress: _t, gates, snowlight: _i, ambient: _a, ...same } = old, // prettier-ignore
-  /** one tree stands in the old way from the terrace to the lawn */
-  doors = old.doors.map((d) => (d[0] === 'terrace' && d[2] === 'lawn' ? ['terrace', S([11.6, 8.0]), 'lawn', S([14.2, 8.0])] : d)); // prettier-ignore
+  /** a tree stands in the old way from the terrace to the lawn, and a bed in the one to the wooden gate */
+  WAYS = { 'terrace lawn': [[15.66, 10.8], [19.2, 10.8]], 'gate north': [[3.9, -12.9], [6.3, -9.7]], 'north lawn': [[21.4, -8.1], [23.2, -5.8]], 'lower stairs': [[-0.9, 13.9], [0.8, 13.6]] }, // prettier-ignore
+  doors = old.doors.map((d) => {
+    const w = WAYS[`${d[0]} ${d[2]}`];
+    return w ? [d[0], w[0], d[2], w[1]] : d;
+  }),
+  /** where a ball that comes back is let go: not over the flowers, and not on the dancers */
+  safe = { gate: [3.7, 4.6, -13.9, -12.6], patio: [8.6, 9.8, 12.2, 12.9], terrace: [12, 14.8, 9, 11.6], lower: [-3.4, 0.6, 14.6, 18.4] }, // prettier-ignore
+  rooms = Object.fromEntries(Object.entries(old.rooms).map(([k, r]) => [k, safe[k] ? { ...r, safe: safe[k] } : r]));
 // Not a town of its own but the snow house in another season (`version`): one card in every list, one place for balls, and a small extra price in
 // Adventure. How that works: js/places.js, docs/levels/house.md
 export default [
@@ -55,10 +62,15 @@ export default [
     /** where solid.test.mjs looks for invisible walls from */
     eyes: [1.5, 5],
     doors,
+    rooms,
+    /** where scouts look for a shot from and dares are tried: patio, lawn, walk, drive, street */
+    spots: [[-12.7, -15.4], [-15.4, -12.7], [-10.8, -12.2], [-14, -17.6], [-12.2, -24.3], [-8.1, -29.7], [-17.6, -32.4], [23.8, 4.9], [27, 8.9], [35.4, 6.8], [28.6, 3.0], [29.6, 10.6], [12.9, 10.4], [11, 9.4], [12, -8.2]], // prettier-ignore
+    posts: [[-2.2, 15.6, LOW], [-1.6, 18.2, LOW], [-9.2, 14.3, LOW], [9.3, 12.7, 0], [22.6, 11.4, 0], [28.4, -1.2, 0], [37.8, 16.6, 0], [-18.9, -1.4, 0], [-10.8, 7.8, -1.42], [4.2, -13.6, 0.3]], // prettier-ignore
     locals,
     animals: old.animals,
     dares,
     ride,
+    over,
     said,
     async make() {
       return (await import('./place.js')).make();
