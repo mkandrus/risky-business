@@ -328,7 +328,7 @@ const pots = piece('patio pots', [0, 0, 0], 0, (out) => {
   }
   for (const a of [-1, 1]) out.rod([x + a * 0.44, 0, z + 0.1], [x + a * 0.22, 1.75, z - 0.12], 0.018, { m: 'metal', c: IRON, s: 'ironstand', seg: 5 }); // prettier-ignore
 });
-const mirror = piece('patio mirror', [10.9, 2.35, 5.82], 0, (out) => {
+const mirror = piece('patio mirror', [9.75, 2.5, 5.9], 0, (out) => {
   const O = (t, r, e) => [cos(t) * r, sin(t) * r, e];
   out.lathe([0, 0, 0], [[0, 0], [0.42, 0], [0.42, 0.04], [0, 0.04]], { m: 'metal', c: '#b8d4e4', s: 'mirror', seg: 20, tilt: [0, PI / 2, 0] }); // prettier-ignore
   for (let i = 0; i < 20; i++) {
