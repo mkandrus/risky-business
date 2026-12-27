@@ -24,9 +24,30 @@ import p13 from './p13.js';
 import p14 from './p14.js';
 import p15 from './p15.js';
 import p16 from './p16.js';
-export const CAST = [p01, p02, p03, p04, p05, p06, p07, p08, p09, p10, p11, p12, p13, p14, p15, p16];
+import p17 from './p17.js';
+import p18 from './p18.js';
+import luke from './luke.js';
+import p19 from './p19.js';
+import p20 from './p20.js';
+import p21 from './p21.js';
+import p22 from './p22.js';
+import p23 from './p23.js';
+import p24 from './p24.js';
+import p25 from './p25.js';
+import p26 from './p26.js';
+const byName = (list) => [...list].sort((a, b) => a.name.localeCompare(b.name, 'en'));
+const ANDRUS = [p01, p02, p03, p04, p05, p06, p07, p08, p09, p10, p11, p12, p13, p14, p15, p16],
+  FULLER = [p17, p18, luke, p19, p20, p21],
+  SANFORD = [p22, p23, p24, p25, p26];
+export const CAST = [...ANDRUS, ...FULLER, ...SANFORD];
 /** everybody by name: the order on a screen. Saved games, the net and the street go by id and the order of CAST */
-export const LINE = [...CAST].sort((a, b) => a.name.localeCompare(b.name, 'en'));
+export const LINE = byName(CAST);
+/** family tabs for the character select screen; Lorelie (p10) and Lou (p09) are selectable from each tab */
+export const FAMILIES = [
+  { id: 'andrus', label: 'Andrus', cast: byName(ANDRUS) },
+  { id: 'fuller', label: 'Fuller', cast: byName([...FULLER, p10, p09]) },
+  { id: 'sanford', label: 'Sanford', cast: byName([...SANFORD, p10, p09]) },
+];
 /** the person this save made for itself (mine.js), or null. main.js sets it with every street, the maker when they change */
 export let mine = null;
 export const setMine = (p) => (mine = p);

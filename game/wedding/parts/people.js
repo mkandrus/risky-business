@@ -7,7 +7,6 @@
 //       phone drive cast hand guitar water kick. Sitting: sits: 1 with sit or sittalk, `at` is 0.45 below the seat; floor: 1 with cross, on a quilt
 // What they say: docs/WRITING.md. Whole sentences, about what is here. Nothing about who anybody is outside the game
 import { CAST } from '../../js/cast/index.js';
-import luke from '../../js/cast/luke.js';
 import { cos, sin } from '../../js/sim/dmath.js';
 import { LOW } from '../plan.js';
 const { PI } = Math,
@@ -15,7 +14,7 @@ const { PI } = Math,
   /** a goblet, held by its bowl */
   GOBLET = { holds: [{ hand: 'R', col: '#e8843a', rod: [[0, -0.09, 0.0], [0, -0.09, 0.09]], r: [0.036, 0.044] }, { hand: 'R', col: '#dceff2', rod: [[0, -0.09, -0.09], [0, -0.09, 0.0]], r: [0.007, 0.007] }], grip: { R: 0.75 } }; // prettier-ignore
 export function guest(id, o) {
-  const p = [...CAST, luke].find((q) => q.id === id);
+  const p = CAST.find((q) => q.id === id);
   if (!p) throw new Error('nobody in the cast is called ' + id);
   return {
     id: 'guest-' + id,

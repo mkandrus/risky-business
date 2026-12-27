@@ -1092,6 +1092,7 @@ export const ROSTER = {
         loseLine: 'It is the ice. It is always the ice.',
         wedding: {
           localId: 'guest-luke',
+          fallbackLocalId: 'guest-p13',
           at: [7.98, 0, 10.35],
           name: 'Cousin Luke',
           title: 'Patio Beat Jam',
