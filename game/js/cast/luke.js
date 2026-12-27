@@ -28,7 +28,7 @@ export default {
       blush: 0.55,
       lashes: 0.45,
       wing: 0,
-      beard: { style: 'sideburns', color: '#b8733c' },
+      beard: { style: 'sideburns' },
       brow: '#a8844c',
     },
     hair: { style: 'backflow', color: '#cfa65e', color2: '#edd294', tip: '#e0bc78' },

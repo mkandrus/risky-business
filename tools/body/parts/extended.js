@@ -3,11 +3,11 @@
 import { box, cord, egg, frame, loft, mirror, shell, smax, smin, smooth, union } from '../sdf.js';
 import { ARM } from '../../../game/js/anim/skeleton.js';
 import { flesh } from './skin.js';
-import { bare, headLight } from './head.js';
+import { bare } from './head.js';
 import { clear } from './make.js';
 import { neckHole, neckline, trunk } from './tops.js';
 import { trousers } from './bottoms.js';
-import { cut } from './hair.js';
+import { cut, lock } from './hair.js';
 import { duoTops } from './duo.js';
 
 const oxfordSolid = duoTops.find((q) => q.name === 'oxford').solid;
@@ -53,11 +53,7 @@ const tankTrunk = trunk([
     if (y > 1.22) d = smax(d, neckHole(x, z), 0.003);
     return d;
   },
-  tankTrim = (x, y, z) =>
-    Math.min(
-      Math.abs(scoopCut(x, y, z) * 0.055) - 0.007,
-      Math.abs(armCut(x, y, z)) - 0.0065,
-    );
+  tankTrim = (x, y, z) => Math.min(Math.abs(scoopCut(x, y, z) * 0.055) - 0.007, Math.abs(armCut(x, y, z)) - 0.0065);
 
 export const extendedTops = [
   {
@@ -260,20 +256,14 @@ const EX = 0.0405,
     Math.min(slens(x, Y, z), smin(smin(srim(x, Y, z), sarm(x, Y, z), 0.002), snose(x, Y, z), 0.002)),
   );
 
-// ---- beard-sideburns: prominent curved sideburns running from temple/cap down in front of the ears onto the cheek (Luke)
+// ---- beard-sideburns: short and narrow, from the hair under the band down the front of the ear (Luke). It is lit like the hair, so that the
+// two are one
 const sideburnZone = (x, y, z) => {
-  const X = Math.abs(x),
-    // starts neat at the temple and curves smoothly forward onto the lower cheek
-    fwd = 0.048 + 0.024 * smooth(1.47, 1.405, y),
-    back = 0.004 + 0.012 * smooth(1.42, 1.385, y);
-  return Math.max(
-    0.056 - X, // leaves front cheeks, mouth, and chin clean
-    X - 0.114,
-    y - 1.525, // connects seamlessly up under the cap/hairline
-    1.385 - y,
-    back - z,
-    z - fwd,
-  );
+  const k = smooth(1.5, 1.432, y),
+    mid = 0.022 + 0.004 * k,
+    half = 0.0155 - 0.006 * k;
+  // the lower end runs down a little towards the ear
+  return Math.max(0.056 - Math.abs(x), Math.abs(z - mid) - half, y - 1.522, 1.43 + 0.5 * (z - 0.02) - y);
 };
 
 export const extendedFace = [
@@ -304,17 +294,17 @@ export const extendedFace = [
     name: 'beard-sideburns',
     f: (x, y, z) => {
       const s = bare(x, y, z);
-      return smax(smax(s - 0.0052, sideburnZone(x, y, z), 0.0045), -s - 0.004, 0.001);
+      return smax(smax(s - 0.0048, sideburnZone(x, y, z), 0.004), -s - 0.004, 0.001);
     },
     box: [
-      [-0.12, 1.365, -0.01],
-      [0.12, 1.535, 0.095],
+      [-0.12, 1.42, -0.01],
+      [0.12, 1.535, 0.06],
     ],
-    cell: 0.0022,
-    tris: 750,
-    aoMin: 0.7,
-    nf: headLight,
-    mixN: () => 0.6,
+    cell: 0.002,
+    tris: 400,
+    aoMin: 0.94,
+    nf: egg([0, 1.47, -0.01], [0.125, 0.15, 0.14]),
+    mixN: () => 0.5,
     bind: { kind: 'head' },
   },
 ];
@@ -342,11 +332,7 @@ const shirtFrontZ = (x, y) => {
       // deep enough on the back (-0.014) to sit flush against both oxford and thinner chore-in without floating
       zFront = zf + (y > 1.208 ? 0.009 : 0.006),
       zBack = zf - 0.015;
-    return smax(
-      Math.max(Math.abs(x) - w, y - 1.248, 0.905 - y),
-      Math.max(z - zFront, zBack - z),
-      0.0022,
-    );
+    return smax(Math.max(Math.abs(x) - w, y - 1.248, 0.905 - y), Math.max(z - zFront, zBack - z), 0.0022);
   },
   // scattered floral dots along the tie (colored pink/white for Harry, set to main color for Robert's solid tie)
   tieFlowers = [
@@ -421,240 +407,332 @@ export const extendedExtras = [
   },
 ];
 
-// ---- pixie: short platinum-blonde pixie cut with side-swept feathery bangs and tapered nape (Kat)
-const pixie = cut('pixie', {
-  nape: true,
-  edge: [
-    [-180, 1.385],
-    [-155, 1.385],
-    [-130, 1.405],
-    [-112, 1.448],
-    [-98, 1.472],
-    [-86, 1.468],
-    [-76, 1.442],
-    [-64, 1.456],
-    [-48, 1.498],
-    [-32, 1.505],
-    [-16, 1.512],
-    [0, 1.518],
-    [18, 1.535],
-    [34, 1.522],
-    [50, 1.498],
-    [64, 1.458],
-    [76, 1.442],
-    [86, 1.468],
-    [98, 1.472],
-    [112, 1.448],
-    [130, 1.405],
-    [155, 1.385],
-    [180, 1.385],
+// ---- pixie: a cropped platinum pixie (Kat). Flat and close at the sides and the nape; on the crown separate pointed strands, and a long
+// fringe swept from the parting on their left over to the right, every strand ending in a point with forehead between them
+const wisp = (lon, lat, end, w = 0.012) => [
+    [lon, lat, 0.005, w * 0.8, 0.006],
+    [lon + (end[0] - lon) * 0.5, lat + (end[1] - lat) * 0.5, 0.009, w, 0.007],
+    [end[0], end[1], end[2] ?? 0.01, 0.001, 0.002],
   ],
-  lift: (e, y) => 0.006 + 0.014 * smooth(0, 0.03, e) + 0.02 * smooth(1.52, 1.61, y),
-  join: 0.0038,
-  lock: { ridge: 0.16, n: 14 },
-  locks: [
-    // sweeping side-parted bangs across the forehead from left (+x) to right (-x)
+  pixieLocks = [
+    // the fringe, the shortest strand first
     [
-      [34, 68, 0.022, 0.02, 0.012],
-      [12, 50, 0.034, 0.028, 0.015],
-      [-14, 34, 0.034, 0.026, 0.013],
-      [-38, 16, 0.028, 0.002, 0.003],
+      [34, 60, 0.012, 0.012, 0.008],
+      [19, 45, 0.021, 0.016, 0.009],
+      [1, 33, 0.021, 0.012, 0.008],
+      [-18, 17, 0.022, 0.001, 0.002],
     ],
     [
-      [26, 72, 0.022, 0.02, 0.012],
-      [-2, 54, 0.036, 0.028, 0.015],
-      [-28, 36, 0.034, 0.024, 0.013],
-      [-52, 14, 0.026, 0.002, 0.003],
+      [31, 66, 0.013, 0.015, 0.009],
+      [6, 50, 0.025, 0.022, 0.011],
+      [-22, 31, 0.025, 0.017, 0.01],
+      [-42, 2, 0.023, 0.001, 0.002],
     ],
     [
-      [10, 74, 0.02, 0.018, 0.011],
-      [-22, 54, 0.034, 0.026, 0.014],
-      [-46, 30, 0.03, 0.022, 0.012],
-      [-62, 4, 0.024, 0.002, 0.003],
+      [26, 72, 0.013, 0.016, 0.009],
+      [-8, 57, 0.028, 0.024, 0.012],
+      [-38, 35, 0.027, 0.019, 0.011],
+      [-58, -6, 0.022, 0.001, 0.002],
     ],
-    // softer shorter sweep on the parted left side
     [
-      [42, 64, 0.02, 0.018, 0.011],
-      [54, 40, 0.03, 0.024, 0.013],
-      [62, 16, 0.026, 0.018, 0.01],
-      [66, -2, 0.02, 0.002, 0.003],
+      [8, 77, 0.013, 0.015, 0.009],
+      [-32, 58, 0.025, 0.021, 0.011],
+      [-59, 32, 0.022, 0.017, 0.0095],
+      [-70, -3, 0.016, 0.001, 0.002],
     ],
-    // wispy tapered sides tucking around ears
-    ...[1, -1].map((s) => [
-      [s * 72, 46, 0.016, 0.018, 0.01],
-      [s * 80, 22, 0.022, 0.018, 0.01],
-      [s * 82, 2, 0.018, 0.012, 0.008],
-      [s * 80, -10, 0.014, 0.002, 0.003],
+    // the short side of the parting
+    [
+      [40, 64, 0.012, 0.015, 0.009],
+      [50, 47, 0.02, 0.021, 0.0105],
+      [60, 28, 0.018, 0.015, 0.009],
+      [62, 6, 0.016, 0.001, 0.002],
+    ],
+    // from the crown down over each side: long flat pieces, their points at different heights
+    ...[1, -1].flatMap((s) => [
+      [
+        [s * 74, 62, 0.01, 0.015, 0.008],
+        [s * 78, 44, 0.014, 0.02, 0.009],
+        [s * 84, 26, 0.012, 0.013, 0.008],
+        [s * 86, 8 + s * 3, 0.013, 0.001, 0.002],
+      ],
+      [
+        [s * 100, 60, 0.01, 0.015, 0.008],
+        [s * 106, 42, 0.015, 0.021, 0.0095],
+        [s * 114, 24, 0.013, 0.014, 0.008],
+        [s * 120, 7 - s * 3, 0.016, 0.001, 0.002],
+      ],
+      [
+        [s * 138, 58, 0.01, 0.016, 0.008],
+        [s * 142, 38, 0.017, 0.022, 0.01],
+        [s * 150, 18, 0.015, 0.015, 0.009],
+        [s * 154, -1 + s * 3, 0.018, 0.001, 0.002],
+      ],
     ]),
-    // neat rounded back tapering into nape
-    ...[1, -1].map((s) => [
-      [s * 114, 46, 0.018, 0.022, 0.012],
-      [s * 124, 18, 0.028, 0.026, 0.013],
-      [s * 134, -6, 0.022, 0.016, 0.01],
-      [s * 138, -22, 0.016, 0.002, 0.003],
+    [
+      [178, 54, 0.01, 0.016, 0.008],
+      [180, 34, 0.018, 0.022, 0.01],
+      [178, 14, 0.015, 0.015, 0.009],
+      [175, -7, 0.018, 0.001, 0.002],
+    ],
+    // in front of each ear, over it and behind it, all lying flat
+    ...[1, -1].flatMap((s) => [
+      wisp(s * 72, 30, [s * 75, -10, 0.007]),
+      wisp(s * 88, 34, [s * 100, 6, 0.012], 0.015),
+      wisp(s * 112, 26, [s * 120, -10, 0.011], 0.017),
+      wisp(s * 134, 14, [s * 139, -26, 0.01], 0.017),
     ]),
-    ...[0.038, -0.038].map((x) => [
-      [x, 1.53, -0.126, 0.032, 0.012, 1],
-      [x * 1.02, 1.46, -0.128, 0.032, 0.014, 1],
-      [x * 0.85, 1.4, -0.106, 0.022, 0.01, 1],
-      [x * 0.9, 1.365, -0.092, 0.002, 0.003, 1],
+    // the nape
+    ...[0.032, -0.03].map((x) => [
+      [x, 1.5, -0.13, 0.018, 0.005, 1],
+      [x * 0.95, 1.43, -0.113, 0.019, 0.007, 1],
+      [x * 0.75, 1.372, -0.072, 0.001, 0.002, 1],
     ]),
   ],
-  top: [
+  pixieTop = [
+    // the crown: strands that part from each other and lift off at the tips
     [
-      [155, 66, 0.02, 0.024, 0.013],
-      [96, 80, 0.036, 0.036, 0.018],
-      [36, 70, 0.04, 0.034, 0.016],
-      [8, 52, 0.03, 0.003, 0.004],
+      [178, 64, 0.01, 0.014, 0.009],
+      [120, 84, 0.022, 0.022, 0.012],
+      [44, 74, 0.032, 0.017, 0.01],
+      [32, 58, 0.047, 0.001, 0.002],
     ],
     [
-      [-155, 66, 0.02, 0.024, 0.013],
-      [-92, 78, 0.038, 0.036, 0.018],
-      [-28, 66, 0.04, 0.034, 0.016],
-      [-18, 44, 0.028, 0.003, 0.004],
+      [-150, 70, 0.01, 0.014, 0.009],
+      [-60, 84, 0.024, 0.022, 0.012],
+      [-16, 70, 0.036, 0.017, 0.01],
+      [-22, 54, 0.05, 0.001, 0.002],
+    ],
+    [
+      [-140, 58, 0.01, 0.014, 0.009],
+      [-92, 68, 0.021, 0.021, 0.011],
+      [-60, 58, 0.03, 0.016, 0.01],
+      [-58, 42, 0.043, 0.001, 0.002],
+    ],
+    [
+      [140, 60, 0.01, 0.014, 0.009],
+      [92, 66, 0.019, 0.02, 0.011],
+      [66, 56, 0.026, 0.015, 0.01],
+      [66, 40, 0.037, 0.001, 0.002],
+    ],
+    [
+      [90, 82, 0.01, 0.014, 0.009],
+      [150, 66, 0.022, 0.021, 0.011],
+      [158, 46, 0.026, 0.016, 0.01],
+      [156, 27, 0.034, 0.001, 0.002],
+    ],
+    [
+      [-60, 86, 0.01, 0.014, 0.009],
+      [-168, 68, 0.024, 0.021, 0.011],
+      [-170, 46, 0.026, 0.017, 0.01],
+      [-168, 24, 0.034, 0.001, 0.002],
+    ],
+    [
+      [-96, 74, 0.01, 0.014, 0.009],
+      [-124, 58, 0.021, 0.02, 0.011],
+      [-130, 38, 0.022, 0.015, 0.009],
+      [-128, 20, 0.031, 0.001, 0.002],
+    ],
+    [
+      [96, 70, 0.01, 0.014, 0.009],
+      [118, 54, 0.019, 0.019, 0.01],
+      [122, 36, 0.02, 0.014, 0.009],
+      [120, 19, 0.029, 0.001, 0.002],
     ],
   ],
-  shine: [
-    [0, 0.2, 0.65, 0.35],
-    [1, 0.2, 0.65, 0.35],
-  ],
+  pixieHair = union(
+    0,
+    ...pixieLocks.slice(0, 12).map((p) => lock(p, { ridge: 0.3, n: 14 })),
+    ...pixieTop.map((p) => lock(p, { ridge: 0.3, n: 14 })),
+  ),
+  pixie = cut('pixie', {
+    nape: true,
+    edge: [
+      [-180, 1.392],
+      [-155, 1.392],
+      [-130, 1.415],
+      [-112, 1.452],
+      [-98, 1.476],
+      [-86, 1.472],
+      [-77, 1.455],
+      [-66, 1.468],
+      [-54, 1.512],
+      [-40, 1.542],
+      [-16, 1.556],
+      [10, 1.562],
+      [30, 1.56],
+      [46, 1.542],
+      [56, 1.51],
+      [66, 1.468],
+      [77, 1.455],
+      [86, 1.472],
+      [98, 1.476],
+      [112, 1.452],
+      [130, 1.415],
+      [155, 1.392],
+      [180, 1.392],
+    ],
+    lift: (e, y) => 0.0045 + 0.004 * smooth(0, 0.03, e) + 0.007 * smooth(1.53, 1.6, y),
+    join: 0.0015,
+    melt: 0.0015,
+    lock: { ridge: 0.3, n: 14 },
+    tris: 3400,
+    flat: 0.4,
+    locks: pixieLocks,
+    top: pixieTop,
+    shine: [
+      [1, 0.2, 0.7, 0.3],
+      [2, 0.2, 0.7, 0.3],
+    ],
+  });
+// between the strands on the crown the darker roots show. A hat hides them with the rest of the crown
+pixie.areas.push({ id: 'crownroot', f: (x, y, z) => Math.max(0.0018 - pixieHair(x, y, z), 1.592 - y) });
+
+// ---- shortcrop: short back and sides, close to the skin, the top left a little longer: flat, square at the corners and
+// brushed up at the front (Jon). The temples and the hair over the ears are the area 'root', for a touch of grey
+const cropTop = (x, y, z) => {
+    // round from above, square from the front
+    const r = Math.hypot(x / 0.1055, (z + 0.014) / 0.1175);
+    return ((r ** 4 + Math.abs((y - 1.53) / 0.099) ** 4) ** 0.25 - 1) * 0.09;
+  },
+  // where the short sides run into the top, without a step
+  cropLine = (z) => 1.55 - 0.2 * Math.max(0, -0.02 - z),
+  shortcrop = cut('shortcrop', {
+    nape: false,
+    edge: [
+      [-180, 1.412],
+      [-150, 1.418],
+      [-125, 1.442],
+      [-108, 1.472],
+      [-94, 1.482],
+      [-84, 1.474],
+      [-77, 1.45],
+      [-70, 1.45],
+      [-62, 1.488],
+      [-55, 1.528],
+      [-47, 1.556],
+      [-38, 1.567],
+      [-20, 1.561],
+      [0, 1.558],
+      [20, 1.561],
+      [38, 1.567],
+      [47, 1.556],
+      [55, 1.528],
+      [62, 1.488],
+      [70, 1.45],
+      [77, 1.45],
+      [84, 1.474],
+      [94, 1.482],
+      [108, 1.472],
+      [125, 1.442],
+      [150, 1.418],
+      [180, 1.412],
+    ],
+    lift: (e, y, x, z) => 0.0035 + 0.005 * smooth(-0.01, 0.035, y - cropLine(z)),
+    bell: (x, y, z) => cropTop(x, y, z) + 0.012 * smooth(0.04, 0, y - cropLine(z)),
+    join: 0.003,
+    melt: 0.008,
+    lock: { ridge: 0.16, n: 12 },
+    locks: [],
+    top: [
+      // the front, brushed up and over to one side
+      [
+        [30, 45, 0.004, 0.017, 0.009],
+        [24, 53, 0.022, 0.022, 0.011],
+        [16, 62, 0.027, 0.018, 0.01],
+        [4, 73, 0.016, 0.002, 0.003],
+      ],
+      [
+        [6, 44, 0.004, 0.017, 0.009],
+        [0, 53, 0.024, 0.022, 0.011],
+        [-12, 63, 0.024, 0.018, 0.01],
+        [-30, 73, 0.016, 0.002, 0.003],
+      ],
+      [
+        [-20, 45, 0.004, 0.016, 0.009],
+        [-25, 53, 0.02, 0.02, 0.011],
+        [-38, 61, 0.026, 0.016, 0.01],
+        [-58, 68, 0.02, 0.002, 0.003],
+      ],
+    ],
+  });
+shortcrop.areas.unshift({
+  id: 'root',
+  f: (x, y, z) => Math.max(y - 1.542 - 0.25 * z + 1.3 * Math.max(0, -0.012 - z), z - 0.075, -0.062 - z),
 });
 
-// ---- shortcrop: neat modern short crop with tapered sides, clean nape, and slightly brushed-up top (Jon)
-const shortcrop = cut('shortcrop', {
-  nape: false,
-  edge: [
-    [-180, 1.415],
-    [-150, 1.42],
-    [-125, 1.445],
-    [-108, 1.485],
-    [-92, 1.5],
-    [-76, 1.472],
-    [-64, 1.488],
-    [-52, 1.525],
-    [-34, 1.545],
-    [-16, 1.552],
-    [0, 1.555],
-    [16, 1.552],
-    [34, 1.545],
-    [52, 1.525],
-    [64, 1.488],
-    [76, 1.472],
-    [92, 1.5],
-    [108, 1.485],
-    [125, 1.445],
-    [150, 1.42],
-    [180, 1.415],
-  ],
-  lift: (e, y) => 0.005 + 0.009 * smooth(0, 0.03, e) + 0.018 * smooth(1.54, 1.62, y),
-  join: 0.004,
-  lock: { ridge: 0.14, n: 12 },
-  locks: [
-    // subtle brushed-up front quiff swept gently from left to right
-    [
-      [26, 62, 0.02, 0.016, 0.011],
-      [6, 56, 0.028, 0.022, 0.014],
-      [-18, 52, 0.026, 0.018, 0.012],
-      [-36, 46, 0.02, 0.002, 0.003],
+// ---- backflow: made to be worn under a cap (Luke). It lies flat where the band sits, comes out from under it all the way round, runs behind
+// the ear and falls in soft waves to the nape
+const wave = (lon, out, [dl, low, flick], w = 0.024) => {
+    // the band sits lower at the back
+    const b = lon > 120 ? 4 : 0;
+    return [
+      [lon, 22 - b, -0.005, w * 0.8, 0.005],
+      [lon + 2, 8 - b, 0.0005 - b * 0.0005, w, 0.007],
+      [lon + 5, -8 - b, 0.0145 + out, w * 1.1, 0.012],
+      [lon + 7, -25 - b, 0.012 + out, w, 0.0125],
+      [lon + 8 + dl * 0.4, low + 9, flick * 0.62, w * 0.72, 0.011],
+      [lon + 10 + dl, low, flick, 0.003, 0.004],
+    ];
+  },
+  backflow = cut('backflow', {
+    nape: true,
+    edge: [
+      [-180, 1.362],
+      [-150, 1.366],
+      [-125, 1.392],
+      [-111, 1.436],
+      [-100, 1.468],
+      [-90, 1.474],
+      [-82, 1.466],
+      [-74, 1.468],
+      [-66, 1.492],
+      [-56, 1.516],
+      [-40, 1.54],
+      [0, 1.548],
+      [40, 1.54],
+      [56, 1.516],
+      [66, 1.492],
+      [74, 1.468],
+      [82, 1.466],
+      [90, 1.474],
+      [100, 1.468],
+      [111, 1.436],
+      [125, 1.392],
+      [150, 1.366],
+      [180, 1.362],
     ],
-    [
-      [16, 68, 0.02, 0.018, 0.011],
-      [-8, 62, 0.028, 0.022, 0.013],
-      [-30, 56, 0.024, 0.016, 0.011],
-      [-46, 44, 0.018, 0.002, 0.003],
+    lift: (e, y) => 0.0045 - 0.0025 * smooth(1.5, 1.514, y) + 0.014 * smooth(1.565, 1.61, y),
+    join: 0.004,
+    lock: { ridge: 0.16, n: 14 },
+    locks: [
+      ...[1, -1].flatMap((s) =>
+        [
+          wave(108, 0, [-5, -44, 0.04], 0.02),
+          wave(127, 0.003, [-7, -54, 0.062], 0.025),
+          wave(149, 0.004, [6, -51, 0.067], 0.028),
+        ].map((L) => L.map(([a, ...r]) => [s * a, ...r])),
+      ),
+      wave(172, 0.004, [-8, -55, 0.075], 0.03),
     ],
-    [
-      [34, 58, 0.018, 0.016, 0.01],
-      [44, 46, 0.022, 0.016, 0.01],
-      [54, 34, 0.018, 0.002, 0.003],
+    top: [
+      [
+        [150, 62, 0.012, 0.02, 0.01],
+        [90, 74, 0.022, 0.028, 0.013],
+        [25, 64, 0.024, 0.024, 0.012],
+        [0, 48, 0.018, 0.003, 0.004],
+      ],
+      [
+        [-150, 62, 0.012, 0.02, 0.01],
+        [-90, 74, 0.022, 0.028, 0.013],
+        [-25, 64, 0.024, 0.024, 0.012],
+        [0, 48, 0.018, 0.003, 0.004],
+      ],
     ],
-  ],
-  top: [
-    [
-      [145, 68, 0.018, 0.02, 0.012],
-      [84, 80, 0.03, 0.03, 0.016],
-      [22, 70, 0.032, 0.026, 0.015],
-      [-8, 54, 0.024, 0.003, 0.004],
+    shine: [
+      [1, 0.3, 0.75, 0.3],
+      [4, 0.3, 0.75, 0.3],
     ],
-    [
-      [-145, 68, 0.018, 0.02, 0.012],
-      [-84, 78, 0.03, 0.03, 0.016],
-      [-26, 66, 0.03, 0.024, 0.014],
-      [-34, 48, 0.022, 0.003, 0.004],
-    ],
-  ],
-  shine: [
-    [0, 0.25, 0.65, 0.3],
-    [1, 0.25, 0.65, 0.3],
-  ],
-});
-
-// ---- backflow: wavy hair pushed behind the ears and flowing out the back of a cap, leaving ears & sideburns clear (Luke)
-const backflow = cut('backflow', {
-  nape: true,
-  edge: [
-    [-180, 1.365],
-    [-150, 1.37],
-    [-125, 1.395],
-    [-108, 1.445],
-    [-95, 1.495],
-    [-76, 1.505],
-    [-58, 1.525],
-    [-34, 1.54],
-    [0, 1.545],
-    [34, 1.54],
-    [58, 1.525],
-    [76, 1.505],
-    [95, 1.495],
-    [108, 1.445],
-    [125, 1.395],
-    [150, 1.37],
-    [180, 1.365],
-  ],
-  lift: (e, y) => 0.006 + 0.012 * smooth(0, 0.03, e) + 0.012 * smooth(1.52, 1.6, y),
-  join: 0.004,
-  lock: { ridge: 0.16, n: 14 },
-  locks: [
-    // wavy locks strictly BEHIND the ears, flaring out cleanly from under a cap
-    ...[1, -1].map((s) => [
-      [s * 108, 34, 0.018, 0.022, 0.012],
-      [s * 114, 10, 0.03, 0.028, 0.015],
-      [s * 122, -16, 0.034, 0.026, 0.014],
-      [s * 128, -36, 0.03, 0.003, 0.004],
-    ]),
-    ...[1, -1].map((s) => [
-      [s * 126, 36, 0.02, 0.024, 0.013],
-      [s * 134, 8, 0.034, 0.032, 0.016],
-      [s * 142, -18, 0.038, 0.03, 0.015],
-      [s * 148, -40, 0.032, 0.003, 0.004],
-    ]),
-    // full wavy curls sticking out the back and flaring slightly behind the neck
-    ...[0.085, 0.042, 0, -0.042, -0.085].map((x, idx) => [
-      [x, 1.515, -0.122, 0.032, 0.014, 1],
-      [x * 1.15, 1.445, -0.145 - (idx % 2) * 0.008, 0.036, 0.018, 1],
-      [x * 1.24, 1.38, -0.158 + (idx % 2) * 0.01, 0.034, 0.016, 1],
-      [x * 1.18, 1.328, -0.146, 0.004, 0.005, 1],
-    ]),
-  ],
-  top: [
-    [
-      [150, 62, 0.018, 0.02, 0.012],
-      [90, 74, 0.028, 0.028, 0.014],
-      [25, 64, 0.028, 0.024, 0.013],
-      [0, 48, 0.02, 0.003, 0.004],
-    ],
-    [
-      [-150, 62, 0.018, 0.02, 0.012],
-      [-90, 74, 0.028, 0.028, 0.014],
-      [-25, 64, 0.028, 0.024, 0.013],
-      [0, 48, 0.02, 0.003, 0.004],
-    ],
-  ],
-  shine: [
-    [0, 0.2, 0.65, 0.35],
-    [1, 0.2, 0.65, 0.35],
-  ],
-});
+  });
 
 export const extendedHair = [pixie, shortcrop, backflow];
 void ARM;

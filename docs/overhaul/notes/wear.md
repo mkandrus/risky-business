@@ -14,6 +14,8 @@ One person is one file, `game/js/cast/pNN.js`. This work owns `hair`, `body` (no
 - `tools/body/parts/jackets.js`: every jacket worn open, made with the shirt inside it. `outfit()` makes up to four pieces, so each edge is a real edge: `name`, `name-in`, `name-co`, `name-bits`. List the last three under `more` in `wardrobe.js`
 - `tops.js`, `bottoms.js`, `shoes.js`, `extras.js`, `hair.js` (`cut` for short hair, `mane` for long)
 - Drawings: `game/js/body/prints.js`. The horse, the number nine and the badge are our own. Keep it so: no team's logo or lettering
+- A hat leaves out every hair area whose name starts with `crown`. `crownroot` (only `pixie`) is painted in `hair.root`, like `root`
+- `backflow` is made for the cap: flat where the band sits, thicker only below it. `beard-sideburns` has the hair's own light and, without a colour of its own, the hair's colour
 - Long hair has to know the shirt under it: `thick: 'name of the top'` in `mane()`. Change somebody's top and their hair must be baked again
 
 ## Other proportions

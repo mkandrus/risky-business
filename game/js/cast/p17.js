@@ -31,7 +31,7 @@ export default {
       brow: '#8b7355',
     },
     hair: { style: 'pixie', color: '#efe5c8', color2: '#fffaf0', root: '#cbb992' },
-    body: { skin: '#f0b894', height: 1.68, weight: -0.08, shoulders: -0.05 },
+    body: { skin: '#f0b894', height: 1.74, weight: -0.08, shoulders: -0.05 },
     wear: {
       hat: null,
       top: { id: 'short', colors: { main: '#1c5368', trim: '#174658' }, print: 'none' },

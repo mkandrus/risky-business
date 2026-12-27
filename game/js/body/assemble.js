@@ -277,7 +277,7 @@ export function assemble(S, given) {
               ? h2
               : a === 'mid'
                 ? half
-                : a === 'root'
+                : a === 'root' || a === 'crownroot'
                   ? rgb(look.hair.root || look.hair.color)
                   : (dyed && dyed[a]) || h1,
       k = a === 'tie' ? 0 : t;
@@ -296,7 +296,7 @@ export function assemble(S, given) {
         squash?.(P, i);
         form(P, i);
       },
-      drop: hat && get(hat.piece)?.meta?.press?.crown !== false && ((p, i) => p.parts[p.A[i]] === 'crown'),
+      drop: hat && get(hat.piece)?.meta?.press?.crown !== false && ((p, i) => p.parts[p.A[i]].startsWith('crown')),
     });
   for (const e of extra) if (e.hair) for (const n of e.pieces) tress.add(get(n), strand);
   return {

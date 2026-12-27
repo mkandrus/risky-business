@@ -29,7 +29,7 @@ export default {
       wing: 0,
       brow: '#5a493d',
     },
-    hair: { style: 'shortcrop', color: '#5a4a3f', color2: '#8c8076' },
+    hair: { style: 'shortcrop', color: '#5a4a3f', color2: '#8c8076', root: '#7b6e64' },
     body: { skin: '#f2b89b', height: 1.86, weight: 0.3, shoulders: 1.2, neck: 0.35 },
     wear: {
       hat: null,
