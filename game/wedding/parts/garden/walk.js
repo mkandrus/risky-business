@@ -29,4 +29,8 @@ const fence = piece('garden walk fence', [0, 0, 0], 0, (out) => {
   clump(out, 'salvia', [15.15, -9.65], [0.2, 0.12], 4, o);
   label(out, 'aster', [14.45, 0.04, -9.5], 0);
 });
-export const items = [wall, fence];
+/** boards left over from the fence, leaning at the wall behind the open gate: nobody can squeeze in between the two and get stuck */
+const spare = piece('garden spare boards', [6.45, 0, -8.27], 0, (out) => {
+  for (let i = 0; i < 6; i++) out.box([-0.7 + i * 0.28, 0.86 - (i % 3) * 0.05, 0], [0.26, 1.5 - (i % 3) * 0.1, 0.1], { m: 'wall', c: ['#a4abb6', '#98a0ac', '#adb4c0'][i % 3], s: 'boards', pitch: -0.03 }); // prettier-ignore
+}, { surf: 'boards' }); // prettier-ignore
+export const items = [wall, fence, spare];

@@ -145,10 +145,10 @@ export const locals = [
     mood: 'happy',
     nods: 1,
     does: [
-      ['rail', 11],
-      ['idle_guard', 8],
+      ['idle_guard', 10],
+      ['rail', 7],
       ['hand', 4.8],
-      ['rail', 9],
+      ['listen', 9],
       ['w_one', 4.2, { mood: 'joy' }],
       ['listen', 6],
     ],
@@ -173,8 +173,8 @@ export const locals = [
     },
   }),
   guest('p13', {
-    at: [13.75, 0, 13.35],
-    yaw: -1.9,
+    at: [13.9, 0, 13.1],
+    yaw: -1.5,
     mood: 'joy',
     does: [
       ['w_dance', 9],
@@ -195,8 +195,8 @@ export const locals = [
     },
   }),
   guest('p15', {
-    at: [12.35, 0, 13.7],
-    yaw: 1.7,
+    at: [12.5, 0, 13.75],
+    yaw: 0.3 + PI,
     mood: 'happy',
     does: [
       ['w_groove', 8],
@@ -217,8 +217,8 @@ export const locals = [
     },
   }),
   guest('p12', {
-    at: [11.3, 0, 7.15],
-    yaw: 0.5,
+    at: [11.15, 0, 13.0],
+    yaw: 1.7,
     mood: 'happy',
     does: [
       ['w_groove', 9],
@@ -228,7 +228,7 @@ export const locals = [
     ],
     says: {
       hello: [
-        'If you stand right here you get the bass off the wall as well. Put your hand on it, you can feel it.',
+        'If you stand right here you get the bass off the post as well. Put your hand on it, you can feel it.',
         'I’ve been watching the candles in that chandelier for ages. Nobody’s hit one yet.',
       ],
       hit: ['Ow. No, it’s good, I’m awake.'],
@@ -450,7 +450,7 @@ export const locals = [
   }),
   // ---------- in front, on the steps
   guest('p05', {
-    at: [0.98, 1.22 - SEAT, -10.28],
+    at: [0.98, 1.22 - SEAT, -10.41],
     yaw: PI - 0.12,
     sits: 1,
     mood: 'smirk',

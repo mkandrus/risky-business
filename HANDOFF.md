@@ -2,6 +2,13 @@
 
 Written 22 December 2026. Everything here is on this computer, in this folder. **Read `CLOTHES.md` as well**: it holds the research and reasoning behind the clothes.
 
+## The wedding is finished: people, play, the owner's walk (26 December 2026, branch `wedding-people`)
+Everybody of the cast is there, and Cousin Luke plays the music. Sixteen dares, gentle ways to lose a ball. **Read the last section of `docs/levels/wedding.md`.**
+- **From the owner's five notes:** the bed at the front door lies at the house and the gate is free; a grass walk with beds on both sides leads round the house, the arbour is its gateway; the old tree stands behind the rock, the fire right beside it; playset and tent 5 m further from the stairs
+- **Checked:** solid, call, engines, gates, fares, freeplay, names, secrets, shots, dares, losses, characters, dogs, level (FALL, HOLE, PINCH 0). In the browser: the ways walked by script, everybody hit once, a ball lost and brought back in the juice, a bed and next door, who is missing when Lorelie, Mckane or Tristan is played. The snow house is unchanged
+- **Not checked:** a phone, two real pages with Lorelie walking when a room begins (only simulated), a whole match there
+- **Next:** at the far end of the street a quarter of all balls are lost if nobody catches. If somebody plays Tom or Lorelie, a ball still comes back "from Tom"
+
 ## Tandrus Day is a version of the snow house (26 December 2026, branch `wedding-version`)
 One card in the bag, Freeplay and the room, with a button for each season. 15 coins on top of the snow house in Adventure. Doors and the van work from both and lead back to where you came from, online too. The house inside has a summer version. **Read "Two seasons" in `docs/levels/house.md`.**
 - **Checked:** gates (extended), fares, freeplay, net, call, engines, solid, names, saves, room, modes; in the browser alone and with two pages in one room
