@@ -192,7 +192,6 @@ function over(b, v, th, h, dy) {
   F.grav = b.grav;
   F.drag = b.drag;
   F.bite = b.bite || 0;
-  F.sSpin = b.sSpin;
   F.x = F.y = F.z = F.vz = F.wx = F.wy = 0;
   F.vx = cos(th) * v;
   F.vy = sin(th) * v;

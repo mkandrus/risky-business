@@ -49,7 +49,7 @@ export default {
     },
   },
   moves: 'springy',
-  stats: { arm: 5, aim: 4, hands: 5, speed: 8, jump: 8, spin: 6 },
+  stats: { arm: 5, aim: 4, hands: 5, speed: 8, jump: 8 },
   sig: 'ghost',
   colour: '#f0569a',
 };

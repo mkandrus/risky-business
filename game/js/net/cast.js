@@ -5,7 +5,7 @@
 //   [{ id, stats: { arm, aim, hands, speed, jump, spin }, sig, look: { body: { height } }, ... }]
 import { setPlayer, SIGS } from '../sim/signature.js';
 import { clean, person } from '../cast/mine.js';
-const STATS = ['arm', 'aim', 'hands', 'speed', 'jump', 'spin'];
+const STATS = ['arm', 'aim', 'hands', 'speed', 'jump'];
 let list = [];
 export function use(l) {
   list = [...l];

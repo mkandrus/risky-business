@@ -1145,7 +1145,7 @@ part('stats', () => {
   console.log('\n-- stats: 6 is the ordinary game, 1 and 10 you can feel');
   ok(
     '6 changes nothing',
-    ['arm', 'fine', 'fill', 'reach', 'timing', 'speed', 'jump', 'air', 'spin'].every((n) => stat(6, n) === 1),
+    ['arm', 'fine', 'fill', 'reach', 'timing', 'speed', 'jump', 'air'].every((n) => stat(6, n) === 1),
   );
   const row = (n, f, unit, d = 2) => {
       const v = [1, 6, 10].map((q) => f({ [n]: q }));
@@ -1167,19 +1167,6 @@ part('stats', () => {
     0,
   );
   ok('aim forgives a late release', up(aim) && aim[2] / aim[1] < 1.5, pc(aim));
-  const spin = row(
-    'spin',
-    (st) =>
-      game({ stats: st, arm: 0, aim: { x: 3, y: 2.4, z: -7 }, wind: 40, ticks: 400 }).ev.filter(
-        (e) => e.type === 'hit',
-      )[2]?.e.x ?? 0,
-    'm to the side at the third bounce',
-  );
-  ok(
-    'spin bends it',
-    Math.abs(spin[2] - spin[0]) > 0.3,
-    `${(Math.abs(spin[2] - spin[0]) * 100).toFixed(0)} cm between 1 and 10`,
-  );
 });
 part('hand', () => {
   console.log('\n-- where the ball leaves the hand');

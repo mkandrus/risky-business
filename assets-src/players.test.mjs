@@ -154,7 +154,7 @@ export function plans(town, who, call, tries = 400, luck = 0) {
   const { ph, place, spots } = town,
     P = person(who),
     ball = combine(
-      { sArm: P.stats.arm, sAim: P.stats.aim, sSpin: P.stats.spin, sigOn: 0 },
+      { sArm: P.stats.arm, sAim: P.stats.aim, sigOn: 0 },
       { r: 0.045, e: 0.88, ex: 0.6 },
     ),
     all = [];

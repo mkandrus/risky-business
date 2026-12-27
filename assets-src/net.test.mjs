@@ -659,7 +659,7 @@ async function lending() {
   ok('the host starts alone: it begins when somebody comes', begun && !over && N.wrong === 0, `${nr().mode} ${nr().n.length}`); // prettier-ignore
   // ---------- several people at one computer ----------
   // the host's computer has three, the next one two, the last one is alone
-  const MINE = carry({ name: 'Zoë "x" <b>', sig: 'zip', skin: '#965338', stats: { arm: 9, aim: 3, hands: 5, speed: 9, jump: 4, spin: 6 } }), // prettier-ignore
+  const MINE = carry({ name: 'Zoë "x" <b>', sig: 'zip', skin: '#965338', stats: { arm: 9, aim: 3, hands: 5, speed: 9, jump: 4 } }), // prettier-ignore
     made = find(MINE);
   const extra = (n, k) => ({
     name: `Extra ${n}${k}`,
@@ -727,7 +727,7 @@ async function lending() {
   );
   ok(
     'and a stranger cannot make a cheat of them',
-    known(MINE) === MINE && carry(JSON.parse(MINE.slice(3))) === MINE && !known('me') && !known('me:') && !known('me:{') && !known('me:[]x') && !known('me:' + ' '.repeat(3000)) && Object.values(find('me:{"stats":{"arm":1e9,"aim":99,"hands":10,"speed":10,"jump":10,"spin":10},"sig":"x"}').stats).reduce((a, b) => a + b, 0) <= 36, // prettier-ignore
+    known(MINE) === MINE && carry(JSON.parse(MINE.slice(3))) === MINE && !known('me') && !known('me:') && !known('me:{') && !known('me:[]x') && !known('me:' + ' '.repeat(3000)) && Object.values(find('me:{"stats":{"arm":1e9,"aim":99,"hands":10,"speed":10,"jump":10},"sig":"x"}').stats).reduce((a, b) => a + b, 0) <= 30, // prettier-ignore
   );
   // whoever misses gets the letter, not their neighbour
   await go(Z, () => zs().phase === 'copy' && !zs().wait, 120); // only who copies can get one
@@ -1426,7 +1426,7 @@ async function play() {
           return (
             known(c.id) !== c.id ||
             p.sArm !== c.stats.arm ||
-            p.sSpin !== c.stats.spin ||
+            p.sJump !== c.stats.jump ||
             p.tall !== heightOf(c) ||
             SIGS[p.sig].id !== c.sig
           );

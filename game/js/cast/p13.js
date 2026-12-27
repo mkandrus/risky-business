@@ -49,7 +49,7 @@ export default {
     },
   },
   moves: 'springy',
-  stats: { arm: 7, aim: 7, hands: 6, speed: 6, jump: 4, spin: 6 },
+  stats: { arm: 7, aim: 7, hands: 6, speed: 6, jump: 4 },
   sig: 'portal',
   colour: '#8a4fe0',
 };

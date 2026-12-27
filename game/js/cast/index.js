@@ -43,7 +43,6 @@ export const STATS = [
   ['hands', 'Hands'],
   ['speed', 'Speed'],
   ['jump', 'Jump'],
-  ['spin', 'Spin'],
 ];
 export const SIGS = {
   swap: 'Swap',

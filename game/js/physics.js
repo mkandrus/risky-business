@@ -93,7 +93,7 @@ function pull(b) {
     own = b.r / (b.big ?? 1), // a giant flies like the ball it was
     big = own / BALL_R, // a bigger ball meets more air
     k = B.drag * (b.drag ?? 1) * big * big * hypot(b.vx, b.vy, b.vz),
-    c = B.curve * (b.curve ?? 1) * stat(b.sSpin ?? 6, 'spin') * big * 0.065;
+    c = B.curve * (b.curve ?? 1) * big * 0.065;
   P.x = -k * b.vx + c * (b.wy * b.vz - b.wz * b.vy);
   P.y = -B.gravity * (b.grav ?? 1) - k * b.vy + c * (b.wz * b.vx - b.wx * b.vz);
   P.z = -k * b.vz + c * (b.wx * b.vy - b.wy * b.vx);
