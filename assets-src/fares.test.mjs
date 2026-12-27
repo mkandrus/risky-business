@@ -2,7 +2,17 @@
 import assert from 'node:assert/strict';
 import { fresh, clean } from '../game/js/saves.js';
 import { PLACES, TOWNS } from '../game/js/places.js';
-import { opened, isOpen, fareOf, openTown, within, FARE, HOME } from '../game/js/fares.js';
+import {
+  opened,
+  isOpen,
+  fareOf,
+  openTown,
+  within,
+  FARE,
+  HOME,
+  isReachable,
+  isStamped,
+} from '../game/js/fares.js';
 const s = fresh();
 assert.deepEqual(opened(s), [HOME]);
 assert(
@@ -24,11 +34,19 @@ assert(pays > FARE.bangkok, `dares in ${HOME} pay ${pays}`);
 const old = { ...fresh(), at: 'perugia', balls: [{ state: 'left', wait: { at: 'snowhouse' }, story: { places: {} } }] };
 assert.deepEqual(opened(old).sort(), ['perugia', 'snowhouse', HOME].sort());
 assert(!isOpen(old, 'bangkok') && isOpen({ ...fresh(), free: true }, 'bangkok'));
+/* braided trajectory: only Bangkok and The Alley are reachable to buy at the start */
+assert(isReachable(fresh(), 'bangkok') && isReachable(fresh(), 'alley'), 'tier 1 reachable from start');
+assert(!isReachable(fresh(), 'mexico') && !isReachable(fresh(), 'perugia'), 'tier 2 locked until tier 1 stamped');
+assert(!openTown({ ...fresh(), coins: 200 }, 'mexico'), 'cannot skip ahead before stamping parent');
+const stamped = { ...fresh(), coins: 200, adv: { towns: { bangkok: { boss: { done: true } } } } };
+assert(isStamped(stamped, 'bangkok') && isReachable(stamped, 'mexico') && openTown(stamped, 'mexico'));
 /* another season of the snow house: 15 coins on top of it, once, and never without it */
 const w = { ...fresh(), coins: 40 };
 assert(!TOWNS.includes('wedding') && fareOf('wedding') === 15 && fareOf('summerhouse') === 0);
 assert(!isOpen(w, 'wedding') && !openTown(w, 'wedding') && w.coins === 40, 'not without the snow house');
 w.coins = 66;
+assert(!isReachable(w, 'snowhouse') && !openTown(w, 'snowhouse'), 'snowhouse waits until orem is stamped');
+w.adv = { towns: { orem: { boss: { done: true } } } };
 assert(openTown(w, 'snowhouse') && w.coins === 16 && !isOpen(w, 'wedding') && !isOpen(w, 'summerhouse'));
 assert.equal(within(w, 14), 'wedding');
 assert.equal(within({ ...fresh(), coins: 16 }, 14), undefined, 'nobody offers it before the house itself');
