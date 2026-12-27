@@ -17,7 +17,6 @@ export const HUES = {
   path: '#d4c6b6', // the concrete of the patio
   road: '#8d8a8c',
   kerb: '#dcd6ca',
-  gravel: '#c5b49c',
   flag: '#b9b2a6',
 };
 const H = HUES,
@@ -40,12 +39,14 @@ const ROUND = S([-10.5, -28]),
   ],
   DEEP = S([[-16.2, 0], [-11.7, 0], [-11.7, 4], [3.64, 4], [3.64, 4.3], [5, 4.3], [12.6, 4.3], [12.6, 16.84], [-16.2, 16.84]]), // prettier-ignore
   FRONT = box(-6.2, 6.02, -13.9, -5.96),
+  /** the grass walk beside the house, from the wooden gate to under the arbour */
   NORTH = S([
-    [15.3, -6.9],
-    [16.9, -5.9],
-    [16.0, -4.5],
-    [5.55, -4.5],
-    [5.55, -6.9],
+    [6.02, -7.88],
+    [15.48, -7.88],
+    [17.72, -5.6],
+    [11.6, -5.6],
+    [11.6, -4.5],
+    [6.02, -4.5],
   ]);
 const beds = Object.values(BEDS);
 /** all shapes of a list minus all rings */
@@ -70,7 +71,7 @@ const level = one('level', (out) => {
   lay(out, less([WALK[0], ...less([WALK[1]], WALK[0])], ...STREET), flat, { ...green, c: H.kerb });
   lay(out, [STREET[0], ...less([STREET[1]], STREET[0])], flat, { ...green, c: H.road });
   lay(out, [DRIVE], flat, { ...green, c: H.slab });
-  lay(out, less([NORTH], ...HOUSE), flat, { ...green, c: H.gravel });
+  lay(out, less([NORTH], ...HOUSE, ...beds), flat, { ...green, c: H.grass });
   const line = (a, b, w = 0.02) => lay(out, [band(S([a, b]), w)], flat, { m: 'mark', s: null, c: H.joint });
   for (const x of [-9.4]) line([x, -14.4], [x, -5.05]);
   for (const z of [-11.4, -8.2]) line([-12.3, z], [-6.5, z]);

@@ -2,7 +2,7 @@
 // that day. Flowers, roses and everything in the beds: parts/garden.js, parts/lower.js, parts/front.js
 import { piece } from '../../js/rip/cities/kit/build.js';
 import { conifer, foot, shrub, tree } from '../kit/trees.js';
-import { DARK, MAPLE, S, ground } from '../plan.js';
+import { BED, DARK, MAPLE, S, ground } from '../plan.js';
 const on = (x, z, d = 0) => [S(x), ground(S(x), S(z)) + d, S(z)],
   /** a tree or a group. Leaves overhead don't stop anybody: place.js lets people through them */
   one = (id, draw, o) => piece('plant ' + id, [0, 0, 0], 0, draw, { surf: 'leaves', cell: 'plant ' + id, ...o });
@@ -25,7 +25,7 @@ const patio = one('patio', (out) => {
 });
 const lawn = one('lawn', (out) => {
   // beside the arbour, with a mottled trunk; two more in the long bed; one at the top of the ramp
-  tree(out, on(15.9, -4.6), {
+  tree(out, [20.9, 0, -6.5], {
     h: 14.5,
     w: 8,
     clear: 4.6,
@@ -59,13 +59,12 @@ const lawn = one('lawn', (out) => {
     seed: 14,
   });
   tree(out, on(13.3, 16.0), { h: 9, w: 5.2, clear: 3.5, n: 7, r: 0.17, bark: '#a99a86', color: '#5d8c40', seed: 21 });
-  // the old one by the rock leans in over the lawn: thin feathery layers
-  tree(out, on(29.7, 15.75), { h: 9.6, w: 8.6, clear: 3.8, n: 10, stems: 3, r: 0.27, lean: [-1.9, -1.7], flat: 1, bark: '#a08c78', color: '#94b352', color2: '#b3c96c', share: 0.45, seed: 7, dab: 0.42, s: 'locust' }); // prettier-ignore
+  // the old one behind the rock leans in over it and over the lawn: thin feathery layers
+  tree(out, [41.55, 0, 21.65], { h: 9.6, w: 8.6, clear: 3.8, n: 10, stems: 3, r: 0.27, lean: [-1.7, -1.3], flat: 1, bark: '#a08c78', color: '#94b352', color2: '#b3c96c', share: 0.45, seed: 7, dab: 0.42, s: 'locust' }); // prettier-ignore
   conifer(out, on(33.6, 18.6), [4.4, 12.5], { seed: 4 });
-  shrub(out, on(11.25, -5.12), [1.1, 1.3, 0.95], '#4f7d3e', { seed: 2 });
 });
 const north = one('north', (out) => {
-  for (let i = 0; i < 7; i++) conifer(out, on(4.6 + i * 1.35, -7.38), [1.05, 1.9 + (i % 2) * 0.35], { seed: i + 30, color: '#7fae5c' });
+  for (const [i, x] of [9.0, 10.6, 12.2, 13.8, 15.2].entries()) conifer(out, [x, BED, -10.0], [0.9, 1.85 + (i % 2) * 0.35], { seed: i + 30, color: '#7fae5c' }); // prettier-ignore
 });
 const low = one('low', (out) => {
   tree(out, on(-3.35, 8.6), { h: 9.6, w: 7.8, clear: 3.0, n: 12, r: 0.2, bark: '#8f7d6b', color: '#86bb3c', color2: '#a9cf52', share: 0.4, seed: 6, lean: [-0.5, 0.7], s: 'acer' }); // prettier-ignore
@@ -94,7 +93,7 @@ const front = one('front', (out) => {
     color2: '#c6df74',
     seed: 18,
   });
-  tree(out, on(4.5, -10.93), {
+  tree(out, [6.75, ground(6.75, -14.6), -14.6], {
     h: 7,
     w: 4.2,
     clear: 2.9,
@@ -107,7 +106,13 @@ const front = one('front', (out) => {
     seed: 19,
   });
   conifer(out, on(-3.3, -12.8), [3.2, 8.6], { seed: 5, color: '#8fc06a', color2: '#b4d67f', share: 0.35 }); // the front lies in the shade of the house: lighter than they are
-  conifer(out, on(4.95, -8.55), [1.3, 2.7], { seed: 6, color: '#9cc872', color2: '#bddb88', share: 0.35 });
+  foot(out, 6.75, ground(6.75, -14.6), -14.6, 0.7);
+  conifer(out, [6.85, ground(6.85, -13.2), -13.2], [1.1, 2.3], {
+    seed: 6,
+    color: '#9cc872',
+    color2: '#bddb88',
+    share: 0.35,
+  });
   for (const [x, z, w, h, c, s] of [[-5.25, -8.2, 1.5, 2.1, '#86bd55', 1], [-5.3, -13.6, 1.7, 1.8, '#93c65a', 2], [-3.85, -8.36, 1.2, 1.5, '#a9cf62', 3], [-2.7, -8.32, 1.1, 1.3, '#7fb65a', 4], [-1.62, -8.3, 1.2, 1.6, '#9acb5c', 5], [-1.9, -9.6, 1.1, 0.85, '#76ad52', 6]]) shrub(out, on(x, z, -0.04), [w, h, w * 0.9], c, { seed: s + 60 }); // prettier-ignore
   shrub(out, [S(-11.45), S(0.55), S(-5.6)], [0.8, 0.9, 0.8], '#5d8b44', { seed: 71 });
 });

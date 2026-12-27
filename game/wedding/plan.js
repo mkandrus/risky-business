@@ -35,8 +35,8 @@ export const LOW = S(G.LOW), // -2.29: the lower yard
   GATE = S([31.3, 5.05]),
   /** the big rock that people jump off: middle, and its size */
   ROCK = { at: S([27.9, 13.85]), size: S([3.1, 3.2]) },
-  /** the arbour in the corner between house and fence: middle, width, depth, height */
-  ARBOUR = { at: S([14.6, -4.6]), w: S(1.75), d: S(1.8), h: S(2.3) },
+  /** the arbour: the gateway from the lawn into the grass walk beside the house. You go through it along x. Middle, width, depth, height */
+  ARBOUR = { at: [17.2, -8.3], w: S(1.75), d: S(1.8), h: S(2.3) },
   /** stone steps from the patio garden down to the lower yard: x of the top and the foot, z of the middle, width */
   STAIRS = { top: S(2.35), foot: S(0.12), z: S(10.05), w: S(1.02) },
   /** the grassy ramp beside the patio: foot, top, and from which z on */
@@ -51,7 +51,7 @@ export const LOW = S(G.LOW), // -2.29: the lower yard
 export const FREE = {
   patio: [9.9, 15.9, 7.5, 13.5],
   lawn: [22.5, 29.5, 4.5, 11.5],
-  lower: [-19.2, -13, 13.6, 19.8],
+  lower: [-4, 1.4, 14, 19.8], // between the stairs and the swings
   drive: [-16, -9.5, -18.5, -10],
 };
 /** flower beds: rings of corners [x, z]. Mulch and edging are there. y is ground(x, z) + BED, the two boxes are higher */
@@ -147,10 +147,14 @@ const PLOTS = {
       [0.5, 9.3],
     ],
   ),
-  // the front: between path and porch, round the birch, and along the fence by the door
+  // the front: between path and porch, round the birch, and under the window by the door
   porch: plot([[-0.95, -9.2], [-0.9, -7.6], [-5.95, -7.6], [-5.95, -11.2]], [[-4.6, -10.85], [-2.95, -10.2], [-1.6, -9.72]]), // prettier-ignore
   birch: plot([[2.4, -13.75], [-0.9, -13.75]], [[-1.1, -12.9], [-0.4, -12.1], [0.7, -11.6], [1.9, -11.75], [2.7, -12.6]]), // prettier-ignore
-  door: plot([[1.75, -9.4], [1.75, -7.5], [5.35, -7.5], [5.55, -9.5], [5.5, -10.7], [4.9, -11.6]], [[3.7, -11.9], [2.9, -11.1], [2.2, -10.4]]), // prettier-ignore
+  // flush against the house under the window: the lawn beside it is open as far as the wooden gate
+  door: plot([[1.78, -8.0], [1.78, -6.03], [4.0, -6.03]], [[4.05, -6.75], [3.85, -7.45], [3.2, -7.95], [2.4, -8.2]]), // prettier-ignore
+  // the grass walk beside the house: shade plants along its wall, little conifers and flowers along the fence. 2.1 m of grass between them
+  shady: plot([[11.55, -4.58], [6.1, -4.58]], [[6.35, -5.2], [7.6, -5.33], [9.2, -5.18], [10.6, -5.33], [11.4, -5.1]]), // prettier-ignore
+  row: plot([[6.0, -7.8], [11.6, -7.8]], [[11.4, -7.1], [10, -6.93], [8.4, -7.05], [7, -6.93], [6.2, -7.2]]), // prettier-ignore
 };
 const only = (k) => Object.fromEntries(Object.entries(PLOTS).map(([n, p]) => [n, p[k]]));
 /** the whole ring of each, and only its free side from one end to the other */
@@ -167,8 +171,11 @@ export function ground(X, Z) {
     z = Z / SIZE;
   let y = 0;
   const e = 1e-4; // on a border the deeper side counts, or a slope would end in the air
-  if (x > -6.2 && x < 6.02 && z > -13.9 && z < -5.97) y = G.lie(x, z, []);
-  else if (x > -16.2 - e && x < 12.62 && z > -e && z < 16.84 + e) {
+  if (x > -6.2 && x < 6.02 && z > -13.9 && z < -5.97) {
+    // down to the wooden gate in one easy slope, not in a step
+    const t = min(1, max(0, (x - 3.9) / 2.05));
+    y = G.lie(x, z, []) * (1 - t * t * (3 - 2 * t));
+  } else if (x > -16.2 - e && x < 12.62 && z > -e && z < 16.84 + e) {
     if (x > 1 && z > G.side(x) - 0.2) y = G.hill(x);
     else if (inn(G.FLOOR, x, z)) y = 0;
     else if (inn(G.GARDEN, x, z)) y = -0.05;

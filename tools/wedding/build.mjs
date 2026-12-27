@@ -24,7 +24,9 @@ function goes(s, p) {
   if (PARTY.has(s)) return p[0] > 5 && p[1] < 3; // the porch keeps its table and chairs, the lower yard its ping-pong
   if (s === 'bench') return p[0] > 12;
   if (s === 'sign') return p[2] < -9; // red, white and green flags
-  if (s === 'misc') return inn(p, [-1.1, 0.3, -5.8, -5.1]); // a tree nailed together from slats
+  if (s === 'misc') return inn(p, [-1.1, 0.3, -5.8, -5.1]) || inn(p, [6.8, 13, -7.8, -6.9]); // a tree nailed together from slats, and the trunks of the firs
+  if (s === 'rocks') return inn(p, [28.6, 29.4, 15, 15.8]); // a black stone in front of the big rock
+  if (s === 'lamp') return inn(p, [1.6, 1.9, -9.4, -9]); // it stood in the big pot by the steps: that has flowers in it now
   if (s === 'bath') return true; // the garden has its own, with two bowls and water: parts/garden/roses.js
   if (s === 'planter') return inn(p, [0.7, 1.75, -10.4, -8.9]); // presents, and a pot with a snowman in it
   return false;
@@ -34,6 +36,15 @@ const P = new Place(d);
 {
   const set = P.take([7.25, 11.72, -0.05, 1.05, 4.55, 8.42], { cards: false, mat: (k, c) => k !== 'snow' && c.join() !== '42,37,32', solid: (c) => /^(sofa|fire)$/.test(c.s) }); // prettier-ignore
   P.fire = set;
+}
+// ---------- the arbour: only its timber. The bare vine goes. And the swings with the play tower and the slide
+{
+  const box = [12.9, 16.3, -0.1, 3.4, -6.2, -3.0],
+    timber = /^(181,167,146|156,144,126|109,94,82|120,103,90|98,85,74|87,75,66)$/,
+    vine = /^(149,121,106|167,136,119|142,118,105|161,134,119)$/;
+  P.arbour = P.take(box, { cards: false, mat: (k, c) => k === 'wood' && timber.test(c.join()), solid: (c) => c.s === 'pergola' && c.t === 'box' }); // prettier-ignore
+  P.take(box, { cards: false, mat: (k, c) => k === 'matte' && vine.test(c.join()), solid: (c) => c.s === 'pergola' });
+  P.play = P.take([-5.1, 0.6, -1.85, 2.1, 10, 14.5], { cards: false, mat: (k, c) => k !== 'snow' && !/^1[1-5]\d,1[2-5]\d,1[3-5]\d$/.test(c.join()), solid: (c) => /^(swing|slide)$/.test(c.s) }); // prettier-ignore
 }
 const before = { ...d, col: P.col, more: P.more },
   phys = new Physics(before, {});
@@ -113,6 +124,7 @@ for (const [k, g] of Object.entries(P.g)) {
       k === 'leaf' ||
       twig ||
       core ||
+      (k === 'glow' && inn(p, [1.6, 1.9, -9.4, -9])) ||
       (!s && q.lo[1] > 10.8 && !k.startsWith('far:')) ||
       (s && goes(s, p))
     )
@@ -166,7 +178,9 @@ const melt = (c) => {
 };
 P.col = P.col.map(melt).filter(Boolean);
 P.more = P.more.map(melt).filter(Boolean);
-P.put(P.fire, [16.1, 0, 6.7]); // right beside the big rock, with 0.9 m between them to climb it
+P.put(P.fire, [16.32, 0, 6.7]); // right beside the big rock, with 0.65 m between them to climb it
+P.put(P.arbour, [-1.859, 0, -1.548]); // its middle at (17.2, -8.3): ARBOUR in game/wedding/plan.js
+P.put(P.play, [-5 / K, 0, 0]); // 5 metres away from the stairs
 // ---------- the file
 const out = P.file();
 for (const m of Object.values(out.mesh)) delete m.uv1; // the picture of baked light had snow in it

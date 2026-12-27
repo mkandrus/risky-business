@@ -47,7 +47,7 @@ export const surf = {
   porchvine: named('the vine on the porch', 'cloth', 3),
   climbrose: named('the climbing rose', 'cloth', 4),
   hanging: named('the hanging basket', 'wood', 4),
-  frontpot: named('a flower pot', 'stone', 3),
+  frontpot: named('a porch pot', 'stone', 3),
   ribbon: named('the bunch of ribbons', 'cloth', 4),
   bike: named('a bike', 'metal', 3),
   garland: named('the paper garland', 'cloth', 3),
@@ -245,7 +245,6 @@ const box = (out, x, z, r, seed, base = low(x, z)) => {
 const boxwoods = bush('boxwood', (out) => {
   box(out, -3.55, -12.45, 0.38, 3);
   box(out, -1.65, -12.9, 0.27, 4);
-  box(out, 3.0, -13.45, 0.34, 5);
   box(out, -1.2, -16.9, 0.3, 6);
   box(out, 3.25, -17.6, 0.38, 7);
 }, 'boxwood'); // prettier-ignore
@@ -332,140 +331,133 @@ const birch = bush('birch bed', (out) => {
   );
 });
 
-// ---------------------------------------------------------------- along the fence by the door
+// ---------------------------------------------------------------- under the window by the door: high at the wall, low in front
 const pinkHydrangea = bush('pink hydrangea', (out) => {
-  const [x, z] = [3.55, -11.0],
+  const [x, z] = [3.25, -9.15],
     y = low(x, z);
-  shrub(out, [x, y, z], [1.5, 1.35, 1.3], '#649a4a', { seed: 14 });
-  blooms(out, 'mophead', [x, y, z], [1.6, 1.4, 1.4], 20, { seed: 12, colors: ['#ee7fb0', '#f4a0c4', '#dc8fd8'] });
-  const [a, b] = [6.55, -12.6];
-  shrub(out, [a, low(a, b), b], [1.3, 1.7, 1.5], '#9ab85a', { color2: '#bdd27e', share: 0.35, seed: 15 });
-  blooms(out, 'star', [a, low(a, b), b], [1.35, 1.75, 1.55], 34, { seed: 13, colors: ['#ffc8dc', '#f7a8c4'] });
+  shrub(out, [x, y, z], [1.5, 1.4, 1.2], '#8cc460', { seed: 14 });
+  blooms(out, 'mophead', [x, y, z], [1.6, 1.45, 1.3], 20, { seed: 12, colors: ['#ee7fb0', '#f4a0c4', '#dc8fd8'] });
+  const [a, b] = [4.75, -8.85];
+  shrub(out, [a, low(a, b), b], [1.1, 1.75, 1.0], '#b2d268', { color2: '#cfe08c', share: 0.35, seed: 15 });
+  blooms(out, 'star', [a, low(a, b), b], [1.15, 1.8, 1.05], 30, { seed: 13, colors: ['#ffc8dc', '#f7a8c4'] });
 });
 const door = bush('door bed', (out) => {
-  band(
-    out,
-    'salvia',
+  for (const [kind, path, w, n, o] of [
     [
-      [6.9, -14.0],
-      [6.8, -13.3],
+      'salvia',
+      [
+        [4.1, -8.6],
+        [4.05, -9.1],
+      ],
+      0.35,
+      9,
+      { seed: 2 },
     ],
-    0.5,
-    9,
-    { seed: 2 },
-  );
-  band(
-    out,
-    'coneflower',
     [
-      [5.5, -12.5],
-      [5.9, -13.5],
+      'coneflower',
+      [
+        [3.95, -9.75],
+        [4.6, -9.65],
+      ],
+      0.5,
+      8,
+      { seed: 8, colors: ['#e58ab0', '#d8689c'] },
     ],
-    0.6,
-    6,
-    { seed: 8, colors: ['#e58ab0', '#d8689c'] },
-  );
-  band(
-    out,
-    'daylily',
     [
-      [4.35, -11.95],
-      [4.8, -12.9],
+      'daylily',
+      [
+        [2.75, -9.95],
+        [3.5, -10.15],
+      ],
+      0.5,
+      6,
+      { seed: 9, colors: ['#f6c23a', '#f08a2a'] },
     ],
-    0.6,
-    5,
-    { seed: 9, colors: ['#f6c23a', '#f08a2a'] },
-  );
-  band(
-    out,
-    'hosta',
     [
-      [5.3, -14.9],
-      [6.3, -15.3],
+      'hosta',
+      [
+        [5.05, -9.4],
+        [5.0, -9.8],
+      ],
+      0.4,
+      6,
+      { seed: 10 },
     ],
-    0.7,
-    3.5,
-    { seed: 10 },
-  );
-  band(
-    out,
-    'fern',
     [
-      [4.5, -14.4],
-      [4.8, -15.3],
+      'fern',
+      [
+        [2.65, -8.6],
+        [2.65, -9.3],
+      ],
+      0.4,
+      6,
+      { seed: 11 },
     ],
-    0.55,
-    4,
-    { seed: 11 },
-  );
-  band(
-    out,
-    'lavender',
     [
-      [2.8, -12.45],
-      [3.0, -12.9],
+      'geranium',
+      [
+        [3.6, -10.55],
+        [4.2, -10.35],
+      ],
+      0.35,
+      10,
+      { seed: 13, colors: ['#e0342c'] },
     ],
-    0.3,
-    6,
-    { seed: 12, k: 0.7, colors: ['#6f86e0'] },
-  );
-  band(
-    out,
-    'geranium',
     [
-      [3.45, -14.0],
-      [4.0, -14.45],
+      'aster',
+      [
+        [4.45, -10.15],
+        [4.9, -10.0],
+      ],
+      0.35,
+      8,
+      { seed: 14 },
     ],
-    0.45,
-    8,
-    { seed: 13, colors: ['#e0342c'] },
-  );
-  band(
-    out,
-    'aster',
     [
-      [3.7, -12.3],
-      [3.8, -13.0],
+      'grass',
+      [
+        [2.65, -10.55],
+        [2.8, -10.6],
+      ],
+      0.3,
+      8,
+      { seed: 15 },
     ],
-    0.4,
-    7,
-    { seed: 14 },
-  );
-  band(
-    out,
-    'grass',
     [
-      [7.1, -11.0],
-      [7.15, -11.7],
+      'lavender',
+      [
+        [3.05, -10.75],
+        [3.3, -10.75],
+      ],
+      0.25,
+      9,
+      { seed: 12, k: 0.7, colors: ['#6f86e0'] },
     ],
-    0.4,
-    6,
-    { seed: 15 },
-  );
-  band(
-    out,
-    'cushion',
     [
-      [3.1, -13.95],
-      [3.2, -14.15],
+      'cushion',
+      [
+        [4.45, -10.5],
+        [5.1, -9.95],
+      ],
+      0.2,
+      14,
+      { seed: 16 },
     ],
-    0.3,
-    10,
-    { seed: 16 },
-  );
+  ])
+    band(out, kind, path, w, n, o);
+  // the big blue pot at the foot of the steps
+  const [x, y, z] = [2.67, 1.2, -12.15];
+  for (let i = 0; i < 5; i++) flower(out, 'geranium', [x + sin(i * 1.257) * 0.28, y, z + cos(i * 1.257) * 0.28], { k: 1.3, color: i % 2 ? '#e0342c' : '#f0608a', yaw: i }); // prettier-ignore
+  flower(out, 'daylily', [x, y, z], { k: 0.9, color: '#f6c23a' });
+  for (let i = 0; i < 6; i++) flower(out, 'cushion', [x + sin(i * 1.05 + 0.5) * 0.46, y - 0.02, z + cos(i * 1.05 + 0.5) * 0.46], { k: 0.8, color: '#fff2f6', yaw: i }); // prettier-ignore
 });
 /** low green all over the beds, so that hardly any bare earth shows */
 const cover = bush('ground cover', (out) => {
   drift(out, 'cover', BEDS.porch, 3.2, { seed: 21 });
   drift(out, 'cover', BEDS.door, 4, { seed: 22, k: 1.1 });
   drift(out, 'cover', BEDS.birch, 3.5, { seed: 23 });
-  // more height and more greens at the back by the fence
-  const at = (x, z, w, h, c, c2, seed) =>
-    shrub(out, [x, low(x, z), z], [w, h, w * 0.9], c, { color2: c2, share: 0.35, seed });
-  at(6.75, -14.0, 1.0, 1.5, '#7fae4c', '#a8c866', 31);
-  at(5.9, -11.0, 1.2, 1.15, '#a9c75e', '#c8da86', 32);
-  at(4.6, -15.55, 0.8, 0.7, '#88b552', '#aacb6c', 33);
-  blooms(out, 'star', [6.75, low(6.75, -14.0), -14.0], [1.05, 1.55, 0.95], 26, { seed: 34, colors: ['#fffdf6'] });
+  drift(out, 'cover', BEDS.shady, 4, { seed: 24 });
+  drift(out, 'cover', BEDS.row, 3.5, { seed: 25 });
 });
 
 // ---------------------------------------------------------------- pots, the porch

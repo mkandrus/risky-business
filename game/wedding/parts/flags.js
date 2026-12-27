@@ -53,14 +53,14 @@ const pole = (out, [x, y, z]) => out.rod([x, 0, z], [x, y + 0.08, z], 0.04, { m:
 const lawn = piece('flags lawn', [0, 0, 0], 0, (out) => {
   const east = [41.4, 4.5, 6.0],
     // in the old leaning tree by the jumping rock
-    locust = [39.3, 5.0, 20.6];
+    locust = [40.6, 5.0, 20.9];
   pole(out, east);
   const lines = [
     [TM, [35.4, 5.0, 1.8], 0.8],
     [TD, east, 0.9],
-    [TM, [21.5, 4.7, -6.0], 0.45],
+    [TM, [20.9, 4.7, -6.5], 0.45],
     [[30.4, 5.0, -1.3], [18.0, 4.8, 21.6], 0.8],
-    [[35.4, 4.9, 1.8], [40.0, 4.8, 21.3], 0.65],
+    [[35.4, 4.9, 1.8], [40.9, 4.8, 20.9], 0.65],
   ];
   lines.forEach(([a, b, s], i) => {
     flags(out, a, b, s, i + 1);

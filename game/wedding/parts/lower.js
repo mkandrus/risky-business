@@ -71,7 +71,7 @@ export const surf = {
 };
 
 // ---------------------------------------------------------------- the tent
-const C = [-10.25, 16.2], // its middle: on the level lawn behind the swings, in sight from the patio and the stairs
+const C = [-15.25, 16.2], // its middle: on the level lawn behind the swings, in sight from the patio and the stairs
   R = 2.4, // the stem
   RC = 2.72, // the cap
   RIM = 2.12,
@@ -357,7 +357,7 @@ function toadstool(out, x, z, h, turn = 0, c = '#d5382c') {
   }
 }
 const toadstools = piece('lower toadstools', [0, 0, 0], 0, (out) => {
-  for (const [x, z, h] of [[-13.0, 19.35, 0.42], [-12.6, 19.55, 0.22], [-7.55, 18.75, 0.3], [-7.8, 19.05, 0.17], [-7.45, 13.55, 0.36], [-7.1, 13.75, 0.2], [-6.0, 14.75, 0.16], [-4.6, 13.3, 0.26], [-4.3, 13.45, 0.14], [-2.7, 14.75, 0.22], [-2.4, 14.9, 0.13], [-0.4, 12.7, 0.17]]) toadstool(out, x, z, h, x * 3); // prettier-ignore
+  for (const [x, z, h] of [[-18.0, 19.35, 0.42], [-17.6, 19.55, 0.22], [-12.55, 18.75, 0.3], [-12.8, 19.05, 0.17], [-12.45, 13.55, 0.36], [-12.1, 13.75, 0.2], [-10.7, 13.2, 0.16], [-7.2, 13.1, 0.26], [-6.9, 13.25, 0.14], [-5.4, 14.6, 0.22], [-5.1, 14.75, 0.13], [-0.4, 12.7, 0.17]]) toadstool(out, x, z, h, x * 3); // prettier-ignore
 });
 /** the way from the foot of the steps to the door */
 const lamps = piece('lower lanterns', [0, 0, 0], 0, (out) => {
@@ -365,10 +365,11 @@ const lamps = piece('lower lanterns', [0, 0, 0], 0, (out) => {
     [0.55, 14.35],
     [-1.5, 13.25],
     [-2.3, 14.85],
-    [-3.8, 13.4],
-    [-4.6, 15.0],
-    [-6.0, 13.5],
-    [-6.9, 14.6],
+    [-4.6, 13.4],
+    [-6.3, 15.0],
+    [-8.0, 13.7],
+    [-9.6, 15.0],
+    [-11.6, 14.4],
   ]) {
     // prettier-ignore
     const y = ground(x, z);
@@ -400,10 +401,10 @@ const pong = piece('lower ping-pong things', [0, 0, 0], 0, (out) => {
 });
 const shoes = piece('lower shoes', [0, 0, 0], 0, (out) => {
   for (const [x, z, a, c, k] of [
-    [-1.25, 13.95, 0.15, '#e8605a', 1],
-    [-1.02, 14.0, -0.05, '#e8605a', 1],
-    [-1.32, 14.5, 1.9, '#3f7fc0', 0.8],
-    [-1.08, 14.62, 0.9, '#3f7fc0', 0.8],
+    [-11.25, 14.75, 0.15, '#e8605a', 1],
+    [-11.02, 14.8, -0.05, '#e8605a', 1],
+    [-11.4, 15.35, 1.9, '#3f7fc0', 0.8],
+    [-11.16, 15.47, 0.9, '#3f7fc0', 0.8],
   ]) {
     const q = [sin(a) * 0.07 * k, cos(a) * 0.07 * k];
     out.box([x, LOW + 0.015, z], [0.12 * k, 0.03, 0.29 * k], { m: 'wall', c: '#f4efe2', s: 'shoes', yaw: a });
@@ -412,7 +413,7 @@ const shoes = piece('lower shoes', [0, 0, 0], 0, (out) => {
   }
 });
 /** a hoop hung from the top bar of the swing, a hand's width from the swings: throw through it */
-const hoop = piece('lower hula hoop', [-2.35, -0.55, 17.2], 24, (out) => {
+const hoop = piece('lower hula hoop', [-7.35, -0.55, 17.2], 24, (out) => {
   const n = 28,
     p = (i) => [sin((i / n) * 2 * PI) * 0.48, cos((i / n) * 2 * PI) * 0.48, 0];
   for (let i = 0; i < n; i++) out.rod(p(i), p(i + 1), 0.028, { m: 'wall', c: ['#e8447a', '#f4b41e', '#2fa6a8', '#7a4aa8'][(i >> 1) & 3], s: 'hula', seg: 7, open: 1 }); // prettier-ignore

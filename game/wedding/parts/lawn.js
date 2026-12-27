@@ -554,7 +554,7 @@ const benches = [
 ];
 // ---------- the fire corner: the sofas stand there already
 // it stands right by the jumping rock (tools/wedding/build.mjs carries the sofas and the table there)
-const FIRE = [34.355, 18.5];
+const FIRE = [34.65, 18.5];
 const fire = piece('lawn fire corner', [0, 0, 0], 0, (out) => {
   const [x, z] = FIRE,
     bar = { m: 'mark', c: '#a89a86', s: null };

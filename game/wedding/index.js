@@ -39,7 +39,6 @@ export default [
           [-11.7, 4, -4.5, 7.2],
           [-2.62, 4, 3.64, 8.22],
         ]).map((q) => [...q, 'stone']), // drive, patio, ping-pong, under the balcony
-        ...S([[5.6, -6.9, 16.2, -4.9]]).map((q) => [...q, 'pave']),
         // the round end of the street and the way there: 13.95 at its widest, in slices
         ...S([[-24.3, -31, -14, -21.99], [-24.3, -34.2, -14, -31], [-24.45, -30.5, 3.45, -25.5], [-23.4, -33.3, 2.4, -22.7], [-20.4, -37.8, -0.6, -18.2], [-15.5, -41, -5.5, -14.98]]).map((q) => [...q, 'asphalt']), // prettier-ignore
         ...S([[-60, -34.2, -24.3, -22]]).map((q) => [...q, 'asphalt']),
