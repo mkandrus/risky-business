@@ -28,6 +28,7 @@ export function rooms(o = {}) {
     idle: 15 * 60e3,
     old: 6 * 3600e3, // the shared world may get older, as long as its host is there
     away: 55e3, // ms without a word from the host of the shared world: from here on it is given up. A poll lasts up to 20 s
+    alone: 10e3, // the same when nobody else is there who could go on with it. While a poll is open the host is there
     tidy: 30e3,
     wait: 20000,
     each: 900, // requests from one address in 10 seconds
@@ -54,7 +55,8 @@ export function rooms(o = {}) {
   }, L.tidy);
   sweep.unref?.();
   /** the shared world, and its host is still there. What guests do does not count: they must never keep an abandoned one alive */
-  const hosted = (r) => !!r.lastHost && now() - r.lastHost < L.away;
+  const hosted = (r) =>
+    !!r.lastHost && (r.polls > 0 || now() - r.lastHost < (r.about?.n > 1 ? L.away : Math.min(L.alone, L.away)));
   const value = (v, q) => (typeof v === 'function' ? v(q) : v);
   const box = () => ({ key: key(), mail: [], wake: null });
   const count = (who) => {
@@ -178,7 +180,11 @@ export function rooms(o = {}) {
     },
     async poll(b, who, gone) {
       const [r, x] = mine(b);
-      if (r.lastHost && b.id === 'host') r.lastHost = now();
+      const host = r.lastHost && b.id === 'host';
+      if (host) {
+        r.lastHost = now();
+        r.polls = (r.polls || 0) + 1;
+      }
       x.wake?.(); // only one poll at a time
       if (!x.mail.length)
         await new Promise((ok) => {
@@ -187,6 +193,10 @@ export function rooms(o = {}) {
           gone(x.wake);
         });
       x.wake = null;
+      if (host) {
+        r.lastHost = now();
+        r.polls--;
+      }
       if (!all.has(r.code)) throw err(404, 'The room has closed.');
       return { mail: x.mail.splice(0) };
     },

@@ -179,6 +179,24 @@ try {
   ok('a world stays as long as its host is there, however old', G.code === W.code && G.id === 'g1');
   for (let i = 0; i < 8; i++) await say('lobby', { v: 'x' });
   ok('and never fills up with those who have left', (await say('lobby', { v: 'x' })).id === 'g10' && T.all.get(W.code).boxes.size <= 6); // prettier-ignore
+  // a host whose computer is switched off in the middle of a poll
+  {
+    const A = rooms({ alone: 200, wait: 3000, each: 1e6 }),
+      s = http.createServer((q, r) => A.handle(q, r));
+    await new Promise((ok) => s.listen(0, '127.0.0.1', ok));
+    const post = (what, b, signal) => fetch(`http://127.0.0.1:${s.address().port}/net/${what}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(b), signal }).then((r) => r.json()), // prettier-ignore
+      one = await post('lobby', { v: 'x' }),
+      off = new AbortController(),
+      poll = post('poll', one, off.signal).catch(() => 0);
+    await sleep(500);
+    ok('a host who listens is there', (await post('list', {})).worlds.length === 1);
+    off.abort();
+    await poll;
+    await sleep(400);
+    ok('one who is gone is not', (await post('list', {})).worlds.length === 0 && (await post('lobby', { v: 'x' })).id === 'host'); // prettier-ignore
+    A.stop();
+    s.close();
+  }
   let N = G;
   for (const end = Date.now() + 1500; N.code === W.code && Date.now() < end; await sleep(20))
     N = await say('lobby', { v: 'x' });

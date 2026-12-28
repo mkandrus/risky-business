@@ -412,9 +412,16 @@ export class Lobby {
   async world() {
     await this.goIn('Joining', async (w) => {
       if (!this.s.server) throw new Error('Nobody can be found from here right now.');
-      const seat = await Mail.lobby();
-      if (seat.id === 'host') return () => this.opened(w, seat, true);
-      return this.guest(w, seat.code, seat, true);
+      for (let again = 0; ; again++) {
+        const seat = await Mail.lobby();
+        if (seat.id === 'host') return () => this.opened(w, seat, true);
+        try {
+          return await this.guest(w, seat.code, seat, true);
+        } catch (e) {
+          // its host is gone without a word. The server has noticed by now
+          if (again || this.wires !== w || e.message !== 'No answer.') throw e;
+        }
+      }
     });
   }
   // ---------- the open worlds ----------
