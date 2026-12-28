@@ -371,6 +371,7 @@ The owner liked it, and it is now one of two looks: `perugia_stone.py` dresses t
 - One square to play in, or a whole block to roam?
 
 ## Rules learned the hard way
+- **Wide sheets don't scroll.** `#sheet.wide` has `overflow:hidden` because the bag scrolls inside itself. Anything else opened as `wide` needs its own scrolling, or a phone cuts it off: levelling up a ball and the ball stand did (28 December, branch `phone-level-ups`, end of `adventure.css`). Checked at phone sizes in a desktop browser, not on a real phone
 - **File names and ad blockers.** The game didn't start on GitHub Pages in Crest: uBlock's badware list blocks `||github.io/*/fullscreen.js`, and one blocked module stops them all. It is `nobars.js` now (27 December, branch `fix-adblock-name`). Works on localhost but not on the website? Look for a blocked file first
 - **Towns cost coins, once (25 December).** `game/js/fares.js` has the prices. Saves from before keep every town they have been to. Not balanced by playing yet
 - **An iPhone couldn't join a laptop's room (fixed, 25 December).** Safari and Chrome round `Math.sin`, `Math.hypot` and `x ** 1.5` differently in the last digit, and the walls were built with them. In everything that is solid, moves or decides (`sim/`, `map/`, `physics.js`, `parts.js`, `places.js`, a place's own `index.js`) use `sim/dmath.js`. `assets-src/engines.test.mjs` finds slips and plays a long game in both engines (needs a Mac for Safari's)

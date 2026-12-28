@@ -215,3 +215,23 @@ body:has(#task.on) #adv-pips{top:4.1rem}
   body:has(#adv-hud:not(:empty)) #stamp{top:8.6rem}
   .adv-mini-row{grid-template-columns:minmax(0,1fr)}
 }
+/* a wide sheet doesn't scroll, because the bag scrolls inside itself. These two have nothing inside that does */
+#sheet.wide:has(>.adv-lvlup),#sheet.wide:has(>.adv-stand-sheet){overflow:hidden auto;padding-bottom:calc(env(safe-area-inset-bottom) + 1.6rem)}
+/* levelling up on a phone: all three setups in sight at once */
+@media(max-width:46rem) and (max-aspect-ratio:1/1),(max-height:32rem) and (min-aspect-ratio:1/1){
+  #sheet.wide:has(>.adv-lvlup){padding-top:calc(env(safe-area-inset-top) + .8rem);padding-bottom:calc(env(safe-area-inset-bottom) + .5rem)}
+  .adv-lvlup{gap:.6rem}
+  .adv-lvlup-head{gap:.7rem}
+  .adv-lvlup-head .pod{width:4.4rem;height:4.4rem}
+  .adv-lvl-kicker{font-size:.72rem}
+  #sheet .adv-lvlup-head h2{font-size:1.5rem;margin:.2rem 0 .1rem!important}
+  .adv-lvlup-head p{font-size:.92rem!important;line-height:1.25}
+  .adv-perk-row{gap:.65rem}
+  .adv-perk-card{min-height:0;gap:.3rem;padding:.55rem .75rem .6rem}
+  .adv-perk-card h3{margin:0!important;font-size:1.15rem!important}
+  .adv-perk-card p{font-size:.84rem!important;line-height:1.22}
+  .adv-lvlup>.row{margin:0}
+}
+@media(max-height:32rem) and (min-aspect-ratio:1/1){
+  .adv-perk-row{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
