@@ -15,6 +15,7 @@ Two copies of the game on two computers can now find each other without anybody 
 - **Not checked:** two real homes, the real tunnel of `online.mjs`, a phone, Safari, scanning the QR code, 16 real people
 - **Known:** almost every update is a new version, and people with different versions get different worlds. Relays cannot carry a game: with the online server off, two networks that allow no direct connection still cannot play together
 - **The owner decides:** starting `online.mjs` opens a way in from the internet for `/net/` only, no files, and writes its address to a branch `online` of the repository. GitHub Pages stays off
+- **Before anybody runs `.github/workflows/pages.yml`:** it needs one more step between "Setup Pages" and "Upload game artifact", `node version.mjs game --write`. Without it the website does not know its version, and people with different versions would land in one world. The step is not in yet: the login that pushed this may not change workflows
 
 ## 16 simultaneous players, Fuller boys' heights, and menu ball icons (28 December 2026)
 Worked directly in the main folder (`main`), per owner's instruction.
