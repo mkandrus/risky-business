@@ -54,7 +54,7 @@ A new maker that others can use goes into a **new** file in `kit/` with one line
 ## Who is there
 The game's own cast, everybody once, and Cousin Luke; nobody invented: `guest(id, {...})` in `parts/people.js`. More at the end of this file. Whoever is one of the kids in the street (you, a friend, the two who come along) is not also standing there: `gone` in `js/locals.js`.
 
-**What one costs:** 23,000 to 39,000 triangles, 4 draws (and once more for the shadow), 0.01 ms of program. All 16 (three away) on the lawn at 2048 x 1536 on the owner's Mac: 2.6 ms a picture against 2.4 without. That is a fast computer.
+**What one costs:** 23,000 to 39,000 triangles, 4 draws (and once more for the shadow), 0.01 ms of program. With 16 people (three away) on the lawn at 2048 x 1536 on the owner's Mac: 2.6 ms a picture against 2.4 without. That is a fast computer.
 **What keeps it cheap:** `Locals.step` moves everybody each picture within 16 m, every second one to 34 m, every fourth beyond, every twelfth behind you. Phones also get rougher bodies from 2.8 m and 6 m on (`lod.js`) and nobody beyond 38 m. **So spread them out** over patio, lawn and lower yard: twelve in one view is 0.4M triangles. 
 
 ## Floor and light
@@ -117,14 +117,15 @@ Five big tables (red gingham, the pink runner, the patchwork, the sari stripe, t
 | Where | Who |
 |---|---|
 | Garden | **Lorelie**, whose garden it is. At the planters, then through under the banner to the roses, then along the long bed: one round is about three minutes. Bends down, looks closely, a watering can in her hand |
-| By the banner | **Mckane and Joice**, facing the guests. Either makes sense alone |
-| Patio | **Cousin Luke** behind the DJ table, Suja, Avi and Kieran dancing, Bella at the desserts |
-| Lawn | Asher and Freya on the strawberry quilt, Mar at the photo line, Tom at the juice, Lou on the sofa by the fire |
+| By the banner | **Mckane and Joice**, facing the guests. Either makes sense alone. Kat and Jon on the bench behind them |
+| Patio | **Cousin Luke** behind the DJ table, Suja, Avi and Kieran dancing, Bella at the desserts. Sam and Zach dance on the house side: the middle of the floor stays free |
+| Lawn | Asher and Freya on the strawberry quilt, Mar and Ivy at the photo line, Tom at the juice, Amy and Scott talking between the juice and the gate, Jade and Robert on the quilts under the old tree, Lou and Harry on the two sofas by the fire |
 | Lower yard | Dax and Peri throw a ball to each other (drawn only: `life`), Zoya in the mushroom tent |
 | Front | Tristan on the porch steps |
 
-- **Cousin Luke** (`js/cast/luke.js`) is not in `CAST`, so nobody can choose him. The head of his file says what is missing for that
+- **Cousin Luke** (`js/cast/luke.js`) is in `CAST` now. When he is being played, the DJ table stands alone
 - **New words for people in towns** (above `LOCALS` in `js/locals.js`): `strolls` with a list of corners in `to`, `stoop`, `floor` with the clip `cross`, `soft`, `nods`, `holds`. Online nobody walks: Lorelie is back at her planters as soon as a room begins
+- **Sitting:** `at` 0.45 below the seat. Benches with a cushion 0.7, sofas 0.61, and on a sofa 0.5 in front of the cushions at its back, or the legs go through it
 - **Sixteen dares,** `w1` to `w16`. `dares.mjs` now also tries `posts` for a dare no spot can do. `into: 'bath'` cannot work, the bowl is too flat: that dare counts a touch
 - **Losing a ball:** the juice jars, the roses, the big white bush, deep in the big beds (more than half a metre behind the stones), next door, the window wells. `losses.mjs` counts what lies next door as well. Nobody catches: 1 to 5% in the middle of patio and lawn, 6 to 20% near the beds and in the lower yard, 25 to 30% at the far end of the street, none in the tent. Lorelie, Tom and the neighbour bring them back
 - **Speed** on the owner's Mac at 1966 x 1475 with everybody there: lawn 12.6 ms a picture, widest view 12.7, patio 10, about 1.5 million triangles with shadows. **A phone** (`?detail=light`): three of five flowers, no ground cover beyond 16 m, plants go rough at half the distance, cloth patterns at half size, nobody beyond 38 m. The lawn is then 1.1 million. Not tried on a real phone
