@@ -1,3 +1,4 @@
+// Never call this file fullscreen.js: ad blockers (uBlock's badware list, Crest) refuse that name on github.io, and then nothing of the game starts.
 // A phone without the browser's bars. Android goes full screen when asked, from a tap. An iPhone never does for a page, but a page that was
 // added to the Home Screen opens without bars (ui/app.webmanifest, and the tags in index.html).
 //   thumbs()   is this a phone or a tablet?       full()   are the bars gone already?

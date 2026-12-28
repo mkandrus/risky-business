@@ -4,7 +4,7 @@
 import { soundIs } from '../audio.js';
 import { logo } from './logo.js';
 import { el, esc } from './el.js';
-import { thumbs, full, can, go, STEPS } from '../fullscreen.js';
+import { thumbs, full, can, go, STEPS } from '../nobars.js';
 import { pod, infoOf } from './balls.js';
 import { capsule } from './shapes.js';
 import { settingsHtml, controlsHtml, seasons } from './bag.js';

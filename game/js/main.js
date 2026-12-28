@@ -24,7 +24,7 @@ import { connect, recall, looking, status, held, poll } from './pads.js';
 import { spaceJumps } from './controls.js';
 import { KeyGuard } from './keyguard.js';
 import { touchControls } from './touch.js';
-import { firstTap } from './fullscreen.js';
+import { firstTap } from './nobars.js';
 import { D } from './detail.js';
 import { trace, reports } from './trace.js';
 import { startIn, arrived } from './restart.js';
