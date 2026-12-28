@@ -50,6 +50,7 @@ export class Table {
       s = this.lobby.state();
     }
     if (s.code && s.screen === 'table') this.asked = s.code;
+    else if (s.shared) this.asked = 'WORLD'; // back into the shared one
     if (this.dress) {
       if (s.can && s.screen === 'table' && s.phase === 'play') return this.other(s.here[0]);
       this.dress = false;

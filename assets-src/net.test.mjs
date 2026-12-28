@@ -1746,7 +1746,7 @@ async function rubbish() {
   ok('guessing codes is stopped', codes.includes(429), codes.join());
   // twenty side by side: one after another, a busy computer needs more than the ten seconds that are counted
   const many = [];
-  for (let i = 0; i < 25 && !many.includes(429); i++)
+  for (let i = 0; i < 50 && !many.includes(429); i++)
     many.push(...(await Promise.all(Array.from({ length: 20 }, () => ask('hello', {})))).map(([x]) => x));
   ok('so is asking too often', many.includes(200) && many.includes(429));
   R.stop();

@@ -134,6 +134,12 @@ export function iceServers() {
   }
 }
 export const canConnect = () => typeof RTCPeerConnection === 'function';
+/** the ones the server names, or the ones somebody set here */
+export const stunOf = (hello) => {
+  const l = (Array.isArray(hello?.stun) ? hello.stun : []).filter((u) => /^stuns?:[\w.-]+(:\d+)?$/.test(u)).slice(0, 3),
+    set = iceServers();
+  return set.length ? set : l.length ? [{ urls: l }] : [];
+};
 /** only what a data channel needs may come in from outside: no audio, no video, nothing long */
 export function cleanSignal(m) {
   if (!m || typeof m !== 'object') throw new Bad('signal');
@@ -278,9 +284,21 @@ export function fromInvite(s) {
   if (!Array.isArray(l) || typeof l[1] !== 'string') throw new Error('That is not an invite.');
   return cleanSignal({ type: l[0] ? 'answer' : 'offer', sdp: l[1].replace(/\n/g, '\r\n') + '\r\n' });
 }
-// ---------- room codes, through serve.mjs ----------
-const post = async (path, body, stop) => {
-  const r = await fetch('/net/' + path, {
+// ---------- who introduces people to each other ----------
+// A room needs somebody who passes a few notes until two computers have found each other. There are three:
+//   own      the server this page came from (serve.mjs), when other people can reach it: the living room, or a shared computer
+//   away     the online server (online.mjs) on one computer somewhere. Its address changes, and is written down on GitHub
+//   relays   nobody of ours is there: public relays do it (meet.js)
+// Nothing outside is asked before somebody opens the page for playing online, and nothing at all as long as our own server will do.
+// localStorage['risky-online']: 'off' only ever our own server, or http://127.0.0.1:<port> for one on this computer (for tests)
+const WHERE = [
+  'https://raw.githubusercontent.com/mkandrus/risky-business/online/online.json',
+  'https://api.github.com/repos/mkandrus/risky-business/contents/online.json?ref=online', // when the first still has an old one
+];
+const TUNNEL = /^https:\/\/[a-z0-9-]+\.trycloudflare\.com$/,
+  LOOP = /^http:\/\/(127\.0\.0\.1|localhost):\d+$/;
+const post = async (at, path, body, stop) => {
+  const r = await fetch(at + '/net/' + path, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify(body),
@@ -290,35 +308,131 @@ const post = async (path, body, stop) => {
   if (!r.ok) throw Object.assign(new Error(j.error || 'The server did not answer.'), { status: r.status });
   return j;
 };
-/** is there a server here that knows about rooms? */
-export const hasRooms = () =>
-  post('hello', {}).then(
-    (j) => j.rooms === true && j,
-    () => false,
+let way = 'own',
+  base = '', // where the server is. '': where this page came from
+  meet = null,
+  files = false, // the page comes from a host that only has files
+  awayAt = -1e9;
+/** the server that has our rooms */
+export const home = () => base || location.origin;
+/** own, away or relays */
+export const through = () => way;
+/** which game this is, as the server wrote it into the page (version.mjs). People with another one get a world of their own */
+export const version = () => document.querySelector('meta[name=rules]')?.content || '';
+const setting = () => {
+  try {
+    return localStorage.getItem('risky-online') || '';
+  } catch {
+    return '';
+  }
+};
+const greet = (at) =>
+  post(at, 'hello', {}, AbortSignal.timeout(5000)).then(
+    (j) => (j.rooms === true ? j : null),
+    () => null,
   );
-/** a mailbox at the server: only used until two computers are connected */
+/** what the online server says when it is there, else null */
+async function away() {
+  const set = setting();
+  if (set === 'off') return null;
+  const go = async (at) => {
+    const j = await greet(at);
+    if (j) (way = 'away'), (base = at);
+    return j;
+  };
+  if (LOOP.test(set)) return go(set);
+  if (base) {
+    const j = await go(base);
+    if (j) return j;
+    base = '';
+  } else if (performance.now() - awayAt < 20000) return null; // just asked
+  const tried = new Set();
+  for (const u of WHERE) {
+    const at = await fetch(u, {
+      cache: 'no-cache',
+      headers: { accept: 'application/vnd.github.raw+json' },
+      signal: AbortSignal.timeout(4000),
+    })
+      .then((r) => (r.ok ? r.json() : null))
+      .then(
+        (j) => j?.at,
+        () => null,
+      );
+    if (!TUNNEL.test(at) || tried.has(at)) continue;
+    tried.add(at);
+    const j = await go(at);
+    if (j) return j;
+  }
+  awayAt = performance.now();
+  return null;
+}
+/** the public relays, if this browser gets that far */
+async function relays() {
+  if (setting() === 'off' || !canConnect()) return null;
+  meet ||= await import('./meet.js').catch((x) => (console.warn('net:', x.message), null));
+  const j = await meet?.hello();
+  if (j) (way = 'relays'), (base = '');
+  return j || null;
+}
+/** finds somebody who can introduce people. What they said about themselves, or false */
+export async function hasRooms() {
+  let own = null;
+  if (!files)
+    try {
+      own = await post('', 'hello', {});
+      if (own.rooms !== true) own = null;
+    } catch (e) {
+      // somebody answered who knows nothing about rooms: only files here
+      files = e.status === 404 || e.status === 405;
+    }
+  const mine = () => ((way = 'own'), (base = ''), own),
+    test = LOOP.test(setting()) && (await away());
+  if (test) return test;
+  if (own && own.near !== false) return mine();
+  // nobody else can reach our own server, so a room there would stay empty
+  return (await away()) || (await relays()) || (own ? mine() : false);
+}
+/** a mailbox at the server: only used until two computers are connected, and by a host for as long as people may come */
 export class Mail {
-  constructor(code, id, key) {
-    Object.assign(this, { code, id, key, stop: new AbortController(), on() {}, onend() {} });
+  constructor(code, id, key, at = base) {
+    if (way === 'relays') return new meet.Post(code, id, key);
+    Object.assign(this, { code, id, key, at, stop: new AbortController(), on() {}, onend() {} });
     this.loop();
   }
   static async host() {
-    const j = await post('host', {});
-    return new Mail(j.code, 'host', j.key);
+    if (way === 'relays') return meet.host();
+    const at = base,
+      j = await post(at, 'host', {});
+    return new Mail(j.code, 'host', j.key, at);
   }
   static async join(code) {
-    const j = await post('join', { code });
+    if (way === 'relays') return meet.join(code);
+    let j;
+    try {
+      j = await post(base, 'join', { code });
+    } catch (e) {
+      // not one of ours: perhaps a friend far away opened it
+      if (e.status !== 404 || way !== 'own' || !(await away())) throw e;
+      j = await post(base, 'join', { code });
+    }
     return new Mail(j.code, j.id, j.key);
   }
+  /** the one shared world. id 'host': nobody was there, and it is ours to open */
+  static async lobby() {
+    if (way === 'relays') return meet.lobby();
+    const at = base,
+      j = await post(at, 'lobby', { v: version() });
+    return new Mail(j.code, j.id, j.key, at);
+  }
   send(to, m) {
-    return post('send', { code: this.code, id: this.id, key: this.key, to, m }).catch((e) =>
+    return post(this.at, 'send', { code: this.code, id: this.id, key: this.key, to, m }).catch((e) =>
       console.warn('net:', e.message),
     );
   }
   async loop() {
     for (let miss = 0; !this.stop.signal.aborted; ) {
       try {
-        const j = await post('poll', { code: this.code, id: this.id, key: this.key }, this.stop.signal);
+        const j = await post(this.at, 'poll', { code: this.code, id: this.id, key: this.key }, this.stop.signal);
         miss = 0;
         for (const q of j.mail || []) this.on(String(q.from), q.m);
       } catch (e) {
@@ -329,7 +443,7 @@ export class Mail {
     }
   }
   close() {
-    if (this.id === 'host') post('close', { code: this.code, id: this.id, key: this.key }).catch(() => {});
+    if (this.id === 'host') post(this.at, 'close', { code: this.code, id: this.id, key: this.key }).catch(() => {});
     this.stop.abort();
   }
 }

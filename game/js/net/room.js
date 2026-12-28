@@ -9,6 +9,8 @@
 //   room.made                        the people somebody made and played in this room (ids, see cast.js). The host remembers them, so whoever
 //                                    comes back with an empty browser can be theirs again. o.made: from the last time
 //   room.tick()                      a few times a second, also when the page is hidden
+//   room.shared                      the one world everybody can walk into. o.mail() -> { code, key } of our letterbox, or null: the next in line
+//                                    gets it, so that the code goes on working when the host leaves. room.kept: what we were given
 //
 // load(place) -> Promise of { sim, rules, digest, spawn(slot), safe, callable }: get the place ready. The session is made here.
 // spare(slot, signal) -> a Link to another guest, kept for the day the host leaves. Leave it out and the game ends with the host.
@@ -201,6 +203,7 @@ export class Room {
     g.slot = s.slot;
     this.new?.delete(g);
     this.links.set(s.slot, g);
+    s.seat = g.l.seat | 0; // their number at the server: how other guests reach them through it
     if (old && old !== g) old.l.close('moved');
     g.l.tell({ t: 'welcome', slot: s.slot, token: s.token, boss: this.slot });
     if (this.made.length) g.l.tell({ t: 'made', made: this.made });
@@ -233,9 +236,10 @@ export class Room {
   roster() {
     return this.seats.map((s) => {
       if (!s) return null;
-      const { slot, name, look, ball, pick, ready, here, ping, grade } = s,
+      const { slot, name, look, ball, pick, ready, here, ping, grade, seat = 0 } = s,
+        far = !!this.links.get(s.slot)?.l.far,
         people = (s.people || []).map((q) => ({ name: q.name, ball: q.ball, pick: q.pick }));
-      return { slot, name, look, ball, pick, ready, here, ping, grade, people };
+      return { slot, name, look, ball, pick, ready, here, ping, grade, people, seat, far };
     });
   }
   tellAll() {
@@ -253,7 +257,18 @@ export class Room {
       boss: this.slot,
     };
     for (const g of this.links.values()) g.l.tell(m);
+    this.handOn();
     this.say('change');
+  }
+  /** host: the next in line gets the key to our letterbox. Only they, and only when it is another one or somebody else */
+  handOn() {
+    const d = this.deputy,
+      g = this.links.get(d),
+      mail = this.o.mail?.() || null,
+      now = g && mail ? `${d} ${mail.code} ${mail.key}` : '';
+    if (this.handed?.now === now && this.handed.g === g) return;
+    this.handed = { now, g };
+    if (now) g.l.tell({ t: 'mail', code: mail.code, key: mail.key });
   }
   away(g) {
     this.new?.delete(g);
@@ -528,7 +543,8 @@ export class Room {
     else if (m.t === 'made') {
       this.made = this.cleanMade(m.made);
       this.say('made');
-    } else if (m.t === 'begin') this.begin(m);
+    } else if (m.t === 'mail') this.kept = { code: clean.text(m.code, 5), key: clean.text(m.key, 64) || '' };
+    else if (m.t === 'begin') this.begin(m);
     else if (m.t === 'stop') {
       this.phase = 'lobby';
       this.me.ready = false;
@@ -554,6 +570,8 @@ export class Room {
             here: s.here !== false,
             ping: Math.max(0, Math.min(9999, s.ping | 0)),
             grade: ['good', 'fair', 'bad', 'gone'].includes(s.grade) ? s.grade : 'good',
+            seat: Number.isInteger(s.seat) && s.seat > 0 && s.seat < 65536 ? s.seat : 0,
+            far: s.far === true,
           }
         : null,
     );
@@ -633,14 +651,15 @@ export class Room {
     if (this.slot >= 0 && this.slot === this.deputy) {
       this.gone.know = new Map();
       this.gone.asked = [...this.spares.keys()];
-      for (const l of this.spares.values()) l.tell({ t: 'up', boss: this.boss, game: this.game });
+      for (const l of this.spares.values()) l.tell({ t: 'up', boss: this.boss, game: this.game, bye: why === 'bye' });
     }
   }
   fromSpare(slot, l, m) {
     if (m instanceof Uint8Array || this.over) return;
     if (m.t === 'up' && slot === this.deputy) {
-      // the next in line says the host is gone. Is that so for us as well?
-      if (!this.gone && this.clock() - this.upAt < 1500 && this.up?.open) return l.tell({ t: 'still' });
+      // the next in line says the host is gone. Is that so for us as well? A goodbye is one for everybody, ours may still be on its way
+      if (!this.gone && m.bye !== true && this.clock() - this.upAt < 1500 && this.up?.open)
+        return l.tell({ t: 'still' });
       if (!this.gone) this.hostGone('told');
       l.tell({ t: 'know', k: this.session?.ready ? this.session.knowledge() : null });
       this.spares.delete(slot);

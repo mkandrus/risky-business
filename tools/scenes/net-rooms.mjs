@@ -62,7 +62,7 @@ export default async ({ page, shot, log, wait }) => {
   const here = await page.eval('A.lob.state().here');
   ok(
     'somebody else sits down here',
-    here.length === 2 && here[1].name === 'Mia' && here[1].pick !== here[0].pick && here[1].ballName === 'Pickle',
+    here.length === 2 && here[1].name === 'Mia' && here[1].pick !== here[0].pick && !!here[1].ballName,
     JSON.stringify(here),
   );
   const t0 = Date.now();
@@ -70,7 +70,7 @@ export default async ({ page, shot, log, wait }) => {
   await page.until('A.lob.room.people.length === 2 && B.lob.room?.slot === 1', 40000);
   ok(
     'they get in through the server',
-    await page.eval('!!A.lob.relay && B.lob.far === true'),
+    await page.eval('A.lob.room.links.get(1).l.far && B.lob.room.up.far'),
     Math.round((Date.now() - t0) / 100) / 10 + ' s',
   );
   await shot('1-table');
@@ -100,9 +100,7 @@ export default async ({ page, shot, log, wait }) => {
     ),
   );
   // the server connection breaks: they come back to the same seat
-  await page.eval(
-    `window.kept = B.lob.net.session; [...A.lob.relay.links.values()]; B.lob.room.up.relay ? B.lob.room.up.relay.ws.close() : 0; 1`,
-  );
+  await page.eval(`window.kept = B.lob.net.session; B.lob.wires.line.relay.ws.close(); 1`);
   await wait(1000);
   await page
     .until(

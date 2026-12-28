@@ -238,7 +238,8 @@ export function* solve(phys, place, movers, who, hand, ball, o) {
     if (n % 14 === 13) yield found;
     const from = bits.length && rnd() < o.parts ? bits : surfs,
       first = want ? (want.hits[0] ?? 'ground') : from[Math.floor(rnd() * from.length)],
-      T = targets(place, first, movers, phys.now || 0, phys);
+      // a floating ring (adventure) has no box to aim into
+      T = targets(place, first, movers, phys.now || 0, phys).filter((k) => k.c && k.h);
     let q;
     if (want?.into && !want.hits.length) {
       const c = place.col.find((c) => c.s === want.into);

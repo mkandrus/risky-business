@@ -2,6 +2,19 @@
 
 Written 22 December 2026. Everything here is on this computer, in this folder. **Read `CLOTHES.md` as well**: it holds the research and reasoning behind the clothes.
 
+## Online play the way Lil Rippers does it (27 December 2026, branch `online-play`)
+Two copies of the game on two computers can now find each other without anybody sharing their computer. The match itself (rollback, rules, 16 seats) is unchanged. How it works: "Finding each other" in `docs/overhaul/notes/net.md`.
+- **Join server:** one shared world for everybody with the same version. Whoever comes first opens it and is in it at once. When the host leaves, the next person carries on and the world stays open
+- **Three ways to be introduced** (`net/transport.js`): this game's own server when others can reach it (living room, shared computer), else the online server (`online.mjs`, `Online play.cmd` / `.command`), else public relays (`net/meet.js`)
+- **Two ways for a game to travel** (`net/way.js`, `net/wires.js`): straight, and through the server. It changes from one to the other in the middle of a game, and back
+- **A room's code outlives its host.** A room at the online server has five letters. QR code beside the letters in every room that has a link
+- **Fixed on the way:** a host who said goodbye could leave the others stuck (the next in line gave up when somebody else had not heard the goodbye yet; `net.test.mjs people` failed on `main` too). In the wedding garden the scouts threw an error in every picture, because the adventure ring has no box to aim into (`shots.js`)
+- `PROTO` is 11: everybody reloads before playing together
+- **Checked:** `way`, `online`, `relay`, `server`, `net` (`people`, `play`, `lend`, `swap`, `rubbish`), `rejoin`, `shots`, `names`; in real windows `net-world` (three windows, one of them only through the server, the host leaves and comes back), `net-relays` (real public relays), `net-rooms`, `net-links`, `ui-online`
+- **Not checked:** two real homes, the real tunnel of `online.mjs`, a phone, Safari, scanning the QR code, 16 real people
+- **Known:** almost every update is a new version, and people with different versions get different worlds. Relays cannot carry a game: with the online server off, two networks that allow no direct connection still cannot play together
+- **The owner decides:** starting `online.mjs` opens a way in from the internet for `/net/` only, no files, and writes its address to a branch `online` of the repository. GitHub Pages stays off
+
 ## 16 simultaneous players, Fuller boys' heights, and menu ball icons (28 December 2026)
 Worked directly in the main folder (`main`), per owner's instruction.
 - **16 simultaneous players (`game/js/sim/state.js`, `game/js/session.js`, `game/js/net/*`, `game/js/players.js`, `game/js/hud.js`, `rooms.mjs`, `relay.mjs`, `game/css/select.css`, `game/css/rooms.css`):**

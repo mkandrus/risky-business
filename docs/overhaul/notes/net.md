@@ -130,6 +130,20 @@ Decided by the user: whoever copies a shot gets the setter's move and trick for 
 ## Somebody made in the game
 Their `pick` is `me:` and the JSON of what they are made of (`carry()` in `net/cast.js`, about 400 characters). So every command, every state and the list of seats carry the whole person, and nobody has to register anything. `known()` cleans one from a stranger with `cast/mine.js` (known pieces, 36 points), `find()` gives the entry. In the save and in `state.here` it is just `me`. Escape such an id before it goes into a page: it contains a name somebody typed
 
+## Finding each other (27 December, from Lil Rippers)
+Newer than the parts below about `dial`, `detour` and "Trystero stays out". `hasRooms()` in `net/transport.js` takes the first of these that is there:
+| | when | code | carries games too |
+|---|---|---|---|
+| `own` | the page's own `serve.mjs` says `near: true`: `--lan`, `--living`, sharing is on, or the page was not opened on that computer | 4 | yes |
+| `away` | `online.mjs` runs somewhere. Its address is in `online.json` on the branch `online` | 5 | yes |
+| `relays` | neither. `net/meet.js`: Trystero, version pinned, from a CDN as three.js is. Only loaded then | 5 | no |
+
+- Nothing outside is asked before somebody opens the page Online. `localStorage['risky-online'] = 'off'` never asks anybody outside. `http://127.0.0.1:<port>` there means an `online.mjs --local` on this computer, for tests. `NET=here` makes `serve.mjs` keep rooms to itself; `tools/look.mjs` sets it
+- `net/way.js`: one Link with up to two paths. Straight gets 2.5 s for itself. Sure messages are numbered, so nothing is lost or doubled at a change. `net/wires.js`: all the ways of one room, the letterbox and the line to the server
+- The shared world (`lobby.world()`, `room.shared`): one per `version()` (`version.mjs`, written into the page as `<meta name="rules">`). Always free play in a public place, nobody waits for "Start", nobody can end it for the others. In the address it is `?room=WORLD`
+- The next in line gets the key to the letterbox (`mail` message, `Room.handOn`), so code and world go on when the host leaves. Guests reach each other through the server too (`seat` in the list of people)
+- `online.mjs` hands out no files and writes nothing about players. Pages on localhost, on home networks and on mkandrus.github.io may ask
+
 ## Rooms, links and the way through the server
 Merged from the other half of the team (origin/main 48c3509) and ours. Their `net.js` and `online.js` stay out: ours play in real time. Trystero stays out too: no code from other sites while playing.
 - **`serve.mjs`** is both servers in one. "This computer" (`here()`) means: the connection comes from here, the address asked for is localhost, and nothing says it was forwarded. Private places (`game/local/`) open for this computer and for people with the key, exactly as in theirs; everybody else gets an empty list. `share.json`, which holds the key, is never served. Their server lets `/local::$INDEX_ALLOCATION/..` through on Windows without a key: **origin/main needs that fix as well**

@@ -13,23 +13,25 @@ import { deep } from './shout.js';
 import { find } from '../net/cast.js';
 import { qrSvg } from '../qr.js';
 /** bars, and the number only when it is bad: a colour alone would not say it */
-export const pingBars = (ms, gone) => {
+export const pingBars = (ms, gone, far) => {
   if (gone || ms === undefined || ms === null) return from('<span class="ping"></span>');
-  const n = ms < 70 ? 3 : ms <= 120 ? 2 : 1;
+  const n = ms < 70 ? 3 : ms <= 120 ? 2 : 1,
+    says = `${Math.round(ms)} milliseconds${far ? ', through the server' : ''}`;
   return from(
-    `<span class="ping ${n === 1 ? 'bad' : ''}" role="img" aria-label="${Math.round(ms)} milliseconds">${[1, 2, 3].map((i) => `<i class="${i <= n ? 'on' : ''}"></i>`).join('')}${n === 1 ? `<span>${Math.round(ms)} ms</span>` : ''}</span>`,
+    `<span class="ping ${n === 1 ? 'bad' : ''}" role="img" aria-label="${says}" title="${says}">${[1, 2, 3].map((i) => `<i class="${i <= n ? 'on' : ''}"></i>`).join('')}${n === 1 ? `<span>${Math.round(ms)} ms</span>` : ''}</span>`,
   );
 };
-/** one hidden text box under a row of capsules, so typing, pasting and phones all just work. Four letters, five from an older server */
+/** one hidden text box under a row of capsules, so typing, pasting and phones all just work. len: how many letters a code
+ *  from here has. Codes with four and with five both exist */
 export function codeEntry({ len = 4, most = 5, onfull, onchange } = {}) {
   const cells = Array.from({ length: most }, () => el('i')),
     inp = el('input', {
       type: 'text',
       name: 'code',
-      maxLength: 24,
+      maxLength: 600, // a pasted link must fit
       autocomplete: 'off',
       spellcheck: false,
-      'aria-label': `Room code, ${len} letters`,
+      'aria-label': 'Room code',
       autocapitalize: 'characters',
     }),
     w = el('span.code', {}, cells, inp);
@@ -46,15 +48,28 @@ export function codeEntry({ len = 4, most = 5, onfull, onchange } = {}) {
     const link = /[?&](?:room|table)=([a-z]{4,5})\b/i.exec(inp.value);
     inp.value = (link ? link[1] : inp.value).toUpperCase().replace(/[^A-Z]/g, '').slice(0, most); // prettier-ignore
     draw();
-    if (inp.value.length === len) onfull?.(inp.value);
+    if (inp.value.length === len || (link && inp.value)) onfull?.(inp.value);
   };
   draw();
   w.input = inp;
   Object.defineProperty(w, 'value', { get: () => inp.value });
   return w;
 }
-/** where the link works. 'away': sharing is on, but nobody here can promise that it gets through */
-const REACH = { here: 'Works on this computer', home: 'Works on this Wi-Fi', away: '' };
+/** where the link works. 'away': only when the rooms are out there too can anybody promise that it gets through */
+const REACH = { here: 'Works on this computer', home: 'Works on this Wi-Fi', away: '' },
+  reachOf = (S) => (S.link?.reach === 'away' && S.way === 'away' ? 'Works from anywhere' : REACH[S.link?.reach] || '');
+/** the square with the link in it, as an element. null: the link is too long for one */
+let square = {};
+const qrOf = (url, label) => {
+  const k = label + ' ' + url;
+  if (square.k !== k) {
+    square = { k, svg: '' };
+    try {
+      square.svg = qrSvg(url, label);
+    } catch {}
+  }
+  return square.svg ? from(`<div class="qr">${square.svg}</div>`) : null;
+};
 /** the big town, the snow house, then the others as they come */
 const inOrder = (l) =>
   [...l].sort((a, b) => ['snowhouse', 'valparaiso'].indexOf(b.id) - ['snowhouse', 'valparaiso'].indexOf(a.id));
@@ -71,8 +86,9 @@ export function rooms(o) {
     told = '',
     byHand = false, // the browser would not copy: the link stands there to be selected
     text = false, // the way without a code, by message
+    large = false, // the square with the link, on a page of its own
     S = null;
-  const back = (t, f) => el('button.txt', { type: 'button', data: { back: '', k: 'back' }, onclick: f }, t),
+  const back = (t, f) => el('button.txt', { type: 'button', data: { back: '', a: 'close', k: 'back' }, onclick: f }, t),
     button = (k, t, f, p = {}) => el('button' + (p.hot ? '.hot' : '') + (p.big ? '.big' : ''), { type: 'button', data: { k }, disabled: p.off, autofocus: p.first, onclick: f }, t), // prettier-ignore
     why = () => S.error && el('p.why', { role: 'alert' }, S.error.replace(/\btable\b/, 'room')),
     chip = (k, on, f) => (q) =>
@@ -120,21 +136,31 @@ export function rooms(o) {
   // ---- open a room, or join one ----
   const door = () => {
     const go = button('join', 'Join', () => o.join(entry.value), { hot: 1, off: 1 });
-    entry = codeEntry({ onchange: (v) => (go.disabled = v.length < 4), onfull: () => go.focus() });
+    entry = codeEntry({ len: S.letters || 4, onchange: (v) => (go.disabled = v.length < 4), onfull: () => go.focus() });
     entry.input.dataset.k = 'code';
     // braces: a handler that returns false swallows the key
     entry.input.onkeydown = (e) => {
       if (e.key === 'Enter' && !go.disabled) go.click();
     };
-    const byText = text || !S.server;
+    const byText = text || !S.server,
+      world = S.server && [
+        from(capsule('butter', { open: true })),
+        el(
+          'div',
+          {},
+          button('world', 'Join server', () => act.world(), { hot: 1, big: 1, first: 1 }),
+          el('p', {}, 'Play with everybody who is online'),
+        ),
+      ];
     return [
       el('h2', {}, 'Online'),
       why(),
       nameBox('name', S.name, 'Your name', (v) => act.name(v)),
+      world && el('div.world', {}, world),
       el(
         'div.how',
         {},
-        el('div', {}, from(capsule('hot', { open: true })), el('h3', {}, 'New room'), button('host', 'Host', () => act.host(), { hot: 1, first: 1 })), // prettier-ignore
+        el('div', {}, from(capsule('hot', { open: true })), el('h3', {}, 'New room'), button('host', 'Host', () => act.host(), { hot: !world, first: !world })), // prettier-ignore
         el(
           'div',
           {},
@@ -200,7 +226,7 @@ export function rooms(o) {
             .join(' · '),
         ),
       ),
-      p.me || p.host ? el('span') : pingBars(p.ping, !p.here),
+      p.me || p.host ? el('span') : pingBars(p.ping, !p.here, p.far),
       S.hosting && !p.me && el('button.x', { type: 'button', 'aria-label': `Remove ${p.name}`, data: { k: 'kick' + p.slot }, onclick: () => act.kick(p.slot) }, '×'), // prettier-ignore
     );
   };
@@ -219,29 +245,48 @@ export function rooms(o) {
         : el('span.ballof', {}, p.ballName),
       p.i ? el('button.x', { type: 'button', 'aria-label': `Remove ${p.name}`, data: { k: 'drop' + p.i }, onclick: () => act.drop(p.i) }, '×') : el('span'), // prettier-ignore
     );
+  /** for a small square beside the code. The living room has its large one there already */
+  const scannable = () => S.code && S.link?.url && ['home', 'away'].includes(S.link.reach);
   const share = () => {
+    const only = S.link?.reach === 'code', // nowhere to send a friend: the code is all there is
+      small = scannable() && !(S.hosting && S.link.reach === 'home') && qrOf(S.link.url, 'QR code to this room');
     const copy = async () => {
       const ok = await act.copy();
-      byHand = !ok;
-      said(ok ? 'Link copied' : 'Copy it yourself');
+      byHand = !ok && !only;
+      said(ok ? (only ? 'Code copied' : 'Link copied') : only ? 'Tell them the letters' : 'Copy it yourself');
       if (byHand) redraw();
       else setTimeout(() => said(''), 1800);
     };
     return el(
       'div.share',
       {},
-      el('button.code', { type: 'button', data: { k: 'code' }, 'aria-label': `Copy invite link. Code ${[...S.code].join(' ')}`, onclick: copy }, [...S.code].map((c) => el('i.on', {}, c))), // prettier-ignore
-      S.link && button('copy', 'Copy link', copy, { hot: S.seats.length < 2 }),
-      el('p.told', { role: 'status' }, told || REACH[S.link?.reach] || ''),
+      el('button.code', { type: 'button', data: { k: 'code' }, 'aria-label': `Copy ${only ? 'the code' : 'invite link. Code'} ${[...S.code].join(' ')}`, onclick: copy }, [...S.code].map((c) => el('i.on', {}, c))), // prettier-ignore
+      small && el('button.scanme', { type: 'button', 'aria-label': 'QR code to this room. Make it larger', data: { k: 'scan' }, onclick: () => ((large = true), redraw()) }, small), // prettier-ignore
+      S.link && button('copy', only ? 'Copy code' : 'Copy link', copy, { hot: S.seats.length < 2 }),
+      el('p.told', { role: 'status' }, told || reachOf(S)),
+      only && el('p.bycode', {}, 'Friends open their own copy of the game, press Online and type the code.'),
       byHand && S.link && el('input.url', { readOnly: true, value: S.link.url, 'aria-label': 'Invite link', data: { k: 'url' }, onfocus: (e) => e.target.select() }), // prettier-ignore
     );
   };
+  /** the square, large enough for a phone across the table */
+  const scan = () => [
+    qrOf(S.link.url, 'QR code to this room'),
+    el(
+      'div',
+      {},
+      el('h2', {}, 'Scan to join'),
+      el('p', {}, 'Point a phone’s camera at it, or send a screenshot.'),
+      el('span.code', { role: 'img', 'aria-label': `Code ${[...S.code].join(' ')}` }, [...S.code].map((c) => el('i.on', {}, c))), // prettier-ignore
+      reachOf(S) && el('p', {}, reachOf(S)),
+      el('div.go', {}, el('button.hot', { type: 'button', autofocus: true, data: { back: '', a: 'close', k: 'back' }, onclick: () => ((large = false), redraw()) }, 'Back')), // prettier-ignore
+    ),
+  ];
   /** the host's screen in a living room: a square to point a phone at, or why phones can't come */
   const sofa = () => {
     if (!S.hosting || !S.code) return null;
     const own = /^(localhost|127\.0\.0\.1|\[::1\])$/.test(globalThis.location?.hostname || ''); // prettier-ignore
     if (S.link?.reach !== 'home') {
-      if (!own || S.link?.reach === 'away') return null;
+      if (!own || ['away', 'code'].includes(S.link?.reach)) return null;
       return el('p.why', {}, S.open ? 'This computer is on no Wi-Fi network, so phones can’t join.' : 'Phones can’t reach this computer yet. Stop the game’s server, then double-click “Living room” in the game folder.'); // prettier-ignore
     }
     const short = (a) => a.replace(/^https?:\/\//, ''),
@@ -249,7 +294,7 @@ export function rooms(o) {
     return el(
       'div.sofa',
       {},
-      from(`<div class="qr">${qrSvg(S.link.url, 'Point a phone camera here to join')}</div>`),
+      qrOf(S.link.url, 'Point a phone camera here to join'),
       el(
         'div',
         {},
@@ -294,7 +339,7 @@ export function rooms(o) {
           'div',
           {},
           el('h2', {}, playing ? 'Playing' : 'Room'),
-          S.code && share(),
+          S.shared ? el('p', {}, 'This is the shared world. Everybody who presses Join server lands here.') : S.code && share(), // prettier-ignore
           sofa(),
           why(),
           el(
@@ -303,7 +348,9 @@ export function rooms(o) {
             S.seats.map(seat),
             !playing && Array.from({ length: free }, () => el('li.none', {}, from(capsule('lilac', { open: true })), el('b', {}, 'Free'))), // prettier-ignore
           ),
-          S.hosting && !playing && (text || !S.code)
+          S.shared
+            ? null
+            : S.hosting && !playing && (text || !S.code)
             ? el('div.text', {}, el('h3', {}, 'By message'), S.invite ? [copyBox('out', S.invite), pasteBox('back', 'Paste their answer', 'Let them in', (v) => act.reply(v))] : button('invite', 'New invite', () => act.invite())) // prettier-ignore
             : S.hosting && !playing && el('button.txt', { type: 'button', data: { k: 'text' }, onclick: () => ((text = true), redraw()) }, 'Invite by message'), // prettier-ignore
         ),
@@ -335,7 +382,7 @@ export function rooms(o) {
           ? [
               button('close', 'Back to game', () => act.close(), { hot: 1, big: 1, first: 1 }),
               S.hosting && button('deal', 'Start over', () => act.deal()),
-              S.hosting && button('stop', 'End game', () => act.stop()),
+              S.hosting && !S.shared && button('stop', 'End game', () => act.stop()),
             ]
           : S.hosting
             ? button('start', late ? `Start, ${late} not ready` : 'Start', () => act.start(), { hot: 1, big: 1, first: 1 }) // prettier-ignore
@@ -350,18 +397,18 @@ export function rooms(o) {
   };
   const note = () => (S.busy ? S.busy : S.phase !== 'play' && !S.hosting && S.ready ? 'Waiting for host' : S.notes.at(-1) || ''); // prettier-ignore
   const which = () =>
-    !S.can ? 'none' : S.screen !== 'home' ? 'room' : S.busy === 'Joining' ? 'joining' : LOST.test(S.error) ? 'lost' : 'door'; // prettier-ignore
+    !S.can ? 'none' : S.screen !== 'home' ? (large && scannable() ? 'scan' : 'room') : S.busy === 'Joining' ? 'joining' : LOST.test(S.error) ? 'lost' : 'door'; // prettier-ignore
   const none = () => [el('h2', {}, 'Online'), el('p', {}, 'This browser cannot play online.'), back('Back', () => act.close())]; // prettier-ignore
   /** the pings change all the time: nothing else is touched for them */
   const pings = () => {
     for (const p of S.seats) {
       const e = root.querySelector(`[data-slot="${p.slot}"] .ping`);
-      if (e && !p.me && !p.host) e.replaceWith(pingBars(p.ping, !p.here));
+      if (e && !p.me && !p.host) e.replaceWith(pingBars(p.ping, !p.here, p.far));
     }
   };
   function redraw() {
     const w = which(),
-      now = JSON.stringify([w, S, text, byHand, slow, !!act.cancel], (k, v) => (['ping', 'grade', 'session'].includes(k) ? undefined : v)); // prettier-ignore
+      now = JSON.stringify([w, S, text, byHand, slow, !!act.cancel], (k, v) => (['ping', 'far', 'grade', 'session'].includes(k) ? undefined : v)); // prettier-ignore
     if (now === was && root.isConnected) return pings();
     was = now;
     if (w === 'joining' && shown !== w) {
@@ -370,6 +417,7 @@ export function rooms(o) {
       setTimeout(() => S.busy === 'Joining' && Date.now() - since >= LATE - 50 && ((slow = 1), redraw()), LATE);
     }
     if (w !== shown) (told = ''), (byHand = false);
+    if (w !== 'scan') large = false;
     if (w === 'joining') byHand = false;
     // what somebody is typing, and where they are, stays through every change from outside
     const a = root.contains(document.activeElement) ? document.activeElement : null,
@@ -380,7 +428,7 @@ export function rooms(o) {
       top = root.parentNode?.scrollTop || 0;
     if (a) a.onchange = a.onblur = null; // taking it out of the page counts as leaving it
     root.className = 'lobby ' + w;
-    root.replaceChildren(...{ door, joining, lost, room, none }[w]().flat(9).filter(Boolean));
+    root.replaceChildren(...{ door, joining, lost, room, scan, none }[w]().flat(9).filter(Boolean));
     if (same) {
       for (const [k, v] of Object.entries(typed)) {
         const i = root.querySelector(`[data-k="${k}"]`);
@@ -389,7 +437,8 @@ export function rooms(o) {
         i.oninput?.();
       }
     }
-    const to = (same && at && root.querySelector(`[data-k="${at}"]:not(:disabled)`)) || root.querySelector('[autofocus], .go button'); // prettier-ignore
+    const from = same ? at : shown === 'scan' && 'scan', // back from the large square to the small one
+      to = (from && root.querySelector(`[data-k="${from}"]:not(:disabled)`)) || root.querySelector('[autofocus], .go button'); // prettier-ignore
     if (!same || a) to?.focus({ preventScroll: true });
     if (same && sel && to?.tagName === 'INPUT') to.setSelectionRange(...sel);
     if (same && root.parentNode) root.parentNode.scrollTop = top;
@@ -408,6 +457,7 @@ export function rooms(o) {
         const e = ui.sheet('<div></div>');
         e.className = '';
         was = shown = '';
+        large = false;
         e.replaceChildren(root);
       }
       redraw();
@@ -416,7 +466,7 @@ export function rooms(o) {
 }
 /** a room full of people, to look at without a network */
 export const sampleRoom = () => ({
-  can: true, screen: 'table', busy: '', error: '', notes: [], code: 'CATS', link: { url: 'http://127.0.0.1/?room=CATS', reach: 'home' }, invite: '', server: true,
+  can: true, screen: 'table', busy: '', error: '', notes: [], code: 'CATS', link: { url: 'http://127.0.0.1/?room=CATS', reach: 'home' }, invite: '', server: true, way: 'own', shared: false, letters: 4,
   name: 'Dee', hosting: true, ready: false, phase: 'lobby', place: 'valparaiso', placeName: 'Valparaíso', places: [{ id: 'valparaiso', name: 'Valparaíso' }, { id: 'bangkok', name: 'Bangkok' }, { id: 'perugia', name: 'Perugia' }, { id: 'snowhouse', name: 'The snow house' }],
   size: 8, mode: 'horse', modes: [{ id: 'free', name: 'Free play' }, { id: 'catch', name: 'Catch' }, { id: 'horse', name: 'R-I-S-K-Y' }],
   balls: [{ id: 'b1', name: 'Pickle' }, { id: 'b2', name: 'Plum' }], canAdd: true,
@@ -424,7 +474,7 @@ export const sampleRoom = () => ({
   seats: [
     { slot: 0, name: 'Dee', color: '#f2552c', pick: 'p01', people: [{ name: 'Dee', pick: 'p01' }, { name: 'Mia', pick: 'p09' }], ready: true, here: true, host: true, me: true },
     { slot: 1, name: 'Contessa', color: '#2f55d4', pick: 'p04', people: [{}], ready: true, here: true, ping: 34 },
-    { slot: 2, name: 'Rafa', color: '#f2b632', pick: 'p13', people: [{}], ready: false, here: true, ping: 96 },
+    { slot: 2, name: 'Rafa', color: '#f2b632', pick: 'p13', people: [{}], ready: false, here: true, ping: 96, far: true },
     { slot: 3, name: 'Uncle Bo', color: '#1f8f68', pick: 'p02', people: [{}], ready: true, here: false, ping: 212 },
   ],
 }); // prettier-ignore

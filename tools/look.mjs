@@ -124,7 +124,7 @@ const keeper = `let pid;
   });
   import(${JSON.stringify(pathToFileURL(path.resolve('serve.mjs')).href)});`;
 const server = spawn(process.execPath, ['-e', keeper], {
-  env: { ...process.env, PORT: port },
+  env: { NET: 'here', ...process.env, PORT: port }, // rooms stay at this server: nothing outside is asked
   stdio: ['ignore', 'ignore', 'ignore', 'ipc'],
   detached: true, // or Windows ends it together with this script, before it can close the browser
   windowsHide: true,

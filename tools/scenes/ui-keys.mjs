@@ -162,13 +162,16 @@ export default async ({ page, shot, wait, log }) => {
     // the rooms that wait for other people's code
     await page.eval(
       `(async()=>{ game.call=game.you.call=null; const LB=await import('/js/ui/lobby.js'); window.said=[]; const s=(n)=>(...a)=>said.push([n,...a]);
-        const act=Object.fromEntries('host invite reply paste ready start leave close name person add drop kick mode place size desk copy cancel'.split(' ').map((k)=>[k,s(k)]));
+        const act=Object.fromEntries('world host invite reply paste ready start leave close name person add drop kick mode place size desk copy cancel'.split(' ').map((k)=>[k,s(k)]));
         window.P=LB.rooms({act,join:s('join'),lastCode:()=>'CATS',forget:s('forget'),pickFor:s('pickFor')}); window.Q=(o)=>P.draw(game.ui,(window.st={...window.st,...o})); window.LB=LB;
         Q({...LB.sampleRoom(),screen:'home',code:'',seats:[]}) })()`,
     );
     await reach('online');
     await key('Enter');
-    await ok('online: Enter hosts', `said.at(-1)?.[0]==='host'`);
+    await ok('online: Enter joins the server', `said.at(-1)?.[0]==='world'`);
+    await page.eval(`document.querySelector('[data-k=host]').focus()`);
+    await key('Enter');
+    await ok('online: Host opens a room', `said.at(-1)?.[0]==='host'`);
     await page.eval(`document.querySelector('.code input').focus()`);
     for (const c of 'cats') await key(c);
     await ok('online: a full code moves on to Join', `${focus}.textContent==='Join'`);

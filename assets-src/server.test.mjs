@@ -6,6 +6,8 @@ import http from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
 import { Relay } from '../game/js/net/relay.js';
+import { rooms } from '../rooms.mjs';
+import { version } from '../version.mjs';
 let bad = 0;
 const ok = (n, v, x = '') => {
   if (!v) bad++;
@@ -21,7 +23,9 @@ const root = fs.mkdtempSync(path.join(os.tmpdir(), 'risky-server-')),
   port = 20000 + (process.pid % 20000),
   at = `http://127.0.0.1:${port}`;
 for (const [f, t] of Object.entries({
-  'index.html': '<p>game</p>',
+  'index.html': '<head><title>game</title></head><p>game</p>',
+  'js/net/lobby.js': "import '../sim.js';\nimport '../../art/hoodie.js';\n",
+  'js/sim.js': 'export const g = 9.8;\n',
   'js/a.js': 'export default 1;'.repeat(50),
   'local/index.js': 'export default ["secret"];',
   'local/home.jpg': 'secret picture',
@@ -32,7 +36,7 @@ for (const [f, t] of Object.entries({
   fs.writeFileSync(path.join(root, f), t);
 }
 const srv = spawn(process.execPath, [process.argv[2] || 'serve.mjs'], {
-  env: { ...process.env, ROOT: root, PORT: port, LAN: '' },
+  env: { ...process.env, ROOT: root, PORT: port, LAN: '', NET: '' },
   stdio: ['ignore', 'inherit', 'inherit'],
 });
 /** exactly this path and these headers: fetch() would tidy them up */
@@ -102,6 +106,71 @@ try {
   ok('private things are never kept', r.head['cache-control'] === 'no-store' && !r.head.etag);
   r = await ask('hello', {});
   ok('it says when it is not on the home network', r.open === false && !r.lan.length);
+  ok('and what else it can do', r.relay === true && r.letters === 4 && Array.isArray(r.stun) && r.at === '');
+  // ---------- can anybody else come? ----------
+  const link = path.join(root, 'local/share.json'),
+    shared = fs.readFileSync(link);
+  ok('while there is a link for friends, others can reach us', r.near === true);
+  fs.writeFileSync(link, '{}');
+  const alone = await ask('hello', {});
+  fs.rmSync(link);
+  ok('without one only this computer can', alone.near === false && (await ask('hello', {})).near === false);
+  ok('but whoever asks from outside has reached us', (await ask('hello', {}, '203.0.113.7')).near === true);
+  fs.writeFileSync(link, shared);
+  // ---------- which version of the game ----------
+  const metas = (t) => [...t.matchAll(/<meta name="rules" content="([\w-]+)">/g)].map((m) => m[1]),
+    page = await get('/'),
+    v = metas(page.text);
+  ok('the page says which version it is, once', v.length === 1 && v[0].length === 12 && page.text.endsWith('<p>game</p>'), v.join()); // prettier-ignore
+  ok('the same as the server says', r.rules === v[0] && metas((await get('/index.html', FAR)).text)[0] === v[0]);
+  const far = await get('/', FAR),
+    keep = { ...FAR, 'if-none-match': far.head.etag };
+  ok('a phone that has it need not fetch it again', (await get('/', keep)).status === 304);
+  fs.writeFileSync(path.join(root, 'js/a.js'), 'export default 2;');
+  fs.writeFileSync(path.join(root, 'art/hoodie.js'), 'export default "another secret drawing";');
+  fs.writeFileSync(path.join(root, 'local/index.js'), 'export default ["secret", "more"];');
+  await sleep(1100); // it looks once a second
+  ok('private things and what has no part in it change nothing', metas((await get('/')).text)[0] === v[0]);
+  fs.writeFileSync(path.join(root, 'js/sim.js'), 'export const g = 9.81;\n');
+  await sleep(1100);
+  const w = await get('/', keep);
+  ok('another simulation is another version', w.status === 200 && metas(w.text)[0] !== v[0], metas(w.text).join());
+  const two = ['a', 'b'].map((d) => path.join(root, 'local/two', d));
+  two.forEach((d, i) => {
+    fs.mkdirSync(path.join(d, 'js/net'), { recursive: true });
+    fs.mkdirSync(path.join(d, 'data'));
+    const text = (t) => t.replaceAll('\n', i ? '\r\n' : '\n');
+    fs.writeFileSync(path.join(d, 'js/net/lobby.js'), text("import './room.js';\n// room\n"));
+    fs.writeFileSync(path.join(d, 'js/net/room.js'), text('export {};\n'));
+    fs.writeFileSync(path.join(d, 'data/town.json'), text('{\n}\n'));
+  });
+  ok('Windows and a Mac agree', version(two[0]) === version(two[1]), version(two[0]));
+  // ---------- the shared world ----------
+  const [p, q] = await Promise.all([ask('lobby', { v: 'one' }), ask('lobby', { v: 'one' })]);
+  ok('of two who come together one is the host', p.code === q.code && [p.id, q.id].sort().join() === 'g1,host' && p.key !== q.key, [p.id, q.id].join()); // prettier-ignore
+  const o = await ask('lobby', { v: 'two' });
+  ok('another version has another world', o.id === 'host' && o.code !== p.code);
+  ok('and a room with a code is neither', ![o.code, p.code].includes((await ask('host', {})).code));
+  await ask('close', p.id === 'host' ? p : q);
+  const again = await ask('lobby', { v: 'one' });
+  ok('when its host leaves, the next one opens it', again.id === 'host' && again.code !== p.code);
+  // the same with short times: a world nobody looks after, and one that gets old
+  const T = rooms({ away: 300, old: 50, tidy: 40, wait: 100, guests: 1, each: 1e6 }),
+    small = http.createServer((q, r) => T.handle(q, r));
+  await new Promise((ok) => small.listen(0, '127.0.0.1', ok));
+  const say = (what, b) => fetch(`http://127.0.0.1:${small.address().port}/net/${what}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(b) }).then((r) => r.json()); // prettier-ignore
+  const W = await say('lobby', { v: 'x' });
+  for (const end = Date.now() + 700; Date.now() < end; ) await say('poll', W);
+  const G = await say('lobby', { v: 'x' });
+  ok('a world stays as long as its host is there, however old', G.code === W.code && G.id === 'g1');
+  for (let i = 0; i < 8; i++) await say('lobby', { v: 'x' });
+  ok('and never fills up with those who have left', (await say('lobby', { v: 'x' })).id === 'g10' && T.all.get(W.code).boxes.size <= 6); // prettier-ignore
+  let N = G;
+  for (const end = Date.now() + 1500; N.code === W.code && Date.now() < end; await sleep(20))
+    N = await say('lobby', { v: 'x' });
+  ok('an abandoned one is given up, however many knock', N.id === 'host' && N.code !== W.code);
+  small.close();
+  T.stop();
   // private artwork: the same people as for the characters. Everybody else gets an empty module
   const art = (p, h) => get(p, h),
     empty = (q) =>
@@ -154,10 +223,18 @@ try {
   b.send(new Uint8Array([9]));
   await until(() => a.got.length === 3 && B.link.got.length === 1);
   ok('bytes and messages go through, to the right one', a.got[0]?.join() === '1,2,3' && a.got[1]?.x === 'Ä' && a.got[2]?.length === 30000 && B.link.got[0]?.join() === '9' && !b.got.length && !A.link.got.length); // prettier-ignore
-  // guest 1 writes the number of guest 2 on what they send
-  A.put(0, b.n, new Uint8Array([66]));
-  await until(() => a.got.length === 4);
-  ok('nobody can speak for somebody else', a.got[3]?.join() === '66' && !b.got.length);
+  // from guest to guest, once both want it
+  const ab = A.guest(b.n),
+    ba = B.guest(a.n);
+  for (const q of [ab, ba]) (q.got = []), (q.onpacket = (x) => q.got.push([...x])), q.knock();
+  ok('two guests reach each other without the host', await until(() => ab.open && ba.open));
+  ab.send(new Uint8Array([66]));
+  await until(() => ba.got.length);
+  ok('and the host has no part in it', ba.got.join() === '66' && a.got.length === 3 && !b.got.length);
+  // the number of somebody who is not there, and nothing arrives anywhere
+  A.put(1, 77, new Uint8Array([67]));
+  await sleep(100);
+  ok('nobody can speak for somebody else', a.got.length === 3 && !b.got.length && ba.got.length === 1);
   // somebody who knows the code and an id, but not the key
   const raw = (first) =>
     new Promise((done) => {
@@ -169,8 +246,8 @@ try {
   const codes = [];
   for (const q of [{ ...g1, key: g2.key }, { ...h, key: g1.key }, { code: h.code, id: g1.id }, { ...g1, id: 'host' }, { ...g1, key: '' }, null]) codes.push(await raw(JSON.stringify(q))); // prettier-ignore
   A.link.send(new Uint8Array([5]));
-  await until(() => a.got.length === 5);
-  ok("nobody gets a place with somebody else's id", codes.every((c) => c === 1008) && a.open && a.got[4]?.join() === '5', codes.join()); // prettier-ignore
+  await until(() => a.got.length === 4);
+  ok("nobody gets a place with somebody else's id", codes.every((c) => c === 1008) && a.open && a.got[3]?.join() === '5', codes.join()); // prettier-ignore
   // with the key: they lost the connection and are back
   const A2 = come(g1);
   await until(() => A2.link && links.length === 3);
@@ -179,7 +256,7 @@ try {
     !a.open && links[2].n === a.n && (await until(() => A.lost)),
   );
   b.onclose = (w) => (b.lost = w);
-  B.link.close();
+  B.end();
   ok('leaving is noticed', await until(() => b.lost));
   const strange = await new Promise((done) => {
     const q = http.request({ host: '127.0.0.1', port, path: '/net/relay', headers: { connection: 'Upgrade', upgrade: 'websocket', 'sec-websocket-version': 13, 'sec-websocket-key': 'dGhlIHNhbXBsZSBub25jZQ==', origin: 'https://elsewhere.example' } }); // prettier-ignore

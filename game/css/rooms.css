@@ -3,6 +3,12 @@
 #sheet .lobby h2{font-family:var(--split);font-size:min(3.1rem,9vw);margin:0 0 .8rem}#sheet:has(.lobby.room){padding-top:2rem;padding-bottom:0}
 .lobby .how{display:grid;grid-template-columns:1fr 1fr;gap:2.4rem;margin-top:1.4rem}
 .lobby .how h3{margin-top:0}.lobby .how{--cs:8.5rem}.lobby .how .cap{display:block;margin:0 0 .6rem -.4rem}
+/* the first and biggest way in: everybody who is online */
+.lobby .world{--cs:8.5rem;display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;justify-items:start;gap:0 2rem;margin-top:1.4rem}
+.lobby .world .cap{display:block;margin-left:-.4rem}.lobby .world button{font-size:2rem;min-height:4.8rem;padding:1rem 2.2rem 1.1rem 1.8rem}.lobby .world p{margin:.6rem 0 0!important}
+.lobby .world~.how{--cs:4.8rem;grid-template-columns:minmax(0,2fr) minmax(0,3fr);margin-top:1.8rem}
+.lobby .world~.how>div{display:grid;grid-template-columns:auto minmax(0,1fr);gap:.3rem 1rem;align-content:start;justify-items:start}.lobby .world~.how>div>*{grid-column:2}
+.lobby .world~.how .cap{grid-area:1/1/4/2;margin:0 0 0 -.2rem}.lobby .world~.how h3{justify-self:stretch}.lobby .world~.how .row{margin:.4rem 0 0}
 /* a code is a capsule for every letter */
 .code{position:relative;display:inline-flex;gap:.5rem;font:400 2.3rem/1 var(--show)}
 .code i{display:grid;place-items:center;width:3.7rem;height:3.7rem;border-radius:50%;font-style:normal;background:linear-gradient(172deg,#fffaf0 0 48%,var(--cream) 48.5% 52%,var(--sand) 52.5%);box-shadow:inset 0 0 0 .18rem var(--ink)}.code i[hidden]{display:none}
@@ -16,7 +22,18 @@ button.code{padding:0;min-height:0;transform:none!important}button.code::before,
 .lobby .share p{margin:0!important;font-weight:600}.lobby .share .url{flex:1 0 100%}
 .lobby h3{margin:1.1rem 0 .3rem;font-size:1.25rem}.lobby .two>div>h3:first-child{margin-top:0}
 .lobby .two{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:1rem 2.8rem;align-items:start}
+/* the link as a square for a phone's camera: small beside the code, large on a page of its own */
+.lobby .qr{line-height:0}.lobby .qr svg{width:100%;height:auto;border:.22rem solid var(--ink)}
+.lobby .scanme{padding:0;min-height:0;width:6.4rem;transform:none!important}.lobby .scanme::before,.lobby .scanme::after{display:none!important}
+.lobby .scanme:is(:hover,:focus-visible){box-shadow:0 0 0 .2rem #fffaf0,0 0 0 .42rem var(--ink)}
+.lobby .share .bycode{flex:1 0 100%}
+/* the letters get a little smaller rather than reach over the edge */
+.lobby .share:has(.scanme) .code,.lobby.scan .code{display:flex;width:100%;gap:.3rem;font-size:1.9rem}.lobby .share:has(.scanme) .code i,.lobby.scan .code i{flex:0 1 3.5rem;min-width:0;height:auto;aspect-ratio:1}
+.lobby .share:has(.scanme){display:grid;grid-template-columns:minmax(0,1fr) 6.4rem;gap:.5rem 1rem;justify-items:start}.share .scanme{grid-area:1/2/3/3}.share:has(.scanme)>:is(.told,.url){grid-column:1/3}
+.lobby.scan{display:grid;grid-template-columns:min(25rem,44vw,100dvh - 5rem) minmax(0,1fr);gap:1.4rem 2.6rem;align-items:center}
+#sheet .lobby.scan h2{font-size:min(2.4rem,9vw)}.lobby.scan .code{margin:.4rem 0 1rem}
 /* Start is always in reach, however full the room is */
+.lobby.room>.go{gap:.5rem 1.4rem}.lobby.room>.go p:empty{display:none}
 .lobby.room>.go{position:sticky;z-index:2;bottom:-1px;margin-top:.4rem;padding:1.4rem 0 .6rem;background:linear-gradient(#fff1d600,#fef0d9 1.2rem)}
 .lobby .set{margin:0!important;font-weight:600}
 .lobby .sofa{display:flex;flex-wrap:wrap;gap:.8rem 1.2rem;align-items:center;margin:0 0 1.3rem}.lobby .sofa .qr{width:min(11.5rem,70vw);line-height:0}.lobby .sofa .qr svg{width:100%;height:auto;border:.22rem solid var(--ink)}
@@ -99,7 +116,7 @@ button.code{padding:0;min-height:0;transform:none!important}button.code::before,
 .dress .done{display:grid;gap:.7rem;justify-items:start;padding-top:.5rem}.dress .done .row{margin:0;gap:.5rem 1.05rem}.dress .done button{white-space:nowrap}.dress .done .ib{min-width:0;padding-inline:.6rem}
 .dress .sld .trk::after{background:var(--ink)}.dress .sld .trk:hover::after,.dress .sld .trk:has(:focus-visible)::after{background:var(--cobalt)}.dress .col button.pot{box-shadow:inset 0 0 0 .1rem #1e1b4538}
 @media(max-aspect-ratio:1/1),(max-width:46rem){
-  .lobby .how,.lobby .two{grid-template-columns:minmax(0,1fr)}.lobby .how{--cs:6rem;gap:1.2rem}.code i{width:3rem;height:3rem;font-size:1.8rem}
+  .lobby .how,.lobby .world~.how,.lobby .two{grid-template-columns:minmax(0,1fr)}.lobby .how{--cs:6rem;gap:1.2rem}.code i{width:3rem;height:3rem;font-size:1.8rem}
   .mates li{grid-template-columns:3.6rem minmax(0,1fr) minmax(0,6.4rem) 2.2rem;gap:.55rem}
   #sheet:has(.dress)::before,#sheet:has(.dress)::after{left:-1rem;right:-1rem;width:auto;top:46%;bottom:-1rem;background:linear-gradient(177deg,transparent 0 1.6rem,var(--hot) 1.7rem 2.6rem,var(--cream) 2.7rem)}#sheet:has(.dress)::after{display:none}
   #sheet:has(.dress){--pw:100vw}#sheet:has(.dress)::before{top:36vh;width:auto}
@@ -111,6 +128,15 @@ button.code{padding:0;min-height:0;transform:none!important}button.code::before,
   .pegs{padding-bottom:1.5rem}.pegs .g{grid-template-columns:repeat(auto-fill,minmax(7.4rem,1fr));gap:.5rem}
   .dress .r{padding:.4rem 1.2rem 1rem;max-height:31vh}.dress .col .pots{grid-template-columns:repeat(12,1fr);gap:.35rem}
   .dress .done{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between}
+}
+/* a phone: everything a little lower, so that more of it is seen at once */
+@media(max-height:30rem) and (min-aspect-ratio:1/1){
+  #sheet:has(.lobby.door){padding-block:1.1rem .6rem}
+  .lobby.door{display:grid;grid-template-columns:auto minmax(0,1fr);gap:0 1.6rem;align-items:center}.lobby.door>*{grid-column:1/3}
+  #sheet .lobby.door>h2{grid-column:1;font-size:2.2rem;margin:0}.lobby.door>h2+*{grid-column:2}
+  .lobby.door .how{--cs:5rem;margin-top:.7rem}.lobby .world{--cs:5.2rem;margin-top:.6rem}.lobby .world button{font-size:1.6rem;min-height:3.3rem;padding-block:.5rem .6rem}.lobby .world p{margin-top:.2rem!important}
+  .lobby.door .world~.how{--cs:3.8rem;margin-top:.4rem}.lobby.door .code i{width:2.8rem;height:2.8rem;font-size:1.7rem}.lobby.door .code{gap:.35rem}.lobby.door>.go{margin-top:.2rem}
+  .lobby.room>.go{gap:.4rem 1.1rem;padding:.9rem 0 .3rem}.lobby.room>.go .big{font-size:1.2rem;min-height:3rem;padding-block:.5rem .55rem}
 }
 /* a phone held upright: the ball's name gets a line of its own, and the buttons at the bottom stay low */
 @media(max-width:32rem){

@@ -27,6 +27,8 @@ In Free play everybody can press G (on a phone: Dare) for a dare run of their ow
 
 When it is over the host presses Enter, or "Again". Where several share one device, only the first of them plays this one.
 
+**Everybody has the game?** Press Online, then **Join server**: you all land in the same world. Or press Host and tell your friends the code. You need the same version of the game. It works best while one computer somewhere runs `Online play.cmd` (Windows) or `Online play.command` (Mac), which needs [cloudflared](https://github.com/cloudflare/cloudflared/releases).
+
 **Some of you somewhere else?** Keep that running and also double-click `Invite far away.command`. The room page then has a button "Copy link for far away". Send that link: they play in their browser, in the same room as the phones on the sofa. It needs [Tailscale](https://tailscale.com) on the hosting computer only, signed in. The first time, Tailscale asks you to allow Funnel: open the link it prints. Close the window and the way in is shut again.
 
 ## How it plays

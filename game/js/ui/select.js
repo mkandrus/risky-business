@@ -155,7 +155,7 @@ export function select(o) {
     words = () => room.note || (locked && !room.hosting ? 'Waiting for host' : '');
   const copy = async () => {
     const ok = await o.onCopy?.();
-    said.textContent = ok ? 'Link copied' : 'Open Room for the link';
+    said.textContent = ok ? (ok === 'code' ? 'Code copied' : 'Link copied') : 'Open Room for the link';
     setTimeout(() => (said.textContent = words()), 1600);
   };
   const off = (e, no) => e.hidden !== no && (e.hidden = no);

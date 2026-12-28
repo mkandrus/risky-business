@@ -11,19 +11,20 @@ import { T } from '../tuning.js';
 import { PLACES, TOWNS, homeOf, nameOf, seasonName, seasonOf, townOf, versionsOf, inSeason } from '../places.js';
 import { behind } from '../gates.js';
 import { isOpen } from '../fares.js';
+import { filesOf } from '../local.js';
 import { restartIn, arrived } from '../restart.js';
 import { Room, SIZES } from './room.js';
 import { MAXP } from '../sim/state.js';
-import { RtcLink, Mail, hasRooms, canConnect, toInvite, fromInvite, worsen } from './transport.js';
-import { Relay } from './relay.js';
+import { RtcLink, Mail, hasRooms, through, canConnect, toInvite, fromInvite, worsen } from './transport.js';
+import { Wires } from './wires.js';
 import { Online, looks, COLORS } from './online.js';
 import { MODES, HERE, TOP_NAME, text } from './clean.js';
 import { all, known, carry, find } from './cast.js';
 import { family, familyBall } from '../balls/family.js';
 export const MODE_NAMES = { free: 'Free play', catch: 'Catch', horse: 'R-I-S-K-Y', top: TOP_NAME };
 const homely = (h) => /^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(h);
-const CODE = /^[A-Z]{4,5}$/, // four letters. Five: from an older server
-  DIRECT = 6000; // ms to try without a detour through the server
+const CODE = /^[A-Z]{4,5}$/, // four letters at home. Five where strangers could guess
+  WORLD = 'WORLD'; // stands in the address instead of a code. No real code has a vowel
 /** where a new room plays: here, or the last town if you are on board, in the baggage hall or in Rome */
 const roomFor = (g) =>
   [inSeason(townOf(g.place.name), seasonOf(g.place.name)), homeOf(g.save)].find(
@@ -35,6 +36,7 @@ export class Lobby {
     this.game = game;
     this.room = null;
     this.net = null;
+    this.wires = null;
     this.table = new Table(this);
     this.desk = false; // looking at the settings of the room, not at the people
     this.s = {
@@ -43,6 +45,8 @@ export class Lobby {
       error: '',
       notes: [],
       code: '',
+      letters: 4,
+      way: '',
       links: [],
       link: null,
       invite: '',
@@ -66,14 +70,16 @@ export class Lobby {
       pick: (id) => this.setMe({ pick: id }), // everybody sees it at once: call it for every character somebody looks at
       host: () => this.host(),
       join: (code) => this.join(code),
+      world: () => this.world(),
       invite: () => this.invite(),
-      copy: () => this.copy(), // promise: true if the link is on the clipboard now
+      copy: () => this.copy(), // promise: true if the link is on the clipboard now, 'code' if it is only the code
       // several people at this computer, who take turns in a match for letters. Number 0 is me and always there
       person: (i, o) => this.setPerson(i, o),
       add: () => this.addPerson(),
       drop: (i) => i > 0 && this.setHere(this.here.filter((_, k) => k !== i - 1)),
       reply: (t) => this.reply(t),
       paste: (t) => this.paste(t),
+      cancel: () => this.cancel(),
       lock: (on) => (this.room.set({ ready: on }), this.redraw()), // picked, or not yet
       dress: () => this.table.change(), // be somebody else while everybody plays
       desk: (on) => ((this.desk = on), this.redraw()),
@@ -84,7 +90,7 @@ export class Lobby {
       size: (n) => this.room.choose({ size: +n }),
       start: () => this.room.start(),
       deal: () => (this.room.deal(), this.close()),
-      stop: () => this.room.stop(),
+      stop: () => this.room.shared || this.room.stop(), // the shared world goes on without whoever happens to be host
       kick: (slot) => this.room.kick(slot),
       leave: () => this.leave(),
     };
@@ -96,7 +102,7 @@ export class Lobby {
   async open() {
     this.shown = true;
     if (this.s.server === null) {
-      this.s.server = false;
+      this.s.server = canConnect(); // most likely. Whoever is quicker than the answer waits for it
       this.asking = this.ask();
     }
     this.redraw();
@@ -105,7 +111,10 @@ export class Lobby {
   /** what the server says: does it know rooms, and at which addresses can the home network reach it? */
   async ask() {
     const j = await hasRooms();
+    this.hello = j || null;
     this.s.server = !!j;
+    this.s.way = j ? through() : '';
+    this.s.letters = j?.letters === 5 ? 5 : 4;
     this.s.lan = j ? j.lan || [] : [];
     this.s.open = !!j?.open;
     this.redraw();
@@ -195,8 +204,10 @@ export class Lobby {
       modes: MODES.map((id) => ({ id, name: MODE_NAMES[id] })),
       size: this.room?.size || SIZES[0],
       sizes: SIZES.map((n) => ({ id: n, name: n === SIZES[0] ? `Up to ${n}` : `Up to ${n} (fast computers)` })),
+      shared: !!R?.shared,
       seats: (R?.people || []).map((p) => ({
         slot: p.slot,
+        far: p.slot === R.slot ? !!R.up?.far : !!(R.links.get(p.slot)?.l.far ?? p.far),
         color: COLORS[p.slot],
         // who plays there now, if several do
         name: R.player(p.slot).name,
@@ -366,10 +377,10 @@ export class Lobby {
       seasonOf,
       load: (id) => this.load(id),
       behind,
-      spare: (slot, signal, first) => {
-        const l = worsen(new RtcLink({ signal }));
-        if (first) l.call().catch((e) => console.warn('net:', e.message));
-        return l;
+      spare: (slot, signal, first) => this.wires.spare(this.room, slot, signal, first),
+      mail: () => {
+        const m = this.wires?.mail;
+        return m ? { code: m.code, key: m.key } : null;
       },
     }));
     R.on((what, d) => this.heard(what, d));
@@ -377,62 +388,105 @@ export class Lobby {
     return R;
   }
   async host() {
-    this.s.busy = 'Opening';
+    await this.goIn('Opening', async (w) => {
+      const mail = this.s.server ? await Mail.host().catch((e) => ((this.s.error = e.message), null)) : null;
+      return () => this.opened(w, mail);
+    });
+  }
+  /** the one world everybody can walk into. Whoever comes first opens it, and is in it at once */
+  async world() {
+    await this.goIn('Joining', async (w) => {
+      if (!this.s.server) throw new Error('Nobody can be found from here right now.');
+      const seat = await Mail.lobby();
+      if (seat.id === 'host') return () => this.opened(w, seat, true);
+      return this.guest(w, seat.code, seat, true);
+    });
+  }
+  /**
+   * one way into a room at a time. f does the waiting and gives back what is to be done then, unless somebody has given up by that time.
+   * Errors land on the page
+   */
+  async goIn(busy, f) {
+    if (this.room) return;
+    this.cancel(); // somebody has thought of another room meanwhile
+    const my = (this.going = {});
+    this.s.error = '';
+    this.s.busy = busy;
     this.redraw();
-    this.newRoom({ host: true });
-    this.desk = !this.s.server; // without a code the invites are the first thing to do
-    this.s.screen = 'table';
-    if (this.s.server) await this.openCode();
+    let w = null;
+    try {
+      await this.asking;
+      if (busy !== 'Joining') await this.ask(); // the computer may have changed networks since
+      if (this.going !== my) return;
+      w = this.wires = new Wires(this.hello);
+      const go = await f(w);
+      if (this.going !== my) return w.end();
+      this.going = null;
+      go();
+      this.s.busy = '';
+      this.redraw();
+    } catch (e) {
+      w?.end();
+      if (this.going !== my) return;
+      this.going = this.wires = null;
+      this.fail(/full/.test(e.message) ? e.message.replace('table', 'room') : e.message);
+    }
+  }
+  /** nobody has to wait for an answer that does not come */
+  cancel() {
+    if (this.room || !this.going) return;
+    this.going = null;
+    this.wires?.end();
+    this.wires = null;
     this.s.busy = '';
     this.redraw();
   }
-  /** ask the server for a code, and answer whoever comes with it */
-  async openCode() {
-    const R = this.room;
-    try {
-      await this.ask(); // the computer may have changed networks since
-      const mail = (this.mail = await Mail.host()),
-        doors = new Map();
+  /** we host. mail: the letterbox, or null: then there are only invites as text */
+  opened(w, mail, shared = false) {
+    const R = this.newRoom({ host: true });
+    R.shared = shared;
+    this.desk = !mail; // without a code the invites are the first thing to do
+    this.s.screen = 'table';
+    w.onmail = (m) => this.code(m);
+    if (mail) w.open(R, mail);
+    if (!shared) return;
+    // strangers have no private places, and nobody waits for anybody here
+    const at = R.place;
+    R.choose({ mode: 'free', size: SIZES.at(-1), place: filesOf(at) === 'local/' || PLACES[at]?.wip ? TOWNS[0] : at });
+    R.start();
+  }
+  /** host: this is where people find us now, or null */
+  code(mail) {
+    Object.assign(this.s, { code: '', links: [], link: null });
+    if (mail && !this.room?.shared) {
       this.s.code = mail.code;
-      const at = this.s.lan?.length ? this.s.lan : [location.origin];
-      this.s.links = at.map((a) => `${a}/?room=${mail.code}`);
       this.linkTo(mail.code).then((l) => {
-        if (this.mail !== mail || !this.s.code) return;
+        if (this.wires?.mail !== mail) return;
         this.s.link = l;
+        this.s.links = !l.url ? [] : l.reach === 'away' || !this.s.lan?.length ? [l.url] : this.s.lan.map((a) => `${a}/?room=${mail.code}`); // prettier-ignore
         this.redraw();
       });
-      mail.on = (from, m) => {
-        if (m?.relay === 1) return this.bridge(mail);
-        let l = doors.get(from);
-        if (!l) {
-          if (doors.size > 80) return;
-          l = worsen(new RtcLink({ signal: (x) => mail.send(from, x) }));
-          doors.set(from, l);
-          l.onopen = () => R.link(l);
-        }
-        l.hear(m).catch((e) => console.warn('net:', e.message));
-      };
-      mail.onend = () => {
-        this.s.code = '';
-        this.s.links = [];
-        this.s.link = null;
-        this.redraw();
-      };
-    } catch (e) {
-      this.s.code = '';
-      this.s.link = null;
-      this.s.error = e.message;
     }
     this.redraw();
   }
   /**
    * the link to give to friends. reach: 'here' only this computer, 'home' the same network, 'away' the owner has turned sharing on
-   * (share.mjs). Its key opens the private places too. Whether it really works from outside, nobody here can know
+   * (share.mjs). Its key opens the private places too. Whether it really works from outside, nobody here can know. 'code': friends open their
+   * own copy of the game and type the code
    */
   async linkTo(code) {
     const h = location.hostname,
       own = /^(localhost|127\.0\.0\.1|\[::1\])$/.test(h),
-      q = own && !this.living ? await this.sharing() : null;
+      page = this.hello?.at;
+    // the room is not at the server of this page, so this page is of no use to others unless it lies on a public one
+    if (this.s.way !== 'own') {
+      if (!own && !homely(h))
+        return { url: `${new URL('.', location.origin + location.pathname)}?room=${code}`, reach: 'away' };
+      return page && /^https:/.test(page)
+        ? { url: `${page.replace(/\/$/, '')}/?room=${code}`, reach: 'away' }
+        : { url: '', reach: 'code' };
+    }
+    const q = own && !this.living ? await this.sharing() : null;
     if (q) return { url: `${q.url}/?room=${code}&key=${q.key}`, reach: 'away' };
     if (own && this.s.lan?.length) return { url: `${this.s.lan[0]}/?room=${code}`, reach: 'home' };
     const near = homely(h);
@@ -440,17 +494,11 @@ export class Lobby {
   }
   async copy() {
     try {
-      await navigator.clipboard.writeText(this.s.link.url);
-      return true;
+      await navigator.clipboard.writeText(this.s.link.url || this.s.code);
+      return this.s.link.url ? true : 'code';
     } catch {
       return false; // the browser forbids it: show the link, so it can be selected
     }
-  }
-  /** host: somebody cannot reach us directly. Their bytes come through the server from now on */
-  bridge(mail) {
-    if (this.relay && !this.relay.done) return;
-    this.relay = new Relay(mail);
-    this.relay.onlink = (l) => this.room?.link(worsen(l));
   }
   /** host: a line of text for one friend, without any server */
   async invite() {
@@ -489,70 +537,29 @@ export class Lobby {
     this.redraw();
   }
   // ---------- joining ----------
-  async dial(code) {
-    const mail = await Mail.join(code);
-    if (!this.far) {
-      try {
-        return await this.direct(mail);
-      } catch (e) {
-        if (mail.gone) throw e; // the table has closed
-        console.warn('net: no direct connection, so through the server:', e.message);
-      }
-    }
-    return this.detour(mail);
-  }
-  /** through the server, when the networks allow nothing else */
-  detour(mail) {
-    return new Promise((ok, no) => {
-      const R = new Relay(mail),
-        t = setTimeout(() => (no(new Error('No answer.')), R.end()), 10000);
-      R.onlink = (l) => {
-        clearTimeout(t);
-        mail.close();
-        this.far = true; // no need to try the other way first when we come back
-        ok(worsen(l));
-      };
-      R.onend = () => (clearTimeout(t), mail.close(), no(new Error('Your networks block a direct connection.')));
-      mail.send('host', { relay: 1 });
-    });
-  }
-  direct(mail) {
-    return new Promise((ok, no) => {
-      const l = worsen(new RtcLink({ signal: (m) => mail.send('host', m) })),
-        end = (f, v) => {
-          clearTimeout(t);
-          mail.close();
-          f(v);
-        },
-        // at home a direct connection is there at once or not at all
-        t = setTimeout(() => (end(no, new Error('No answer.')), l.close()), homely(location.hostname) ? 4000 : DIRECT); // in this order: closing it says 'left'
-      mail.on = (_, m) => l.hear(m).catch((e) => console.warn('net:', e.message));
-      mail.onend = (w) => ((mail.gone = true), l.open || end(no, new Error(w)));
-      l.onclose = (w) => end(no, new Error(w === 'could not connect' ? 'Your networks block a direct connection.' : w));
-      l.onopen = () => end(ok, l);
-      l.call().catch((e) => end(no, e));
-    });
-  }
   async join(raw) {
     const code = String(raw)
       .toUpperCase()
       .replace(/[^A-Z]/g, '');
-    if (!CODE.test(code)) return this.fail('A code is four letters.');
-    this.s.error = '';
-    this.s.busy = 'Joining';
-    this.redraw();
+    if (code === WORLD) return this.world();
+    if (!CODE.test(code)) return this.fail('A code is four or five letters.');
+    await this.goIn('Joining', (w) => this.guest(w, code));
+  }
+  /** find the host of this code. seat: our place at the server, if we have one already */
+  async guest(w, code, seat, shared = false) {
+    const l = await w.reach(code, seat);
+    let kept = null;
     try {
-      const l = await this.dial(code);
-      let kept = null;
-      try {
-        kept = JSON.parse(sessionStorage.getItem('risky-table') || 'null');
-      } catch {}
-      this.sit(l, { again: () => this.dial(code), token: kept?.code === code ? kept.token : null });
-      this.s.code = code;
-      this.address(code); // a phone that throws the page away while locked opens it again, and is back in the room
-    } catch (e) {
-      this.fail(e.message);
-    }
+      kept = JSON.parse(sessionStorage.getItem('risky-table') || 'null');
+    } catch {}
+    return () => {
+      this.at = code;
+      this.sit(l, { again: () => w.reach(code), token: kept?.code === code ? kept.token : null });
+      this.room.shared = shared;
+      w.onmail = (m) => this.code(m); // the day we are the host
+      this.s.code = shared ? '' : code;
+      this.address(shared ? WORLD : code); // a phone that throws the page away while locked opens it again, and is back in the room
+    };
   }
   /** the room I am a guest in stands in the address, and leaves it with me */
   address(code) {
@@ -589,6 +596,7 @@ export class Lobby {
       l.onopen = () => {
         this.waiting = null;
         this.s.invite = '';
+        this.wires ||= new Wires(this.hello);
         this.sit(l, {});
       };
       await l.hear(m);
@@ -618,8 +626,8 @@ export class Lobby {
       /* whoever hosts can't leave for a moment: the room would be gone */
       if (
         !this.room?.hosting &&
-        this.s.code &&
-        new URL(location.href).searchParams.get('room') === this.s.code &&
+        this.at &&
+        [this.at, WORLD].includes(new URL(location.href).searchParams.get('room')) &&
         (this.moving = restartIn(id))
       )
         return new Promise(() => {});
@@ -647,7 +655,7 @@ export class Lobby {
     this.s.busy = '';
     this.close();
     /* somebody new came straight into a running game: who are they? */
-    if (!this.save.who && !this.room.hosting && this.room.mode === 'free') this.table.change();
+    if (!this.save.who && (!this.room.hosting || this.room.shared) && this.room.mode === 'free') this.table.change();
   }
   heard(what, d) {
     if (what === 'made') {
@@ -662,7 +670,7 @@ export class Lobby {
     } else if (what === 'session') this.begin(d);
     else if (what === 'welcome') {
       try {
-        sessionStorage.setItem('risky-table', JSON.stringify({ code: this.s.code, token: this.room.token }));
+        sessionStorage.setItem('risky-table', JSON.stringify({ code: this.at, token: this.room.token }));
       } catch {}
       this.redraw();
     } else if (what === 'change') {
@@ -691,10 +699,8 @@ export class Lobby {
       }[d.what];
       if (t) this.note(t);
     } else if (what === 'host') {
-      this.s.code = '';
-      this.s.links = [];
-      this.s.link = null;
-      if (this.s.server) this.openCode(); // the old code went with the old host
+      // the code goes on working: the host before us left us the key
+      if (this.s.server) this.wires?.inherit(this.room, this.room.kept);
     } else if (what === 'end') this.ended(d.why);
   }
   leave() {
@@ -702,14 +708,12 @@ export class Lobby {
   }
   ended(why) {
     clearInterval(this.beat);
+    this.wires?.end(this.room);
+    this.wires = null;
+    this.at = '';
     this.table.end();
     this.net?.detach();
     this.net = this.room = null;
-    this.mail?.close();
-    this.mail = null;
-    this.relay?.end();
-    this.relay = null;
-    this.far = false;
     this.waiting?.close();
     this.waiting = null;
     this.address('');

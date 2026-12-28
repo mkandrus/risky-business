@@ -6,21 +6,31 @@
 //   join { code }                   -> { code, id: 'g1', key }
 //   send { code, id, key, to, m }   -> {}            guests can only write to the host
 //   poll { code, id, key }          -> { mail: [{ from, m }] }    waits up to 20 s for something to arrive
-//   close { code, id, key }         -> {}            hello {} -> { rooms: true, lan: [addresses], open: to the home network? }
+//   close { code, id, key }         -> {}
+//   lobby { v }                     -> as host or join    the shared world of everybody with this version of the game (version.mjs). Whoever comes
+//                                      first opens it, and is its host
+//   hello {}                        -> { rooms: true, lan: [addresses], open: to the home network?, near: can other people reach us at all?,
+//                                        relay: is there one?, stun: [who tells a browser what it looks like from outside], letters: in a code,
+//                                        at: the address for links, or '', rules: the version of the game we hand out, or '' }
 import { randomBytes, randomInt, timingSafeEqual } from 'node:crypto';
 const LETTERS = 'BCDFGHJKLMNPQRSTVWXZ'; // no vowels: no accidental words, and nothing that looks like a number
+const LAST = 65000; // guests in the life of one room: the relay writes their number in two bytes
 export function rooms(o = {}) {
   const L = {
     rooms: 50,
-    guests: 32,
-    mail: 160, // notes waiting for one person
+    own: 50, // open at once from one address
+    letters: 4, // in a code. More when strangers can reach us
+    guests: 500, // seats handed out in one room are four times this. Whoever comes back takes a new one
+    mail: 400, // notes waiting for one person
     note: 12000, // bytes in one request
     idle: 15 * 60e3,
-    old: 6 * 3600e3,
+    old: 6 * 3600e3, // the shared world may get older, as long as its host is there
+    away: 55e3, // ms without a word from the host of the shared world: from here on it is given up. A poll lasts up to 20 s
+    tidy: 30e3,
     wait: 20000,
-    each: 450, // requests from one address in 10 seconds
+    each: 900, // requests from one address in 10 seconds
     guess: 10, // wrong codes from one address in a minute
-    guesses: 40, // and from everybody together. A code has only four letters, so this is what keeps strangers out
+    guesses: 40, // and from everybody together. A code is short, so this is what keeps strangers out
     from: (q) => q.socket.remoteAddress || '?', // who asks
     ...o,
   };
@@ -33,21 +43,25 @@ export function rooms(o = {}) {
   const err = (status, error) => Object.assign(new Error(error), { status });
   const drop = (r) => {
     all.delete(r.code);
+    for (const [v, q] of lobbies) if (q === r) lobbies.delete(v);
     for (const b of r.boxes.values()) b.wake?.();
   };
   const sweep = setInterval(() => {
     const t = now();
-    for (const r of all.values()) if (t - r.used > L.idle || t - r.born > L.old) drop(r);
+    for (const r of all.values()) if (t - r.used > L.idle || (t - r.born > L.old && !hosted(r))) drop(r);
     for (const [k, v] of seen) if (t - v.t > 60e3) seen.delete(k);
-  }, 30e3);
+  }, L.tidy);
   sweep.unref?.();
+  /** the shared world, and its host is still there. What guests do does not count: they must never keep an abandoned one alive */
+  const hosted = (r) => !!r.lastHost && now() - r.lastHost < L.away;
+  const value = (v, q) => (typeof v === 'function' ? v(q) : v);
   const box = () => ({ key: key(), mail: [], wake: null });
   const count = (who) => {
     const t = now();
     let q = seen.get(who);
     if (!q) {
       if (seen.size > 5000) throw err(503, 'Too busy.');
-      seen.set(who, (q = { t, n: 0, bad: 0, badT: t }));
+      seen.set(who, (q = { name: who, t, n: 0, bad: 0, badT: t }));
     }
     if (t - q.t > 10e3) (q.t = t), (q.n = 0);
     if (t - q.badT > 60e3) (q.badT = t), (q.bad = 0);
@@ -56,7 +70,7 @@ export function rooms(o = {}) {
   };
   const room = (b) => {
     const r = typeof b.code === 'string' && b.code.length < 12 && all.get(b.code.toUpperCase());
-    if (!r) throw err(404, 'There is no table with that code. It may have closed.');
+    if (!r) throw err(404, 'There is no room with that code. It may have closed.');
     return r;
   };
   const mine = (b) => {
@@ -66,16 +80,44 @@ export function rooms(o = {}) {
     r.used = now();
     return [r, x];
   };
+  // one shared world for each version of the game: they cannot play with each other. Nothing here waits, so of two who come at the same time
+  // one opens it and the other one is their guest
+  const lobbies = new Map();
   const does = {
-    hello: () => ({ rooms: true, lan: L.lan?.() || [], open: !!L.open }),
-    host() {
-      if (all.size >= L.rooms) throw err(503, 'Too many tables are open here.');
+    lobby(b, who) {
+      const v = typeof b.v === 'string' ? b.v.slice(0, 24) : '',
+        lobby = lobbies.get(v);
+      if (lobby && all.get(lobby.code) === lobby) {
+        if (!hosted(lobby)) drop(lobby);
+        else if (lobby.n < LAST) return does.join({ code: lobby.code }, who);
+      }
+      const seat = does.host({}, who);
+      const r = all.get(seat.code);
+      r.lastHost = now();
+      lobbies.set(v, r);
+      return seat;
+    },
+    hello: (b, who, gone, q) => ({
+      rooms: true,
+      lan: L.lan?.(q) || [],
+      open: !!value(L.open, q),
+      near: value(L.near, q) !== false,
+      relay: L.relay === true,
+      stun: L.stun || [],
+      letters: L.letters,
+      at: L.at || '',
+      rules: L.rules?.() || '',
+    }),
+    host(b, who) {
+      if ([...all.values()].filter((r) => r.by === who.name).length >= L.own)
+        throw err(429, 'Too many rooms are open.');
+      if (all.size >= L.rooms) throw err(503, 'Too many rooms are open here.');
       let code;
-      do code = Array.from({ length: 4 }, () => LETTERS[randomInt(LETTERS.length)]).join('');
+      do code = Array.from({ length: L.letters }, () => LETTERS[randomInt(LETTERS.length)]).join('');
       while (all.has(code));
-      const b = box();
-      all.set(code, { code, born: now(), used: now(), n: 0, boxes: new Map([['host', b]]) });
-      return { code, id: 'host', key: b.key };
+      const x = box();
+      all.set(code, { code, by: who.name, born: now(), used: now(), n: 0, boxes: new Map([['host', x]]) });
+      return { code, id: 'host', key: x.key };
     },
     join(b, who) {
       let r;
@@ -90,7 +132,9 @@ export function rooms(o = {}) {
         wrong.n++;
         throw e;
       }
-      if (r.boxes.size > L.guests * 4) throw err(429, 'Too many people have tried this table.');
+      // the shared world can stay open for days: there the seat that was given away first is given up
+      if (r.lastHost && r.boxes.size > L.guests * 4) r.boxes.delete([...r.boxes.keys()].find((k) => k !== 'host'));
+      if (r.boxes.size > L.guests * 4 || r.n >= LAST) throw err(429, 'Too many people have tried this room.');
       const id = 'g' + ++r.n,
         x = box();
       r.boxes.set(id, x);
@@ -108,6 +152,7 @@ export function rooms(o = {}) {
     },
     async poll(b, who, gone) {
       const [r, x] = mine(b);
+      if (r.lastHost && b.id === 'host') r.lastHost = now();
       x.wake?.(); // only one poll at a time
       if (!x.mail.length)
         await new Promise((ok) => {
@@ -116,7 +161,7 @@ export function rooms(o = {}) {
           gone(x.wake);
         });
       x.wake = null;
-      if (!all.has(r.code)) throw err(404, 'The table has closed.');
+      if (!all.has(r.code)) throw err(404, 'The room has closed.');
       return { mail: x.mail.splice(0) };
     },
     close(b) {
@@ -164,13 +209,13 @@ export function rooms(o = {}) {
         throw err(400, 'That is not JSON.');
       }
       if (!b || typeof b !== 'object' || Array.isArray(b)) throw err(400, 'That is not JSON.');
-      answer(200, await does[what](b, who, (f) => r.on('close', f)));
+      answer(200, await does[what](b, who, (f) => r.on('close', f), q));
     } catch (e) {
       answer(e.status || 500, { error: e.status ? e.message : 'Something went wrong.' });
       if (!e.status) console.error(e);
     }
   }
-  /** the relay asks: is this really them? Then their table, else null */
+  /** the relay asks: is this really them? Then their room, else null */
   const seat = (b) => {
     try {
       return mine(b)[0];

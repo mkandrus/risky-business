@@ -3,6 +3,7 @@
 //   node serve.mjs          only this computer can reach it
 //   node serve.mjs --lan    everybody on your home network can: they open the address it prints
 //   node serve.mjs --living the same, opens the room page in your browser and keeps a Mac awake. "Living room.command" does this
+//   node online.mjs         something else: the online server, for friends who each run the game on their own computer
 //   node share.mjs          a link for friends far away. Ask before you use it: it opens this computer to the internet
 import http from 'node:http';
 import https from 'node:https';
@@ -11,11 +12,13 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import zlib from 'node:zlib';
+import { Readable } from 'node:stream';
 import { spawn } from 'node:child_process';
 import { addresses, homely } from './lan.mjs';
 import { certificate, slowOnHttp } from './secure.mjs';
 import { rooms } from './rooms.mjs';
 import { relay } from './relay.mjs';
+import { stamp, version } from './version.mjs';
 import { characters } from './characters.mjs';
 const root = path.resolve(process.env.ROOT || 'game'),
   port = +process.env.PORT || 5188,
@@ -76,7 +79,15 @@ const real = (f) => {
   }
 };
 const inside = (f, dir) => f === dir || f.startsWith(dir + path.sep);
-const table = rooms({ lan: homes, open: lan, from }),
+/** can anybody but this computer reach us? If not, a page here plays online through the online server (online.mjs) instead: nobody could come to
+ *  a room of ours. NET=here says yes anyway, for trying things out with two tabs */
+const reached = (q) => {
+  if (lan || process.env.NET === 'here' || !here(q)) return true;
+  const s = share();
+  return typeof s?.key === 'string' && /^https?:\/\//.test(s.url);
+};
+const rules = () => version(root);
+const table = rooms({ lan: homes, open: lan, near: reached, relay: true, letters: 4, rules, from }),
   bridge = relay(table);
 const DEV = /^\/(autoplay|review|review-boot|town-survey|town-shots|walk-page|moves-check|diary|colours)\.js$/;
 const people = characters(process.env.CHARACTERS || path.join(import.meta.dirname, 'characters.json'));
@@ -194,11 +205,14 @@ const answer = (q, r) => {
       'cache-control': 'no-store',
       'referrer-policy': 'same-origin', // the key in the link is nobody else's business
     };
+    // the first page says which version of the game it is
+    const first = f === path.join(top, 'index.html'),
+      which = first ? rules() : '';
     if (guest) head['set-cookie'] = `rb_key=${share()?.key}; Path=/; HttpOnly; Secure; SameSite=Lax`;
     // somebody else's phone may keep what it has fetched, but asks every time whether it is still the newest. Never private things
     if (!home && !own && !art) {
       head['cache-control'] = 'no-cache';
-      head.etag = `W/"${s.size.toString(36)}-${Math.floor(s.mtimeMs).toString(36)}"`;
+      head.etag = `W/"${s.size.toString(36)}-${Math.floor(s.mtimeMs).toString(36)}${which && '-' + which}"`;
       if (q.headers['if-none-match'] === head.etag) {
         r.writeHead(304, head);
         return r.end();
@@ -207,9 +221,18 @@ const answer = (q, r) => {
     // far away, half the wait is the size
     const small = !home && /\.(js|json|css|html)$/.test(f) && /gzip/.test(q.headers['accept-encoding'] || '');
     if (small) head['content-encoding'] = 'gzip';
+    let page = null;
+    if (first)
+      try {
+        page = stamp(fs.readFileSync(f, 'utf8'), which);
+      } catch {
+        return no(404);
+      }
     r.writeHead(200, head);
     if (q.method === 'HEAD') return r.end();
-    const file = fs.createReadStream(f).on('error', () => r.destroy());
+    const file = (page === null ? fs.createReadStream(f) : Readable.from([Buffer.from(page)])).on('error', () =>
+      r.destroy(),
+    );
     if (small) file.pipe(zlib.createGzip({ level: 5 })).pipe(r);
     else file.pipe(r);
   });
@@ -252,6 +275,7 @@ const running = () =>
   );
 function listen() {
   server.listen(port, lan ? '0.0.0.0' : '127.0.0.1', () => {
+    setTimeout(rules, 200).unref(); // the first time takes most of a second, so better before somebody asks
     if (!lan) return;
     secure();
     const l = homes();

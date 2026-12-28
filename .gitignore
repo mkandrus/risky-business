@@ -23,3 +23,9 @@ characters.json.new
 
 # private artwork: stays on this computer
 game/art/
+
+# where online.mjs keeps the branch that says where it is
+online-address/
+# the tunnel program, when it was put next to online.mjs
+cloudflared
+cloudflared.exe
