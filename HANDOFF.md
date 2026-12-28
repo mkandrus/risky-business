@@ -10,6 +10,12 @@ On top of `main` `1b0e29e`. The eleven extended family members (`p17`–`p26` an
 - **Seen and left alone:** Robert's fringe covers part of a brow, as his hair is unchanged; a cap's brim hides the end of a brow from some sides
 - **Not checked:** real phone, controller, `players.test.mjs`, the rest of the suite, a live game in the browser
 
+## Tandrus Day: the whole cast is there (27 December 2026, branch `wed`)
+All 27 of `CAST` are at the wedding, once each, in their own clothes. Ten are new (`game/wedding/parts/people.js`): Kat and Jon on the bench under the banner, Sam and Zach dancing on the house side of the patio, Ivy at the photo line, Amy and Scott between the juice and the gate, Jade and Robert on the quilts under the old tree, Harry on the second sofa by the fire. The other 17 stay where they were. Whoever is played or walks along is not there twice (`gone`, as before).
+- **Checked:** `names`; distances to one another (1.2 m or more, 0.76 on the bench), to solid things, doors, scout spots and Lorelie's walk; pictures of every part of the map
+- **Speed**, headless Chrome on a busy Windows computer, middle of 40 pictures, best of three, without and with the ten: lawn 13.8 and 14.1 ms, widest view 13.0 and 13.5. Patio and bench swung more than the difference. Not tried on a phone
+- **Seen on the way, not changed:** `solve` in `js/shots.js` (line 254) can throw "reading '0'" when a scout looks for a shot here
+
 ## Reconciled merge: Tandrus Day + Extended Family Cast + Adventure Mode (27 December 2026)
 Merged `gemini-next` (`ff03707`) and `gemini-wedding` (`e9cb81e`) cleanly into `main`. Only `HANDOFF.md` conflicted; `game/wedding/parts/people.js` auto-merged cleanly (combining `gemini-next`'s `CAST`-based DJ Luke lookup with `gemini-wedding`'s sitting pose fixes).
 - **Verified post-merge:** `adventure.test.mjs`, `fares.test.mjs`, `gates.test.mjs`, `characters.test.mjs`, `names.test.mjs`, `mine.test.mjs`, `made.test.mjs`, `balls.test.mjs`, `bond.test.mjs`, `modes.test.mjs`, `saves.test.mjs`, `sim.test.mjs`, `abilities.test.mjs`, `freeplay.test.mjs`, `net.test.mjs` simulation parity (`1656 compared, 0 different`), and privacy scan (no private/local/Inspo/art paths or photo references).
