@@ -27,7 +27,7 @@ export function rooms(o = {}) {
     note: 12000, // bytes in one request
     idle: 15 * 60e3,
     old: 6 * 3600e3, // the shared world may get older, as long as its host is there
-    away: 55e3, // ms without a word from the host of the shared world: from here on it is given up. A poll lasts up to 20 s
+    away: 12e3, // ms without a poll from the host of the shared world: from here on it is given up. The next in line needs about 5 s
     alone: 10e3, // the same when nobody else is there who could go on with it. While a poll is open the host is there
     tidy: 30e3,
     wait: 20000,
