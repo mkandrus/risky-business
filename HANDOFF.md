@@ -12,8 +12,8 @@ On top of `main` `1b0e29e`. The eleven extended family members (`p17`–`p26` an
 
 ## Tandrus Day: the whole cast is there (27 December 2026, branch `wed`)
 All 27 of `CAST` are at the wedding, once each, in their own clothes. Ten are new (`game/wedding/parts/people.js`): Kat and Jon on the bench under the banner, Sam and Zach dancing on the house side of the patio, Ivy at the photo line, Amy and Scott between the juice and the gate, Jade and Robert on the quilts under the old tree, Harry on the second sofa by the fire. The other 17 stay where they were. Whoever is played or walks along is not there twice (`gone`, as before).
-- **Checked:** `names`, `call.test.mjs wedding`; distances to one another (1.2 m or more, 0.76 on the bench), to solid things, doors, scout spots and Lorelie's walk; pictures of every part of the map
-- **Speed**, headless Chrome on a busy Windows computer, middle of 40 pictures, best of three, without and with the ten: lawn 13.8 and 14.1 ms, widest view 13.0 and 13.5. Patio and bench swung more than the difference. Not tried on a phone
+- **Checked:** `names`, `call.test.mjs wedding`, `solid.test.mjs wedding`, `dares.mjs wedding 100`; distances to one another (1.2 m or more, 0.76 on the bench), to solid things, doors, scout spots and Lorelie's walk; pictures of every part of the map
+- **Speed**, headless Chrome on a busy Windows computer, middle of 40 pictures, with the ten hidden and shown in turn, best of six: lawn 12.2 and 10.8 ms, widest view 7.7 and 6.8, patio 6.3 and 5.7, bench 4.9 and 6.7. The same view swung by several ms, so any cost is smaller than the noise. Measure again on a quiet computer; not tried on a phone
 - **Seen on the way, not changed:** `solve` in `js/shots.js` (line 254) can throw "reading '0'" when a scout looks for a shot here: probably the Adventure ring `adv_snowhouse_ring`, the only thing to call here without a middle (`c`). In Adventure Lorelie stays away until the challenges here are done, because she is the boss (`advSyncBoss`)
 
 ## Reconciled merge: Tandrus Day + Extended Family Cast + Adventure Mode (27 December 2026)
