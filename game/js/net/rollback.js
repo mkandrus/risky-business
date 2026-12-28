@@ -15,7 +15,7 @@
 // Commands (joining, leaving, a new ball, a called shot, starting a match, changed tuning) travel on the reliable channel with the tick
 // they happen at, always a few ticks ahead, and are part of the timeline like inputs are.
 import { TICK } from '../sim/sim.js';
-import { jumpOf } from '../session.js';
+import { jumpOf, BALL_JUMP } from '../session.js';
 import { MAXP, MAXD, BALL, SIZE, BF, DK } from '../sim/state.js';
 import { BTN, blank, same } from '../sim/input.js';
 import { share, tossTo, pass } from '../sim/share.js';
@@ -174,7 +174,7 @@ export class OnlineSession {
     this.live = Array.from({ length: MAXP }, () => ({ from: Infinity, to: Infinity }));
     this.states = Array.from({ length: S }, () => new Float64Array(SIZE));
     this.evs = Array.from({ length: S }, () => NONE);
-    this.jumps = new Uint16Array(S); // who was put somewhere else on the way to that state: bit slot for the body, bit 8 + slot for the ball
+    this.jumps = new Uint32Array(S); // who was put somewhere else on the way to that state: bit slot for the body, bit MAXP + slot for the ball
     this.leapt = new Float64Array(MAXP).fill(-1); // the state in which the last jump of each person that was drawn ended
     this.leaps = new Uint32Array(MAXP); // how many were drawn, or taken back
     this.now_ = Array.from({ length: MAXP }, blank);
@@ -458,7 +458,7 @@ export class OnlineSession {
           if (c.type === 'tune') {
             this.tunes.push({ tick: t, path: c.path, v: c.v, was: this.tuneNow(c.path) });
             this.setTune(c.path, c.v);
-          } else if (enact(sim, c) === true) moved |= 257 << c.slot;
+          } else if (enact(sim, c) === true) moved |= (1 | BALL_JUMP) << c.slot;
         }
     }
     for (let s = 0; s < MAXP; s++) {
@@ -553,7 +553,7 @@ export class OnlineSession {
       dy = b[j + BI_.y] - y,
       dz = b[j + BI_.z] - z,
       // swapping owners or coming back from the sea is a jump, not a flight
-      jump = t < this.cur && this.jumps[(t + 1) % S] & (256 << slot),
+      jump = t < this.cur && this.jumps[(t + 1) % S] & (BALL_JUMP << slot),
       u = !jump && a[j + BI_.mode] === b[j + BI_.mode] && Math.abs(dx) + Math.abs(dy) + Math.abs(dz) < 2 ? at - t : 1;
     o.bx = x + dx * u;
     o.by = y + dy * u;
@@ -599,7 +599,7 @@ export class OnlineSession {
       let best = Infinity,
         L = 0;
       for (let t = this.cur - 1; t >= lo; t--) {
-        if (!up(t) || !up(t + 1) || this.jumps[(t + 1) % S] & (256 << s)) continue;
+        if (!up(t) || !up(t + 1) || this.jumps[(t + 1) % S] & (BALL_JUMP << s)) continue;
         const a = this.states[t % S],
           b = this.states[(t + 1) % S],
           x = a[j + BI_.x],
@@ -686,7 +686,7 @@ export class OnlineSession {
       this.leapt[s] = t;
       this.leaps[s]++;
       e.x = e.y = e.z = 0;
-      if (t >= 0 && !(this.jumps[t % S] & (256 << s))) continue; // only the body: the ball flies on
+      if (t >= 0 && !(this.jumps[t % S] & (BALL_JUMP << s))) continue; // only the body: the ball flies on
       e.bx = e.by = e.bz = 0;
       if (t >= 0) this.lag[s] = Math.min(this.lag[s], Math.max(0, this.nowAt() - t));
     }

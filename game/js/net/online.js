@@ -24,6 +24,7 @@ import * as Snd from '../audio.js';
 import { clamp, damp } from '../util.js';
 import { Rules } from './rules.js';
 import { digest } from './digest.js';
+import { spotFor } from './land.js';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const IDS = Array.from({ length: MAXP }, (_, i) => 'p' + i),
   CREW = ['you', 'juno', 'teo'],
@@ -46,7 +47,24 @@ const WAITS = new Set([
   'sigturn',
 ]);
 /** a colour for every seat: on the name above the head, and in the lobby */
-export const COLORS = ['#ff7a3d', '#7fe3c8', '#ffd23f', '#ff8fc0', '#7cc4ff', '#c6f04d', '#c9a6ff', '#ffffff'];
+export const COLORS = [
+  '#ff7a3d',
+  '#7fe3c8',
+  '#ffd23f',
+  '#ff8fc0',
+  '#7cc4ff',
+  '#c6f04d',
+  '#c9a6ff',
+  '#ffffff',
+  '#ff5d73',
+  '#4de698',
+  '#ffaa4c',
+  '#6ee7ff',
+  '#f79eff',
+  '#e8ff6b',
+  '#8ca6ff',
+  '#ffc9b5',
+];
 /** something BallMesh can draw, whatever the other side sent */
 const drawable = (b) => ({
   bond: 0,
@@ -189,7 +207,7 @@ const byDoor = (phys, { at: [x, y, z], yaw }, slot) => {
     c = Math.cos(yaw),
     free = [];
   for (const out of [0, 0.75, 1.5, 2.25, 3])
-    for (const side of [0, -0.7, 0.7]) {
+    for (const side of [0, -0.7, 0.7, -1.4, 1.4]) {
       const X = x + s * out + c * side,
         Z = z + c * out - s * side,
         Y = phys.ground(X, y + 1.2, Z, 0, 'crew');
@@ -202,7 +220,7 @@ export class Online {
   constructor(game, room) {
     Object.assign(this, { game, room, session: null, kids: [], rule: { mode: room.mode, turn: -1, phase: '' } });
     const { phys, cf, place } = game;
-    // the same town, but with eight places for people instead of the three kids
+    // the same town, but with up to MAXP places for people instead of the three kids
     this.movers = phys.movers;
     phys.movers = phys.movers.filter((m) => !m.crew);
     for (const i of IDS) phys.surf[i] = { label: 'somebody', mat: 'body', call: false, risk: 2 };
@@ -221,8 +239,11 @@ export class Online {
         const G = cf.gates?.[room.gate];
         if (G) return byDoor(phys, G, slot);
         const [x, z, yaw] = cf.start[slot % cf.start.length],
-          k = Math.floor(slot / cf.start.length);
-        return { x: x - k * 0.9, y: phys.ground(x - k * 0.9, 1.5, z + k * 0.8, 0, 'crew'), z: z + k * 0.8, yaw };
+          k = Math.floor(slot / cf.start.length),
+          y0 = phys.ground(x, 1.5, z, 0, 'crew');
+        if (!k) return { x, y: y0, z, yaw };
+        const at = spotFor(this.sim, x, y0, z, yaw, k);
+        return { x: at.x, y: at.y, z: at.z, yaw };
       },
     };
   }

@@ -11,9 +11,12 @@
 //                        { type: 'undo', key, of: the event }. Online matches also send { type: 'rule', what, ... } (net/rules.js)
 //   online               false here
 import { TICK } from './sim/sim.js';
+import { MAXP } from './sim/state.js';
 import { angleDiff } from './sim/dmath.js';
-/** did this event put somebody somewhere else at once? 1: the body, 256: the ball. A move that does so says where they were: px py pz */
-export const jumpOf = (e) => (e.px !== undefined ? 257 : e.type === 'respawn' ? 1 : 0);
+/** bit mask for a ball jump (high half of the 32-bit jump mask, above the MAXP body bits) */
+export const BALL_JUMP = 1 << MAXP;
+/** did this event put somebody somewhere else at once? 1: the body, BALL_JUMP: the ball. A move that does so says where they were: px py pz */
+export const jumpOf = (e) => (e.px !== undefined ? 1 | BALL_JUMP : e.type === 'respawn' ? 1 : 0);
 export class LocalSession {
   constructor(sim, slot = 0) {
     Object.assign(this, { sim, slot, acc: 0, alpha: 0, online: false, ears: new Set(), views: [] });
@@ -81,7 +84,7 @@ export class LocalSession {
       cut = this.jumps[slot],
       jump = cut & 1 || Math.abs(P.x - p.x) + Math.abs(P.y - p.y) + Math.abs(P.z - p.z) > 2,
       q = jump ? 1 : k,
-      r = p.on && b.mode === B.mode && !(cut & 256) ? k : 1;
+      r = p.on && b.mode === B.mode && !(cut & BALL_JUMP) ? k : 1;
     v.p = P;
     v.b = B;
     v.yaw = P.yaw;

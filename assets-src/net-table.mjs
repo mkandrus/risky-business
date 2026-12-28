@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import { Physics } from '../game/js/physics.js';
 import { PLACES } from '../game/js/places.js';
 import { Sim } from '../game/js/sim/sim.js';
+import { MAXP } from '../game/js/sim/state.js';
 import { wakeDogs } from '../game/js/sim/dogs.js';
 import { BTN, pack } from '../game/js/sim/input.js';
 import { catchDist, catchOf } from '../game/js/sim/throw.js';
@@ -73,13 +74,13 @@ export const cf = snow ? PLACES.snowhouse : PLACES.valparaiso;
 const garden = snow && new Physics(place, cf);
 /** the middle of where people play, and where each of them starts */
 const HOME = snow ? [27, 9] : [0, 0];
-export const spot = (slot) => ({
-  x: HOME[0] + slot * 1.2 - 4,
-  y: snow ? garden.ground(HOME[0] + slot * 1.2 - 4, 2, HOME[1] + 1 + (slot % 2), 0, 'crew') : 0,
-  z: HOME[1] + 1 + (slot % 2),
-  yaw: 3,
-});
-export const IDS = Array.from({ length: 8 }, (_, i) => 'p' + i);
+export const spot = (slot) => {
+  const row = Math.floor(slot / 8),
+    x = HOME[0] + (slot % 8) * 1.2 - 4,
+    z = HOME[1] + 1 + (slot % 2) + row * 1.6;
+  return { x, y: snow ? garden.ground(x, 2, z, 0, 'crew') : 0, z, yaw: 3 };
+};
+export const IDS = Array.from({ length: MAXP }, (_, i) => 'p' + i);
 // characters made up for the tests, at least one for each signature move
 export const FOLK = Array.from({ length: Math.max(3, SIGS.length - 1) }, (_, i) => ({
   id: 'f' + i,

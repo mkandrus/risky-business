@@ -12,8 +12,8 @@ const RING = [
   [0, 1.4],
   [0, 2.2],
 ];
-// whatever room is left, for a narrow ledge or a small room
-for (let a = 0; a < 360; a += 30) RING.push([a, 2.3], [a + 15, 0.55], [a + 15, 1.25]);
+// whatever room is left, for a narrow ledge, a small room, or up to 16 players round a spot
+for (let a = 0; a < 360; a += 30) RING.push([a, 2.3], [a + 15, 0.55], [a + 15, 1.25], [a + 15, 1.95], [a + 10, 2.42]);
 const APART = 0.55;
 /** place number i round the spot, facing yaw. 0 is the spot itself, where the shot was thrown from */
 export function spotFor(sim, x, y, z, yaw, i) {

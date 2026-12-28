@@ -150,7 +150,7 @@ export class Joiner {
     const id = a[1] * 256 + a[2],
       i = a[3],
       n = a[4];
-    if (!n || n > 32 || i >= n || a.length - 5 > CHUNK) throw new Error('bad piece');
+    if (!n || n > 64 || i >= n || a.length - 5 > CHUNK) throw new Error('bad piece');
     if (!this.now || this.now.id !== id || this.now.n !== n) this.now = { id, n, l: [], got: 0 };
     const q = this.now;
     if (!q.l[i]) q.got++;

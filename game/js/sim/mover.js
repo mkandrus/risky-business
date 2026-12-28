@@ -218,6 +218,8 @@ function drop(ph, t, x, y, z, far, r = PR, peek = 0) {
   }
   G.is = 0;
   G.y = end;
+  G.nx = G.nz = 0;
+  G.ny = 1;
   G.m = false;
   return G;
 }

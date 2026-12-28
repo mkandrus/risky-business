@@ -3,7 +3,7 @@
 import { NAMES } from './loan.js';
 /** an ordinary ball: half its width in metres. Everything that depends on the size of a ball starts from this */
 export const BALL_R = 0.045;
-export const MAXP = 8;
+export const MAXP = 16;
 export const MOVE = { GROUND: 0, AIR: 1, SLIDE: 2, WALLRUN: 3, VAULT: 4, MANTLE: 5, HANG: 6, LAND: 7, ROLL: 8 };
 export const BALL = { NONE: 0, HAND: 1, FLY: 2, LOOSE: 3, HELD: 4, MOUTH: 5 }; // HELD: something outside the simulation carries it (a bird, the sea). MOUTH: a dog of ours has it (sim/dogs.js)
 export const PF = {

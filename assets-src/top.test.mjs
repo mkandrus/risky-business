@@ -263,7 +263,7 @@ const landed = (W, n) => {
   ok('the setter on the very spot, all facing the way they did', Math.hypot(W.p(0).x - W.top.spot[0], W.p(0).z - W.top.spot[2]) < 0.05 && [...Array(8).keys()].every((k) => Math.abs(W.p(k).yaw - 1.5) < 0.01)); // prettier-ignore
   ok(
     'who had their ball elsewhere has it in the hand again',
-    W.sim.balls.every((b) => b.mode === BALL.HAND) && !W.p(5).wind,
+    W.sim.balls.slice(0, 8).every((b) => b.mode === BALL.HAND) && !W.p(5).wind,
   );
   ok(
     'everybody is lent what the shot was made with',

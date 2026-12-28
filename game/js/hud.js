@@ -51,7 +51,7 @@ export const Hud = {
   askMatch(k) {
     const o = k === this.juno ? this.teo : this.juno;
     this.openSheet(
-      `<div><h2>Play for letters</h2><div class="spell" aria-hidden="true">${[...'RISKY'].map((c, i) => `<i>${capsule(['hot', 'butter', 'mint', 'pink', 'lilac'][i], { base: ['#fffaf0', '#f3cdb0'] })}${c}</i>`).join('')}</div><p>Miss their shot, take a letter.${this.rules.coins ? ' Winner gets 3 coins.' : ''}</p><div class="row"><button class="hot" data-a="one">Play ${k.name}</button><button data-a="both">Play both</button></div>${this.rules.lose ? '' : '<h3>Same screen</h3><p>2 to 8 players, taking turns</p><div class="row"><button data-a="people">Players</button></div>'}<button class="txt" data-a="close">Back</button></div>`,
+      `<div><h2>Play for letters</h2><div class="spell" aria-hidden="true">${[...'RISKY'].map((c, i) => `<i>${capsule(['hot', 'butter', 'mint', 'pink', 'lilac'][i], { base: ['#fffaf0', '#f3cdb0'] })}${c}</i>`).join('')}</div><p>Miss their shot, take a letter.${this.rules.coins ? ' Winner gets 3 coins.' : ''}</p><div class="row"><button class="hot" data-a="one">Play ${k.name}</button><button data-a="both">Play both</button></div>${this.rules.lose ? '' : '<h3>Same screen</h3><p>2 to 16 players, taking turns</p><div class="row"><button data-a="people">Players</button></div>'}<button class="txt" data-a="close">Back</button></div>`,
       {
         one: () => this.startMatch([k]),
         both: () => this.startMatch([k, o]),

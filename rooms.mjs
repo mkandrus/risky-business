@@ -12,13 +12,13 @@ const LETTERS = 'BCDFGHJKLMNPQRSTVWXZ'; // no vowels: no accidental words, and n
 export function rooms(o = {}) {
   const L = {
     rooms: 50,
-    guests: 16,
-    mail: 80, // notes waiting for one person
+    guests: 32,
+    mail: 160, // notes waiting for one person
     note: 12000, // bytes in one request
     idle: 15 * 60e3,
     old: 6 * 3600e3,
     wait: 20000,
-    each: 240, // requests from one address in 10 seconds
+    each: 450, // requests from one address in 10 seconds
     guess: 10, // wrong codes from one address in a minute
     guesses: 40, // and from everybody together. A code has only four letters, so this is what keeps strangers out
     from: (q) => q.socket.remoteAddress || '?', // who asks

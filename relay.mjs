@@ -11,13 +11,13 @@ const MAGIC = '258EAFA5-E914-47DA-95CA-C5AB0DC85B11';
 export function relay(table, o = {}) {
   const L = {
     all: 200, // connections
-    each: 24, // from one address
+    each: 48, // from one address
     login: 5000, // ms to say who you are
-    most: 32768 + 3, // bytes in one message
+    most: 65500 + 3, // bytes in one message
     full: 48e3, // bytes waiting for somebody slow: from here on fast messages are dropped
     burst: 2e6, // and here they are cut off
-    rate: { host: 900e3, guest: 200e3 }, // bytes a second
-    count: { host: 2500, guest: 400 }, // messages a second
+    rate: { host: 2400e3, guest: 250e3 }, // bytes a second
+    count: { host: 6000, guest: 400 }, // messages a second
     beat: 20000,
     ...o,
   };

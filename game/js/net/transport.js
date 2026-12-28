@@ -18,7 +18,7 @@ define(
   },
   { note: 'For testing. Added to what this computer sends in an online game.' },
 );
-export const MOST = 32768; // bytes in one sure message
+export const MOST = 65500; // bytes in one sure message
 /** a JSON message as it came: checked for size and that it is an object */
 export function parse(s) {
   if (typeof s !== 'string' || s.length > MOST) throw new Bad('message too long');

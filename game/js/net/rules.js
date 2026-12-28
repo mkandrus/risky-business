@@ -11,7 +11,7 @@ import { Judge, risk } from '../shots.js';
 import { useOf, rides, ROUND } from '../sim/loan.js';
 import { spec } from './clean.js';
 import { known } from './cast.js';
-import { DOG, MAXD } from '../sim/state.js';
+import { DOG, MAXD, MAXP } from '../sim/state.js';
 import * as Top from './top.js';
 export const LAG = 24;
 const S45 = 45 * 60,
@@ -85,7 +85,7 @@ export class Rules {
     const s = this.s; // only now: a new game makes a new one
     if (s.mode === 'top') Top.who(this);
     for (const e of events) this.event(e);
-    for (let k = 0; k < 8; k++) {
+    for (let k = 0; k < MAXP; k++) {
       if (s.shots[k]) this.fly(k);
       this.care(k);
     }

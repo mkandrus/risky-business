@@ -1,4 +1,4 @@
-// Who is playing, and how each of them likes it: settings per person, and games for up to 8 people on one computer.
+// Who is playing, and how each of them likes it: settings per person, and games for up to 16 people on one computer.
 // Mixed into Game.prototype by game.js, so `this` is the game.
 import * as Snd from './audio.js';
 import { esc } from './ui.js';
@@ -8,7 +8,7 @@ import { relation } from './bond.js';
 import { family, familyBall } from './balls/family.js';
 import { CAST, LINE, personOf, others } from './cast/index.js';
 import { known } from './net/cast.js';
-export const MOST = 8;
+export const MOST = 16;
 const AIM = ['Slow', 'Normal', 'Fast'],
   AIMS = [0.6, 1, 1.6];
 // every helper starts switched off: the player does it themselves
@@ -95,7 +95,11 @@ export const Players = {
         .sort((a, b) => (b === this.you.data) - (a === this.you.data))
         .concat(family().filter((b) => !P.some((p) => picked(p) === b))),
       dealt = new Map(P.filter((p) => !picked(p)).map((p, n) => [p, free[n]])),
-      ballOf = (p) => picked(p) || dealt.get(p),
+      ballOf = (p) => {
+        const b = picked(p) || dealt.get(p);
+        if (b && !b.thumb) b.thumb = this.thumb(b);
+        return b;
+      },
       room = MOST - P.length,
       ks = kids.slice(0, Math.max(0, room));
     const e = this.openSheet(

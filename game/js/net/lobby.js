@@ -13,6 +13,7 @@ import { behind } from '../gates.js';
 import { isOpen } from '../fares.js';
 import { restartIn, arrived } from '../restart.js';
 import { Room, SIZES } from './room.js';
+import { MAXP } from '../sim/state.js';
 import { RtcLink, Mail, hasRooms, canConnect, toInvite, fromInvite, worsen } from './transport.js';
 import { Relay } from './relay.js';
 import { Online, looks, COLORS } from './online.js';
@@ -223,7 +224,7 @@ export class Lobby {
         ball: p.ball || '',
         ballName: this.pocket(p.ball)?.name || 'a loaner',
       })),
-      canAdd: this.here.length < HERE - 1 && !R?.locked && (R ? R.people.reduce((n, p) => n + 1 + (p.people?.length || 0), 0) : 1 + this.here.length) < 8, // prettier-ignore
+      canAdd: this.here.length < HERE - 1 && !R?.locked && (R ? R.people.reduce((n, p) => n + 1 + (p.people?.length || 0), 0) : 1 + this.here.length) < MAXP, // prettier-ignore
       session: this.net?.session ? this.net.session.quality(R.boss) : null,
     };
   }
@@ -404,7 +405,7 @@ export class Lobby {
         if (m?.relay === 1) return this.bridge(mail);
         let l = doors.get(from);
         if (!l) {
-          if (doors.size > 40) return;
+          if (doors.size > 80) return;
           l = worsen(new RtcLink({ signal: (x) => mail.send(from, x) }));
           doors.set(from, l);
           l.onopen = () => R.link(l);
@@ -744,7 +745,7 @@ export class Lobby {
     let h = '';
     if (!s.can) h = '<h2>Online</h2><p>This browser cannot play online.</p>';
     else if (s.screen === 'home')
-      h = `<h2>Online</h2><p>2 to 8 players</p>${you}
+      h = `<h2>Online</h2><p>2 to ${MAXP} players</p>${you}
         <div class="row"><button class="hot" data-a="host">Host</button></div>
         ${s.server ? `<label>Room code<input name="code" maxlength="8" placeholder="Five letters" autocomplete="off" autocapitalize="characters"></label><div class="row"><button data-a="join">Join</button></div>` : ''}
         <details ${s.server ? '' : 'open'}><summary>Invite as text</summary>${

@@ -133,7 +133,7 @@ const ok = (n, v, x = '') => {
   console.log((v ? 'ok   ' : 'FAIL ') + n, x);
 };
 const { Table, Party, newSim, place, cf, SPEC, rng, FOLK } = await import('./net-table.mjs');
-const { PK } = await import('../game/js/sim/state.js'),
+const { PK, MAXP } = await import('../game/js/sim/state.js'),
   { BTN, pack } = await import('../game/js/sim/input.js'),
   { catchDist, fit } = await import('../game/js/sim/throw.js');
 const { pAt, PI_, bAt, BI_ } = await import('../game/js/net/snap.js');
@@ -192,7 +192,7 @@ process.exit(bad ? 1 : 0);
 
 /** one table, one kind of network */
 function matrix(peers, ping, loss) {
-  const sec = peers === 8 ? 5 : 7,
+  const sec = peers >= 8 ? 5 : 7,
     cpu = process.cpuUsage(),
     T = new Table({
       peers,
@@ -242,7 +242,7 @@ function matrix(peers, ping, loss) {
     for (const o of T.seats) {
       if (o === q || !q.s.sim.players[o.slot].on) continue;
       const v = q.s.view(o.slot),
-        key = q.slot * 8 + o.slot,
+        key = q.slot * MAXP + o.slot,
         w = was.get(key),
         me = q.s.sim.players[q.slot],
         within = Math.hypot(v.b.x - me.x, v.b.y - me.y - 1.18, v.b.z - me.z) < T_.share.open + 0.6;
@@ -1194,7 +1194,7 @@ async function people() {
   agree('somebody joins late');
   ok(
     'and is in the simulation of all',
-    rs().every((r) => live(r) === '11111000'),
+    rs().every((r) => live(r) === '11111'.padEnd(MAXP, '0')),
     live(rs()[0]),
   );
   // pull a cable for 15 seconds, long enough to be declared away
@@ -1268,7 +1268,7 @@ async function people() {
   agree('with one truth');
   ok(
     'the old host is out of the simulation',
-    rs().every((r) => live(r) === '01111000'),
+    rs().every((r) => live(r) === '01111'.padEnd(MAXP, '0')),
     live(rs()[0]),
   );
   const letters = rs().map((r) => JSON.stringify(r.session.rules.s.n));
@@ -1444,17 +1444,17 @@ async function play() {
   const seventh = F.person(false);
   await F.run(1);
   const full = seventh.room.over;
-  F.host.room.choose({ size: 8 });
+  F.host.room.choose({ size: MAXP });
   const again = F.person(false);
   await F.run(1);
-  ok('six at a table, unless the host picks eight', full && !again.room.over && F.host.room.people.length === 7);
-  const E = new Party({ peers: 8, ping: 20, seed: 6, size: 8 });
+  ok(`six at a table, unless the host picks ${MAXP}`, full && !again.room.over && F.host.room.people.length === 7);
+  const E = new Party({ peers: MAXP, ping: 20, seed: 6, size: MAXP });
   await E.run(1);
-  const ninth = E.person(false);
+  const extra = E.person(false);
   await E.run(1);
   ok(
-    'a ninth person is told the table is full',
-    ninth.room.over && ninth.said.some(([w, x]) => w === 'end' && /full/.test(x.why)),
+    `a ${MAXP + 1}th person is told the table is full`,
+    extra.room.over && extra.said.some(([w, x]) => w === 'end' && /full/.test(x.why)),
   );
 }
 function pField(slot, name) {
