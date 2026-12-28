@@ -1,6 +1,7 @@
 // The camera that follows you, as plain maths: no three.js, no DOM, so it can be tested and measured in node.
 //
-// It is calm because of four rules:
+// It is calm because of five rules:
+//   it hangs behind you, over the shoulder you chose, and never changes sides by itself. A wall may only push it closer, never across;
 //   the direction is exactly what the player's hand asked for: never smoothed, never turned for them;
 //   the place it hangs from follows the body with springs that already know its speed, so they neither lag nor catch up;
 //   up and down is slower than sideways, so stairs and jumps move the body in the picture and not the picture;
@@ -12,7 +13,7 @@ import { clamp, lerp, smooth, angleDiff } from './util.js';
 define('camera', 'Camera', {
   dist: [2.85, 0.8, 8, 'Distance', 'm'],
   high: [1.36, 0.4, 3, 'Height', 'm'],
-  side: [0.98, 0, 1.6, 'Over the shoulder', 'm'],
+  side: [0.55, 0, 1.6, 'Over the shoulder', 'm'],
   aimDist: [1.75, 0.5, 6, 'Distance winding up', 'm'],
   aimHigh: [1.6, 0.4, 3, 'Height winding up', 'm'],
   aimSide: [0.78, 0, 1.6, 'Over the shoulder winding up', 'm'],
@@ -25,16 +26,16 @@ define('camera', 'Camera', {
   follow: [0.045, 0.005, 0.5, 'Follow sideways: half way in', 's'],
   rise: [0.12, 0.01, 0.8, 'Follow up and down on foot', 's'],
   riseAir: [0.3, 0.01, 0.8, 'Follow up and down in the air', 's'],
-  lead: [0.05, 0, 0.3, 'Look ahead with speed', 's'],
+  lead: [0, 0, 0.3, 'Look ahead with speed', 's'],
   aimEase: [0.065, 0.005, 0.5, 'Closing in to aim: half way in', 's'],
   radius: [0.17, 0.05, 0.4, 'Keeps this far from walls', 'm'],
-  easeIn: [0.075, 0.005, 0.5, 'Coming closer: half way in', 's'],
+  easeIn: [0.1, 0.005, 0.5, 'Coming closer: half way in', 's'],
   easeOut: [0.2, 0.01, 1, 'Going back out: half way in', 's'],
   corner: [0.06, 0.005, 0.3, 'Sliding in round a corner', 's'],
   squeeze: [0.3, 0, 1, 'Past the shoulder when there is no room behind', 'm'],
   uphill: [0.4, 0, 1, 'Higher when going downhill, times the slope'],
-  open: [1.7, 0, 2.6, 'A side with less room than this is a wall', 'm'],
-  swap: [0.24, 0.02, 1, 'Changing shoulders: half way in', 's'],
+  swap: [0.2, 0.02, 1, 'Back out over the shoulder, or to the other one when you ask: half way in', 's'],
+  peek: [0.42, 0, 0.8, 'Higher winding up, to see over your head when a wall takes the shoulder', 'm'],
   foresee: [0.3, 0, 0.6, 'Comes in this long before a wall is in the way', 's'],
   clearIn: [0.13, 0.01, 0.8, 'Coming closer when something covers the view: half way in', 's'],
   flight: [0.85, 0, 3, 'Step back when the ball is out of sight', 'm'],
@@ -321,20 +322,19 @@ export class Rig {
     this.len = new Spring(T.camera.dist);
     this.sid = new Spring(T.camera.side);
     this.hand = 1; // the shoulder in use: 1 right, -1 left
-    this.pref = 1;
-    this.mind = 0;
     this.aimT = 0;
     this.fovS = new Spring(T.camera.fov);
     this.back = new Spring();
     this.tall = new Spring();
     this.roll = new Spring();
     this.tip = new Spring(); // the picture tilts up after something that would leave it at the top
-    this.lift = new Spring(); // higher, to see over something
+    this.lift = new Spring(); // higher, to see over your own head
     this.turn = new Spring(); // hands are read unevenly, so how fast the view turns is an average
     this.tipT = null;
     this.fresh = true;
     this.wait = 0;
-    this.past = null; // where to stand to see past something: { k: how far over the shoulder, up: how much higher, l: how far back }
+    this.sideWait = 0;
+    this.past = null; // where to stand to see past something: { l: how far back }
     this.hid = 0;
     this.look = 0;
     this.hunt = null; // a search for such a place that is under way
@@ -360,12 +360,6 @@ export class Rig {
       if (a >= max) return max;
     }
     return max;
-  }
-  /** how much room there is on one side: mostly straight out, a little out and forward. Something ahead blocks both sides alike */
-  beside(x, y, z, dx, dz, yaw) {
-    const h = Math.SQRT1_2,
-      out = this.sweep(x, y, z, dx, 0, dz, 2.6, 0.08);
-    return out * 0.8 + 0.2 * this.sweep(x, y, z, (dx + Math.sin(yaw)) * h, 0, (dz + Math.cos(yaw)) * h, 2.6, 0.08);
   }
   /** how far back the camera can go: first slanting out over the shoulder (sx, sz), then straight back along the view f */
   boom(x, y, z, sx, sz, fx, fy, fz, want, r) {
@@ -489,43 +483,12 @@ export class Rig {
       nx = X + (s.vx / (v || 1)) * d,
       ny = Y + tilt * d,
       nz = Z + (s.vz / (v || 1)) * d;
-    // which shoulder: the player's own choice (s.hand), unless there is a wall on that side and more room on the other.
-    // It changes its mind slowly, goes back only when that side has been open for a while, and never while winding up
-    const pref = s.hand < 0 ? -1 : 1,
-      // the throwing arm (s.arm: 1 right, -1 left) must fit in the picture, so on that side you stand nearer the middle
-      wide = (k) => lerp(C.side, k * (s.arm || 1) < 0 ? C.aimOut : C.aimSide, a),
-      // a side is as open as the tightest of: beside you, beside where you will be, and the way back to the camera from both
-      back = (x, z, k, y = Y) => (reach(x, z, k * wide(k), 0, R, y) / want) * 2.6,
-      room = (k) => {
-        const r = Math.min(this.beside(X, Y, Z, rx * k, rz * k, s.yaw), back(X, Z, k));
-        return d > 0.3
-          ? Math.min(
-              r,
-              back((X + nx) / 2, (Z + nz) / 2, k, (Y + ny) / 2),
-              this.beside(nx, ny, nz, rx * k, rz * k, s.yaw),
-              back(nx, nz, k, ny),
-            )
-          : r;
-      };
-    if (this.fresh) this.hand = pref;
-    if (this.fresh || pref !== this.pref) {
-      this.pref = pref;
-      this.hand = pref;
-      this.mind = 0;
-    }
-    const here = room(this.hand);
+    // which shoulder: the player's own choice (s.hand), always
+    this.hand = s.hand < 0 ? -1 : 1;
     // the moment you start winding up still counts: later the picture must hold still
     this.aimT = s.aim && !this.fresh ? this.aimT + dt : 0;
-    // unless a wall has pushed the camera behind your head: then you would not see what you aim at
-    if (this.aimT < 0.2 || Math.abs(this.sid.x) < 0.2) {
-      const there = room(-this.hand),
-        go = this.hand === pref ? here < C.open && there > here + 0.6 : there > C.open + 0.3 || here < there - 0.6;
-      this.mind = go ? this.mind + dt : Math.max(0, this.mind - dt * 2);
-      if (go && (this.fresh || this.mind > (this.hand !== pref && here > 1 ? 0.9 : here > 1 ? 0.12 : 0.04))) {
-        this.hand *= -1;
-        this.mind = 0;
-      }
-    }
+    // the throwing arm (s.arm: 1 right, -1 left) must fit in the picture, so on that side you stand nearer the middle
+    const wide = (k) => lerp(C.side, k * (s.arm || 1) < 0 ? C.aimOut : C.aimSide, a);
     const over = (k) => k * clamp(this.sweep(X, Y, Z, rx * k, 0, rz * k, wide(k) + 0.05, R) - 0.05, 0, wide(k));
     // where the camera is, seen from the head, when it is l behind and w over the shoulder. Back against a wall: a little past the shoulder
     // and up, where there is room, instead of into the back of the head
@@ -542,8 +505,7 @@ export class Rig {
       reach(X - rx * 0.42, Z - rz * 0.42, w, 0, 0.08) >= want;
     let goalSide = over(this.hand);
     // something beside the way back may still cover half the picture: a gatepost, the corner of a house, a drum. Then the place nearby,
-    // closer or over the other shoulder, from which you see past it. Not for what only flits by; back when it has been clear for a moment
-    if (this.past && this.past.hand !== this.hand) (this.past = this.hunt = null), (this.look = 0);
+    // closer on the same line, from which you see past it. Not for what only flits by, least of all on a run; back when it has been clear for a moment
     if (this.fresh || (dt > 0 && ((this.look -= dt) <= 0 || this.hunt) && !(this.aimT > 0.2))) {
       const F = [fx, sp, fz],
         O = [rx, 0, rz],
@@ -559,39 +521,44 @@ export class Rig {
         const back = reach(X, Z, goalSide, 0, R, Y0),
           far = back < want && slips(goalSide) ? want : back,
           now = hide(far, goalSide, 0);
-        this.hunt = { i: now > 0.05 ? 0 : TRY.length, best: null, cost: now + dear(far) - 0.03 };
+        this.hunt = { i: now > (this.past ? 0.06 : HIDDEN) ? 0 : TRY.length, best: null, cost: now + dear(far) - 0.03 };
         this.look = 0.07;
       }
       // a few looks for each picture, so it never costs much at once
       const h = this.hunt;
       for (let n = 0; h.i < TRY.length && (n < 3 || this.fresh); h.i++) {
-        const [k, high, more, m] = TRY[h.i],
-          up = high * z0.aim,
-          w = k < 0 ? over(-this.hand) : goalSide * k;
-        if (more + dear(want * m) >= h.cost) continue; // no better even with nothing in the way
-        const u = raise(up),
-          most = reach(X, Z, w, 0, R, Y0 + u),
+        const m = TRY[h.i];
+        if (dear(want * m) >= h.cost) continue; // no better even with nothing in the way
+        const most = reach(X, Z, goalSide, 0, R, Y0),
           l = Math.min(most, want * m),
-          c = more + dear(l);
+          c = dear(l);
         n++;
         if (c >= h.cost) continue;
-        const v = c + hide(l, w, u, h.cost - c);
-        if (v < h.cost) (h.cost = v), (h.best = { k, up, hand: this.hand, l: m < 1 || most < want ? l : 1e9 });
+        const v = c + hide(l, goalSide, 0, h.cost - c);
+        if (v < h.cost) (h.cost = v), (h.best = { l: m < 1 || most < want ? l : 1e9 });
       }
       if (h.i >= TRY.length) {
         const best = h.best,
           was = this.past,
-          same = best && was ? best.k === was.k && best.up === was.up && Math.abs(best.l - was.l) < 0.15 : best === was;
+          same = best && was ? Math.abs(best.l - was.l) < 0.15 : best === was;
         this.hunt = null;
         this.hid = same ? 0 : this.hid + 0.07;
-        if (this.fresh || this.hid > (was ? 0.3 : 0.08)) (this.past = best), (this.hid = 0);
+        if (this.fresh || this.hid > (was ? 0.4 : 0.2 + v * 0.12)) (this.past = best), (this.hid = 0);
       }
     }
-    if (this.fresh) this.lift.set(this.past?.up || 0);
-    else if (dt > 0) this.lift.to(this.past?.up || 0, C.clearIn, dt);
-    if (this.past) goalSide = this.past.k < 0 ? over(-this.hand) : goalSide * this.past.k;
+    // winding up with a wall at that shoulder the camera is behind your head: then it looks over it
+    const peek = s.aim ? C.peek * smooth(0.4, 0.12, Math.abs(goalSide)) : 0;
+    if (this.fresh) this.lift.set(peek);
+    else if (dt > 0) this.lift.to(peek, C.clearIn, dt);
+    // a wall takes the shoulder quickly and gives it back slowly, and not between one doorway and the next
     if (this.fresh) this.sid.set(goalSide);
-    else if (dt > 0) this.sid.to(goalSide, s.aim ? 0.07 : C.swap, dt);
+    else if (dt > 0) {
+      const less = Math.abs(goalSide) < Math.abs(this.sid.x) && goalSide * this.sid.x >= 0;
+      const wait = !less && !s.aim && goalSide * this.sid.x >= 0 && (this.sideWait -= dt) > 0;
+      if (less && Math.abs(goalSide - this.sid.x) > 0.01) this.sideWait = 0.35;
+      if (!wait) this.sid.to(goalSide, s.aim ? 0.07 : less ? C.easeIn : C.swap, dt);
+      else this.sid.to(this.sid.x, C.easeIn, dt);
+    }
     const most = lerp(C.side, Math.max(C.aimSide, C.aimOut), a),
       w = clamp(this.sid.x, -most, most),
       soon =
@@ -656,6 +623,13 @@ export class Rig {
     o.close = tight; // for whoever draws the body: 1 means the camera is almost touching it
     this.free(o, R * 0.6);
     this.free(o, 0.16, this.sight); // nor inside a ledge that it may go past
+    // pushed off a wall it may not end up past your other shoulder
+    const past = ((o.x - X) * rx + (o.z - Z) * rz) * this.hand;
+    if (past < 0) {
+      const x = o.x - rx * past * this.hand,
+        z = o.z - rz * past * this.hand;
+      if (this.near(x, o.y, z).d > 0.08) (o.x = x), (o.z = z);
+    }
     // 3. the lens
     const dash = smooth(s.run * 1.02, s.sprint, s.speed || 0),
       fov = lerp(
@@ -851,16 +825,9 @@ function scaled(C, { up, aim, out }) {
   return own;
 }
 const SLANT = 0.75; // the camera has reached its shoulder three quarters of the way back
-// where to look from when something covers the picture: which shoulder and how far over it, how much higher, how dear that is, how far back
-const TRY = [1, 0.7, 0.5, 0.36, 0.31].flatMap((m) =>
-  [
-    [1, 0, 0],
-    [0.65, 0, 0.01],
-    [-1, 0, 0.02],
-    [1, 0.4, 0.02],
-    [0.35, 0, 0.03],
-  ].map((q) => [...q, m]),
-);
+// how far back to look from when something covers the picture: always on the same line, only closer
+const TRY = [1, 0.85, 0.7, 0.5, 0.36, 0.31];
+const HIDDEN = 0.13; // less than this share of the middle covered is no reason to move
 const ACROSS = [-0.78, -0.56, -0.33, -0.11, 0.11, 0.33, 0.56, 0.78], // the middle half, for a picture of 16 by 9
   DOWN = [-0.42, -0.14, 0.14, 0.42];
 const FEEL = [

@@ -1022,6 +1022,7 @@ function film(ph, o) {
         wall: p.mode === MOVE.WALLRUN ? { nx: p.wx, nz: p.wz } : null,
         ball: sim.balls[0].mode === BALL.FLY ? sim.balls[0] : null,
         up: i.up || null,
+        hand: i.hand || 1,
       },
       c = rig.update(1 / fps, s);
     out.push({
@@ -1443,6 +1444,47 @@ part('camera', () => {
     `highest at ${f2(Math.max(...high))} of the way to the top edge, tilted ${f2(Math.max(...roped.map((c) => c.pitch)) * 57.3)} degrees at most`,
   );
   ok('it gives way when you move the view', gone && gone < 1.2, `gone after ${f2(gone - 0.8)} s`);
+});
+part('the camera keeps its side', () => {
+  // it hangs behind you and over one shoulder, the one you chose, whatever is beside you. Only a wall in its way may bring it closer.
+  // sway: how fast it moves sideways past the body while nothing about the view asks for it
+  for (const name of ['valparaiso', 'perugia', 'snowhouse'])
+    for (const hand of [1, -1]) {
+      const P = town(name),
+        C = PLACES[name];
+      let n = 0,
+        across = 0,
+        flips = 0,
+        sway = 0,
+        full = 0;
+      for (let k = 0; k < 5; k++) {
+        const s0 = C.spots[k % C.spots.length],
+          w = wander(rngOf(300 + k * 31), true),
+          f = film(P, {
+            at: [s0[0], 0.05, s0[1]],
+            clamp: C.walk,
+            respawn: C.respawn,
+            T: 20,
+            in: (...q) => ({ ...w(...q), hand }),
+          }),
+          side = f.map((c) => (-(c.x - c.px) * Math.cos(c.yaw) + (c.z - c.pz) * Math.sin(c.yaw)) * hand);
+        let on = 1;
+        for (let i = 30; i < f.length; i++) {
+          n++;
+          if (side[i] < -0.1) across++; // a wall touching the lens may push it a hand's width past the middle for a picture or two
+          const now = side[i] < -0.1 ? -1 : side[i] > 0.1 ? 1 : on;
+          if (now !== on) flips++;
+          on = now;
+          if (side[i] > T.camera.side * 0.9) full++;
+          if (Math.hypot(f[i].px - f[i - 1].px, f[i].pz - f[i - 1].pz) < 1) sway += Math.abs(side[i] - side[i - 1]);
+        }
+      }
+      ok(
+        `${name}, ${hand > 0 ? 'right' : 'left'} shoulder`,
+        across < n / 1000 && sway / n < 0.005,
+        `on the other side ${f2((across / n) * 100)}% of the time, changed sides ${f2((flips / n) * 3600)} times a minute, all the way out ${f2((full / n) * 100)}%, sway ${f2((sway / n) * 6000)} cm a second`,
+      );
+    }
 });
 part('friends in the way', () => {
   // you wind up with your back in a corner, and three friends are standing in it with you
