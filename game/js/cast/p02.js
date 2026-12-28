@@ -12,6 +12,7 @@ export default {
       cheeks: 0.5,
       rest: 'smile',
       eyes: 'crescent',
+      mild: 0.5,
       lid: 1.3,
       eyeSize: 1,
       gap: 1.1,
