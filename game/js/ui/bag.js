@@ -29,6 +29,7 @@ let side = 'does'; // the page you were reading stays open when you look at anot
 export const turnSide = (k) => (side = k);
 /** one ball: its name, how rare, what it does, and its numbers */
 export function about(g, b) {
+  if (!b.thumb && g?.thumb) b.thumb = g.thumb(b);
   const i = infoOf(b),
     l = level(b.bond),
     here = b.state === 'pocket',
@@ -186,6 +187,7 @@ export function bagHtml(g) {
     balls.length
       ? `<div class="tray"><ul>${balls
           .map((b) => {
+            if (!b.thumb && g?.thumb) b.thumb = g.thumb(b);
             const i = infoOf(b),
               up = b.state === 'pocket' && !b.house && g.rules.story && pendingLevel(b) > 0;
             return `<li><button class="ballb ${b.state === 'pocket' ? '' : isRelic(b) ? 'relic' : b.state === 'left' ? 'left' : 'gone'}" data-look-at="${b.id}" aria-pressed="false">${pod(b, i.rarity)}<span class="nm">${esc(b.name)}</span>${up ? '<span class="now slab">Level up!</span>' : g.you.data === b ? '<span class="now slab">In hand</span>' : b.state === 'left' ? '<span class="now slab waits">Waiting</span>' : isRelic(b) ? '<span class="now slab">Relic</span>' : ''}</button></li>`;

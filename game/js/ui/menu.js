@@ -17,7 +17,11 @@ import { familyBall, family } from '../balls/family.js';
 import { SLOTS, best, started } from '../saves.js';
 import { canConnect, remembers, status } from '../pads.js';
 /** the ball itself, in its half of the capsule. A shut capsule: nobody has turned the handle yet */
-const ballOf = (b) => (b ? pod(b, infoOf(b).rarity) : `<span class="pod shut">${capsule('hot')}</span>`);
+const ballOf = (b, g) => {
+  if (!b) return `<span class="pod shut">${capsule('hot')}</span>`;
+  if (!b.thumb && g?.thumb) b.thumb = g.thumb(b);
+  return pod(b, infoOf(b).rarity);
+};
 /** the people in the street step out of the picture, or are back as they were */
 let away = null;
 const alone = (g, on) => {
@@ -42,11 +46,12 @@ const page = (M, cls, html, back) => {
   return e;
 };
 export function openMenu(M, at = 'go') {
-  const b = best(M.saves.save),
+  const g = M.game(),
+    b = best(M.saves.save),
     e = page(
       M,
       'front',
-      `<div>${logo()}<div class="menu"><button class="hot big" id="go">Play${b ? `<span class="yours">${ballOf(b)}<span class="nm slab">${esc(b.name)}</span></span>` : ''}</button><button data-free>Freeplay</button><button data-local>Hotseat RISKY</button><button data-net>Online</button>${thumbs() ? (full() ? '' : '<button data-full>Full screen</button>') : '<button data-pads>Controller</button>'}<button data-saves>Saves</button><button data-sets>Settings</button></div><button class="sound" data-mute="Sound">${soundIs('Sound')}</button></div>`,
+      `<div>${logo()}<div class="menu"><button class="hot big" id="go">Play${b ? `<span class="yours">${ballOf(b, g)}<span class="nm slab">${esc(b.name)}</span></span>` : ''}</button><button data-free>Freeplay</button><button data-local>Hotseat RISKY</button><button data-net>Online</button>${thumbs() ? (full() ? '' : '<button data-full>Full screen</button>') : '<button data-pads>Controller</button>'}<button data-saves>Saves</button><button data-sets>Settings</button></div><button class="sound" data-mute="Sound">${soundIs('Sound')}</button></div>`,
     );
   e.querySelector('#go').onclick = M.go;
   e.querySelector('[data-free]').onclick = () => freePage(M);
@@ -71,20 +76,21 @@ function freePage(M, at = '.hot', down = null) {
       S.balls.find((b) => b.id === F.ball && b.state === 'pocket') || familyBall(F.ball) || best(S) || family()[0],
     own = S.balls.includes(ball) && ball.state !== 'pocket' ? family()[0] : ball,
     who = personOf(F.who || S.who),
-    back = () => openMenu(M, '[data-free]'),
-    e = page(
-      M,
-      '',
-      `<div class="free"><h2 class="top">Freeplay</h2><p>Nothing gets lost, nothing counts</p><ul class="trips">${towns
-        .map(
-          (id) =>
-            `<li><button class="town" data-town="${id}" aria-pressed="${id === F.at}"><span class="poster">${POSTER[inSeason(id, F.season)] || ''}</span><b class="slab">${esc(PLACES[id].title)}</b></button>${versionsOf(id).length ? seasons(id, inSeason(id, F.season)) : ''}</li>`,
-        )
-        .join(
-          '',
-        )}</ul><div class="foot"><div class="chips"><button data-who>Character: ${esc(who.name)}</button><button data-ball>Ball: ${esc(own.name)}</button></div><div class="row"><button class="hot" data-play>Play</button></div><button class="txt" data-a="close">Back</button></div></div>`,
-      back,
-    );
+    back = () => openMenu(M, '[data-free]');
+  if (own && !own.thumb) own.thumb = g.thumb(own);
+  const e = page(
+    M,
+    '',
+    `<div class="free"><h2 class="top">Freeplay</h2><p>Nothing gets lost, nothing counts</p><ul class="trips">${towns
+      .map(
+        (id) =>
+          `<li><button class="town" data-town="${id}" aria-pressed="${id === F.at}"><span class="poster">${POSTER[inSeason(id, F.season)] || ''}</span><b class="slab">${esc(PLACES[id].title)}</b></button>${versionsOf(id).length ? seasons(id, inSeason(id, F.season)) : ''}</li>`,
+      )
+      .join(
+        '',
+      )}</ul><div class="foot"><div class="chips"><button data-who>Character: ${esc(who.name)}</button><button data-ball>${own?.thumb ? `<img src="${own.thumb}" alt="">` : ''}Ball: ${esc(own.name)}</button></div><div class="row"><button class="hot" data-play>Play</button></div><button class="txt" data-a="close">Back</button></div></div>`,
+    back,
+  );
   e.className = 'wide';
   // the list stays where it was, and opens at the town picked last
   const list = e.querySelector('.trips'),
@@ -134,6 +140,7 @@ function freePage(M, at = '.hot', down = null) {
 /** three capsules in a row. sure: the slot whose Erase was pressed once */
 function savesPage(M, sure = -1, on = M.saves.active) {
   const S = M.saves,
+    g = M.game(),
     card = (_, i) => {
       const s = S.slots[i],
         b = best(s);
@@ -142,7 +149,7 @@ function savesPage(M, sure = -1, on = M.saves.active) {
       if (!started(s))
         return `<li class="slot new"><button class="pic" data-play="${i}" aria-label="Save ${i + 1}: new">${`<span class="pod away">${capsule('lilac', { open: true })}</span>`}</button><b class="nm slab">New</b></li>`;
       const have = s.balls.filter((q) => q.state === 'pocket').length;
-      return `<li class="slot ${i === S.active ? 'on' : ''}"><button class="pic" data-play="${i}" aria-label="Save ${i + 1}: ${esc(b?.name || 'no ball')}">${ballOf(b)}</button><b class="nm slab">${esc(b?.name || 'No ball')}</b><p>${nameOf(homeOf(s))}<br>${have} ${have === 1 ? 'ball' : 'balls'}</p>${
+      return `<li class="slot ${i === S.active ? 'on' : ''}"><button class="pic" data-play="${i}" aria-label="Save ${i + 1}: ${esc(b?.name || 'no ball')}">${ballOf(b, g)}</button><b class="nm slab">${esc(b?.name || 'No ball')}</b><p>${nameOf(homeOf(s))}<br>${have} ${have === 1 ? 'ball' : 'balls'}</p>${
         sure === i
           ? `<div class="sure"><button class="hot" data-gone="${i}">Erase for good</button><button data-keep="${i}">Keep</button></div>`
           : `<button class="txt" data-erase="${i}" aria-label="Erase save ${i + 1}">Erase</button>`

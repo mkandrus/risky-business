@@ -186,6 +186,7 @@ class Kid {
     this._pend = v;
   }
   equip(d) {
+    if (d && !d.thumb && this.game.thumb) d.thumb = this.game.thumb(d);
     this.data = d;
     this.gift = null;
     this.pend = null;

@@ -298,8 +298,11 @@ class Aura extends THREE.Mesh {
 // ---- pictures for cards and bags ----
 let stage;
 export function thumbOf(R, d, n = 192) {
-  const r = R.r;
-  if (!stage || stage.n !== n) {
+  const r = R.r,
+    s = n * 2;
+  // Render to a non-multisampled 2x supersampled target and downscale: crisp anti-aliasing
+  // without WebGL2 MSAA readRenderTargetPixels quirks on Safari/iOS.
+  if (!stage || stage.n !== n || stage.r !== r) {
     stage?.rt.dispose();
     const cam = new THREE.PerspectiveCamera(20, 1, 0.1, 20);
     cam.position.set(0, 0.55, 7.2);
@@ -307,16 +310,20 @@ export function thumbOf(R, d, n = 192) {
     cam.updateMatrixWorld();
     stage = {
       n,
+      s,
+      r,
       cam,
-      rt: new THREE.WebGLRenderTarget(n, n, { samples: 4 }),
+      rt: new THREE.WebGLRenderTarget(s, s),
       sc: new THREE.Scene(),
       m: new BallMesh(R, d).studio('raw'),
       c: document.createElement('canvas'),
+      hi: document.createElement('canvas'),
     };
     stage.c.width = stage.c.height = n;
+    stage.hi.width = stage.hi.height = s;
     stage.sc.add(stage.m);
   }
-  const { m, cam, rt, sc, c } = stage;
+  const { m, cam, rt, sc, c, hi } = stage;
   m.dress(d);
   m.scale.setScalar(1);
   m.rotation.set(0.12, m.look === 'cloud' || m.look === 'disco' ? 0.15 : -0.22, 0.06);
@@ -333,15 +340,20 @@ export function thumbOf(R, d, n = 192) {
   r.setClearColor(0, 0);
   r.clear();
   r.render(sc, cam);
-  const p = new Uint8Array(n * n * 4);
-  r.readRenderTargetPixels(rt, 0, 0, n, n, p);
+  const p = new Uint8Array(s * s * 4);
+  r.readRenderTargetPixels(rt, 0, 0, s, s, p);
   r.setRenderTarget(was);
   r.setClearColor(cc, ca);
   r.shadowMap.needsUpdate = sh;
-  const x = c.getContext('2d'),
-    im = x.createImageData(n, n);
-  for (let y = 0; y < n; y++) im.data.set(p.subarray((n - 1 - y) * n * 4, (n - y) * n * 4), y * n * 4);
-  x.putImageData(im, 0, 0);
+  const hx = hi.getContext('2d'),
+    im = hx.createImageData(s, s);
+  for (let y = 0; y < s; y++) im.data.set(p.subarray((s - 1 - y) * s * 4, (s - y) * s * 4), y * s * 4);
+  hx.putImageData(im, 0, 0);
+  const x = c.getContext('2d');
+  x.clearRect(0, 0, n, n);
+  x.imageSmoothingEnabled = true;
+  x.imageSmoothingQuality = 'high';
+  x.drawImage(hi, 0, 0, n, n);
   return c.toDataURL('image/webp', 0.86);
 }
 /** compile ahead of time. Resolves when they are ready; never blocks a frame */

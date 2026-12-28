@@ -676,6 +676,7 @@ export const AdventureUI = {
       )
       .join('');
 
+    if (!ball.thumb && this.thumb) ball.thumb = this.thumb(ball);
     const html = `<div class="adv-lvlup">
       <div class="adv-lvlup-head">
         ${pod(ball, infoOf(ball).rarity)}
