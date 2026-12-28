@@ -86,6 +86,7 @@ export function rooms(o) {
     told = '',
     byHand = false, // the browser would not copy: the link stands there to be selected
     text = false, // the way without a code, by message
+    list = false, // looking at the open worlds
     large = false, // the square with the link, on a page of its own
     S = null;
   const back = (t, f) => el('button.txt', { type: 'button', data: { back: '', a: 'close', k: 'back' }, onclick: f }, t),
@@ -148,7 +149,12 @@ export function rooms(o) {
         el(
           'div',
           {},
-          button('world', 'Join server', () => act.world(), { hot: 1, big: 1, first: 1 }),
+          el(
+            'div.row',
+            {},
+            button('world', 'Join server', () => act.world(), { hot: 1, big: 1, first: 1 }),
+            seeAll('See all'),
+          ),
           el('p', {}, 'Play with everybody who is online'),
         ),
       ];
@@ -179,6 +185,37 @@ export function rooms(o) {
         S.server && button('text', byText ? 'I have a code' : 'I have a message', () => ((text = !text), redraw())),
         back('Back', () => act.close()),
       ),
+    ];
+  };
+  // ---- every open world ----
+  const seeAll = (t) => button('list', t, () => ((list = true), redraw()));
+  const worldRow = (w) =>
+    el(
+      'li' + (w.same ? '' : '.away'),
+      {},
+      el(
+        'div',
+        {},
+        el('b', {}, `With ${w.name}`),
+        el('small', {}, [w.place, w.here && 'You are here', !w.same && 'Another version of the game'].filter(Boolean).join(' · ')), // prettier-ignore
+      ),
+      el('span.many', {}, w.most ? `${w.n} of ${w.most}` : `${w.n}`),
+      w.here || !w.same
+        ? el('span')
+        : button('in' + w.code, w.full ? 'Full' : 'Join', () => act.enter(w), { off: w.full }),
+    );
+  const worlds = () => {
+    const l = S.worlds;
+    return [
+      el('h2', {}, 'Open servers'),
+      why(),
+      !l
+        ? el('p', { role: 'status' }, 'Looking around...')
+        : !l.length
+          ? el('p', { role: 'status' }, 'Nobody is on right now. Press Join server and you open the first one.')
+          : el('ul.slots.worlds', {}, l.map(worldRow)),
+      l?.some((w) => !w.same) && el('p', {}, 'Can’t get in with your friends? Everybody needs the newest game. Update it, then load the page again.'), // prettier-ignore
+      el('div.go', {}, S.screen === 'home' && button('world', 'Join server', () => act.world(), { hot: 1 }), el('button.txt', { type: 'button', autofocus: true, data: { back: '', a: 'close', k: 'back' }, onclick: () => ((list = false), redraw()) }, 'Back')), // prettier-ignore
     ];
   };
   const joining = () => [
@@ -339,7 +376,7 @@ export function rooms(o) {
           'div',
           {},
           el('h2', {}, playing ? 'Playing' : 'Room'),
-          S.shared ? el('p', {}, 'This is the shared world. Everybody who presses Join server lands here.') : S.code && share(), // prettier-ignore
+          S.shared ? [el('p', {}, 'This is the shared world. Everybody who presses Join server lands here.'), seeAll('See all servers')] : S.code && share(), // prettier-ignore
           sofa(),
           why(),
           el(
@@ -397,7 +434,7 @@ export function rooms(o) {
   };
   const note = () => (S.busy ? S.busy : S.phase !== 'play' && !S.hosting && S.ready ? 'Waiting for host' : S.notes.at(-1) || ''); // prettier-ignore
   const which = () =>
-    !S.can ? 'none' : S.screen !== 'home' ? (large && scannable() ? 'scan' : 'room') : S.busy === 'Joining' ? 'joining' : LOST.test(S.error) ? 'lost' : 'door'; // prettier-ignore
+    !S.can ? 'none' : list && S.server && S.busy !== 'Joining' ? 'worlds' : S.screen !== 'home' ? (large && scannable() ? 'scan' : 'room') : S.busy === 'Joining' ? 'joining' : LOST.test(S.error) ? 'lost' : 'door'; // prettier-ignore
   const none = () => [el('h2', {}, 'Online'), el('p', {}, 'This browser cannot play online.'), back('Back', () => act.close())]; // prettier-ignore
   /** the pings change all the time: nothing else is touched for them */
   const pings = () => {
@@ -411,6 +448,8 @@ export function rooms(o) {
       now = JSON.stringify([w, S, text, byHand, slow, !!act.cancel], (k, v) => (['ping', 'far', 'grade', 'session'].includes(k) ? undefined : v)); // prettier-ignore
     if (now === was && root.isConnected) return pings();
     was = now;
+    if (w !== 'worlds') list = false;
+    act.list?.(w === 'worlds');
     if (w === 'joining' && shown !== w) {
       since = Date.now();
       slow = 0;
@@ -428,7 +467,7 @@ export function rooms(o) {
       top = root.parentNode?.scrollTop || 0;
     if (a) a.onchange = a.onblur = null; // taking it out of the page counts as leaving it
     root.className = 'lobby ' + w;
-    root.replaceChildren(...{ door, joining, lost, room, scan, none }[w]().flat(9).filter(Boolean));
+    root.replaceChildren(...{ door, joining, lost, room, scan, worlds, none }[w]().flat(9).filter(Boolean));
     if (same) {
       for (const [k, v] of Object.entries(typed)) {
         const i = root.querySelector(`[data-k="${k}"]`);
@@ -457,7 +496,7 @@ export function rooms(o) {
         const e = ui.sheet('<div></div>');
         e.className = '';
         was = shown = '';
-        large = false;
+        large = list = false;
         e.replaceChildren(root);
       }
       redraw();

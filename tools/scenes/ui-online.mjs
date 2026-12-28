@@ -38,7 +38,7 @@ export default async ({ page, shot, wait, log, size }) => {
   await page.eval(`(async()=>{ await import('/autoplay.js'); game.persist=()=>{}; game.quietUnlock=1; document.querySelector('#go').click(); game.save.tut=1; game.tut=0; run(1);
     window.LB = await import('/js/ui/lobby.js'); const ST = await import('/js/ui/stage.js'), C = await import('/js/net/cast.js');
     window.said=[]; const say=(n)=>(...a)=>{ said.push([n,...a]) };
-    const act=Object.fromEntries('world host invite reply paste ready start leave close name person add drop kick mode place size desk cancel'.split(' ').map((k)=>[k,say(k)])); act.copy=async()=>(said.push(['copy']),true);
+    const act=Object.fromEntries('list enter world host invite reply paste ready start leave close name person add drop kick mode place size desk cancel'.split(' ').map((k)=>[k,say(k)])); act.copy=async()=>(said.push(['copy']),true);
     window.P=LB.rooms({act,join:say('join'),lastCode:()=>'CATS',forget:say('forget'),pickFor:say('pickFor'),pictures:(ids,got)=>ST.faces(game,[...new Set(ids.map((i)=>C.find(i)))],(p,make)=>got(p.id,make))});
     window.Q=(o)=>P.draw(game.ui,(window.st={...window.st,...o}));
     window.AWAY={url:'https://lunchboy.github.io/risky-business/?room=CATSY',reach:'away'};
@@ -50,6 +50,23 @@ export default async ({ page, shot, wait, log, size }) => {
   await key('Enter');
   await page.eval(`${focus}.click()`);
   await ok('and joins', `said.at(-1)?.[0]==='world'`);
+  // ---- the list of open servers ----
+  await page.eval(`document.querySelector('[data-k=list]').click()`);
+  await snap('1b-looking');
+  await page.eval(`Q({worlds:[]})`);
+  await snap('1c-nobody');
+  await page.eval(
+    `Q({worlds:[{code:'KLMNP',way:'away',name:'Contessa',place:'Tandrus Day',n:5,most:16,same:true},{code:'BBBBB',way:'relays',name:'<b>Rafa</b>',place:'Bangkok',n:2,most:16,same:true},{code:'CCCCC',way:'away',name:'Mia',place:'Valparaíso',n:16,most:16,same:true,full:true},{code:'DDDDD',way:'away',name:'Uncle Bo',place:'The snow house',n:3,most:16,same:false}]})`,
+  );
+  await snap('1d-list');
+  await fits('open servers');
+  await page.eval(`document.querySelector('[data-k=inBBBBB]').click()`);
+  await ok('Join goes into that one', `said.at(-1)[0]==='enter'&&said.at(-1)[1].code==='BBBBB'`);
+  await page.eval(`document.querySelector('.lobby [data-k=back]').click(); Q({worlds:null})`);
+  await ok(
+    'Back is the door again',
+    `!!document.querySelector('.lobby.door')&&said.some((q)=>q[0]==='list'&&q[1]===true)`,
+  );
   const type = (t) =>
     page.eval(`(()=>{ const i=document.querySelector('.code input'); i.focus(); i.value='${t}'; i.oninput() })()`);
   await type('cat');

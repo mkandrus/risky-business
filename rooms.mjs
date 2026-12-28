@@ -6,6 +6,8 @@
 //   join { code }                   -> { code, id: 'g1', key }
 //   send { code, id, key, to, m }   -> {}            guests can only write to the host
 //   poll { code, id, key }          -> { mail: [{ from, m }] }    waits up to 20 s for something to arrive
+//   list { v }                      -> { worlds: [{ code, same, name, place, n, most }] }    same: they have version v as well
+//   about { code, id, key, about }  -> {}            what the list says about the open world of this host
 //   close { code, id, key }         -> {}
 //   lobby { v }                     -> as host or join    the shared world of everybody with this version of the game (version.mjs). Whoever comes
 //                                      first opens it, and is its host
@@ -43,7 +45,6 @@ export function rooms(o = {}) {
   const err = (status, error) => Object.assign(new Error(error), { status });
   const drop = (r) => {
     all.delete(r.code);
-    for (const [v, q] of lobbies) if (q === r) lobbies.delete(v);
     for (const b of r.boxes.values()) b.wake?.();
   };
   const sweep = setInterval(() => {
@@ -82,20 +83,45 @@ export function rooms(o = {}) {
   };
   // one shared world for each version of the game: they cannot play with each other. Nothing here waits, so of two who come at the same time
   // one opens it and the other one is their guest
-  const lobbies = new Map();
+  const versionOf = (b) => (typeof b.v === 'string' ? b.v.slice(0, 24) : ''),
+    /** open worlds whose host is still there, the fullest first */
+    worlds = () => {
+      const l = [...all.values()].filter((r) => r.lastHost);
+      for (const r of l) if (!hosted(r)) drop(r);
+      return l.filter(hosted).sort((a, b) => (b.about?.n || 1) - (a.about?.n || 1) || a.born - b.born);
+    },
+    int = (n, most) => (Number.isInteger(n) && n > 0 ? Math.min(n, most) : 0);
   const does = {
     lobby(b, who) {
-      const v = typeof b.v === 'string' ? b.v.slice(0, 24) : '',
-        lobby = lobbies.get(v);
-      if (lobby && all.get(lobby.code) === lobby) {
-        if (!hosted(lobby)) drop(lobby);
-        else if (lobby.n < LAST) return does.join({ code: lobby.code }, who);
-      }
+      const v = versionOf(b),
+        free = worlds().find((r) => r.v === v && r.n < LAST && !(r.about && r.about.n >= r.about.most));
+      if (free) return does.join({ code: free.code }, who);
       const seat = does.host({}, who);
-      const r = all.get(seat.code);
-      r.lastHost = now();
-      lobbies.set(v, r);
+      Object.assign(all.get(seat.code), { lastHost: now(), v });
       return seat;
+    },
+    /** every open world, for somebody who wants to choose. Rooms with a code of their own are nobody's business */
+    list: (b) => ({
+      worlds: worlds()
+        .slice(0, 40)
+        .map((r) => ({
+          code: r.code,
+          same: r.v === versionOf(b),
+          ...(r.about || { name: '', place: '', n: 1, most: 0 }),
+        })),
+    }),
+    /** the host of an open world says what the list should show */
+    about(b) {
+      const [r] = mine(b),
+        o = b.about || {};
+      if (b.id !== 'host' || !r.lastHost) throw err(403, 'Only the host of an open world.');
+      r.about = {
+        name: typeof o.name === 'string' ? o.name.slice(0, 16) : '',
+        place: typeof o.place === 'string' && /^[\w-]{1,40}$/.test(o.place) ? o.place : '',
+        n: int(o.n, 99) || 1,
+        most: int(o.most, 99),
+      };
+      return {};
     },
     hello: (b, who, gone, q) => ({
       rooms: true,

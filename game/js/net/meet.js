@@ -5,6 +5,7 @@
 //
 //   hello()                      what our server would have said
 //   host()  join(code)  lobby()  a Post, once it is clear who sits where. lobby: the one shared world, whoever comes first opens it
+//   worlds(on)                   every open world of any version, as rooms.mjs lists them. on(list) at every change. Gives { stop() }
 //   new Post(code, 'host', key)  goes on with a room whose host has left. key 'world': it is the shared world
 const LIB = 'https://cdn.jsdelivr.net/npm/trystero@0.21.8/+esm',
   APP = 'risky-business',
@@ -19,6 +20,9 @@ const wait = (ms) => new Promise((ok) => setTimeout(ok, ms)),
   err = (status, text) => Object.assign(new Error(text), { status });
 let lib = null;
 const load = () => (lib ||= import(LIB).catch((e) => ((lib = null), Promise.reject(err(503, e.message)))));
+/** where all the worlds are written up, whatever their version */
+const BOARD = 'worlds',
+  mineIs = () => document.querySelector('meta[name=rules]')?.content || '';
 /** null: this browser does not get to the relays */
 export const hello = () => load().then(() => ({ rooms: true, lan: [], relay: false, stun: STUN, letters: 5, at: '' }), () => null); // prettier-ignore
 const leaving = new Map(); // name -> promise: the library knows a name only once at a time
@@ -79,6 +83,18 @@ export class Post {
     let w;
     w = await this.sit(world(), { join: (p) => w?.say({ t: 'world', code: this.code }, p), hear() {} });
     w.say({ t: 'world', code: this.code }); // those who are waiting there already
+    if (this.stop.signal.aborted) return;
+    this.board = sitAtBoard({ join: (p) => this.tellBoard(p), hear() {}, leave() {} });
+    this.stop.signal.addEventListener('abort', () => this.board.stop());
+    this.tellBoard();
+  }
+  tellBoard(p) {
+    this.board?.say({ t: 'open', code: this.code, v: mineIs(), ...this.said }, p);
+  }
+  /** host of the shared world: what the list should say about it */
+  about(o) {
+    this.said = o;
+    this.tellBoard();
   }
   /** guest: finds the host of this code */
   async find() {
@@ -107,6 +123,41 @@ export class Post {
   close() {
     this.stop.abort();
   }
+}
+export function worlds(on) {
+  const open = new Map(); // peer -> what they said
+  return sitAtBoard({
+    join() {},
+    hear: (d, p) => {
+      if (d.t !== 'open' || !/^[A-Z]{5}$/.test(d.code) || (open.size >= 40 && !open.has(p))) return;
+      open.set(p, { code: d.code, same: d.v === mineIs(), name: d.name, place: d.place, n: d.n, most: d.most });
+      on([...open.values()]);
+    },
+    leave: (p) => open.delete(p) && on([...open.values()]),
+  });
+}
+/** the library knows a table only once, but a host may also want to look at the list: everybody on this page sits there together */
+let board = null; // { sat: Set of { join, hear, leave }, said: peer -> their last word, t: Promise of the table }
+function sitAtBoard(me) {
+  if (!board) {
+    const b = (board = { sat: new Set(), said: new Map() });
+    b.t = table(BOARD, {
+      join: (p) => b.sat.forEach((s) => s.join(p)),
+      hear: (d, p) => (b.said.set(p, d), b.sat.forEach((s) => s.hear(d, p))),
+      leave: (p) => (b.said.delete(p), b.sat.forEach((s) => s.leave(p))),
+    }).catch((e) => (console.warn('net:', e.message), null));
+  }
+  const b = board;
+  b.sat.add(me);
+  for (const [p, d] of b.said) me.hear(d, p);
+  return {
+    say: (d, p) => b.t.then((t) => t?.say(d, p)),
+    stop() {
+      if (!b.sat.delete(me) || b.sat.size) return;
+      if (board === b) board = null;
+      b.t.then((t) => t?.leave());
+    },
+  };
 }
 const newCode = () =>
   Array.from(crypto.getRandomValues(new Uint32Array(5)), (n) => LETTERS[n % LETTERS.length]).join('');

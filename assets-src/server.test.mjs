@@ -150,6 +150,20 @@ try {
   ok('of two who come together one is the host', p.code === q.code && [p.id, q.id].sort().join() === 'g1,host' && p.key !== q.key, [p.id, q.id].join()); // prettier-ignore
   const o = await ask('lobby', { v: 'two' });
   ok('another version has another world', o.id === 'host' && o.code !== p.code);
+  const host = p.id === 'host' ? p : q,
+    tell = (w, about) => ask('about', { code: w.code, id: 'host', key: w.key, about });
+  await tell(host, { name: 'Ada', place: 'bangkok', n: 3, most: 16, junk: 1 });
+  let L = (await ask('list', { v: 'two' })).worlds;
+  ok('the list shows both, the fullest first', L.length === 2 && L[0].name === 'Ada' && L[0].n === 3 && !L[0].same && L[1].same && !('junk' in L[0]), JSON.stringify(L)); // prettier-ignore
+  ok('and nobody else can write in it', (await ask('about', { code: host.code, id: 'g1', key: 'x', about: {} })).status === 403); // prettier-ignore
+  const secretRoom = await ask('host', {});
+  L = (await ask('list', {})).worlds;
+  ok('rooms with a code of their own are not in it', !L.some((w) => w.code === secretRoom.code) && (await tell(secretRoom, { n: 1 })).status === 403); // prettier-ignore
+  await tell(host, { name: 'Ada', place: '<b>', n: 16, most: 16 });
+  const next = await ask('lobby', { v: 'one' });
+  ok('a full world is passed over', next.id === 'host' && next.code !== host.code && (await ask('list', {})).worlds[0].place === ''); // prettier-ignore
+  await ask('close', { code: next.code, id: 'host', key: next.key });
+  await tell(host, { name: 'Ada', place: 'bangkok', n: 3, most: 16 });
   ok('and a room with a code is neither', ![o.code, p.code].includes((await ask('host', {})).code));
   await ask('close', p.id === 'host' ? p : q);
   const again = await ask('lobby', { v: 'one' });

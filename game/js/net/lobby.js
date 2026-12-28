@@ -15,7 +15,18 @@ import { filesOf } from '../local.js';
 import { restartIn, arrived } from '../restart.js';
 import { Room, SIZES } from './room.js';
 import { MAXP } from '../sim/state.js';
-import { RtcLink, Mail, hasRooms, through, canConnect, toInvite, fromInvite, worsen } from './transport.js';
+import {
+  RtcLink,
+  Mail,
+  hasRooms,
+  through,
+  worlds,
+  use,
+  canConnect,
+  toInvite,
+  fromInvite,
+  worsen,
+} from './transport.js';
 import { Wires } from './wires.js';
 import { Online, looks, COLORS } from './online.js';
 import { MODES, HERE, TOP_NAME, text } from './clean.js';
@@ -47,6 +58,7 @@ export class Lobby {
       code: '',
       letters: 4,
       way: '',
+      worlds: null,
       links: [],
       link: null,
       invite: '',
@@ -71,6 +83,8 @@ export class Lobby {
       host: () => this.host(),
       join: (code) => this.join(code),
       world: () => this.world(),
+      list: (on) => this.list(on), // look for open worlds, or stop looking: s.worlds
+      enter: (w) => this.enter(w), // one of them
       invite: () => this.invite(),
       copy: () => this.copy(), // promise: true if the link is on the clipboard now, 'code' if it is only the code
       // several people at this computer, who take turns in a match for letters. Number 0 is me and always there
@@ -149,6 +163,7 @@ export class Lobby {
     return /^https:\/\/[\w.-]+$/.test(q?.url || '') && /^[\w-]+$/.test(q.key || '') ? q : null;
   }
   close() {
+    this.list(false);
     this.shown = this.picking = false;
     this.table.close();
     const g = this.game();
@@ -402,6 +417,91 @@ export class Lobby {
       return this.guest(w, seat.code, seat, true);
     });
   }
+  // ---------- the open worlds ----------
+  /** s.worlds: null until the first answer, then a list. Only while somebody looks at it */
+  list(on) {
+    if (!on === !this.looking) return;
+    this.looking?.stop();
+    this.looking = null;
+    this.s.worlds = null;
+    if (!on) return;
+    const my = (this.looking = { stop() {} });
+    Promise.resolve(this.asking).then(() => {
+      if (this.looking !== my) return;
+      this.looking = worlds((l) => {
+        this.s.worlds = this.cleaned(l);
+        this.redraw();
+      });
+    });
+  }
+  /** strangers said all of this */
+  cleaned(l) {
+    // our own world is not always told to ourselves
+    const mine = this.room?.shared && this.at,
+      all = !mine || l.some((w) => w.code === mine) ? l : [{ code: mine, name: this.room.seats[this.room.boss]?.name, place: this.room.place, most: this.room.size, same: true }, ...l]; // prettier-ignore
+    const seen = new Set(),
+      n = (v) => (Number.isInteger(v) && v > 0 ? Math.min(v, 99) : 0);
+    return all
+      .filter((w) => CODE.test(w.code) && !seen.has(w.code) && seen.add(w.code))
+      .slice(0, 40)
+      .map((w) => {
+        const most = n(w.most),
+          here = this.room?.shared && w.code === this.at,
+          people = here ? this.room.people.length : n(w.n) || 1;
+        return {
+          code: w.code,
+          way: w.way,
+          name: text(w.name, 16) || 'Somebody',
+          place: Object.hasOwn(PLACES, String(w.place)) ? nameOf(w.place) : '',
+          n: people,
+          most,
+          same: w.same === true,
+          here: !!here,
+          full: !here && !!most && people >= most,
+        };
+      })
+      .sort((a, b) => b.here - a.here || b.same - a.same || b.n - a.n);
+  }
+  /** into this world, out of the one we are in */
+  async enter(w) {
+    if (!w || w.here || !w.same) return;
+    if (this.room) {
+      this.room.leave();
+      this.shown = true;
+    }
+    this.list(false);
+    await this.goIn('Joining', async (wires) => {
+      if (w.way !== through()) {
+        const hello = await use(w.way);
+        if (!hello) throw new Error('That world can’t be reached right now.');
+        this.strayed = true;
+        wires.hello = hello;
+      }
+      return this.guest(wires, w.code, undefined, true);
+    });
+  }
+  /** host of the shared world: the list should know who, where and how many */
+  tellWorld() {
+    const R = this.room,
+      mail = this.wires?.mail;
+    if (!R?.shared || !R.hosting || !mail) return;
+    const o = {
+        name: this.called(),
+        place: filesOf(R.place) === 'local/' ? '' : R.place,
+        n: R.people.length,
+        most: R.size,
+      },
+      now = mail.code + JSON.stringify(o);
+    if (now === this.told) return;
+    this.told = now;
+    mail.about(o);
+  }
+  /** a world at the relays, or a try that came to nothing: from now on the usual server again */
+  back() {
+    if (!this.strayed) return;
+    this.strayed = false;
+    this.asking = this.ask();
+  }
   /**
    * one way into a room at a time. f does the waiting and gives back what is to be done then, unless somebody has given up by that time.
    * Errors land on the page
@@ -429,6 +529,7 @@ export class Lobby {
       w?.end();
       if (this.going !== my) return;
       this.going = this.wires = null;
+      this.back();
       this.fail(/full/.test(e.message) ? e.message.replace('table', 'room') : e.message);
     }
   }
@@ -438,6 +539,7 @@ export class Lobby {
     this.going = null;
     this.wires?.end();
     this.wires = null;
+    this.back();
     this.s.busy = '';
     this.redraw();
   }
@@ -457,6 +559,8 @@ export class Lobby {
   }
   /** host: this is where people find us now, or null */
   code(mail) {
+    if (mail && this.room?.shared) this.at = mail.code;
+    this.tellWorld();
     Object.assign(this.s, { code: '', links: [], link: null });
     if (mail && !this.room?.shared) {
       this.s.code = mail.code;
@@ -680,6 +784,7 @@ export class Lobby {
         this.shown = true;
         this.desk = false;
       }
+      this.tellWorld();
       this.redraw();
     } else if (what === 'notice' && this.room) {
       const n = d.name || this.room.seats[d.slot]?.name || 'Somebody';
@@ -711,6 +816,7 @@ export class Lobby {
     this.wires?.end(this.room);
     this.wires = null;
     this.at = '';
+    this.back();
     this.table.end();
     this.net?.detach();
     this.net = this.room = null;

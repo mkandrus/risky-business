@@ -392,6 +392,44 @@ export async function hasRooms() {
   // nobody else can reach our own server, so a room there would stay empty
   return (await away()) || (await relays()) || (own ? mine() : false);
 }
+/** go to one of them although another would be first. What it says about itself, or null */
+export async function use(which) {
+  if (which === 'relays') return relays();
+  return which === 'away' ? away() : null;
+}
+/**
+ * every open world there is, at the server and at the public relays: people may have ended up at either. on(list) at every change:
+ * [{ code, way, same, name, place, n, most }]. Everything in it was said by strangers. Gives { stop() }
+ */
+export function worlds(on) {
+  let over = false,
+    near = null, // not heard from the server yet
+    far = [],
+    board = null;
+  const here = way,
+    at = base;
+  const news = () => over || on([...(near || []), ...far]);
+  const ask = async () => {
+    while (!over) {
+      const j = await post(at, 'list', { v: version() }, AbortSignal.timeout(6000)).catch(() => null);
+      near = (Array.isArray(j?.worlds) ? j.worlds : near || []).map((w) => ({ ...w, way: here }));
+      news();
+      await new Promise((r) => setTimeout(r, 3000));
+    }
+  };
+  if (here !== 'relays') ask();
+  // our own server is for people we know: nothing outside is asked then
+  if (here !== 'own' && setting() !== 'off' && canConnect())
+    (async () => {
+      meet ||= await import('./meet.js').catch(() => null);
+      if (!meet || over) return;
+      board = meet.worlds((l) => ((far = l.map((w) => ({ ...w, way: 'relays' }))), news()));
+      if (over) board.stop();
+    })();
+  // nobody may be there to say anything
+  setTimeout(news, 6000);
+  return { stop: () => ((over = true), board?.stop()) };
+}
 /** a mailbox at the server: only used until two computers are connected, and by a host for as long as people may come */
 export class Mail {
   constructor(code, id, key, at = base) {
@@ -426,6 +464,12 @@ export class Mail {
   }
   send(to, m) {
     return post(this.at, 'send', { code: this.code, id: this.id, key: this.key, to, m }).catch((e) =>
+      console.warn('net:', e.message),
+    );
+  }
+  /** host of the shared world: what the list of worlds should say about it */
+  about(about) {
+    post(this.at, 'about', { code: this.code, id: this.id, key: this.key, about }).catch((e) =>
       console.warn('net:', e.message),
     );
   }
