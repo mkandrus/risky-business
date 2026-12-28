@@ -373,7 +373,7 @@ export const EYES = {
   // the outer half of the lid hangs a little, where a fold lay over it
   folded: { w: 1.14, h: 0.72, sq: 2.1, white: 0.95, lid: 1.05, wing: 0.1, up: 0.1, peak: -0.35, bow: 0.5, turn: -0.1 },
   // long and calm
-  mellow: { w: 1.12, h: 0.75, sq: 2, white: 0.95, lid: 0.95, wing: 0.6, peak: -0.05, bow: 0.6, turn: -0.05, up: 0.14 },
+  mellow: { w: 1.12, h: 0.73, sq: 2, white: 0.95, lid: 0.95, wing: 0.6, peak: -0.05, bow: 0.6, turn: -0.05, up: 0.14 },
   // round, for behind glasses
   moon: { w: 1.22, h: 0.9, sq: 2, white: 1, lid: 0.85, wing: 0.7, up: 0.05, peak: 0.05, bow: 0.7, turn: 0.02 },
   // tall ovals, the lid only just bowed
@@ -383,7 +383,7 @@ export const EYES = {
   // long and dark, level
   warm: { w: 1.12, h: 0.84, sq: 2, white: 1.05, lid: 1.05, wing: 1, up: 0.12, peak: 0.12, bow: 0.6, turn: 0.02 },
   // the lower lid laughs first
-  merry: { w: 1.04, h: 0.76, sq: 2.05, white: 1.1, lid: 1, wing: 1, arch: 0.22, peak: 0.05, bow: 0.7, turn: -0.02 },
+  merry: { w: 1.04, h: 0.735, sq: 2.05, white: 1.1, lid: 1, wing: 1, arch: 0.22, peak: 0.05, bow: 0.7, turn: -0.02 },
 };
 export const BROWS = {
   soft: { w: 1, t: 1, bend: 0.35, tilt: 0.05, taper: 0.4 },
