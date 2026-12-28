@@ -2,6 +2,14 @@
 
 Written 22 December 2026. Everything here is on this computer, in this folder. **Read `CLOTHES.md` as well**: it holds the research and reasoning behind the clothes.
 
+## New eyes, brows and three haircuts for the extended family (27 December 2026, branch `people`)
+On top of `main` `1b0e29e`. The eleven extended family members (`p17`–`p26` and `luke`) each have their own eyes and brows now.
+- **Eyes and brows (`game/js/body/face.js`, `look.face` in `game/js/cast/*`):** eleven new kinds of eyes whose lid has a peak and a depth, new kinds of brows, and two new numbers per person: `mild` (how much of a scowl or smirk is left out) and `pupil` (a dark middle for light eyes). What makes an eye somebody's, what to keep away from, and every number: `docs/overhaul/notes/eyes.md`
+- **Three haircuts flatter, closer to the head (`tools/body/parts/extended.js`, `game/data/body/people.bin`):** Kat's `pixie` is spiky, Jon's `shortcrop` is flat with lighter sides, Luke's `backflow` fits under the cap. Notes in `docs/overhaul/notes/wear.md`. Kat is `1.74 m` now
+- **Checked:** `mine.test.mjs`, `made.test.mjs`, `characters.test.mjs`, `names.test.mjs` (run folder by folder over all 457 files of `game/js`, because one run took over a minute on a busy computer), and the face sheets of all eleven, every mood, looked at one by one: nobody looks evil, no line reads as a second eye, and the new hair stays clear of brows and eyes
+- **Seen and left alone:** Robert's fringe covers part of a brow, as his hair is unchanged; a cap's brim hides the end of a brow from some sides
+- **Not checked:** real phone, controller, `players.test.mjs`, the rest of the suite, a live game in the browser
+
 ## Reconciled merge: Tandrus Day + Extended Family Cast + Adventure Mode (27 December 2026)
 Merged `gemini-next` (`ff03707`) and `gemini-wedding` (`e9cb81e`) cleanly into `main`. Only `HANDOFF.md` conflicted; `game/wedding/parts/people.js` auto-merged cleanly (combining `gemini-next`'s `CAST`-based DJ Luke lookup with `gemini-wedding`'s sitting pose fixes).
 - **Verified post-merge:** `adventure.test.mjs`, `fares.test.mjs`, `gates.test.mjs`, `characters.test.mjs`, `names.test.mjs`, `mine.test.mjs`, `made.test.mjs`, `balls.test.mjs`, `bond.test.mjs`, `modes.test.mjs`, `saves.test.mjs`, `sim.test.mjs`, `abilities.test.mjs`, `freeplay.test.mjs`, `net.test.mjs` simulation parity (`1656 compared, 0 different`), and privacy scan (no private/local/Inspo/art paths or photo references).
