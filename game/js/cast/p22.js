@@ -19,7 +19,7 @@ export default {
       mild: 0.7,
       brows: 'corner',
       browSize: 0.95,
-      browY: 0.1,
+      browY: 0.25,
       nose: 'soft',
       noseSize: 0.52,
       mouth: 'wide',

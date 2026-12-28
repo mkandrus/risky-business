@@ -331,9 +331,9 @@ export const EYES = {
   // high. fan: short lashes at the outer corner
   upswept: { w: 1.1, h: 0.8, sq: 2, white: 0.9, lid: 1.2, wing: 1.4, up: 0.12, peak: 0.25, bow: 0.6, turn: 0.17 },
   snug: { w: 0.92, h: 0.68, sq: 2.1, white: 1, lid: 0.9, wing: 0.1, up: 0.1, peak: -0.15, bow: 0.55, turn: -0.03 },
-  drooping: { w: 1, h: 0.8, sq: 2, white: 1, lid: 0.85, wing: 0.2, arch: 0.34, peak: -0.25, bow: 0.75, turn: -0.22 },
-  slim: { w: 1.2, h: 0.68, sq: 2, white: 0.85, lid: 0.95, wing: 0.3, arch: 0.26, peak: -0.1, bow: 0.55, turn: -0.06 },
-  rainbow: { w: 1.12, h: 0.92, sq: 2, white: 0.7, lid: 0.9, wing: 0.2, arch: 0.44, peak: 0, bow: 0.9, turn: -0.04 },
+  drooping: { w: 1, h: 0.8, sq: 2, white: 1, lid: 0.85, wing: 0.2, arch: 0.24, peak: -0.25, bow: 0.75, turn: -0.22 },
+  slim: { w: 1.2, h: 0.74, sq: 2, white: 0.85, lid: 0.95, wing: 0.3, arch: 0.18, peak: -0.1, bow: 0.55, turn: -0.06 },
+  rainbow: { w: 1.12, h: 0.92, sq: 2, white: 0.7, lid: 0.9, wing: 0.2, arch: 0.38, peak: 0, bow: 0.9, turn: -0.04 },
   domed: { w: 1.04, h: 0.84, sq: 2, white: 0.9, lid: 1.15, wing: 0.9, up: 0.1, peak: 0.1, bow: 0.75, turn: 0.06 },
   level: { w: 1.04, h: 0.64, sq: 2.1, white: 1, lid: 1, wing: 0.1, up: 0.12, peak: 0.2, bow: 0.45, turn: 0 },
   open: {
@@ -373,12 +373,12 @@ export const BROWS = {
   arch: { w: 1.1, t: 0.85, bend: 0.75, tilt: 0.02, taper: 0.7 },
   thin: { w: 1, t: 0.62, bend: 0.7, tilt: 0.1, taper: 0.35 },
   // with a highest point of their own (peak: -1 inner end, 1 outer end), where the ones above are an even bow
-  wing: { w: 1.16, t: 0.85, bend: 0.75, tilt: 0.12, taper: 0.5, peak: 0.4 },
-  corner: { w: 1.14, t: 0.95, bend: 0.9, tilt: 0.12, taper: 0.45, peak: 0.3 },
-  roof: { w: 1.1, t: 1.05, bend: 0.4, tilt: 0.08, taper: 0.7, peak: 0.35 },
-  slope: { w: 1.08, t: 0.95, bend: 0.5, tilt: -0.07, taper: 0.6, peak: -0.25 },
+  wing: { w: 1.16, t: 0.85, bend: 0.75, tilt: 0.06, taper: 0.5, peak: 0.4 },
+  corner: { w: 1.14, t: 0.95, bend: 0.9, tilt: 0.04, taper: 0.45, peak: 0.3 },
+  roof: { w: 1.1, t: 1.05, bend: 0.4, tilt: 0.03, taper: 0.7, peak: 0.35 },
+  slope: { w: 1.08, t: 0.95, bend: 0.5, tilt: -0.03, taper: 0.6, peak: -0.25 },
   long: { w: 1.26, t: 1, bend: 0.25, tilt: 0.02, taper: 0.7, peak: 0.3 },
-  bold: { w: 1.14, t: 1.35, bend: 0.4, tilt: 0.14, taper: 0.8, peak: 0.45 },
+  bold: { w: 1.14, t: 1.35, bend: 0.45, tilt: 0.06, taper: 0.8, peak: 0.4 },
 };
 export const MOUTHS = {
   plain: { w: 1, lip: 0.6 },
