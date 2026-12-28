@@ -31,7 +31,7 @@ export default {
       brow: '#6b4d34',
     },
     hair: { style: 'mop', color: '#7c5c3e', color2: '#a6825c' },
-    body: { skin: '#f6c2a6', height: 1.85, weight: -0.15, shoulders: 0.45 },
+    body: { skin: '#f6c2a6', height: 1.94, weight: -0.15, shoulders: 0.45 },
     wear: {
       hat: null,
       top: {

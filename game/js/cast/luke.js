@@ -33,7 +33,7 @@ export default {
       brow: '#a8844c',
     },
     hair: { style: 'backflow', color: '#cfa65e', color2: '#edd294', tip: '#e0bc78' },
-    body: { skin: '#f6c3a8', height: 1.85, weight: 0.55, shoulders: 1.5, neck: 0.35 },
+    body: { skin: '#f6c3a8', height: 1.95, weight: 0.55, shoulders: 1.5, neck: 0.35 },
     wear: {
       hat: {
         id: 'cap',
