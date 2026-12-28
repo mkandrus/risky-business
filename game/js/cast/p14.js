@@ -8,6 +8,7 @@ export default {
       rest: 'coo',
       eyes: 'natural',
       eyeSize: 1.12,
+      mild: 0.9,
       gap: 1.1,
       brows: 'thin',
       browSize: 0.75,

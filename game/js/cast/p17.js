@@ -16,7 +16,7 @@ export default {
       lid: 1.2,
       gap: 1.04,
       eye: '#3a2a20',
-      mild: 0.7,
+      mild: 0.9,
       brows: 'wing',
       browSize: 0.9,
       browY: 0.2,
