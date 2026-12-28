@@ -364,6 +364,11 @@ export const EYES = {
     fan: 0.75,
   },
   bead: { w: 0.88, h: 0.72, sq: 2, white: 0.8, lid: 0.75, wing: 0, up: 0.16, peak: 0, bow: 0.75, turn: -0.1 },
+  // p01 to p08
+  upright: { w: 1, h: 1, sq: 2, white: 0.75, lid: 1, wing: 1, up: 0.06, peak: -0.1, bow: 0.5, turn: 0.04 },
+  still: { w: 1.2, h: 0.9, sq: 2, white: 1, lid: 0.8, wing: 0.7, up: 0.05, peak: 0.1, bow: 0.4, turn: 0.05 },
+  leaf: { w: 1.12, h: 0.86, sq: 2, white: 1.05, lid: 1.05, wing: 1.5, up: 0.1, peak: 0.2, bow: 0.65, turn: 0.13 },
+  pip: { w: 0.8, h: 0.76, sq: 2.1, white: 0, lid: 0.8, wing: 0.2, up: 0.12, peak: 0, bow: 0.6, turn: -0.04 },
 };
 export const BROWS = {
   soft: { w: 1, t: 1, bend: 0.35, tilt: 0.05, taper: 0.4 },

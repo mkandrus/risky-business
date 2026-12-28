@@ -6,7 +6,9 @@ export default {
     face: {
       shape: 'long',
       rest: 'smile',
-      eyes: 'tall',
+      eyes: 'upright',
+      mild: 0.5,
+      lid: 1.1,
       brows: 'thick',
       browY: -0.9,
       eyeSize: 0.92,
