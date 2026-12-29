@@ -153,7 +153,7 @@ button[role=switch]:focus-visible::before,.pad #sheet button[role=switch]:focus:
 .lineup .more li{counter-increment:none;display:flex;padding:.45rem 0}.lineup .more li::before{display:none}.lineup .more li:last-child{box-shadow:none}
 .lineup .more b{font-size:1.1rem}.lineup .more p{margin:0!important;font-size:1rem!important}
 .lineup .more button{min-width:6.4rem;min-height:2.8rem;font-size:1.05rem}
-.pickball .tray h3{margin:.2rem 0 .1rem}.pickball .tray ul+h3{margin-top:1.4rem}
+.tray h3{margin:.2rem 0 .1rem}.tray ul+h3{margin-top:1.4rem}
 #sheet:has(.pickball){--paper:var(--paper-pink);--pw:min(64rem,100vw + 6rem)}
 [aria-pressed=true]{--s:var(--slab-mint)}
 
@@ -255,3 +255,42 @@ button[role=switch]:focus-visible::before,.pad #sheet button[role=switch]:focus:
 .sets .vol input::-webkit-slider-thumb{-webkit-appearance:none;width:1.3rem;height:2.1rem;margin-top:-.65rem;background:var(--ink);clip-path:polygon(24% 0,100% 0,76% 100%,0 100%)}
 .sets .vol input::-moz-range-thumb{width:1.3rem;height:2.1rem;border:0;border-radius:0;background:var(--ink);clip-path:polygon(24% 0,100% 0,76% 100%,0 100%)}
 .sets .vol input:focus-visible{outline:.16rem solid var(--hot);outline-offset:.1rem}
+/* the rarity goes under the ball where there is no room beside it */
+.about .big{flex-wrap:wrap}
+/* a phone held upright: smaller buttons above, and what you read about a ball comes before the lost ones */
+@media(max-aspect-ratio:1/1) and (max-width:46rem){
+  #sheet .bag h2.top{font-size:2.3rem;margin-bottom:.3rem}
+  .bag .tabs{gap:0 .4rem}.bag .tabs button{font-size:1.05rem;min-height:2.6rem}
+  .bag .out{gap:.3rem .7rem}.bag .out button{font-size:1rem;min-height:2.5rem;padding-block:.3rem .4rem}.bag .purse{width:100%}
+  .bag .page{padding-right:.6rem}
+  .bag .tray{gap:.6rem}.bag .tray>div:first-child{display:contents}.bag .tray .about~*,.bag .tray>div>ul+h3,.bag .tray>div>h3+ul{order:2}
+  .tray .ballb{flex-basis:8rem;height:9.4rem;font-size:.98rem}.tray .ballb .pod{width:6.6rem;height:6.6rem}
+  .about .big{align-items:center}.about .big .pod{width:6rem;height:6rem;margin:0}
+}
+/* a phone on its side: little height, so the pages stand in two columns, the ball list is one ball wide, and what you read about a ball gets the rest */
+@media(max-height:32rem) and (min-aspect-ratio:1/1){
+  #sheet.wide:has(>.bag){padding-top:max(.9rem,env(safe-area-inset-top))}
+  .bag{grid-template:minmax(0,1fr)/15rem minmax(0,1fr);column-gap:1.4rem}
+  .bag .side{overflow:hidden auto;scrollbar-width:none;padding-bottom:max(.7rem,env(safe-area-inset-bottom))}
+  #sheet .bag h2.top{font-size:2.3rem;margin-bottom:.5rem}
+  .bag .tabs{display:grid;grid-template-columns:auto auto;justify-content:start;gap:.1rem .3rem;margin:0 0 auto}
+  .bag .tabs button{font-size:1.1rem;min-height:2.7rem;padding:.3rem .7rem .35rem .6rem;white-space:nowrap}
+  .bag .tabs button[aria-selected=true]{transform:rotate(-2deg)}
+  .bag .out{display:flex;flex-wrap:wrap;align-items:center;gap:.3rem .7rem;margin-top:.5rem}.bag .purse{width:100%}
+  .bag .out button{font-size:1rem;min-height:2.5rem;padding-block:.3rem .4rem}
+  .bag .page{padding-right:.8rem}
+  .tray{grid-template-columns:8.4rem minmax(0,1fr);gap:1.2rem}
+  .tray ul{display:grid;grid-template-columns:minmax(0,1fr);overflow:visible}.tray .room{display:none}
+  .tray h3{font-size:1.1rem!important}.tray h3::after{display:none}
+  .tray .ballb{height:9.4rem}.tray .ballb .pod{width:6.6rem;height:6.6rem}
+  .about .big{align-items:center}.about .big .pod{width:6rem;height:6rem;margin:0}
+  .about h2{font-size:1.6rem;margin:.1rem 0 .3rem!important}
+}
+/* and a small one: Back stays in sight */
+@media(max-height:23rem) and (min-aspect-ratio:1/1){
+  .bag{grid-template-columns:13.4rem minmax(0,1fr);column-gap:1rem}
+  #sheet .bag h2.top{font-size:1.7rem;margin-bottom:.2rem}
+  .bag .tabs button{font-size:.98rem;min-height:2.3rem;padding-inline:.4rem .5rem}
+  .bag .out{gap:.2rem .5rem;margin-top:.2rem}.bag .out button{font-size:.92rem;min-height:2.2rem;padding-inline:.8rem 1rem}
+  .about h2{font-size:1.3rem}
+}

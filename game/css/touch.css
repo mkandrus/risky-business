@@ -60,3 +60,46 @@ body.touch #score{top:calc(env(safe-area-inset-top) + 3.7rem);left:calc(env(safe
 
 /* how to get rid of an iPhone's bars */
 .steps{margin:.4rem 0 1.4rem;padding-left:1.6rem;display:grid;gap:.7rem;font-size:1.25rem}.steps li::marker{font-weight:700}
+/* rows along the top, so nothing lies on top of anything else. 1: menu button, your ball, hints. 2: how far you are in this town (adventure/markers.js),
+   and the shot you called. 3: what comes and goes. A challenge has a board of its own (adventure/modes.js), which takes the second row */
+body.touch{--row2:calc(env(safe-area-inset-top) + 3.9rem);--row3:calc(env(safe-area-inset-top) + 6.2rem);--row4:calc(env(safe-area-inset-top) + 10.2rem);--edge-l:calc(env(safe-area-inset-left) + .6rem);--edge-r:calc(env(safe-area-inset-right) + .6rem)}
+body.touch #adv-pips,body.touch:has(#task.on) #adv-pips{left:var(--edge-l);top:var(--row2);gap:.35rem;padding:.28rem .95rem .32rem .65rem;font-size:.82rem}
+body.touch #adv-pips .p-town{font-size:.92rem}
+body.touch:has(#call.on.edit) #adv-pips,body.touch:has(#adv-hud:not(:empty)) #adv-pips{visibility:hidden}
+body.touch:has(#adv-pips) #score{top:var(--row3)}
+body.touch:has(#adv-pips):not(:has(#score>*)) :is(#task,#stamp:not(.loud)){top:var(--row3)}
+body.touch #adv-hud{top:var(--row2);left:var(--edge-l);right:var(--edge-r);max-width:none;transform:none;gap:3px}
+body.touch #adv-hud .adv-bar{gap:3px 9px;padding:4px 10px;border-width:2px;box-shadow:0 2px 0 #1e1b45}
+body.touch #adv-hud .adv-prog{width:64px}
+body.touch #adv-hud .adv-quit{padding:6px 10px}
+body.touch #adv-hud :is(.adv-sub,.adv-ticker){padding:3px 10px;font-size:12px}
+body.touch:has(#task.on) #stamp:not(.loud){margin-top:2.6rem}
+@media(max-aspect-ratio:1/1){
+  body.touch #call:not(.edit),body.touch:has(#score>*) #call:not(.edit){top:var(--row3);bottom:auto}
+  body.touch:has(#adv-pips) #hint{top:var(--row3)}
+  /* beside the hints, which stand in a column on the right */
+  body.touch :is(#task,#stamp:not(.loud)){left:var(--edge-l);transform:none;max-width:calc(100vw - 11.5rem);flex-wrap:wrap;gap:0 .7rem}
+  body.touch:has(#call.on:not(.edit)) :is(#hint,#score),body.touch:has(#call.on:not(.edit)):not(:has(#score>*)) :is(#task,#stamp:not(.loud)){top:var(--row4)}
+  body.touch:has(#adv-hud:not(:empty)){--row3:calc(var(--row2) + 5rem);--row4:calc(var(--row2) + 9rem)}
+  body.touch:has(#adv-hud :is(.adv-sub,.adv-ticker)){--row3:calc(var(--row2) + 7rem);--row4:calc(var(--row2) + 11rem)}
+}
+@media(max-height:32rem) and (min-aspect-ratio:1/1){
+  body.touch #ball b{max-width:6rem}
+  /* the hint about levelling up says this already */
+  body.touch #adv-pips .p-lvl{display:none}
+  body.touch #call:not(.edit),body.touch:has(#score>*) #call:not(.edit){left:auto;right:var(--edge-r);top:var(--call,var(--row2));bottom:auto;transform:none;max-width:calc(100vw - var(--edge-l) - var(--edge-r) - 18.5rem)}
+  body.touch #call p{font-size:1rem}
+  body.touch:has(#adv-pips) #say{top:var(--row3)}
+  body.touch:has(#adv-hud:not(:empty)){--row3:calc(var(--row2) + 3rem);--call:var(--row3)}
+  body.touch:has(#adv-hud :is(.adv-sub,.adv-ticker)){--row3:calc(var(--row2) + 4.8rem)}
+  body.touch:has(#adv-hud:not(:empty)) #stamp:not(.loud){left:var(--edge-l);transform:none;max-width:16.5rem;flex-wrap:wrap;gap:0 .7rem}
+}
+/* a small phone on its side */
+@media(max-height:32rem) and (min-aspect-ratio:1/1) and (max-width:50rem){
+  body.touch #hint{gap:.2rem;max-width:64vw;font-size:.78rem}
+  body.touch #hint>div{gap:.3rem;padding-inline:.5rem .6rem}
+  body.touch #ball b{max-width:4.4rem}
+  body.touch #call:not(.edit),body.touch:has(#score>*) #call:not(.edit){max-width:calc(100vw - var(--edge-l) - var(--edge-r) - 17rem)}
+  body.touch #call p{font-size:.92rem}
+  body.touch:has(#adv-pips):not(:has(#score>*,#adv-hud:not(:empty))):has(#call.on) :is(#task,#stamp:not(.loud)){top:calc(var(--row3) + 1.2rem)}
+}

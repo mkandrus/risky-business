@@ -25,6 +25,8 @@ import { PERK_BY, pendingLevel } from '../balls/perks.js';
 const some = (n, w, many = w + 's') => `${n} ${n === 1 ? w : many}`;
 /** a place's art style: [file ending, name] */
 export const lookOf = (save, id) => PLACES[id].looks.find((q) => q[0] === save.looks?.[id]) || PLACES[id].looks[0];
+/** not with you, but not lost either: these say themselves where they are */
+const ELSEWHERE = new Set(['left', 'relic', 'chapel', 'claimed', 'abandoned']);
 let side = 'does'; // the page you were reading stays open when you look at another ball
 export const turnSide = (k) => (side = k);
 /** one ball: its name, how rare, what it does, and its numbers */
@@ -42,7 +44,11 @@ export function about(g, b) {
     half = (t, v, c) =>
       `<div><b>${t}</b><span class="bar"><i class="${c}" style="width:${Math.min(100, (v / 70) * 100)}%"></i></span></div>`;
   return `<div class="big">${pod(b, i.rarity)}<div>${badge(i.rarity)}</div></div><h2>${b.id === g.save.fav ? '★ ' : ''}${esc(b.name)}</h2>${b.house ? `<p>${b.copy ? 'A copy. Yours is safe at home' : "The family's"}</p>` : `${bond(l, relation(b))}<div class="sides">${half('Risk', side.risk, '')}${half('Familiarity', side.known, 'known')}</div>`}${
-    here ? (lying ? '<p>Lying around somewhere</p>' : '') : `<p>${whereabouts(b)}</p>`
+    here
+      ? lying
+        ? '<p>Lying around somewhere</p>'
+        : ''
+      : `<p>${ELSEWHERE.has(b.state) ? '' : 'Lost. '}${whereabouts(b)}.</p>`
   }<div class="row">${lvlUp ? `<button class="hot" data-lvlup="${b.id}">Level Up (Lv.${lvlUp})</button>` : ''}${here && g.you.data !== b && !g.sneak ? `<button class="${lvlUp ? '' : 'hot'}" data-b="${b.id}">Play</button>` : ''}${b.house ? '' : `<button data-p="${b.id}">Passport</button>`}${lying ? '<button data-stop>Stop looking</button>' : ''}${here && D?.cost === 'chapel' && !b.dreamed && l >= 2 && !busy ? `<button data-r="${b.id}">To Rome</button>` : ''}${b.state === 'left' && !busy ? `<button data-x="${b.id}">Abandon</button>` : ''}</div>${here ? bars(i.stats) : ''}${perksList.length ? `<div class="power"><b>Setup</b><br>${perksList.map(esc).join(' · ')}</div>` : ''}${here && ABILITY[i.ability] ? `<div class="power"><b>${ABILITY[i.ability][0]}</b><br>${ABILITY[i.ability][1]}</div>` : here && ABILITY[i.later] ? `<div class="power later"><b>${ABILITY[i.later][0]}</b><br>${D ? `Dream first: ${esc(D.t)}` : knows(b) && untold(b).length ? 'It has a dream it has not told you' : 'Needs a dream first'}</div>` : ''}${
     b.landed ? `<p class="tally"><b>${b.landed}</b> landed${b.bestT ? `<br>Best: ${esc(brief(b.bestT))}` : ''}</p>` : ''
   }`;
@@ -177,25 +183,25 @@ export function bagHtml(g) {
       .filter((b) => rank(b) < 4 || knows(b))
       .reverse()
       .sort((a, b) => rank(a) - rank(b)),
+    have = balls.filter((b) => rank(b) < 4),
+    lost = balls.filter((b) => rank(b) === 4),
     free = !g.match && !g.run && !g.advModeActive?.(),
     done = g.cf.dares.filter(([id]) => S.dares[id]).length,
     hasTown = !g.sneak && !S.free && !!ROSTER[g.placeId],
     tp = hasTown ? townProgress(S, g.placeId) : null;
+  const machine = g.cf.where ? ` Machine: ${g.cf.where[0].toLowerCase()}${g.cf.where.slice(1)}` : '';
+  const shelf = (b) => {
+    if (!b.thumb && g?.thumb) b.thumb = g.thumb(b);
+    const i = infoOf(b),
+      up = b.state === 'pocket' && !b.house && g.rules.story && pendingLevel(b) > 0;
+    return `<li><button class="ballb ${b.state === 'pocket' ? '' : isRelic(b) ? 'relic' : b.state === 'left' ? 'left' : 'gone'}" data-look-at="${b.id}" aria-pressed="false">${pod(b, i.rarity)}<span class="nm">${esc(b.name)}</span>${up ? '<span class="now slab">Level up!</span>' : g.you.data === b ? '<span class="now slab">In hand</span>' : b.state === 'left' ? '<span class="now slab waits">Waiting</span>' : isRelic(b) ? '<span class="now slab">Relic</span>' : ''}</button></li>`;
+  };
   const tab = (id, t, n) => `<button role="tab" data-tab="${id}">${t}${n ? `<small>${n}</small>` : ''}</button>`;
-  return `<div class="bag"><div class="side"><h2 class="top">Scrotum</h2><div class="tabs" role="tablist">${tab('balls', 'Balls', balls.length)}${hasTown ? tab('town', 'Town', `${tp.totalDone}/${tp.totalAll}`) : ''}${g.sneak ? '' : tab('places', g.rules.fares ? 'Map' : 'Places')}${tab('dares', 'Dares', `${done}/${g.cf.dares.length}`)}${tab('settings', 'Settings')}${tab('controls', 'Controls')}</div><div class="out"><p class="purse">${S.free ? '<span>Freeplay</span>' : `<span class="money">${coin()}${S.coins}</span>`}<span>${S.stats.landed} landed</span><span>${S.stats.wins} won</span></p>${g.match || g.run || g.sneak || g.advModeActive?.() ? '' : '<button data-a="tapes">Tapes</button>'}${free && !g.sneak ? doors('bag') : ''}${g.match ? '<button data-a="quit">Leave match</button>' : ''}${!g.match && g.advModeActive?.() ? '<button data-a="quitAdv">Leave challenge</button>' : ''}${g.sneak ? '<button data-a="home">Leave</button>' : ''}${free && !g.sneak ? '<button data-a="menu">Main menu</button>' : ''}<button class="hot" data-a="close" autofocus>Back</button></div><div class="legend"><span><kbd>Q</kbd><kbd>E</kbd>Pages</span><span><kbd>J</kbd>Close</span></div></div>
+  return `<div class="bag"><div class="side"><h2 class="top">Scrotum</h2><div class="tabs" role="tablist">${tab('balls', 'Balls', have.length)}${hasTown ? tab('town', 'Town', `${tp.totalDone}/${tp.totalAll}`) : ''}${g.sneak ? '' : tab('places', g.rules.fares ? 'Map' : 'Places')}${tab('dares', 'Dares', `${done}/${g.cf.dares.length}`)}${tab('settings', 'Settings')}${tab('controls', 'Controls')}</div><div class="out"><p class="purse">${S.free ? '<span>Freeplay</span>' : `<span class="money">${coin()}${S.coins}</span>`}<span>${S.stats.landed} landed</span><span>${S.stats.wins} won</span></p>${g.match || g.run || g.sneak || g.advModeActive?.() ? '' : '<button data-a="tapes">Tapes</button>'}${free && !g.sneak ? doors('bag') : ''}${g.match ? '<button data-a="quit">Leave match</button>' : ''}${!g.match && g.advModeActive?.() ? '<button data-a="quitAdv">Leave challenge</button>' : ''}${g.sneak ? '<button data-a="home">Leave</button>' : ''}${free && !g.sneak ? '<button data-a="menu">Main menu</button>' : ''}<button class="hot" data-a="close" autofocus>Back</button></div><div class="legend"><span><kbd>Q</kbd><kbd>E</kbd>Pages</span><span><kbd>J</kbd>Close</span></div></div>
 <div class="page"><section data-panel="balls">${
     balls.length
-      ? `<div class="tray"><ul>${balls
-          .map((b) => {
-            if (!b.thumb && g?.thumb) b.thumb = g.thumb(b);
-            const i = infoOf(b),
-              up = b.state === 'pocket' && !b.house && g.rules.story && pendingLevel(b) > 0;
-            return `<li><button class="ballb ${b.state === 'pocket' ? '' : isRelic(b) ? 'relic' : b.state === 'left' ? 'left' : 'gone'}" data-look-at="${b.id}" aria-pressed="false">${pod(b, i.rarity)}<span class="nm">${esc(b.name)}</span>${up ? '<span class="now slab">Level up!</span>' : g.you.data === b ? '<span class="now slab">In hand</span>' : b.state === 'left' ? '<span class="now slab waits">Waiting</span>' : isRelic(b) ? '<span class="now slab">Relic</span>' : ''}</button></li>`;
-          })
-          .join(
-            '',
-          )}${`<li class="room" aria-hidden="true">${capsule('lilac', { open: true })}</li>`.repeat(Math.max(balls.length % 2, 8 - balls.length))}</ul><div class="about" aria-live="polite"></div></div>`
-      : `<p>No balls yet.${g.cf.where ? ` Machine: ${g.cf.where[0].toLowerCase()}${g.cf.where.slice(1)}` : ''}</p>`
+      ? `<div class="tray"><div>${have.length ? `<ul>${have.map(shelf).join('')}${`<li class="room" aria-hidden="true">${capsule('lilac', { open: true })}</li>`.repeat(Math.max(have.length % 2, (lost.length ? 4 : 8) - have.length))}</ul>` : `<p>No ball with you.${machine}</p>`}${lost.length ? `<h3>Lost balls</h3><ul>${lost.map(shelf).join('')}</ul>` : ''}</div><div class="about" aria-live="polite"></div></div>`
+      : `<p>No balls yet.${machine}</p>`
   }</section>${hasTown ? `<section data-panel="town">${townTabHtml(g)}</section>` : ''}${
     g.sneak
       ? ''

@@ -158,7 +158,9 @@ export const Hud = {
       this.bindBalls(a);
     };
     e.querySelectorAll('[data-look-at]').forEach((b) => (b.onclick = b.onfocus = () => show(b.dataset.lookAt)));
-    show((this.you.data || S.balls[S.balls.length - 1])?.id);
+    // the one in your hand, or else the first on the shelf: lost ones come last
+    const held = this.you.data?.id;
+    show(S.balls.some((q) => q.id === held) ? held : e.querySelector('[data-look-at]')?.dataset.lookAt);
     e.querySelectorAll('[data-door]').forEach(
       (b) =>
         (b.onclick = () => {

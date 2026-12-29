@@ -291,7 +291,8 @@ export class AdventureMarkers {
       return ra !== rb ? ra - rb : a.dist - b.dist;
     });
 
-    const taken = [[12, 10, 320, 56]]; // reserve top-left for #adv-pips
+    // reserve top-left for #adv-pips. On a phone it is in the second row, under the menu button and the ball (touch.css)
+    const taken = [document.body.classList.contains('touch') ? [0, 0, 330, 98] : [12, 10, 320, 56]];
 
     const cam = g.R.cam.position;
     const isVisible = (pos, skip) => {

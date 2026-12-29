@@ -370,6 +370,11 @@ The owner liked it, and it is now one of two looks: `perugia_stone.py` dresses t
 - Faithful, or "how you remember it"? The second suits this game, and forgives missing data
 - One square to play in, or a whole block to roam?
 
+## Phones: the scrotum, levelling up and the HUD fit (28 December 2026, branch `phone-level-ups`)
+- **The scrotum.** Laid out for a phone on its side, a small one and one held upright (end of `screens.css`). Lost balls have a shelf of their own under the ones you have, and are not counted in "Balls"
+- **The HUD** has rows on a touch screen (end of `touch.css`): menu button, ball and hints; then the town's progress and your call; then what comes and goes. A challenge's board takes the second row. New things in the HUD: give them a row
+- **Checked** in a desktop browser at 390x664, 667x331, 844x390, 932x430 and 956x440, with room for a notch, in free play, a match and three challenges: nothing overlaps. Not on a real phone, and not in a room with others
+
 ## Rules learned the hard way
 - **Wide sheets don't scroll.** `#sheet.wide` has `overflow:hidden` because the bag scrolls inside itself. Anything else opened as `wide` needs its own scrolling, or a phone cuts it off: levelling up a ball and the ball stand did (28 December, branch `phone-level-ups`, end of `adventure.css`). Checked at phone sizes in a desktop browser, not on a real phone
 - **File names and ad blockers.** The game didn't start on GitHub Pages in Crest: uBlock's badware list blocks `||github.io/*/fullscreen.js`, and one blocked module stops them all. It is `nobars.js` now (27 December, branch `fix-adblock-name`). Works on localhost but not on the website? Look for a blocked file first
