@@ -198,3 +198,12 @@
 .tags b.turn {
   outline: 3px solid #17151c;
 }
+
+/* adventure with friends: who is there (party.js) */
+.friends ul { list-style: none; margin: 0.6rem 0 1.2rem; padding: 0; display: grid; gap: 0.7rem; }
+.friends li { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 0 1rem; padding-bottom: 0.6rem; border-bottom: 2px solid #1e1b4522; }
+.friends li b { font: 400 1.35rem/1.2 var(--show); overflow-wrap: anywhere; }
+.friends li b::before { content: ''; display: inline-block; width: 0.8rem; height: 0.8rem; margin-right: 0.5rem; border-radius: 50%; border: 2px solid var(--ink); background: var(--c); }
+.friends li span { grid-row: 2; font-size: 1.05rem; }
+.friends li .row { grid-area: 1 / 2 / 3; margin: 0; }
+.friends .big { font: 400 1.7rem/1 var(--show); letter-spacing: 0.12em; }

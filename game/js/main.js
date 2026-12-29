@@ -19,6 +19,7 @@ import { door, textSize } from './ui/bag.js';
 import { openSelect, ownPerson } from './ui/stage.js';
 import { handOver } from './characters.js';
 door({ where: 'bag', label: 'Character', go: (g) => openSelect(g) });
+door({ where: 'bag', label: 'Friends', go: () => F.party?.page(), when: () => !!F.party });
 import { hints } from './ui/hints.js';
 import { connect, recall, looking, status, held, poll } from './pads.js';
 import { spaceJumps } from './controls.js';
@@ -26,6 +27,7 @@ import { KeyGuard } from './keyguard.js';
 import { touchControls } from './touch.js';
 import { firstTap } from './nobars.js';
 import { D } from './detail.js';
+import { F } from './net/friends.js';
 import { trace, reports } from './trace.js';
 import { startIn, arrived } from './restart.js';
 const ui = new UI(),
@@ -468,6 +470,7 @@ try {
       if (!save.tut) g.tut = lesson(save);
     }
   };
+  F.play = go;
   const touch = matchMedia('(pointer:coarse)').matches;
   const menu = {
     game: () => g,

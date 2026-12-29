@@ -13,7 +13,7 @@ export default async ({ page, log }) => {
     await page.eval(`(async () => { const w = ${w}; w.game.save.who = 'p01'; w.game.persist = () => {};
       const T = await w.eval("import('/js/net/transport.js')"), real = w.fetch;
       w.fetch = (u, ...a) => (/online/.test(u) && /github/.test(u) ? Promise.reject(new Error('off')) : real.call(w, u, ...a)); // the online server is off
-      const L = await w.eval("import('/js/net/lobby.js')"); w.lob = L.lobby(); w.lob.name = 'Test ${w}'; await w.lob.open(); })()`);
+      const L = await w.eval("import('/js/net/lobby.js')"); w.lob = L.lobby(); w.game.save.netKind = "free"; w.lob.name = 'Test ${w}'; await w.lob.open(); })()`);
   }
   ok('relays are found', (await page.eval('A.lob.state().way')) === 'relays', await page.eval('A.lob.state().way'));
   for (const w of ['A', 'B']) {

@@ -19,7 +19,7 @@ export default async ({ page, shot, log, wait }) => {
       w.game.save.balls = [b]; w.game.save.tut = 1; w.game.tut = 0; w.game.persist = () => {}; w.game.you.equip(b);
       w.game.save.netName = name; w.game.save.who = who; w.errs = [];
       w.addEventListener('error', (e) => w.errs.push(e.message)); w.addEventListener('unhandledrejection', (e) => w.errs.push(String(e.reason?.stack || e.reason)));
-      const L = await w.eval("import('/js/net/lobby.js')"); w.lob = L.lobby(); w.lob.name = name; await w.lob.open();
+      const L = await w.eval("import('/js/net/lobby.js')"); w.lob = L.lobby(); w.game.save.netKind = "free"; w.lob.name = name; await w.lob.open();
       w.lob.act.pick?.(who);
     }
   })()`);

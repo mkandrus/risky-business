@@ -66,9 +66,15 @@ const talk = (P) => {
   h.room.via(ALL, { k: 'host' });
   await P.run(1);
   const heard = (q, k) => q.got.filter((g) => g[1].k === k).map((g) => g[0]).join(); // prettier-ignore
-  ok('a word to all reaches the others', [h, b, c].every((q) => heard(q, 'hi') === '' + a.room.slot) && !heard(a, 'hi'));
+  ok(
+    'a word to all reaches the others',
+    [h, b, c].every((q) => heard(q, 'hi') === '' + a.room.slot) && !heard(a, 'hi'),
+  );
   ok('a word to one reaches only them', heard(b, 'you') === '' + a.room.slot && !heard(h, 'you') && !heard(c, 'you'));
-  ok('and the host is heard by all', [a, b, c].every((q) => heard(q, 'host') === '0'));
+  ok(
+    'and the host is heard by all',
+    [a, b, c].every((q) => heard(q, 'host') === '0'),
+  );
   h.room.hears = (from, to) => to !== c.room.slot;
   for (let i = 0; i < 40; i++) a.room.fast(ALL, new Uint8Array([WALK, i])), await P.run(0.05);
   ok('steps go to those who can see them', h.walked.length > 30 && b.walked.length > 28 && !c.walked.length, [h, b, c].map((q) => q.walked.length).join()); // prettier-ignore
@@ -104,7 +110,7 @@ const talk = (P) => {
             q.heardAll = true;
             q.rule = [];
             s.on((e, sure) => sure && e.type === 'rule' && q.rule.push(e.what));
-            s.onCheck = (d) => ((q.sums ||= new Map()).set(d.tick, d.hash));
+            s.onCheck = (d) => (q.sums ||= new Map()).set(d.tick, d.hash);
           }
         }
         if (!((q.d = (q.d || 0) + 1) % 6)) q.duel.tick();
@@ -121,7 +127,10 @@ const talk = (P) => {
   ok('the other one is asked', said(b, 'asked')[0]?.from === a.room.slot && said(b, 'asked')[0].mode === 'horse');
   b.duel.answer(true);
   await live(12, () => a.rule?.includes('turn') && b.rule?.includes('turn'));
-  ok('they say yes, and it begins', a.duel.match?.session?.ready && b.duel.match?.session?.ready && a.rule.includes('turn'));
+  ok(
+    'they say yes, and it begins',
+    a.duel.match?.session?.ready && b.duel.match?.session?.ready && a.rule.includes('turn'),
+  );
   await live(25);
   const same = [...a.sums].filter(([t]) => b.sums.has(t)),
     off = same.filter(([t, s]) => b.sums.get(t) !== s);
@@ -147,7 +156,10 @@ const talk = (P) => {
   for (const q of rest) q.got = [];
   b.room.via(ALL, { k: 'still here' });
   await P.run(1.5);
-  ok('and still hear each other', rest.filter((q) => q !== b).every((q) => heard(q, 'still here') === '' + b.room.slot));
+  ok(
+    'and still hear each other',
+    rest.filter((q) => q !== b).every((q) => heard(q, 'still here') === '' + b.room.slot),
+  );
 }
 void FOLK;
 void Room;

@@ -72,6 +72,8 @@ Pick who you are: sixteen people, or one you make yourself. Each has their own s
 - **Luck grows with love.** The closer you are to a ball, the more often the world gives it back: a bird, a fisherman, a driver, or a puddle in an alley days later. Odds are at the top of `game/js/luck.js`
 - **Nothing plays itself.** Running under the ball and turning the camera to it are up to you. Both can be switched on in the bag (J), under Settings
 - **HORSE.** Whoever copies a shot is lent the move and the ball's trick it was made with, so every shot can be matched. On one computer everybody then throws with equal numbers; everywhere else you keep your own
+- **Adventure with friends.** Online, Adventure: your own save and your own balls, and friends in the same town are there with you. Help them find a ball, challenge them, travel to them
+- **Your saves are in your browser.** Under Saves, Save a copy gives you a file to keep or to load on another device
 - **Play with people.** 2 to 8 of you on one computer, or online with a room code: one person hosts, the others type the code. Tried with several computers in tests, not yet between two real homes
 - **Spinning** is running in a full circle while the ball is in the air
 - **Tapes.** A shot worth a replay goes on the shelf, from matches too. Watch it again from the bag: Your tapes

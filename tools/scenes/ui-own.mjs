@@ -78,7 +78,7 @@ export default async ({ page, shot, log, wait }) => {
   await page.until(`A.game.you.st !== 'fly'`, 15000).catch(() => {});
   // ---- a room ----
   await page.eval(
-    `(async () => { for (const [w, n] of [[A, 'Ada'], [B, 'Bruno']]) { const L = await w.eval("import('/js/net/lobby.js')"); w.lob = L.lobby(); w.lob.name = n; await w.lob.open(); } })()`,
+    `(async () => { for (const [w, n] of [[A, 'Ada'], [B, 'Bruno']]) { const L = await w.eval("import('/js/net/lobby.js')"); w.lob = L.lobby(); w.game.save.netKind = "free"; w.lob.name = n; await w.lob.open(); } })()`,
   );
   await ok('the page to play online', `[A, B].every((w) => w.$('.lobby.door [name=code]'))`);
   await page.until('A.lob.s.server === true', 10000);

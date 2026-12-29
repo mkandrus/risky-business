@@ -23,7 +23,7 @@ export default async ({ page, shot, log, wait }) => {
     for (const [w, name, who] of [[A, 'Ada', 'p01'], [B, '<b>Bruno</b>', 'p09']]) {
       w.game.persist = () => {}; w.game.save.netName = name; w.game.save.who = who; w.errs = [];
       w.addEventListener('error', (e) => w.errs.push(e.message)); w.addEventListener('unhandledrejection', (e) => w.errs.push(String(e.reason?.stack || e.reason)));
-      const L = await w.eval("import('/js/net/lobby.js')"); w.lob = L.lobby(); w.lob.name = name; await w.lob.open();
+      const L = await w.eval("import('/js/net/lobby.js')"); w.lob = L.lobby(); w.game.save.netKind = "free"; w.lob.name = name; await w.lob.open();
       w.press = (key) => w.document.querySelector('.pick').dispatchEvent(new w.KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }));
       w.tags = (id) => [...w.document.querySelectorAll('.names [data-who="' + id + '"] .seen b')].map((e) => e.textContent).join();
       w.shown = (t) => [...w.document.querySelectorAll('.go button')].some((b) => !b.hidden && b.textContent.startsWith(t));

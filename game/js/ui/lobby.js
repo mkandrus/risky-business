@@ -162,6 +162,8 @@ export function rooms(o) {
       el('h2', {}, 'Online'),
       why(),
       nameBox('name', S.name, 'Your name', (v) => act.name(v)),
+      chips('kind', 'What to play', [{ id: 'adventure', name: 'Adventure' }, { id: 'free', name: 'Freeplay' }], S.kind, (id) => act.kind(id)), // prettier-ignore
+      el('p', {}, S.kind === 'adventure' ? 'Your own save and your own balls. Friends in the same town are there with you.' : 'One street for everybody. Nothing you do there counts.'), // prettier-ignore
       world && el('div.world', {}, world),
       el(
         'div.how',

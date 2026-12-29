@@ -18,7 +18,7 @@ export default async ({ page, shot, log, wait }) => {
       await w.game.travel('snowhouse');
       // people begin in front of the house. Here they begin in the garden behind it, where the dogs are
       w.game.cf.start = [[25, 9, 1.2], [28.5, 11.5, -2.2]];
-      const L = await w.eval("import('/js/net/lobby.js')"); w.lob = L.lobby(); w.lob.name = name; await w.lob.open();
+      const L = await w.eval("import('/js/net/lobby.js')"); w.lob = L.lobby(); w.game.save.netKind = "free"; w.lob.name = name; await w.lob.open();
     }
   })()`);
   await page.eval('A.lob.act.host()');

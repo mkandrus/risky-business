@@ -8,6 +8,7 @@ import { grow, storyOf } from './bond.js';
 import { Reach, seedsOf, keepIn, hop } from './reach.js';
 import { after as dogAfter } from './sim/dogs.js';
 import * as Snd from './audio.js';
+import { F } from './net/friends.js';
 const POINT = 5 /* seconds somebody points */,
   PAST = 4.5 /* metres: it bounced by them */,
   BY = 6 /* metres: they stand near where it lies */,
@@ -44,7 +45,7 @@ export const Search = {
     L.point = Math.max(0, L.point - dt);
     if (k.rest) {
       k.ball.position.set(s.x, s.y, s.z);
-      this.wakeStep(k);
+      if (!F.party?.held) this.wakeStep(k); // else a friend has it in their hands
       const p = k.a.pos;
       if (
         k.rest &&
@@ -218,7 +219,9 @@ export const Search = {
   foundIt(k) {
     const L = k.look;
     k.look = k.rest = null;
-    if (!L || L.t < 6 || L.fetched || !k.data) return;
+    const by = L && k.data && F.party?.found(k.data);
+    if (by) this.ui.stamp('There you are', `${by} found it`, 'yes', 2.4), this.persist();
+    if (by || !L || L.t < 6 || L.fetched || !k.data) return;
     const d = k.data,
       s = storyOf(d),
       alone = L.asked < 2,

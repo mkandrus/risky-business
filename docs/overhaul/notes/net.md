@@ -29,6 +29,9 @@ Two to six people (eight if the host picks it), each on their own computer, in t
 | `net/room.js` | `Room`: seats, ready, start, deal, leave, coming back, a new host |
 | `net/rollback.js` | `OnlineSession`: same face as `LocalSession` |
 | `net/rules.js` | `Rules`: free, catch, horse |
+| `net/party.js` | `Party`: adventure with friends. `F.party` (`net/friends.js`) while there is one. Not a `game.net`: everybody goes on playing alone, with company |
+| `net/ghost.js` | how a friend moves, in a few bytes, and `Trail`, which draws it evenly |
+| `net/duel.js` | `Duels`: asking somebody to play, and the match inside an adventure room |
 | `net/transport.js` | `RtcLink BadNet worsen Mail toInvite fromInvite iceServers` |
 | `net/wire.js snap.js clean.js digest.js` | bytes, saved states, checking everything that comes in, the fingerprint |
 | `sim/share.js` | catching each other's balls (tuning group `share`) |

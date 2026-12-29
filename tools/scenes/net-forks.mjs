@@ -26,7 +26,7 @@ export default async ({ page, shot, log, wait }) => {
       await page.until(`!!${w}.game && ${w}.document.querySelector('#load')?.classList.contains('gone')`, 90000);
       await page.eval(`(async () => { const w = ${w}, real = w.fetch; w.game.save.who = 'p01'; w.game.persist = () => {};
         if ('${w}' === 'B') w.fetch = (u, ...a) => (/:${port}|github/.test(u) ? Promise.reject(new Error('off')) : real.call(w, u, ...a));
-        const L = await w.eval("import('/js/net/lobby.js')"); w.lob = L.lobby(); w.lob.name = 'Test ${w}'; await w.lob.open(); w.lob.act.world(); })()`);
+        const L = await w.eval("import('/js/net/lobby.js')"); w.lob = L.lobby(); w.game.save.netKind = "free"; w.lob.name = 'Test ${w}'; await w.lob.open(); w.lob.act.world(); })()`);
       await page.until(`${w}.lob.net?.session?.cur > 20`, 40000);
     }
     const see = (w) => page.eval(`${w}.lob.s.worlds?.map((q) => [q.name, q.way, q.n, q.place, q.same, q.here])`);

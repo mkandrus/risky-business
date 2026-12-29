@@ -318,6 +318,7 @@ export const home = () => base || location.origin;
 /** own, away or relays */
 export const through = () => way;
 /** which game this is, as the server wrote it into the page (version.mjs). People with another one get a world of their own */
+export const ADVENTURE = '+adventure';
 export const version = () => document.querySelector('meta[name=rules]')?.content || '';
 const setting = () => {
   try {
@@ -401,7 +402,7 @@ export async function use(which) {
  * every open world there is, at the server and at the public relays: people may have ended up at either. on(list) at every change:
  * [{ code, way, same, name, place, n, most }]. Everything in it was said by strangers. Gives { stop() }
  */
-export function worlds(on) {
+export function worlds(on, kind = '') {
   let over = false,
     near = null, // not heard from the server yet
     far = [],
@@ -411,7 +412,7 @@ export function worlds(on) {
   const news = () => over || on([...(near || []), ...far]);
   const ask = async () => {
     while (!over) {
-      const j = await post(at, 'list', { v: version() }, AbortSignal.timeout(6000)).catch(() => null);
+      const j = await post(at, 'list', { v: version() + kind }, AbortSignal.timeout(6000)).catch(() => null);
       near = (Array.isArray(j?.worlds) ? j.worlds : near || []).map((w) => ({ ...w, way: here }));
       news();
       await new Promise((r) => setTimeout(r, 3000));
@@ -423,7 +424,7 @@ export function worlds(on) {
     (async () => {
       meet ||= await import('./meet.js').catch(() => null);
       if (!meet || over) return;
-      board = meet.worlds((l) => ((far = l.map((w) => ({ ...w, way: 'relays' }))), news()));
+      board = meet.worlds((l) => ((far = l.map((w) => ({ ...w, way: 'relays' }))), news()), kind);
       if (over) board.stop();
     })();
   // nobody may be there to say anything
@@ -456,10 +457,11 @@ export class Mail {
     return new Mail(j.code, j.id, j.key);
   }
   /** the one shared world. id 'host': nobody was there, and it is ours to open */
-  static async lobby() {
-    if (way === 'relays') return meet.lobby();
+  /** kind: '' the shared street, ADVENTURE the shared adventure. Each is a world of its own */
+  static async lobby(kind = '') {
+    if (way === 'relays') return meet.lobby(kind);
     const at = base,
-      j = await post(at, 'lobby', { v: version() });
+      j = await post(at, 'lobby', { v: version() + kind });
     return new Mail(j.code, j.id, j.key, at);
   }
   send(to, m) {

@@ -1,5 +1,6 @@
 // What the screen tells you: hints, the reticle, sheets, and the scrotum (the pouch your balls travel in; its list is in passport.js).
 // Mixed into Game.prototype by game.js, so `this` is the game.
+import { F } from './net/friends.js';
 import { D, choose } from './detail.js';
 import { THREE } from './render.js';
 import { traitOf, kindOf } from './ball.js';
@@ -683,6 +684,7 @@ export const Hud = {
           : null;
     if (icicle) say.unshift(`<kbd>E</kbd>${esc(icicle.say)}`);
     if (gate) say.unshift(gate);
+    if (F.party) say.unshift(...F.party.hints());
     this.gateShow();
     ui.hint(
       (list ? say : say.slice(0, 1)).map((x) => `<div>${x}</div>`).join(''),

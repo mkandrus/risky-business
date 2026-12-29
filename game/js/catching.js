@@ -1,5 +1,6 @@
 // Getting under the ball, catching it, what the throw was worth, and how close the two of you become (or how it leaves).
 // Mixed into Game.prototype by game.js, so `this` is the game.
+import { F } from './net/friends.js';
 import { homeOf } from './places.js';
 import { parent, missBy, nearMiss, shout } from './parts.js';
 import { THREE } from './render.js';
@@ -332,6 +333,7 @@ export const Catching = {
     d.state = how;
     d.lostAt = this.place.name;
     d.left = Date.now();
+    F.party?.lost(d, how);
     if (dream) {
       d.dreamed = true;
       this.giveToken(d);

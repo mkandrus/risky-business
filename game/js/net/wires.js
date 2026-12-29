@@ -8,7 +8,7 @@
 //   w.spare(room, slot, signal, first)   a Way to another guest
 //   w.end(room)                the room is over: say what is still to be said, then close everything
 //   w.onmail(mail)             another code, or null: there is none now
-import { RtcLink, Mail, canConnect, worsen, stunOf } from './transport.js';
+import { ADVENTURE, RtcLink, Mail, canConnect, worsen, stunOf } from './transport.js';
 import { Relay } from './relay.js';
 import { Way } from './way.js';
 import { MAXP } from '../sim/state.js';
@@ -82,7 +82,7 @@ export class Wires {
   /** host: a new letterbox. shared: the one world, unless somebody else has opened it by now */
   async anew(room) {
     try {
-      const mail = room.shared ? await Mail.lobby() : await Mail.host();
+      const mail = room.shared ? await Mail.lobby(room.roam ? ADVENTURE : '') : await Mail.host();
       if (mail.id !== 'host' || this.over || room.over) return mail.close();
       this.open(room, mail);
     } catch (e) {

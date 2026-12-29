@@ -62,6 +62,7 @@ import { AdventureSecrets } from './adventure/secrets.js';
 import { AdventureUI } from './adventure/ui.js';
 import { AdventureMarkers } from './adventure/markers.js';
 import { pendingLevel } from './balls/perks.js';
+import { F } from './net/friends.js';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const fallOf = (b) => T.ball.gravity * b.grav; // how hard gravity pulls on this ball
 const MODES = ['none', 'hand', 'fly', 'loose', 'held', 'mouth'];
@@ -783,7 +784,7 @@ export class Game {
       m = this.match,
       c = e.code;
     if (this.mode !== 'play' || this.cine) return;
-    if (!this.editing && this.gatePress(c)) return;
+    if (!this.editing && (F.party?.press(c) || this.gatePress(c))) return;
     if (this.net?.press(c)) return;
     if (c === 'KeyE') {
       const R = this.rules;
@@ -1057,6 +1058,7 @@ export class Game {
     for (const k of this.kids) k.ball.visible && k.ball.frame(dt, c, this.R.H);
     this.show?.visible && this.show.frame(dt, c, this.R.H);
     this.ui.tick(dt);
+    F.party?.frame(this, dt);
     const S = this.R.sun,
       f = this.mode === 'replay' ? this.kids[this.rp.k].ball.position : this.me.a.pos,
       d = GU.sun.value,

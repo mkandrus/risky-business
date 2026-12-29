@@ -16,6 +16,7 @@ import { restartIn, arrived } from '../restart.js';
 import { Room, SIZES } from './room.js';
 import { MAXP } from '../sim/state.js';
 import {
+  ADVENTURE,
   RtcLink,
   Mail,
   hasRooms,
@@ -29,13 +30,16 @@ import {
 } from './transport.js';
 import { Wires } from './wires.js';
 import { Online, looks, COLORS } from './online.js';
+import { Party } from './party.js';
+import { F } from './friends.js';
 import { MODES, HERE, TOP_NAME, text } from './clean.js';
 import { all, known, carry, find } from './cast.js';
 import { family, familyBall } from '../balls/family.js';
 export const MODE_NAMES = { free: 'Free play', catch: 'Catch', horse: 'R-I-S-K-Y', top: TOP_NAME };
 const homely = (h) => /^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(h);
 const CODE = /^[A-Z]{4,5}$/, // four letters at home. Five where strangers could guess
-  WORLD = 'WORLD'; // stands in the address instead of a code. No real code has a vowel
+  WORLD = 'WORLD', // stands in the address instead of a code. No real code has a vowel
+  QUEST = 'QUEST'; // the same for the shared adventure
 /** where a new room plays: here, or the last town if you are on board, in the baggage hall or in Rome */
 const roomFor = (g) =>
   [inSeason(townOf(g.place.name), seasonOf(g.place.name)), homeOf(g.save)].find(
@@ -80,6 +84,7 @@ export class Lobby {
       ball: (id) => this.setBall(id),
       pickBall: (i) => this.pickBall(i),
       pick: (id) => this.setMe({ pick: id }), // everybody sees it at once: call it for every character somebody looks at
+      kind: (k) => ((this.save.netKind = k), this.game().persist(), this.list(false), this.redraw()), // what a new room is for: adventure or free
       host: () => this.host(),
       join: (code) => this.join(code),
       world: () => this.world(),
@@ -114,6 +119,7 @@ export class Lobby {
   }
   // ---------- opening and closing the screen ----------
   async open() {
+    if (this.party) return this.party.page();
     this.shown = true;
     if (this.s.server === null) {
       this.s.server = canConnect(); // most likely. Whoever is quicker than the answer waits for it
@@ -175,12 +181,17 @@ export class Lobby {
     if (this.shown) this.close();
     else this.open();
   }
+  /** what a new room is for */
+  get roams() {
+    return this.save.netKind !== 'free';
+  }
   redraw() {
+    if (this.party) return this.party.refresh();
     if (this.shown && !this.picking) this.draw(this.state(), this.act);
   }
   note(t) {
     this.s.notes = [...this.s.notes, t].slice(-3);
-    if (!this.shown && this.net?.session) this.game().ui.say('Room', t, 2.6);
+    if (this.party ? this.game().mode === 'play' : !this.shown && this.net?.session) this.game().ui.say('Room', t, 2.6);
     this.redraw();
   }
   fail(t) {
@@ -194,6 +205,7 @@ export class Lobby {
       s = this.s;
     return {
       ...s,
+      kind: this.roams ? 'adventure' : 'free',
       can: canConnect(),
       name: this.name,
       look: this.look,
@@ -265,6 +277,7 @@ export class Lobby {
   }
   /** what I play with: a ball borrowed from the family, or the one in my hand */
   get mine() {
+    if (this.party) return this.game().you.data; // on an adventure it is your own ball that counts
     return familyBall(this.save.netBall) || this.game().you.data;
   }
   me() {
@@ -409,17 +422,17 @@ export class Lobby {
     });
   }
   /** the one world everybody can walk into. Whoever comes first opens it, and is in it at once */
-  async world() {
+  async world(roam = this.roams) {
     await this.goIn('Joining', async (w) => {
       if (!this.s.server) throw new Error('Nobody can be found from here right now.');
       for (let again = 0; ; again++) {
-        const seat = await Mail.lobby();
-        if (seat.id === 'host') return () => this.opened(w, seat, true);
+        const seat = await Mail.lobby(roam ? ADVENTURE : '');
+        if (seat.id === 'host') return () => this.opened(w, seat, true, roam);
         try {
           return await this.guest(w, seat.code, seat, true);
         } catch (e) {
           // its host is gone without a word. The server has noticed by now
-          if (again || this.wires !== w || e.message !== 'No answer.') throw e;
+          if (again || this.wires !== w || !/^No answer|has closed/.test(e.message)) throw e;
         }
       }
     });
@@ -435,10 +448,13 @@ export class Lobby {
     const my = (this.looking = { stop() {} });
     Promise.resolve(this.asking).then(() => {
       if (this.looking !== my) return;
-      this.looking = worlds((l) => {
-        this.s.worlds = this.cleaned(l);
-        this.redraw();
-      });
+      this.looking = worlds(
+        (l) => {
+          this.s.worlds = this.cleaned(l);
+          this.redraw();
+        },
+        this.roams ? ADVENTURE : '',
+      );
     });
   }
   /** strangers said all of this */
@@ -449,6 +465,7 @@ export class Lobby {
     const seen = new Set(),
       n = (v) => (Number.isInteger(v) && v > 0 ? Math.min(v, 99) : 0);
     return all
+      .filter((w) => w.same || (w.place === 'adventure') === this.roams)
       .filter((w) => CODE.test(w.code) && !seen.has(w.code) && seen.add(w.code))
       .slice(0, 40)
       .map((w) => {
@@ -494,7 +511,7 @@ export class Lobby {
     if (!R?.shared || !R.hosting || !mail) return;
     const o = {
         name: this.called(),
-        place: filesOf(R.place) === 'local/' ? '' : R.place,
+        place: R.roam ? 'adventure' : filesOf(R.place) === 'local/' ? '' : R.place,
         n: R.people.length,
         most: R.size,
       },
@@ -551,13 +568,18 @@ export class Lobby {
     this.redraw();
   }
   /** we host. mail: the letterbox, or null: then there are only invites as text */
-  opened(w, mail, shared = false) {
-    const R = this.newRoom({ host: true });
+  opened(w, mail, shared = false, roam = this.roams) {
+    const R = this.newRoom({ host: true, roam });
     R.shared = shared;
     this.desk = !mail; // without a code the invites are the first thing to do
     this.s.screen = 'table';
     w.onmail = (m) => this.code(m);
     if (mail) w.open(R, mail);
+    if (roam && mail) {
+      // everybody is in the middle of their own adventure: there is nothing to wait for
+      R.choose({ size: SIZES.at(-1) });
+      return void R.start();
+    }
     if (!shared) return;
     // strangers have no private places, and nobody waits for anybody here
     const at = R.place;
@@ -652,7 +674,7 @@ export class Lobby {
     const code = String(raw)
       .toUpperCase()
       .replace(/[^A-Z]/g, '');
-    if (code === WORLD) return this.world();
+    if (code === WORLD || code === QUEST) return this.world(code === QUEST);
     if (!CODE.test(code)) return this.fail('A code is four or five letters.');
     await this.goIn('Joining', (w) => this.guest(w, code));
   }
@@ -669,7 +691,7 @@ export class Lobby {
       this.room.shared = shared;
       w.onmail = (m) => this.code(m); // the day we are the host
       this.s.code = shared ? '' : code;
-      this.address(shared ? WORLD : code); // a phone that throws the page away while locked opens it again, and is back in the room
+      this.address(shared ? (this.roams ? QUEST : WORLD) : code); // a phone that throws the page away while locked opens it again, and is back in the room
     };
   }
   /** the room I am a guest in stands in the address, and leaves it with me */
@@ -768,8 +790,24 @@ export class Lobby {
     /* somebody new came straight into a running game: who are they? */
     if (!this.save.who && (!this.room.hosting || this.room.shared) && this.room.mode === 'free') this.table.change();
   }
+  /** we are in an adventure room: into our own street, and everybody else can be met there */
+  roam() {
+    if (this.party) return;
+    this.table.close();
+    this.shown = this.desk = false;
+    this.s.busy = '';
+    this.party = F.party = new Party(this, this.room);
+    // whoever opened a room wants to tell the others its code
+    this.party.showCode = this.room.hosting && !this.room.shared;
+    const g = this.game();
+    if (g.mode === 'title') {
+      g.ui.sheet('');
+      F.play();
+    } else if (g.ui.open) g.closeSheet();
+  }
   heard(what, d) {
-    if (what === 'made') {
+    if (what === 'roam') this.roam();
+    else if (what === 'made') {
       // whoever hosts keeps them, also for tomorrow
       if (this.room?.hosting) {
         this.save.madeHere = this.room.made;
@@ -825,12 +863,21 @@ export class Lobby {
     this.at = '';
     this.back();
     this.table.end();
+    const party = this.party;
+    party?.end();
+    this.party = null;
     this.net?.detach();
     this.net = this.room = null;
     this.waiting?.close();
     this.waiting = null;
     this.address('');
     Object.assign(this.s, { screen: 'home', busy: '', code: '', links: [], link: null, invite: '', error: why || '' });
+    if (party) {
+      // the adventure goes on alone
+      if (!this.closing && this.game().mode === 'play')
+        this.game().ui.say('Room', why || 'You are on your own again.', 5);
+      return;
+    }
     if (why) this.shown = true;
     if (this.shown) this.redraw();
     /* friends took you to a town you haven't opened yet: the visit is over */

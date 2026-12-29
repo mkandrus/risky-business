@@ -20,7 +20,7 @@ export default async ({ page, shot, log, wait }) => {
       const C = await w.eval("import('/js/net/cast.js')");
       if (!C.all().length) C.use(['p1', 'p2'].map((id, i) => ({ id, stats: { arm: 5 + i, aim: 7 - i, hands: 6, speed: 6, jump: 6, spin: 6 }, sig: 'swap', look: { body: { height: 1.7 + i / 10 } } })));
       w.folk = C.all().map((c) => c.id);
-      const L = await w.eval("import('/js/net/lobby.js')"); w.lob = L.lobby(); w.lob.name = name; await w.lob.open();
+      const L = await w.eval("import('/js/net/lobby.js')"); w.lob = L.lobby(); w.game.save.netKind = "free"; w.lob.name = name; await w.lob.open();
     }
   })()`);
   await page.eval(`A.lob.act.host()`);

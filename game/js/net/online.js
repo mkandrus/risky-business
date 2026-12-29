@@ -66,7 +66,7 @@ export const COLORS = [
   '#ffc9b5',
 ];
 /** something BallMesh can draw, whatever the other side sent */
-const drawable = (b) => ({
+export const drawable = (b) => ({
   bond: 0,
   ...b,
   kind: kindOf(b) ? b.kind : 'swirl',
@@ -74,7 +74,7 @@ const drawable = (b) => ({
   seed: Number.isFinite(b.seed) ? b.seed : 7,
   scuffs: [],
 });
-const scrap = (o) => {
+export const scrap = (o) => {
   o.removeFromParent();
   o.traverse((q) => {
     for (const m of [].concat(q.material || [])) m.dispose?.();
@@ -82,7 +82,7 @@ const scrap = (o) => {
   });
 };
 /** a body nobody needs any more. The new ones share outfits and count who wears them, so they put themselves away */
-const bury = (a) => {
+export const bury = (a) => {
   if (a.body?.dispose) return a.body.dispose();
   a.root.traverse((o) => o.geometry?.dispose());
   a.face_?.tex.dispose();

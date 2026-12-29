@@ -15,7 +15,7 @@ const LIB = 'https://cdn.jsdelivr.net/npm/trystero@0.21.8/+esm',
   LETTERS = 'BCDFGHJKLMNPQRSTVWXZ', // as in rooms.mjs
   FIND = 16000, // ms until there is no room with that code
   FIRST = 7000, // ms without anybody in the shared world until we open it
-  world = () => 'world ' + (document.querySelector('meta[name=rules]')?.content || ''); // everybody with the same version of the game
+  world = (kind) => 'world ' + (document.querySelector('meta[name=rules]')?.content || '') + kind; // everybody with the same version of the game
 const wait = (ms) => new Promise((ok) => setTimeout(ok, ms)),
   err = (status, text) => Object.assign(new Error(text), { status });
 let lib = null;
@@ -79,9 +79,10 @@ export class Post {
       },
       leave: (p) => seats.forEach((q, i) => q === p && seats.delete(i)),
     });
-    if (this.key !== 'world') return;
+    if (!this.key.startsWith('world')) return;
+    this.kind = this.key.slice(5);
     let w;
-    w = await this.sit(world(), { join: (p) => w?.say({ t: 'world', code: this.code }, p), hear() {} });
+    w = await this.sit(world(this.kind), { join: (p) => w?.say({ t: 'world', code: this.code }, p), hear() {} });
     w.say({ t: 'world', code: this.code }); // those who are waiting there already
     if (this.stop.signal.aborted) return;
     this.board = sitAtBoard({ join: (p) => this.tellBoard(p), hear() {}, leave() {} });
@@ -89,7 +90,7 @@ export class Post {
     this.tellBoard();
   }
   tellBoard(p) {
-    this.board?.say({ t: 'open', code: this.code, v: mineIs(), ...this.said }, p);
+    this.board?.say({ t: 'open', code: this.code, v: mineIs() + this.kind, ...this.said }, p);
   }
   /** host of the shared world: what the list should say about it */
   about(o) {
@@ -124,13 +125,13 @@ export class Post {
     this.stop.abort();
   }
 }
-export function worlds(on) {
+export function worlds(on, kind = '') {
   const open = new Map(); // peer -> what they said
   return sitAtBoard({
     join() {},
     hear: (d, p) => {
       if (d.t !== 'open' || !/^[A-Z]{5}$/.test(d.code) || (open.size >= 40 && !open.has(p))) return;
-      open.set(p, { code: d.code, same: d.v === mineIs(), name: d.name, place: d.place, n: d.n, most: d.most });
+      open.set(p, { code: d.code, same: d.v === mineIs() + kind, name: d.name, place: d.place, n: d.n, most: d.most });
       on([...open.values()]);
     },
     leave: (p) => open.delete(p) && on([...open.values()]),
@@ -168,12 +169,12 @@ async function opened(key) {
 }
 export const host = () => opened('');
 export const join = (code) => new Post(String(code).toUpperCase(), '').find();
-export async function lobby() {
+export async function lobby(kind = '') {
   const dead = new Set();
   let code = '',
     until = performance.now() + FIRST;
   let t;
-  t = await table(world(), {
+  t = await table(world(kind), {
     join: (p) => t?.say({ t: 'new' }, p),
     hear: (d, p) => {
       if (d.t === 'world' && /^[A-Z]{5}$/.test(d.code) && !dead.has(d.code)) code = d.code;
@@ -195,5 +196,5 @@ export async function lobby() {
   } finally {
     t.leave();
   }
-  return opened('world');
+  return opened('world' + kind);
 }

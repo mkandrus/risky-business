@@ -25,7 +25,7 @@ export default async ({ page, shot, log, wait }) => {
       w.tune = (await w.eval("import('/js/tuning.js')")).T;
       const C = await w.eval("import('/js/net/cast.js')");
       C.use([{ id: 'p1', stats: {}, sig: 'swap', look: { body: { height: 1.74 } } }]);
-      const L = await w.eval("import('/js/net/lobby.js')"); Object.assign(w.tune.badnet, { ping: 200, jitter: 20 }); w.lob = L.lobby(); w.lob.name = name; await w.lob.open();
+      const L = await w.eval("import('/js/net/lobby.js')"); Object.assign(w.tune.badnet, { ping: 200, jitter: 20 }); w.lob = L.lobby(); w.game.save.netKind = "free"; w.lob.name = name; await w.lob.open();
     }
   })()`);
   await page.eval(`A.lob.act.host()`);

@@ -370,6 +370,18 @@ The owner liked it, and it is now one of two looks: `perugia_stone.py` dresses t
 - Faithful, or "how you remember it"? The second suits this game, and forgives missing data
 - One square to play in, or a whole block to roam?
 
+## Adventure with friends, and copies of saves (28 December 2026, branch `adventure-together`)
+In the way of Lil Rippers (github.com/LUNCHBOY/lil-rippers, McKane's brother's game: everything in it may be reused). **Everybody keeps their own save and plays their own world.** The room passes on where people are; nothing is simulated together except a match.
+- **Getting in:** Online has a choice, Adventure or Freeplay, for Join server, See all and Host. A code leads into whatever its room is. Freeplay rooms are as they were
+- **In the same town** you see each other walk, wind up, throw and look for a ball (`net/ghost.js`, 65 to 250 bytes, up to 20 times a second). Your ball bounces off friends. Friends in other towns are on the list: "Friends" in the scrotum says where everybody is, with "Go to them" (an ordinary journey, and only to a town you have opened)
+- **Balls:** a friend's ball that lies somewhere can be picked up (E) and carried to them or thrown back. The owner's computer decides whether that can be, so nobody else can change your save. Whoever loses a ball for good is mentioned to everybody
+- **Challenges** (`net/duel.js`): E beside a friend, or from the list, also everybody in town at once. R-I-S-K-Y or Top Shot. The match is an ordinary `Room` whose connections run through the adventure room (`Thread`), so nobody connects again, and friends who don't play see it happen in their own street. No ball can be lost in it
+- `PROTO` is 12: everybody reloads. The shared adventure is a world of its own (`ADVENTURE` behind the version). The online server needs no update
+- **Saves:** "Save a copy" and "Load a copy" on the Saves page (`toFile`, `fromFile` in `saves.js`). A file, checked before it is used. Phones offer to share it. The owner chose this instead of keeping saves on a server
+- **Checked:** `party` (new: a bad line, a match through a third person, the host leaves), `saves`, and three real windows, one of them only through the server: seeing, carrying, a match, travel, the host leaving, a code, Freeplay beside it (`tools/scenes/net-adventure.mjs`, steps run by hand in a browser: this Mac has no Chrome for `look.mjs`)
+- **Not checked:** two homes, a real phone (also sharing the file), more than three people, Top Shot in an adventure room played to its end
+- **Known:** you cannot catch a friend's throw outside a match. Dogs, buses and townspeople are everybody's own, so they are not at the same place for two people. Challenging needs both in the same town
+
 ## Phones: the scrotum, levelling up and the HUD fit (28 December 2026, branch `phone-level-ups`)
 - **The scrotum.** Laid out for a phone on its side, a small one and one held upright (end of `screens.css`). Lost balls have a shelf of their own under the ones you have, and are not counted in "Balls"
 - **The HUD** has rows on a touch screen (end of `touch.css`): menu button, ball and hints; then the town's progress and your call; then what comes and goes. A challenge's board takes the second row. New things in the HUD: give them a row

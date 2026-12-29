@@ -31,7 +31,7 @@ export default async ({ page, shot, log, wait }) => {
         w.game.save.balls = [b]; w.game.save.tut = 1; w.game.tut = 0; w.game.save.who = 'p0' + (1 + 'ABC'.indexOf('${w}')); w.game.persist = () => {}; w.game.you.equip(b);
         w.errs = []; w.addEventListener('error', (e) => w.errs.push(e.message)); w.addEventListener('unhandledrejection', (e) => w.errs.push(String(e.reason?.stack || e.reason)));
         if ('${w}' === 'C') { const T = await w.eval("import('/js/net/transport.js')"); T.RtcLink.prototype.hear = async () => {}; }
-        const L = await w.eval("import('/js/net/lobby.js')"); w.lob = L.lobby(); w.lob.name = 'Player ${w}'; await w.lob.open();
+        const L = await w.eval("import('/js/net/lobby.js')"); w.lob = L.lobby(); w.game.save.netKind = "free"; w.lob.name = 'Player ${w}'; await w.lob.open();
       })()`);
     }
     await shot('0-door');
