@@ -347,7 +347,7 @@ export const Hud = {
       const h = this.aimHand(),
         at = (this.aim || this.aimPoint()).p,
         spec = me.spec();
-      risky = this.riskAim((p) => throwAt(this.phys, spec, h, at, p, this.lob || this.back, this.phys.now), this.pw);
+      risky = this.riskAim(() => throwAt(this.phys, spec, h, at, this.pw, this.lob || this.back, this.phys.now));
     }
     ui.danger(...(risky || ['']));
     (this.tfx || ui).meter(
@@ -426,7 +426,11 @@ export const Hud = {
     // with a finger you tap on it instead (pickAt), so the middle of the screen means nothing
     const tapped = ui.device === 'touch' && this.editing;
     if (q && !tapped)
-      lab.push({ t: this.hover ? this.surf(this.hover).label : 'nothing here', x: 0.5, y: 0.5 + 0.045 });
+      lab.push({
+        t: this.hover ? this.surf(this.hover).label + (this.advWear?.(this.hover) || '') : 'nothing here',
+        x: 0.5,
+        y: 0.5 + 0.045,
+      });
     if (me.st === 'fly' && me.call?.spin && !me.did.spin) {
       const u = P.project(V(me.a.pos.x, me.a.pos.y + 2.05, me.a.pos.z)),
         n = Math.min(99, Math.round((Math.abs(this.turned || 0) / 5.6) * 100));
@@ -451,6 +455,7 @@ export const Hud = {
     ui.call(this.editing || (c && play && !air) ? c : null, this.phys.surf, {
       edit: this.editing,
       match: !!m,
+      exact: !this.net,
       who: m && !m.pl?.human ? m.cur.name + ':' : this.run ? 'Dare:' : '',
       done: me.st === 'fly' && me.judge && me.call && me.judge.ready,
     });
@@ -639,7 +644,8 @@ export const Hud = {
           if (call && mine && !this.call) h.push(call); // nothing else counts before that
           if (H.want('wind')) h.push('<kbd>Space</kbd>Throw');
           if (this.run) h.push('<kbd>G</kbd>Stop');
-          else if (!m && !this.transit && !this.terminal && H.want('dare', this.place.name)) h.push('<kbd>G</kbd>Dare');
+          else if (!m && !this._adv && !this.transit && !this.terminal && H.want('dare', this.place.name))
+            h.push('<kbd>G</kbd>Dare');
           if (call && !h.includes(call)) h.push(call);
           if (pocket > 1 && H.want('switch', String(pocket))) h.push('<kbd>B</kbd>Switch ball');
           if (ui.device !== 'touch') {

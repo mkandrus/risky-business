@@ -5,7 +5,6 @@ import { homeOf } from './places.js';
 import { parent, missBy, nearMiss, shout } from './parts.js';
 import { THREE } from './render.js';
 import { sentence, risk, FLAIR } from './shots.js';
-import { dangerWord } from './danger.js';
 import { wantsToGo, dreamOf } from './secrets.js';
 import * as Snd from './audio.js';
 import { esc } from './ui.js';
@@ -115,7 +114,7 @@ export const Catching = {
         this.storyShot(k, did, { style: r, called: !!called, ok: true });
         const lifted = this.love(k, did, called),
           pts = this.score(k, r, !!called),
-          near = k.danger >= 3 ? dangerWord(k.danger) : '';
+          near = k.danger >= 3 ? this.riskWords(k.danger, k.cause) : '';
         if (called || r >= 3) k.a.emote(r >= 7 || (called && this.streak >= 4) ? 'big' : 'pump', r >= 7 ? 1.7 : 1.05);
         Snd.sfx.land(r);
         // one word. The line under it is only ever the shot you called
@@ -175,29 +174,31 @@ export const Catching = {
             near ? nearMiss(this.phys, this.place, near.id, near.e) : `Never hit ${L(called.hits[j.i]) || d}`;
         this.ui.stamp(
           'Bail',
-          (why === 'early'
-            ? never('')
-            : why === 'air' || j.fail === 'air'
-              ? 'It touched the ground'
-              : why === 'flair'
-                ? 'Forgot: ' +
-                  ['back', 'spin', 'jump']
-                    .filter((q) => called[q] && !k.did[q])
-                    .map((q) => FLAIR[q].t)
-                    .join(', ')
-                : why === 'binned'
-                  ? 'Wrong target'
-                  : why === 'tire'
-                    ? 'Under a wheel'
-                    : why === 'hole'
-                      ? 'Down a hole'
-                      : why === 'wet'
-                        ? `Into ${this.cf.sea}`
-                        : why === 'caughtbin'
-                          ? `It had to go in ${L(called.into)}`
-                          : j.ready
-                            ? 'So close'
-                            : never('the target')) + (lost > 2 ? `. ${lost} in a row lost` : ''),
+          (j.fail === 'extra'
+            ? 'An extra bounce'
+            : why === 'early'
+              ? never('')
+              : why === 'air' || j.fail === 'air'
+                ? 'It touched the ground'
+                : why === 'flair'
+                  ? 'Forgot: ' +
+                    ['back', 'spin', 'jump']
+                      .filter((q) => called[q] && !k.did[q])
+                      .map((q) => FLAIR[q].t)
+                      .join(', ')
+                  : why === 'binned'
+                    ? 'Wrong target'
+                    : why === 'tire'
+                      ? 'Under a wheel'
+                      : why === 'hole'
+                        ? 'Down a hole'
+                        : why === 'wet'
+                          ? `Into ${this.cf.sea}`
+                          : why === 'caughtbin'
+                            ? `It had to go in ${L(called.into)}`
+                            : j.ready
+                              ? 'So close'
+                              : never('the target')) + (lost > 2 ? `. ${lost} in a row lost` : ''),
           'bad',
           near ? 2 : 1.3,
         );
@@ -237,7 +238,7 @@ export const Catching = {
       m.wait = good && k.human && r >= 6 ? 3.4 : 2.0;
       m.next = () => this.turnOver(k, ok, did);
     }
-    if (!this.net) this.advModeResult?.(k, good, why, did, r);
+    if (!this.net) this.advModeResult?.(k, good, why, did, r, hits);
   },
   crowd() {
     for (const k of this.voices())

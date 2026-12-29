@@ -24,7 +24,7 @@ body.touch #call.edit p{font-size:1rem}
 body.touch #call.edit .keys{display:flex;flex-wrap:wrap;gap:.35rem;margin-top:.35rem}
 body.touch #call.edit .keys span{display:inline-flex;align-items:center;min-height:2.4rem;padding:.2rem .8rem}
 body.touch #call.edit .keys kbd{display:none}
-body.touch #call.edit .keys :is(.add,[data-c=KeyX]),body.touch:not(.twists) #call.edit .keys [data-c^=Digit]:not(.yes){display:none}
+body.touch #call.edit .keys :is(.add,[data-c=KeyX]),body.touch:not(.twists) #call.edit .keys [data-c^=Digit]:not(.yes,[data-c=Digit7]){display:none}
 body.touch #call.edit .keys{justify-content:flex-start}body.touch #call.edit .go{margin-left:auto;background:var(--hot)!important;color:#fff}
 body.touch.calling :is(#hint,#say,#task){opacity:0;visibility:hidden}
 body:not(.touch) #call .twist{display:none}

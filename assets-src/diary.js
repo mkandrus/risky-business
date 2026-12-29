@@ -188,10 +188,7 @@ play.diary() everything so far`,
     if (x === undefined) return { no: 'No such place' };
     game.you.a.pos.set(x, game.phys.ground(x, f + 1.5, z), z);
     go(1.2);
-    const s = game.spotRisk?.value ?? 0;
-    return answer({
-      exposed: s < 0.05 ? 'safe spot' : s < 0.2 ? 'a bit exposed' : 'a ball could easily be lost from here',
-    });
+    return answer({ standing: i });
   },
   targets: () => {
     const p = game.you.a.pos;
@@ -241,7 +238,7 @@ play.diary() everything so far`,
       }
       const q = L[hard === 'soft' ? 0 : hard === 'hard' ? L.length - 1 : L.length >> 1],
         b = { ...q.b, skip: 'you', t: game.phys.now },
-        d = new Danger(game.phys, game.cf, b, game.spotRisk?.value).finish();
+        d = new Danger(game.phys, game.cf, b).finish();
       if (peek) return answer({ risk: dangerWord(d), number: d });
       const w = (1 - skill) * 0.09,
         off = () => 1 + (Math.random() - 0.5) * 2 * w;

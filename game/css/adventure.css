@@ -62,6 +62,17 @@ body:has(#task.on) #adv-pips{top:4.1rem}
 .adv-pillar-tag{background:#1e1b4514;color:#2a2438}
 .adv-owned-pill{background:#8fe3cf;color:#1e1b45;font-size:.9rem;padding:.32rem .75rem}
 
+/* ---- the three games for points ---- */
+.adv-games{display:grid;gap:.7rem}
+.adv-games button{--s:none;display:grid;gap:.3rem;text-align:left;justify-items:start;padding:.75rem 1rem;background:#fffaf0;color:#1e1b45;border:3px solid #1e1b45;border-radius:12px;box-shadow:0 4px 0 #1e1b45;font:600 1rem/1.35 var(--text,system-ui,sans-serif);cursor:pointer;white-space:normal}
+.adv-games button::before,.adv-games button::after{display:none!important}
+.adv-games button:hover,.adv-games button:focus-visible{background:#fff3c8;box-shadow:0 4px 0 #ff5a1f;outline:none}
+.adv-games button>b{font:400 1.35rem/1.1 var(--show,sans-serif)}
+.adv-medals{display:flex;flex-wrap:wrap;gap:.35rem;font-size:.88rem}
+.adv-medals i{font-style:normal;padding:.12rem .55rem;border-radius:99px;border:2px solid #1e1b4540;color:#1e1b45b0}
+.adv-medals .got{color:#1e1b45;border-color:#1e1b45}
+.adv-medals .m1.got{background:#e0a477}.adv-medals .m2.got{background:#d5dbe3}.adv-medals .m3.got{background:#ffd23f}.adv-medals .m4.got{background:#8fe3cf}
+
 /* ---- 1. Ball Stand Counter Sheet ---- */
 .adv-stand-sheet{display:grid;gap:1.15rem}
 .adv-awning-bar{position:relative;padding:1rem 1.25rem .95rem;border-radius:12px;border:3px solid #1e1b45;background:#fffaf0;overflow:hidden;box-shadow:0 4px 0 #1e1b45}
@@ -235,3 +246,8 @@ body:has(#task.on) #adv-pips{top:4.1rem}
 @media(max-height:32rem) and (min-aspect-ratio:1/1){
   .adv-perk-row{grid-template-columns:repeat(3,minmax(0,1fr))}
 }
+
+/* On a phone the bar of a challenge steps aside while you call a shot (body.calling is only ever set there), and in a tall picture the called
+   shot goes below it */
+body.calling #adv-hud{display:none}
+@media(max-aspect-ratio:1/1){body:has(#adv-hud) #call:not(.edit){top:11.5rem}}

@@ -5,7 +5,7 @@ import { T } from './tuning.js';
 import { THREE } from './render.js';
 import { BallMesh, traitOf } from './ball.js';
 import { sentence } from './shots.js';
-import { Danger, Spot, Aim, dangerWord, dangerStep } from './danger.js';
+import { Danger, Aim, dangerWord, dangerStep, causeName } from './danger.js';
 import { level } from './ui.js';
 import { PLACES, sameAs, townOf } from './places.js';
 import { dreamUp, dreamOf, met, notYetDone, isRelic } from './secrets.js';
@@ -47,17 +47,21 @@ export const Story = {
     k.risk = null;
     k.bounced = 0;
     if (!this.rules.lose || !k.human || !k.data || !k.sim) return;
-    const S = (this.spotRisk ||= new Spot(this.phys, this.cf));
-    k.risk = new Danger(this.phys, this.cf, k.sim, S.finish(k.a.pos, k.spec()), this.aimRisk?.wide);
+    k.risk = new Danger(this.phys, this.cf, k.sim);
     this.aimRisk = null;
   },
-  /** what the risk would be, while you wind up. make(power): the ball as it would leave your hand */
-  riskAim(make, power) {
+  /** what the risk would be, while you wind up, and why: 'Risky: the sea'. Nothing at all when it is safe. make(): the ball as it would
+   *  leave your hand */
+  riskAim(make) {
     const A = (this.aimRisk ||= new Aim(this.phys, this.cf));
-    A.think(make, power);
+    A.think(make);
     if (A.list.length < 6) return null;
-    const d = A.value(this.spotRisk?.value);
-    return [dangerWord(d), dangerStep(d)];
+    const d = A.value;
+    return dangerStep(d) ? [this.riskWords(d, A.cause), dangerStep(d)] : null;
+  },
+  riskWords(d, cause) {
+    const w = causeName(cause, this.cf, this.phys.surf);
+    return dangerWord(d) + (w ? `: ${w}` : '');
   },
   storyStep(dt) {
     for (const k of this.kids) if (k.risk && k.st === 'fly') k.risk.think(2);
@@ -71,8 +75,6 @@ export const Story = {
         grow(me.data, { known: (EVERYDAY.minute * dt) / 60 });
         this.tellStep(dt, me);
       }
-      if (R.lose && me.st === 'hand' && !me.pk)
-        (this.spotRisk ||= new Spot(this.phys, this.cf)).think(me.a.pos, me.spec());
     }
     this.familyBack();
     this.waitStep(dt);
@@ -131,6 +133,7 @@ export const Story = {
   storyShot(k, did, { style, called, ok }) {
     const danger = k.risk?.finish() ?? 0,
       d = k.data;
+    k.cause = k.risk?.cause || null;
     k.risk = null;
     k.danger = danger;
     if (k.how) k.how.danger = danger;

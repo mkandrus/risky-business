@@ -266,6 +266,7 @@ const CALL = {
   left: 'Digit4',
   l: 'Digit5',
   r: 'Digit6',
+  zl: 'Digit7',
 };
 // hints are written with Space for the ball and Shift for jumping (see controls.js)
 const HINT = { Space: 'Act', Shift: 'Space', Sprint: 'Sprint', Slide: 'Slide', Sig: 'KeyR', Bounce: 'KeyF' },

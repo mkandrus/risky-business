@@ -242,7 +242,7 @@ export function wakeDogs(sim, d) {
     const s = sim.dogs[i],
       a = Y.close(...d.list[i].at);
     Object.assign(s, DF, { on: 1, x: Y.x[a], y: Y.y[a], z: Y.z[a], wind: 1, trust: 0.4, dur: 2 + i });
-    const at = { x: 0, y: 0, z: 0, yaw: 0, vx: 0, vy: 0, vz: 0 };
+    const at = { x: 0, y: 0, z: 0, yaw: 0, vx: 0, vy: 0, vz: 0, crew: true };
     sim.phys.addMover({
       id: q.id,
       crew: true,

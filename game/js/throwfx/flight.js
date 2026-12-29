@@ -111,6 +111,7 @@ export class Flight {
         ground: k.judge?.ground || 0,
         fail: null,
         last: null,
+        strict: !!k.judge?.strict,
       }),
       tick = g.sim.tick,
       loose = b.mode === BALL.LOOSE;

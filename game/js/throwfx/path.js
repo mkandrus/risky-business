@@ -176,7 +176,8 @@ export class Path {
       j = this.judge;
     this.sat.length = 0;
     if (c && (c.hits.length || c.into)) {
-      Object.assign(j, { call: c, i: 0, ground: 0, fail: null, t0: null, last: null });
+      Object.assign(j, { call: c, i: 0, ground: 0, fail: null, t0: null, last: null, extra: 0, home: false });
+      j.strict = this.fx.game.twiceKills;
       j.events.length = j.nears.length = 0;
       for (const h of o.hits) this.sat.push(j.feed(h) === 'hit');
       this.all = j.ready;

@@ -1,4 +1,4 @@
-// Adventure Challenge Modes: Tape Jam, Catch Gauntlet, Offline Top Shot, Dare Contracts, and Town Boss RISKY Battles.
+// Adventure Challenge Modes: the games for points (points.js), Catch Gauntlet, Offline Top Shot, Dare Contracts, and Town Boss RISKY Battles.
 // Mixed into Game.prototype by game.js, so `this` is the game.
 // Pure grounded throwing, parkour, and ball abilities (no R signature moves).
 import { THREE } from '../render.js';
@@ -21,15 +21,27 @@ import { newCall } from '../loop.js';
 import { esc, brief } from '../ui/el.js';
 import { parent } from '../parts.js';
 import { clamp, pick } from '../util.js';
+import { coinsFor, MEDALS } from '../score.js';
+import { medalRow, record } from './points.js';
 import * as Snd from '../audio.js';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
-const PARKOUR_MODES = new Set([MOVE.SLIDE, MOVE.WALLRUN, MOVE.VAULT, MOVE.MANTLE, MOVE.ROLL]);
-const DECAY = [1.0, 0.65, 0.4, 0.2];
+export const PARKOUR_MODES = new Set([MOVE.SLIDE, MOVE.WALLRUN, MOVE.VAULT, MOVE.MANTLE, MOVE.ROLL]);
+/** the games for points: points.js */
+const POINTS = new Set(['jam', 'best', 'box']);
 const CONFETTI = ['#ff5a1f', '#ffd23f', '#8fe3cf', '#ff7fb2', '#ffffff'];
-const GAUNTLET_LABELS = ['Clean bounce', 'High lob', 'Double ricochet', 'Tricky angle', 'Showstopper'];
+/** the ways to catch it, from the first round on: what you call before the throw. The harder ones come one after the other */
+const TASKS = {
+  plain: { t: 'Just catch it', pays: 20 },
+  air: { t: 'Before it hits the ground', pays: 40, from: 1 },
+  jump: { t: 'With a jump', pays: 40, from: 2 },
+  spin: { t: 'After a full spin', pays: 40, from: 3 },
+};
+const harder = (round) => ['air', 'jump', 'spin'][(round - 1) % 3];
+/** seconds you have to spare in a round: plenty at first, hardly any in the last */
+const spareIn = (round, of) => 1 - (0.75 * (round - 1)) / Math.max(1, of - 1);
 
-const mmss = (sec) => {
+export const mmss = (sec) => {
   const s = Math.max(0, Math.ceil(sec));
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 };
@@ -52,7 +64,7 @@ const cloneCall = (c) => ({
 });
 
 /** ensure save.adv.towns[townId] exists */
-function townAdv(g) {
+export function townAdv(g) {
   const id = sameAs(g.place.name);
   const adv = (g.save.adv ||= { towns: {} });
   adv.towns ||= {};
@@ -62,7 +74,7 @@ function townAdv(g) {
 }
 
 /** record a real pocket ball as participating in the active challenge */
-function trackBall(s, ball) {
+export function trackBall(s, ball) {
   if (!s || !ball || ball.house) return;
   s.usedBalls ||= new Map();
   s.usedBalls.set(ball.id, ball);
@@ -70,11 +82,11 @@ function trackBall(s, ball) {
 }
 
 /** compute partial-credit eligibility, summary detail, and completion fraction for a challenge */
-function partialSnapshot(g, s) {
+export function partialSnapshot(g, s) {
   if (!s) return { ok: false, detail: '', frac: 0 };
-  if (s.kind === 'jam') {
+  if (POINTS.has(s.kind)) {
     const total = s.score || 0;
-    const ok = total >= Math.max(40, (s.target || 450) * 0.2) || (s.landed || 0) >= 3;
+    const ok = total >= (s.target || 100) * 0.4 || (s.landed || 0) >= 3;
     return { ok, detail: `${total} / ${s.target} pts`, frac: clamp(total / Math.max(1, s.target), 0.2, 0.95) };
   }
   if (s.kind === 'catch') {
@@ -125,7 +137,7 @@ function partialSnapshot(g, s) {
 }
 
 /** add challenge history entry and a big bond boost to every participating pocket ball */
-function rewardChallengeBalls(g, s, { won = false, partial = false, detail = '', progressFrac = 0 } = {}) {
+export function rewardChallengeBalls(g, s, { won = false, partial = false, detail = '', progressFrac = 0 } = {}) {
   if (!s || s._rewarded || (!won && !partial)) return [];
   s._rewarded = true;
   const map = new Map(s.usedBalls || []);
@@ -181,7 +193,7 @@ function rewardChallengeBalls(g, s, { won = false, partial = false, detail = '',
 }
 
 /** concise bond reward line for result sheets */
-function formatBondSummary(rewards) {
+export function formatBondSummary(rewards) {
   if (!rewards?.length) return '';
   return rewards.map((r) => `${r.name} +${r.gained} bond`).join(' · ');
 }
@@ -347,7 +359,7 @@ function restoreChallenger(g, saved) {
 }
 
 /** place a kid cleanly on walkable ground at [x, z] (or [x, y, z]) */
-function teleportKid(g, k, pt, yaw) {
+export function teleportKid(g, k, pt, yaw) {
   const x = Array.isArray(pt) ? pt[0] : pt.x;
   const z = Array.isArray(pt) ? (pt.length >= 3 ? pt[2] : pt[1]) : pt.z;
   const hintY = Array.isArray(pt) ? (pt.length >= 3 ? pt[1] : k.a.pos.y) : (pt.y ?? k.a.pos.y);
@@ -359,7 +371,7 @@ function teleportKid(g, k, pt, yaw) {
 }
 
 /** ensure player has a ball equipped from pocket (unless safeBall mode like Catch Gauntlet) */
-function ensurePlayerBall(g) {
+export function ensurePlayerBall(g) {
   if (g.you.data) {
     if (g.you.st !== 'hand') {
       g.you.equip(g.you.data);
@@ -387,7 +399,7 @@ function suppressSigs(g) {
 }
 
 /** award confetti + crowd celebration */
-function celebrateWin(g) {
+export function celebrateWin(g) {
   g.crowd?.();
   g.you.a.emote?.('big', 1.8);
   const p = g.you.a.pos;
@@ -412,6 +424,10 @@ function ensureHudStyle() {
 #adv-hud .adv-prog.won i{background:linear-gradient(90deg,#29c98a,#8fe3cf)}
 #adv-hud .adv-sub{background:#1e1b45e6;color:#fffaf0;border-radius:10px;padding:5px 12px;font-size:13px;font-weight:700;text-align:center;max-width:90vw}
 #adv-hud .adv-ticker{background:#ffd23ff2;color:#1e1b45;border:2.5px solid #1e1b45;border-radius:10px;padding:5px 12px;font-size:13px;font-weight:800;box-shadow:0 3px 0 #1e1b45;text-align:center}
+#adv-hud .adv-tasks{pointer-events:auto;display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+#adv-hud .adv-tasks button{--s:none;background:#ffd23f;color:#1e1b45;border:3px solid #1e1b45;border-radius:12px;padding:8px 14px;min-height:44px;font:inherit;font-size:14px;font-weight:800;cursor:pointer;box-shadow:0 4px 0 #1e1b45}
+#adv-hud .adv-tasks button::before,#adv-hud .adv-tasks button::after{display:none!important}
+#adv-hud .adv-tasks kbd{background:#1e1b45;color:#fffaf0;border-radius:5px;padding:0 6px}
 #adv-hud .adv-dim{opacity:.25}
 #adv-hud .adv-quit{--s:none;background:#fffaf0;color:#1e1b45;border:2px solid #1e1b45;border-radius:8px;padding:2px 8px;min-height:0;font:inherit;font-size:12px;font-weight:800;cursor:pointer}
 #adv-hud .adv-quit::before,#adv-hud .adv-quit::after{display:none!important}
@@ -430,7 +446,12 @@ function mountHud(g) {
     const host = document.getElementById('hud') || document.getElementById('ui') || document.body;
     host.append(el);
     el.addEventListener('pointerdown', (ev) => {
-      if (ev.target.closest?.('[data-adv-quit]')) {
+      const task = ev.target.closest?.('[data-adv-task]')?.dataset.advTask;
+      if (task) {
+        ev.preventDefault();
+        ev.stopPropagation();
+        g.advPickTask(task);
+      } else if (ev.target.closest?.('[data-adv-quit]')) {
         ev.preventDefault();
         ev.stopPropagation();
         g.advModeCancel();
@@ -445,7 +466,7 @@ function removeHud() {
   document.getElementById('adv-hud')?.remove();
 }
 
-function drawHud(g, s, html) {
+export function drawHud(g, s, html) {
   if (!s) return;
   if (s._hudKey === html) return;
   s._hudKey = html;
@@ -456,6 +477,19 @@ function drawHud(g, s, html) {
 // ============================================================================
 // Catch Gauntlet: 60Hz Physically-Verified Throw Solver
 // ============================================================================
+
+/** bronze is finishing. Silver and gold: 30 and 40 a round */
+const gauntletMedals = (rounds) => [0, rounds * 30, rounds * 40];
+/** the choice before a throw, as buttons that also say their key */
+function taskRow(s, device) {
+  const h = harder(s.round),
+    last = s.round === s.rounds,
+    b = (id, n, t, p) => `<button data-adv-task="${id}">${device === 'touch' ? '' : `<kbd>${n}</kbd> `}${t} <b>${p}</b></button>`; // prettier-ignore
+  return `<div class="adv-tasks">${b('plain', 1, TASKS.plain.t, TASKS.plain.pays)}${b(h, 2, TASKS[h].t, TASKS[h].pays)}${last ? b('risky', 3, 'A throw that could lose it', '×2') : ''}</div>`;
+}
+/** what a number key means while you choose */
+const taskKey = (s, c) =>
+  ({ Digit1: 'plain', Digit2: harder(s.round), Digit3: s.round === s.rounds ? 'risky' : null })[c];
 
 /** collect callable non-floor surfaces near a point for aiming */
 function nearbyTargets(g, origin, radius = 19) {
@@ -486,7 +520,9 @@ function clearSight(phys, a, b, t) {
 }
 
 /** simulate one candidate throw at 60Hz and verify reachability & catch window */
-function verifyGauntletThrow(g, T, P, bStart, tier, round) {
+function verifyGauntletThrow(g, T, P, bStart, tier, s) {
+  const task = s?.task || 'plain',
+    risky = !!s?.risky;
   const phys = g.phys,
     cf = g.cf,
     t0 = bStart.t,
@@ -502,11 +538,12 @@ function verifyGauntletThrow(g, T, P, bStart, tier, round) {
     minReq = 99,
     maxH = 0,
     firstT = 0,
-    catchAt = null;
+    catchAt = null,
+    floors = 0,
+    spare = -1;
   const maxSpeed = 4.45;
-  const react = 0.55;
-  const minWin = [0.32, 0.26, 0.23, 0.21, 0.2][round - 1] ?? 0.2;
-  const reqWin = tier >= 2 ? 0.18 : minWin;
+  const react = task === 'spin' ? 0.95 : 0.55; // turning round takes a moment
+  const reqWin = tier >= 2 ? 0.18 : 0.24;
 
   simulate(
     phys,
@@ -517,6 +554,7 @@ function verifyGauntletThrow(g, T, P, bStart, tier, round) {
       bounces++;
       lastS = e.s;
       if (FLOOR(e.s)) {
+        floors++;
         floorRun++;
         if (floorRun > 2) {
           dead = true;
@@ -549,18 +587,19 @@ function verifyGauntletThrow(g, T, P, bStart, tier, round) {
           return false;
         }
       }
-      if (t < react || bounces < 1) return;
+      if (t < react || bounces < 1 || (task === 'air' && floors)) return;
       // ground under the ball right here
       const gy = phys.ground(q.x, q.y + 0.5, q.z, t0, 'crew');
       if (!Number.isFinite(gy) || Math.abs(gy - P.y) > 1.25) return;
       const h = q.y - gy;
-      const hiLimit = round === 5 && tier === 0 ? 2.3 : 1.85;
+      const hiLimit = task === 'jump' ? 2.4 : 1.85;
       if (h < 0.45 || h > hiLimit) return;
       const D = Math.hypot(q.x - P.x, q.z - P.z);
       const req = Math.max(0, D - 0.55) / Math.max(0.05, t - react);
       if (req <= maxSpeed && D < 12) {
         if (phys.near(q.x, gy + 0.85, q.z, t0, 'crew').d < 0.3) return;
         winT += DT;
+        spare = Math.max(spare, t - react - Math.max(0, D - 0.55) / maxSpeed);
         if (!firstT) firstT = t;
         if (req < minReq) minReq = req;
         if (D < bestD) bestD = D;
@@ -570,18 +609,13 @@ function verifyGauntletThrow(g, T, P, bStart, tier, round) {
     },
   );
 
-  if (dead || winT < reqWin || minReq > maxSpeed || !catchAt) return null;
-
-  // round escalation rules (relaxed progressively across tiers 0 -> 1 -> 2)
-  if (tier === 0) {
-    if (round === 1 && (nonFloor.size < 1 || bestD > 4.0 || minReq > 2.6)) return null;
-    if (round === 2 && (nonFloor.size < 1 || (peakY - P.y < 2.6 && bestD < 2.0))) return null;
-    if (round === 3 && nonFloor.size < 2) return null;
-    if (round === 4 && (bounces < 2 || nonFloor.size < 1 || minReq < 1.2)) return null;
-    if (round === 5 && bestD < 2.8 && maxH < 1.65) return null;
-  } else if (tier === 1) {
-    if (round >= 3 && bounces < 2) return null;
-    if (round === 5 && bestD < 1.8 && maxH < 1.55) return null;
+  // a risky one is gone for good if you miss it. Any other always stays in the garden
+  if (dead !== risky || winT < reqWin || minReq > maxSpeed || !catchAt) return null;
+  if (nonFloor.size < 1 && tier < 2) return null;
+  if (s && tier < 2) {
+    const want = spareIn(s.round, s.rounds),
+      loose = tier ? 0.3 : 0;
+    if (spare < want - 0.15 - loose || spare > want + 0.35 + loose) return null;
   }
   return { T, P, b0: bStart, winT, minReq, bestD, bounces, distinct: nonFloor.size, peakY, maxH, catchAt };
 }
@@ -610,7 +644,7 @@ function fallbackGauntletThrow(g, grid, ballSpec, tall) {
   const mid = { x: (T.x + P.x) * 0.5, y: Math.min(T.y, P.y) + 0.04, z: (T.z + P.z) * 0.5 };
   for (const pw of [0.28, 0.38, 0.48, 0.2, 0.58]) {
     const b0 = launchFrom(fit({ ...BF, ...ballSpec, skip: 'you' }), hand, mid, pw, 0, t0);
-    const ok = verifyGauntletThrow(g, T, P, b0, 2, 1);
+    const ok = verifyGauntletThrow(g, T, P, b0, 2, null);
     if (ok) return ok;
   }
   // last-resort soft lob straight toward P's chest height after ground hop
@@ -653,7 +687,15 @@ function stepGauntletSolver(g, s, budgetMs = 8) {
   const end = performance.now() + budgetMs;
   const t0 = g.phys.now;
   while (performance.now() < end) {
-    if (sv.tier > 2) return fallbackGauntletThrow(g, s.grid, sv.spec, sv.tall);
+    if (sv.tier > 2) {
+      // nothing here can take a ball: an ordinary throw, for the ordinary points
+      if (s.risky) {
+        s.risky = false;
+        s.solver = makeGauntletSolver(g, s);
+        return null;
+      }
+      return fallbackGauntletThrow(g, s.grid, sv.spec, sv.tall);
+    }
     const pair = sv.pairs[Math.floor(Math.random() * sv.pairs.length)];
     if (!pair) return fallbackGauntletThrow(g, s.grid, sv.spec, sv.tall);
     const [T, P] = pair;
@@ -680,10 +722,10 @@ function stepGauntletSolver(g, s, budgetMs = 8) {
     }
     const yaw = Math.atan2(aim.x - T.x, aim.z - T.z);
     const hand = handOf({ x: T.x, y: T.y, z: T.z, tall: sv.tall }, yaw, 0);
-    const lob = s.round === 2 ? Math.random() < 0.55 : Math.random() < 0.25;
+    const lob = Math.random() < 0.35;
     const power = 0.22 + Math.random() * 0.68;
     const b0 = launchFrom(fit({ ...BF, ...sv.spec, skip: 'you' }), hand, aim, power, lob, t0);
-    const hit = verifyGauntletThrow(g, T, P, b0, sv.tier, s.round);
+    const hit = verifyGauntletThrow(g, T, P, b0, sv.tier, s);
     if (hit) return hit;
     if (++sv.tries >= sv.maxPerTier) {
       sv.tier++;
@@ -899,6 +941,12 @@ export const AdventureModes = {
     return this._adv || null;
   },
 
+  /** a key while a challenge asks something. true: it was the answer */
+  advPress(c) {
+    const s = this._adv;
+    return !!s && s.kind === 'catch' && s.phase === 'choose' && !!taskKey(s, c) && this.advPickTask(taskKey(s, c));
+  },
+
   /** optional spot marker for hud.js (`world.x`) during Top Shot or Dare Contracts */
   advSpot() {
     const s = this._adv;
@@ -915,11 +963,11 @@ export const AdventureModes = {
   advModeLooseGuard(k) {
     const s = this._adv;
     if (!s || k !== this.you) return false;
-    return s.kind === 'jam' || s.kind === 'top' || s.kind === 'dare' || s.kind === 'catch';
+    return POINTS.has(s.kind) || s.kind === 'top' || s.kind === 'dare' || s.kind === 'catch';
   },
 
   /** dispatch any challenge or town boss by ch.mode */
-  startAdventureChallenge(ch) {
+  startAdventureChallenge(ch, game = 'jam') {
     if (!ch || this.net || this.sneak) return false;
     if (this.run) this.endRun();
     if (this.match) this.dropMatch();
@@ -927,55 +975,12 @@ export const AdventureModes = {
     this.closeSheet();
     suppressSigs(this);
     const mode = ch.mode || (ch.boss ? 'boss' : 'jam');
-    if (mode === 'jam') return this.startTapeJam(ch);
+    if (mode === 'jam') return this.startPoints(ch, game);
     if (mode === 'catch') return this.startCatchGauntlet(ch);
     if (mode === 'top') return this.startOfflineTopShot(ch);
     if (mode === 'dare') return this.startDareContract(ch);
     if (mode === 'boss') return this.startBossBattle(ch);
     return false;
-  },
-
-  // --------------------------------------------------------------------------
-  // 1. Tape Jam
-  // --------------------------------------------------------------------------
-  startTapeJam(ch) {
-    if (!ensurePlayerBall(this)) {
-      this.ui.say(this.voices()[0]?.name || 'Crew', 'Grab a ball from the machine first.', 3.2);
-      return false;
-    }
-    const time = ch.time || 90;
-    const target = ch.target || 450;
-    this.call = this.you.call = null;
-    this.editing = false;
-    this._adv = {
-      kind: 'jam',
-      ch,
-      title: ch.title || 'Tape Jam',
-      challenger: ch.name || '',
-      time,
-      left: time,
-      target,
-      score: 0,
-      streak: 0,
-      landed: 0,
-      overtime: false,
-      overtimeT: 0,
-      beatTarget: false,
-      wasEditing: false,
-      callPauseLeft: 0,
-      parkourThisThrow: false,
-      abilityThisThrow: false,
-      seenKeys: new Map(),
-      spots: new Set(),
-      usedBalls: new Map(),
-      lastBall: null,
-      ticker: null,
-      _hudKey: '',
-    };
-    trackBall(this._adv, this.you.data);
-    Snd.sfx.tape();
-    this.ui.stamp(ch.title || 'Tape Jam', `Score ${target} in ${time}s`, 'good', 2.2);
-    return true;
   },
 
   // --------------------------------------------------------------------------
@@ -1066,6 +1071,11 @@ export const AdventureModes = {
       lastBall: playerBall,
       plan: null,
       solver: null,
+      task: 'plain',
+      risky: false,
+      score: 0,
+      tasks: 0,
+      medals: gauntletMedals(ch.rounds || 5),
       _hudKey: '',
     };
     Snd.sfx.tape();
@@ -1322,19 +1332,29 @@ export const AdventureModes = {
     suppressSigs(this);
 
     const k = this.you;
-    // If the ball handed off in Catch Gauntlet was genuinely lost (sea, bus, drain, grate, over),
-    // record partial history/bond immediately and cleanly exit Catch without touching any open farewell sheet.
+    // The ball in the gauntlet is gone for good (sea, bus, drain, over the fence). Once you have said goodbye it goes on with the next one
     if (s.kind === 'catch' && s.playerBall && s.playerBall.state !== 'pocket') {
+      if (this.ui.open) return;
+      const next = this.save.balls.find((b) => b.state === 'pocket');
+      if (next) {
+        const old = s.playerBall;
+        s.playerBall = next;
+        trackBall(s, next);
+        if (s.phase === 'handoff') return void ensurePlayerBall(this);
+        s.wetPending = false;
+        k.equip(next);
+        this.juno.equip(next);
+        this._advGauntletMiss(s, `${old.name} is gone`);
+        this.ui.say(s.challenger, `Then we go on with ${next.name}.`, 2.6);
+        return;
+      }
       const snap = partialSnapshot(this, s);
       const rewards = snap.ok
         ? rewardChallengeBalls(this, s, { partial: true, detail: snap.detail, progressFrac: snap.frac })
         : [];
       if (rewards.length) this.persist();
       this.advModeCleanup({ keepBall: true });
-      if (!this.ui.open) {
-        const bondText = formatBondSummary(rewards);
-        this.ui.stamp('Gauntlet ended', bondText || `${s.playerBall.name} is gone`, 'bad', 2.8);
-      }
+      this.ui.stamp('Out of balls', formatBondSummary(rewards) || 'Visit the machine to get a new one', 'bad', 2.8);
       return;
     }
 
@@ -1354,7 +1374,8 @@ export const AdventureModes = {
         k.a.hold = 1;
         trackBall(s, next);
         this.ui.say(this.voices()[0]?.name || 'Crew', `Next ball up: ${next.name}.`, 2.4);
-      } else {
+      } else if (POINTS.has(s.kind)) return void this.pointsOver(s);
+      else {
         const snap = partialSnapshot(this, s);
         if (snap.ok) {
           rewardChallengeBalls(this, s, { partial: true, detail: snap.detail, progressFrac: snap.frac });
@@ -1368,7 +1389,7 @@ export const AdventureModes = {
 
     // 2. Fast auto-toss on normal loose misses (jam, top, dare, and Catch handoff) — real hazards still resolve first!
     if (
-      (s.kind === 'jam' || s.kind === 'top' || s.kind === 'dare' || (s.kind === 'catch' && s.phase === 'handoff')) &&
+      (POINTS.has(s.kind) || s.kind === 'top' || s.kind === 'dare' || (s.kind === 'catch' && s.phase === 'handoff')) &&
       k.st === 'loose' &&
       k.sim &&
       !k.tossed &&
@@ -1384,107 +1405,11 @@ export const AdventureModes = {
     }
 
     // 3. Mode-specific ticks
-    if (s.kind === 'jam') this._advTickJam(s, dt);
+    if (POINTS.has(s.kind)) this.pointsTick(s, dt);
     else if (s.kind === 'catch') this._advTickCatch(s, dt);
     else if (s.kind === 'top') this._advTickTop(s, dt);
     else if (s.kind === 'dare') this._advTickDare(s, dt);
     else if (s.kind === 'boss') this._advTickBoss(s);
-  },
-
-  _advTickJam(s, dt) {
-    const me = this.you;
-    // track parkour & ball ability use during flight
-    if (me.st === 'fly') {
-      if (PARKOUR_MODES.has(me.p.mode)) s.parkourThisThrow = true;
-      if (me.b.kind > 0 && (me.b.charge > 0 || me.b.held > 0)) s.abilityThisThrow = true;
-    } else if (me.st === 'hand' && !me.pend) {
-      s.parkourThisThrow = false;
-      s.abilityThisThrow = false;
-    }
-    // ticker fade
-    if (s.ticker && (s.ticker.t -= dt) <= 0) s.ticker = null;
-
-    // call pause (up to 4.0s per call)
-    if (this.editing && !s.wasEditing) s.callPauseLeft = 4.0;
-    s.wasEditing = !!this.editing;
-    let paused = false;
-    if (this.editing && s.callPauseLeft > 0) {
-      s.callPauseLeft = Math.max(0, s.callPauseLeft - dt);
-      paused = true;
-    }
-
-    if (!paused) {
-      if (!s.overtime) {
-        s.left -= dt;
-        if (s.left <= 0) {
-          s.left = 0;
-          const busy = me.st === 'fly' || !!me.pend || this.charge >= 0;
-          if (busy) {
-            s.overtime = true;
-            s.overtimeT = 0;
-            this.ui.stamp('Last shot!', '', 'good', 1.6);
-          } else {
-            return this._advFinishJam(s);
-          }
-        }
-      } else {
-        s.overtimeT += dt;
-        const busy = me.st === 'fly' || !!me.pend || this.charge >= 0;
-        if (!busy || s.overtimeT > 12) return this._advFinishJam(s);
-      }
-    }
-
-    const pct = clamp((s.score / Math.max(1, s.target)) * 100, 0, 100);
-    const mult = (1 + 0.25 * Math.min(Math.max(0, s.streak - 1), 8)).toFixed(2);
-    const clock = s.overtime ? 'LAST SHOT' : paused ? `${mmss(s.left)} ⏸` : mmss(s.left);
-    const hot = s.overtime || s.left <= 10;
-    const html = `<div class="adv-bar"><span class="adv-tag">${esc(s.title)}</span><span class="adv-stat">${s.score} / ${s.target}</span><span class="adv-prog${s.score >= s.target ? ' won' : ''}"><i style="width:${pct.toFixed(1)}%"></i></span><span class="adv-clock${hot ? ' hot' : ''}">${clock}</span>${s.streak > 1 ? `<span class="adv-stat">×${mult}</span>` : ''}<span class="adv-stat">${s.spots.size} spot${s.spots.size === 1 ? '' : 's'}</span><button class="adv-quit" data-adv-quit>Quit</button></div>${s.ticker ? `<div class="adv-ticker">${esc(s.ticker.text)}</div>` : ''}`;
-    drawHud(this, s, html);
-  },
-
-  _advFinishJam(s) {
-    const ch = s.ch;
-    const unique = s.spots.size;
-    const tourPct = unique >= 8 ? 0.2 : unique >= 5 ? 0.1 : 0;
-    const tourBonus = Math.round(s.score * tourPct);
-    const total = s.score + tourBonus;
-    const won = total >= s.target;
-    const { t } = townAdv(this);
-    const cid = ch.id || `jam_${sameAs(this.place.name)}`;
-    const prev = t.challenges[cid];
-    const best = Math.max(prev?.best || 0, total);
-    t.challenges[cid] = { done: !!(prev?.done || won), best, at: Date.now() };
-
-    const snap = partialSnapshot(this, { ...s, score: total });
-    const rewards = rewardChallengeBalls(this, s, {
-      won,
-      partial: !won && snap.ok,
-      detail: `${total} / ${s.target} pts`,
-      progressFrac: snap.frac,
-    });
-    this.advModeCleanup();
-
-    let paid = '';
-    if (won) {
-      paid = this.pay(ch.coins || 6);
-      celebrateWin(this);
-    } else {
-      Snd.sfx.bail();
-    }
-    this.persist();
-    this.advRefreshWorld?.();
-
-    const bondText = formatBondSummary(rewards);
-    const tourLine = tourBonus
-      ? `<p>Town Tour bonus (${unique} spots): <b>+${tourBonus} pts</b> (+${Math.round(tourPct * 100)}%)</p>`
-      : '';
-    const rewardLine = won
-      ? `<p><b>${esc(paid || `+${ch.coins || 6} coins`)}</b>${bondText ? ` · <b>${esc(bondText)}</b>` : ''}</p>`
-      : `<p>Target was ${s.target} pts. Best: ${best}.${bondText ? ` <b>${esc(bondText)}</b>.` : ''}</p>`;
-    this.openSheet(
-      `<div><h2>${won ? `${esc(s.title)} cleared!` : 'Time up'}</h2><p>Score: <b>${total}</b> (${s.landed} landed · ${unique} unique spots)</p>${tourLine}${rewardLine}<div class="row"><button class="hot" data-a="again" autofocus>Rematch</button><button data-a="close">Continue</button></div></div>`,
-      { again: () => this.startTapeJam(ch) },
-    );
   },
 
   _advTickCatch(s, dt) {
@@ -1544,9 +1469,11 @@ export const AdventureModes = {
     } else if (s.phase === 'handoff_ok') {
       j.a.yaw = j.a.face = Math.atan2(me.a.pos.x - j.a.pos.x, me.a.pos.z - j.a.pos.z);
       if ((s.phaseT -= dt) <= 0) {
-        s.phase = 'solve';
-        s.solver = makeGauntletSolver(this, s);
+        this._advAskTask(s);
       }
+    } else if (s.phase === 'choose') {
+      j.a.yaw = j.a.face = Math.atan2(me.a.pos.x - j.a.pos.x, me.a.pos.z - j.a.pos.z);
+      if ((s.phaseT -= dt) <= 0) this.advPickTask('plain');
     } else if (s.phase === 'solve') {
       const plan = stepGauntletSolver(this, s, 8);
       if (plan) {
@@ -1572,8 +1499,12 @@ export const AdventureModes = {
         j.ball.visible = true;
         j.a.hold = 1;
         j.winding = false;
-        const label = GAUNTLET_LABELS[s.round - 1] || `Round ${s.round}`;
-        this.ui.stamp(`Round ${s.round} of ${s.rounds}`, label, 'good', 1.4);
+        this.ui.stamp(
+          `Round ${s.round} of ${s.rounds}`,
+          TASKS[s.task].t + (s.risky ? '. Miss it and it is gone' : ''),
+          'good',
+          1.4,
+        );
       }
     } else if (s.phase === 'orient') {
       if (s.plan) j.a.yaw = Math.atan2(s.plan.b0.vx, s.plan.b0.vz);
@@ -1628,8 +1559,7 @@ export const AdventureModes = {
       if (s.phaseT <= 0) {
         if (s.round > s.rounds) return this._advFinishCatch(s, true);
         if (s.strikes <= 0) return this._advFinishCatch(s, false);
-        s.phase = 'solve';
-        s.solver = makeGauntletSolver(this, s);
+        this._advAskTask(s);
       }
     }
 
@@ -1642,20 +1572,40 @@ export const AdventureModes = {
           : s.phase === 'solve'
             ? 'Setting up throw…'
             : s.phase === 'orient'
-              ? GAUNTLET_LABELS[s.round - 1] || 'Get ready'
+              ? TASKS[s.task].t
               : s.phase === 'wind'
                 ? `${s.challenger} winds up…`
                 : s.phase === 'fly'
                   ? s.wetPending
                     ? `${ballName} is in the water!`
-                    : `Catch ${ballName}!`
+                    : `${TASKS[s.task].t}!`
                   : s.lastNote || '';
     const statMid =
       s.phase === 'handoff' || s.phase === 'handoff_ok'
         ? `<span class="adv-stat">Ball: ${esc(ballName)}</span>`
-        : `<span class="adv-stat">Round ${Math.min(s.round, s.rounds)} / ${s.rounds}</span><span class="adv-stat">${hearts(s.strikes, s.maxStrikes)}</span>`;
-    const html = `<div class="adv-bar"><span class="adv-tag">${esc(s.title)}</span>${statMid}<button class="adv-quit" data-adv-quit>Quit</button></div>${status ? `<div class="adv-sub">${esc(status)}</div>` : ''}`;
+        : `<span class="adv-stat">${s.score}</span><span class="adv-stat">Round ${Math.min(s.round, s.rounds)} / ${s.rounds}</span><span class="adv-stat">${hearts(s.strikes, s.maxStrikes)}</span>`;
+    const html = `<div class="adv-bar"><span class="adv-tag">${esc(s.title)}</span>${statMid}<button class="adv-quit" data-adv-quit>Quit</button></div>${
+      s.phase === 'choose' ? taskRow(s, this.ui.device) : status ? `<div class="adv-sub">${esc(status)}</div>` : ''
+    }`;
     drawHud(this, s, html);
+  },
+
+  /** before every throw: how do you want to catch it? In the last round also: may they throw where it could be lost? */
+  _advAskTask(s) {
+    s.phase = 'choose';
+    s.phaseT = 9;
+    s.task = 'plain';
+    s.risky = false;
+  },
+  advPickTask(id) {
+    const s = this._adv;
+    if (s?.kind !== 'catch' || s.phase !== 'choose' || !(TASKS[id] || id === 'risky')) return false;
+    s.risky = id === 'risky';
+    s.task = s.risky ? 'plain' : id;
+    s.phase = 'solve';
+    s.solver = makeGauntletSolver(this, s);
+    Snd.sfx.tick();
+    return true;
   },
 
   _advLaunchGauntletBall(s) {
@@ -1687,13 +1637,22 @@ export const AdventureModes = {
   _advGauntletCatch(s) {
     if (s.roundSettled) return;
     s.roundSettled = true;
-    const g = this.you.grade;
-    const word = g === 2 ? 'Perfect!' : g === 1 ? 'Clean!' : 'Snatched!';
-    s.lastNote = `${word} Round ${s.round} cleared`;
+    const me = this.you,
+      g = me.grade,
+      did =
+        s.task === 'plain' ||
+        (s.task === 'air' && !me.judge?.events?.some((e) => e.v > 0.5 && FLOOR(e.s))) ||
+        (s.task === 'jump' && me.did.jump) ||
+        (s.task === 'spin' && me.did.spin),
+      pts = (TASKS[did ? s.task : 'plain'].pays + (g === 2 ? 10 : 0)) * (s.risky ? 2 : 1);
+    if (did && (s.task !== 'plain' || s.risky)) s.tasks++;
+    s.score += pts;
+    const word = !did ? 'Caught, the easy way' : g === 2 ? 'Perfect!' : g === 1 ? 'Clean!' : 'Snatched!';
+    s.lastNote = `${word} +${pts}`;
     s.round++;
     s.phase = 'between';
     s.phaseT = 1.45;
-    this.ui.stamp(word, s.round > s.rounds ? `All ${s.rounds} caught!` : `Next: Round ${s.round}`, 'yes', 1.4);
+    this.ui.stamp(word, `+${pts}`, 'yes', 1.4);
     Snd.sfx.land(8 + s.round);
     this.you.a.emote?.('pump', 1.1);
   },
@@ -1726,13 +1685,15 @@ export const AdventureModes = {
   },
 
   _advFinishCatch(s, won) {
-    const ch = s.ch;
-    const cleared = Math.min(s.rounds, s.round - 1);
-    const { t } = townAdv(this);
-    const cid = ch.id || `catch_${sameAs(this.place.name)}`;
-    const prev = t.challenges[cid];
-    const score = won ? s.rounds * 100 + s.strikes * 25 : cleared * 100;
-    t.challenges[cid] = { done: !!(prev?.done || won), best: Math.max(prev?.best || 0, score), at: Date.now() };
+    const ch = s.ch,
+      cleared = Math.min(s.rounds, s.round - 1),
+      rec = record(this, ch, 'catch'),
+      // the host's own: every throw the hard way, and none dropped
+      medal = !won ? 0 : s.tasks >= s.rounds && s.strikes === s.maxStrikes ? 4 : 1 + s.medals.slice(1, 3).filter((m) => s.score >= m).length, // prettier-ignore
+      top = Math.max(rec.medal, medal),
+      best = Math.max(rec.best, s.score),
+      due = coinsFor(rec.paid, top, ch.coins || 6);
+    rec.t.challenges[rec.id] = { v: 2, done: rec.done || won, best, medal: top, paid: Math.max(rec.paid, top), at: Date.now() }; // prettier-ignore
 
     const snap = partialSnapshot(this, s);
     const rewards = rewardChallengeBalls(this, s, {
@@ -1742,23 +1703,15 @@ export const AdventureModes = {
       progressFrac: snap.frac,
     });
     this.advModeCleanup();
-
-    let paid = '';
-    if (won) {
-      paid = this.pay(ch.coins || 6);
-      celebrateWin(this);
-    } else {
-      Snd.sfx.bail();
-    }
+    const paid = due ? this.pay(due) || `+${due} coins` : '';
+    if (won) celebrateWin(this);
+    else Snd.sfx.bail();
     this.persist();
     this.advRefreshWorld?.();
-
-    const bondText = formatBondSummary(rewards);
-    const reward = won
-      ? `<p><b>${esc(paid || `+${ch.coins || 6} coins`)}</b>${bondText ? ` · <b>${esc(bondText)}</b>` : ''}</p>`
-      : `<p>Caught ${cleared} of ${s.rounds}.${bondText ? ` <b>${esc(bondText)}</b>.` : ''}</p>`;
+    const more = [paid, formatBondSummary(rewards)].filter(Boolean).join(' · '),
+      title = medal > 3 ? `As good as ${esc(s.challenger)}!` : won ? `${MEDALS[medal - 1]}!` : 'Out of strikes';
     this.openSheet(
-      `<div><h2>${won ? `${esc(s.title)} cleared!` : 'Gauntlet over'}</h2>${reward}<div class="row"><button class="hot" data-a="again" autofocus>Rematch</button><button data-a="close">Continue</button></div></div>`,
+      `<div><h2>${title}</h2><p><b>${s.score}</b> points · caught ${cleared} of ${s.rounds}</p><p>${medalRow([`all ${s.rounds}`, s.medals[1], s.medals[2], 'every one the hard way, none dropped'], top, s.challenger)}</p>${more ? `<p><b>${esc(more)}</b></p>` : ''}<div class="row"><button class="hot" data-a="again" autofocus>Again</button><button data-a="close">Done</button></div></div>`,
       { again: () => this.startCatchGauntlet(ch) },
     );
   },
@@ -1984,7 +1937,7 @@ export const AdventureModes = {
   // --------------------------------------------------------------------------
   // Shot Result Hook (called at end of catching.js:result)
   // --------------------------------------------------------------------------
-  advModeResult(k, ok, why, did, r) {
+  advModeResult(k, ok, why, did, r, hits_ = []) {
     const s = this._adv;
     if (!s) return;
     if (k === this.you && k.data && !k.data.house && !(s.kind === 'catch' && s.phase === 'handoff')) {
@@ -2003,81 +1956,8 @@ export const AdventureModes = {
     const hasTarget = hits.length > 0 || !!did?.into;
     const style = Number.isFinite(r) ? r : risk(did || newCall(), this.phys.surf);
 
-    // ---- Tape Jam ----
-    if (s.kind === 'jam' && k === this.you) {
-      const called = !!k.call || !!k.judge?.call?.hits?.length || !!k.judge?.call?.into;
-      if (!ok || !hasTarget) {
-        if (called || !ok) {
-          s.streak = 0;
-          s.ticker = { text: 'Bail · streak reset', t: 2.0 };
-        }
-        return;
-      }
-      s.streak++;
-      s.landed++;
-      const liveRisk = clamp(k.danger || 0, 0, 10);
-      const base = (style + liveRisk * 0.5) * 10;
-      const calledMul = called ? 1.5 : 1.0;
-      const relMul = k.rel === 'pure' ? 1.2 : 1.0;
-      const gradeMul = k.grade === 2 ? 1.25 : 1.0;
-      const tags = [];
-      if (called) tags.push('Called ×1.5');
-      if (k.rel === 'pure') tags.push('Pure ×1.2');
-      if (k.grade === 2) tags.push('Perfect ×1.25');
-      if (liveRisk >= 2) tags.push(`Risk +${(liveRisk * 0.5).toFixed(1)}`);
-
-      let flairMul = 1.0;
-      const pinpoint = hits.some((h) => h.includes('.'));
-      if (pinpoint) {
-        flairMul += 0.25;
-        tags.push('Pinpoint +25%');
-      }
-      const noFloor = !k.judge?.events?.some((e) => e.v > 0.5 && FLOOR(e.s));
-      if (did?.air || (k.st === 'hand' && hasTarget && noFloor)) {
-        flairMul += 0.15;
-        tags.push('Air +15%');
-      }
-      if (did?.jump || k.did?.jump) {
-        flairMul += 0.15;
-        tags.push('Jump +15%');
-      }
-      if (s.parkourThisThrow) {
-        flairMul += 0.15;
-        tags.push('Parkour +15%');
-      }
-      if (s.abilityThisThrow) {
-        flairMul += 0.2;
-        tags.push('Trick +20%');
-      }
-
-      const streakMul = 1 + 0.25 * Math.min(s.streak - 1, 8);
-      if (s.streak > 1) tags.push(`Streak ×${streakMul.toFixed(2)}`);
-
-      const key = [...hits, did?.into ? `into:${did.into}` : ''].filter(Boolean).join('>');
-      const uses = s.seenKeys.get(key) || 0;
-      s.seenKeys.set(key, uses + 1);
-      const decay = DECAY[Math.min(uses, DECAY.length - 1)];
-      if (decay < 1) tags.push(`Repeat ${Math.round(decay * 100)}%`);
-
-      for (const h of [...hits, did?.into].filter(Boolean)) {
-        if (!FLOOR(parent(h))) s.spots.add(h);
-      }
-
-      const pts = Math.max(5, Math.round(base * calledMul * relMul * gradeMul * flairMul * streakMul * decay));
-      s.score += pts;
-      const name = this.shotName ? this.shotName(did) : brief(sentence(did, this.phys.surf));
-      s.ticker = {
-        text: `${name || 'Shot'} · +${pts} pts${tags.length ? ` (${tags.slice(0, 4).join(' · ')})` : ''}`,
-        t: 2.8,
-      };
-
-      if (!s.beatTarget && s.score >= s.target) {
-        s.beatTarget = true;
-        Snd.sfx.pure();
-        this.ui.stamp('Target beat!', 'Keep pushing for a high score', 'yes', 1.8);
-      }
-      return;
-    }
+    // ---- the games for points ----
+    if (POINTS.has(s.kind)) return void (k === this.you && this.pointsResult(s, k, ok, hits_, did));
 
     // ---- Catch Gauntlet ----
     if (s.kind === 'catch' && k === this.you) {
@@ -2196,6 +2076,7 @@ export const AdventureModes = {
   advModeCancel(silent = false) {
     const s = this._adv;
     if (!s) return false;
+    if (!silent && POINTS.has(s.kind) && s.score > 0) return this.pointsOver(s), true; // you keep what you have
     const title = s.title;
     const snap = partialSnapshot(this, s);
     const rewards =
@@ -2216,6 +2097,7 @@ export const AdventureModes = {
     const s = this._adv;
     if (!s) return;
     this._adv = null;
+    s.chalk?.();
     removeHud();
     this.editing = false;
     this.call = this.you.call = null;

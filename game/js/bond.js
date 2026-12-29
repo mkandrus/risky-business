@@ -64,10 +64,11 @@ export function freshness(st, key) {
   st.recent = [...st.recent, key].slice(-12);
   return 1 / (1 + 0.6 * n);
 }
-/** what one throw is worth. Danger is risk, style makes you familiar, and a brave miss still counts */
+/** what one throw is worth. Danger is risk, style makes you familiar, and a brave miss still counts. Most throws are not dangerous at all
+ *  (danger.js), so every catch brings the two of you a little closer by itself */
 export const worth = ({ style = 0, danger = 0, called = false, ok = true, fresh = 1 }) =>
   ok
-    ? { risk: 0.5 * danger * fresh, known: (called ? 0.4 : 0.16) * style * fresh }
+    ? { risk: 0.5 * danger * fresh, known: ((called ? 0.4 : 0.16) * style + 0.6) * fresh }
     : { risk: danger >= 3 ? 0.25 * danger * fresh : 0, known: 0 };
 /** familiarity from simply being around: a bounce, one of a walking pattern (tap standing still, step on the move; less as the day goes on), a minute in your hand, another day, another country */
 export const EVERYDAY = { bounce: 0.12, tap: 0.05, step: 0.13, throwMost: 1, minute: 0.5, day: 3, country: 6 };

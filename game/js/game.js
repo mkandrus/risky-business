@@ -58,6 +58,7 @@ import { rulesOf } from './modes.js';
 import { within } from './fares.js';
 import { Terminal } from './transit/terminal.js';
 import { AdventureModes } from './adventure/modes.js';
+import { Points } from './adventure/points.js';
 import { AdventureSecrets } from './adventure/secrets.js';
 import { AdventureUI } from './adventure/ui.js';
 import { AdventureMarkers } from './adventure/markers.js';
@@ -389,7 +390,7 @@ export class Game {
     k.catchCd = 0;
     k.sacT = 0;
     k.did = { back, spin: false, jump: false };
-    k.judge = new Judge(k.call || newCall());
+    k.judge = new Judge(k.call || newCall(), this.twiceKills);
     if (!this.net) {
       this.riskThrow(k);
       this.howThrown(k);
@@ -418,6 +419,7 @@ export class Game {
     k.offT = back ? 0.13 : 0.085;
     k.ball.position.copy(k.a.hand);
     Snd.sfx.throw(clamp(Math.hypot(k.sim.vx, k.sim.vy, k.sim.vz) / 17));
+    if (!this.net) this.advModeThrown?.(k);
     if (k === this.me) {
       this.rec.length = 0;
       this.recK = k;
@@ -425,6 +427,10 @@ export class Game {
       this.rec.length = 0;
       this.recK = k;
     }
+  }
+  /** bouncing twice on the ground in a row ends the line, unless it was called: in every challenge for points */
+  get twiceKills() {
+    return !!this._adv && this._adv.kind !== 'boss';
   }
   /** how far something is from your ears, and on which side: [metres, -1 left .. 1 right] */
   earshot(p) {
@@ -786,6 +792,7 @@ export class Game {
     if (this.mode !== 'play' || this.cine) return;
     if (!this.editing && (F.party?.press(c) || this.gatePress(c))) return;
     if (this.net?.press(c)) return;
+    if (this.advPress?.(c)) return;
     if (c === 'KeyE') {
       const R = this.rules;
       if ((R.story && this.relicUse()) || (R.search && (this.netCan() || this.drainUse()))) return;
@@ -811,6 +818,8 @@ export class Game {
         if (q.sac) q.air = q.jump = false;
       }
       if (c === 'Digit6' && m) q.free = !q.free;
+      // online the rules don't know it yet (net/clean.js drops it)
+      if (c === 'Digit7' && !this.net) q.exact = !q.exact;
       if (c === 'Backspace' || c === 'Mouse2') {
         if (q.into) q.into = null;
         else q.hits.pop();
@@ -1095,6 +1104,6 @@ export class Game {
 for (const o of [
   ...[Catching, Machine, Match, Lending, Camera, Hud, Loop, Luck, Scouts, Players, Tapes],
   ...[Story, Bouncing, Relics, Search, Marks, NetTool, Drains, Traffic, Passport, Transit, Stranger, Gates],
-  ...[AdventureModes, AdventureSecrets, AdventureUI],
+  ...[AdventureModes, Points, AdventureSecrets, AdventureUI],
 ])
   Object.defineProperties(Game.prototype, Object.getOwnPropertyDescriptors(o));

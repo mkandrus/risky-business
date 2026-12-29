@@ -490,7 +490,7 @@ export class UI {
       }
       return;
     }
-    const k = JSON.stringify([c.hits, c.into, c.back, c.spin, c.air, c.jump, c.sac, c.free, o, this.device]);
+    const k = JSON.stringify([c.hits, c.into, c.back, c.spin, c.air, c.jump, c.sac, c.free, c.exact, o, this.device]);
     if (k === this.ck) return;
     this.ck = k;
     const empty = !c.hits.length && !c.into && !c.back && !c.spin && !c.air && !c.jump && !c.sac,
@@ -506,7 +506,7 @@ export class UI {
       // data-c: on a touch screen each of these is also its button (touch.js)
       key = (n, on, t) =>
         `<span class="${on ? 'yes' : ''}" data-c="Digit${n}"><kbd>${n}</kbd>${on ? '✓ ' : ''}${t}</span>`;
-    const html = `<p>${o.who ? `<em>${esc(o.who)}</em> ` : ''}${esc(s.charAt(0).toUpperCase() + s.slice(1))}${empty ? '' : ` <span class="risk">${riskWord(r)}</span>`}</p>${o.edit ? `<div class="keys"><span class="add" data-c="Act"><kbd>Space</kbd>Add</span>${key(1, c.back, 'Behind the back')}${key(2, c.spin, 'Spin')}${key(3, c.air, 'Air catch')}${key(4, c.jump, 'Jump catch')}${key(5, c.sac, 'No catch')}${o.match ? key(6, c.free, 'Just me') : ''}<span data-c="KeyX"><kbd>X</kbd>Exact part</span><span class="twist" data-c="Twist">Twists</span><span class="undo" data-c="Backspace"><kbd>⌫</kbd>Undo</span><span class="go" data-c="KeyC"><kbd>C</kbd>Done</span></div>` : ''}`;
+    const html = `<p>${o.who ? `<em>${esc(o.who)}</em> ` : ''}${esc(s.charAt(0).toUpperCase() + s.slice(1))}${empty ? '' : ` <span class="risk">${riskWord(r)}</span>`}</p>${o.edit ? `<div class="keys"><span class="add" data-c="Act"><kbd>Space</kbd>Add</span>${key(1, c.back, 'Behind the back')}${key(2, c.spin, 'Spin')}${key(3, c.air, 'Air catch')}${key(4, c.jump, 'Jump catch')}${key(5, c.sac, 'No catch')}${o.match ? key(6, c.free, 'Just me') : ''}${o.exact ? key(7, c.exact, 'Exactly') : ''}<span data-c="KeyX"><kbd>X</kbd>Exact part</span><span class="twist" data-c="Twist">Twists</span><span class="undo" data-c="Backspace"><kbd>⌫</kbd>Undo</span><span class="go" data-c="KeyC"><kbd>C</kbd>Done</span></div>` : ''}`;
     e.innerHTML = this.ink(html, true);
   }
   labels(l) {

@@ -549,7 +549,7 @@ export class Locals {
         col.push({ t: 'cyl', s, p: s + '.hat', c: [0, (d.sits ? 1.33 : 1.75) * S, 0.02], r: 0.12, h: 0.05 });
       }
       /* they stand where they stand, so a shot that is tried ahead finds them there too. One object, reused: this is asked thousands of times a frame */
-      const at = { x: p.pos.x, y: p.pos.y, z: p.pos.z, yaw: p.yaw, vx: 0, vy: 0, vz: 0 };
+      const at = { x: p.pos.x, y: p.pos.y, z: p.pos.z, yaw: p.yaw, vx: 0, vy: 0, vz: 0, crew: true };
       g.phys.addMover({
         id: s,
         crew: true,

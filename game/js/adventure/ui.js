@@ -15,10 +15,12 @@ import { dreamOf } from '../secrets.js';
 import { isRelic } from '../story.js';
 import { T } from '../tuning.js';
 import * as Snd from '../audio.js';
+import { GAMES, medalRow, record } from './points.js';
+import { boxOf } from './medals.js';
 import { ROSTER, rosterFor, townState, townProgress, bossReady, isDone, BOSS_OBJECTIVES } from './roster.js';
 
 const MODE_META = {
-  jam: ['Tape Jam', 'Score trick points before the clock runs out'],
+  jam: ['Points', 'What a throw pays depends on how hard it really is'],
   catch: ['Catch Gauntlet', 'Toss your ball over and catch every escalating return'],
   top: ['Top Shot', 'Set the best call, then copy from the X'],
   dare: ['Dare Contract', 'Nail the street calls without running out of lives'],
@@ -720,6 +722,7 @@ export const AdventureUI = {
           : `<p class="adv-subnote">Grab a ball from the machine first.</p>`
         : '';
 
+    if (ch.mode === 'jam') return this.openPointsCard(ch, done);
     const html = `<div class="adv-brief">
       <div class="adv-brief-top">
         <span class="adv-mode-pill m-${ch.mode}">${esc(modeName)}</span>
@@ -739,6 +742,30 @@ export const AdventureUI = {
     this.openSheet(html, {
       go: () => this.startAdventureChallenge(ch),
     });
+  },
+
+  /** whoever hosts the points offers three games */
+  openPointsCard(ch, done) {
+    const kinds = Object.keys(GAMES).filter((k) => k !== 'box' || boxOf(this.place.name, this.placeId));
+    this.openSheet(
+      `<div class="adv-brief">
+      <div class="adv-brief-top">
+        <span class="adv-mode-pill m-jam">Points</span>
+        ${done ? '<span class="adv-done-tag">Completed</span>' : `<span class="money">${coin()}${ch.coins}</span>`}
+      </div>
+      <h2>${esc(ch.title)}</h2>
+      <p class="adv-quote">“${esc(ch.line)}” <span>— ${esc(ch.name)}</span></p>
+      <div class="adv-games">${kinds
+        .map((k, i) => {
+          const r = record(this, ch, k);
+          return `<button data-a="${k}"${i ? '' : ' autofocus'}><b>${GAMES[k].name}</b><span>${GAMES[k].says}</span>${medalRow(r.list, r.medal, ch.name)}</button>`;
+        })
+        .join('')}</div>
+      <p class="adv-subnote">Hard throws pay more than easy ones. Call your shot first and it pays three times as much. Any medal is enough for ${esc(ch.name)}.</p>
+      <div class="row"><button data-a="close">Not now</button></div>
+    </div>`,
+      Object.fromEntries(kinds.map((k) => [k, () => this.startAdventureChallenge(ch, k)])),
+    );
   },
 
   openBossCard(boss) {

@@ -9,6 +9,7 @@ import { counts, covers, parent, spots } from './parts.js';
 const FLOORS = new Set(['ground', 'road', 'steps', 'quay', 'roofs',
   'floor', 'carpet', 'planks', 'slate', 'tiles', 'deckfloor']); // prettier-ignore
 export const FLOOR = (s) => FLOORS.has(s);
+const CREW = new Set(['juno', 'teo', 'you']);
 export const FLAIR = {
   back: { t: 'behind your back', r: 2.5 },
   spin: { t: 'spin all the way around', r: 1.5 },
@@ -36,11 +37,12 @@ export function sentence(c, surf, me = 'I') {
           : c.jump
             ? 'and jump to catch it'
             : 'and catch it';
-  return !p.length ? end.replace(/^and /, '') : p.length === 1 ? p[0] + ' ' + end : p.join(', ') + ', ' + end;
+  const said = !p.length ? end.replace(/^and /, '') : p.length === 1 ? p[0] + ' ' + end : p.join(', ') + ', ' + end;
+  return c.exact ? said + ', and nothing else' : said;
 }
 export const same = (a, b) =>
-  JSON.stringify([a.hits, !!a.back, !!a.spin, !!a.air, !!a.jump, a.into || null, !!a.sac]) ===
-  JSON.stringify([b.hits, !!b.back, !!b.spin, !!b.air, !!b.jump, b.into || null, !!b.sac]);
+  JSON.stringify([a.hits, !!a.back, !!a.spin, !!a.air, !!a.jump, a.into || null, !!a.sac, !!a.exact]) ===
+  JSON.stringify([b.hits, !!b.back, !!b.spin, !!b.air, !!b.jump, b.into || null, !!b.sac, !!b.exact]);
 /** how hard and how pretty a shot is: its style. How likely it is to lose you the ball is danger.js */
 export function risk(c, surf) {
   let r = 1,
@@ -62,7 +64,9 @@ export function risk(c, surf) {
 }
 export const riskWord = (r) =>
   r < 3 ? 'Easy' : r < 5 ? 'Cheeky' : r < 8 ? 'Stylish' : r < 12 ? 'Very stylish' : 'Ridiculous';
-/** Watches one throw. feed() contacts, then ask for .state. strict: twice on the ground in a row is the end of it, unless that was called */
+/** Watches one throw. feed() contacts, then ask for .state. strict: twice on the ground in a row is the end of it, unless that was called.
+ *  A call that says `exact` is over at the first bounce nobody called. Otherwise those are only counted (extra); the last one, off the ground
+ *  on its way into your hand, is free */
 export class Judge {
   constructor(call, strict = false) {
     this.call = call;
@@ -73,6 +77,8 @@ export class Judge {
     this.fail = null;
     this.t0 = null;
     this.last = null;
+    this.extra = 0;
+    this.home = false;
     this.nears = []; /* bounces off the right thing but the wrong part of it */
   }
   feed(e) {
@@ -92,6 +98,7 @@ export class Judge {
       this.ground = this.strict && FLOOR(e.s) ? 1 : 0;
       return 'hit';
     }
+    if (c.hits.length || c.into) this.stray(e);
     if (FLOOR(e.s)) {
       this.ground++;
       if (this.strict && this.ground > 1 && !(c.sac && this.ready)) this.fail = this.fail || 'dead';
@@ -106,6 +113,14 @@ export class Judge {
       return 'near';
     }
     return 'extra';
+  }
+  /** a bounce that was not called. People and dogs walk into it by themselves, so they don't count */
+  stray(e) {
+    const c = this.call;
+    if (e.m?.crew || CREW.has(e.s)) return;
+    if (c.exact) this.fail = this.fail || 'extra';
+    if (!c.exact && !c.into && !this.home && this.ready && FLOOR(e.s)) this.home = true;
+    else this.extra++;
   }
   get ready() {
     return this.i >= this.call.hits.length;

@@ -17,7 +17,7 @@ export function lands(o, call, power) {
 const PIECE = 24;
 export function* landing(o, call, power) {
   const { phys, place, who: p } = o,
-    j = new Judge(call),
+    j = new Judge(call, o.twice),
     b = throwAt(phys, o.ball, o.hand, o.aim, power, o.lob, o.t);
   let ok = false,
     from = 0;

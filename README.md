@@ -67,6 +67,8 @@ Pick who you are: sixteen people, or one you make yourself. Each has their own s
 - **Other towns are earned.** You begin in Valparaíso. Under Places you pay for the way to a new town, once: Bangkok 20 coins, Perugia 35, the snow house 50. Freeplay and online have everything open
 - **Freeplay.** Also on the main menu: pick a place, a character and a ball, one of the family's or a copy of your own, and throw. Nothing gets lost. B, or E at the ball machine, picks another ball. Main menu, in the scrotum (J), takes you back to your own story
 - **Every ball has a passport.** Where it has bounced, your riskiest shots, close calls and a photo of you two.
+- **Games for points.** In Adventure somebody in every town hosts three: Jam (a minute, everything adds up), Best Shot (five throws, the best one counts) and The Box (eight throws from a chalk box). A throw pays for how hard it really was, a called one three times as much, and a target less each time you use it
+- **Exactly.** While calling, 7 promises that the ball touches nothing else. It pays more in the games for points, and nothing at all after one extra bounce
 - **Be exact.** While calling, point at the bulb, a window sill or the cat's eye to call just that. X switches to the whole thing. Smaller pays more, and hitting the cheek doesn't count
 - **Loss is real.** A ball that goes into the water has a few seconds. After that it's gone.
 - **Luck grows with love.** The closer you are to a ball, the more often the world gives it back: a bird, a fisherman, a driver, or a puddle in an alley days later. Odds are at the top of `game/js/luck.js`

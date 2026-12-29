@@ -101,6 +101,7 @@ export const Loop = {
       aim: q.p,
       lob: call ? !!call.back : this.lob || this.back,
       t: this.phys.now + 0.06,
+      twice: this.twiceKills,
     };
   },
   /** does this notch of the meter work? Small parts are only green if all of the notch does, not just its middle */
@@ -342,7 +343,7 @@ export const Loop = {
   },
   startRun() {
     const k = this.me;
-    if (!k.data || this.match || this.sneak || k.st !== 'hand') return;
+    if (!k.data || this.match || this.sneak || this._adv || k.st !== 'hand') return;
     this.streak = 0;
     Snd.heat(0);
     this.run = { score: 0, lives: 3, n: 0 };

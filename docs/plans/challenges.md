@@ -1,6 +1,6 @@
 # Plan: the challenge games
 
-Written 28 December 2026. Design only. It answers the owner's notes after they cleared the first jam with 2326 points against a target of 420. The numbers come from `assets-src/score-lab.mjs`: `node assets-src/score-lab.mjs wedding`.
+Written 28 December 2026. **Built the same day: steps 1 to 5** (the score, risk, "Exactly", Jam, Best Shot, The Box, the catch gauntlet). Not built: steps 6 to 8 (Dares, Top Shot, RISKY points and rooms still use the old numbers). It answers the owner's notes after they cleared the first jam with 2326 points against a target of 420. The numbers come from `assets-src/score-lab.mjs`: `node assets-src/score-lab.mjs wedding`.
 
 ## 1. What this game is like to play
 
@@ -129,13 +129,13 @@ The person who hosts the jam now offers three games: Jam, Best Shot and The Box.
 ### Jam: use up the town in a minute
 You have 60 seconds and as many throws as you can make, and all points add up. Targets wear out, so you have to move and look. Calling pauses the clock for up to four seconds, as now. After the buzzer you get **one last throw for double**: you have 12 seconds to let go, and you may first run anywhere you like.
 - **Decision:** a quick easy target now, or a harder one that is still new. At the end: where, and how risky, is the last throw?
-- **The ball:** you play the whole jam with one ball. If it is lost for good, the jam ends and you keep your points. Today you can go on with another
+- **The ball:** if it is lost for good, you go on with the next one. Losing balls is a normal part of this game and ends none of the challenges (the owner, 28 December)
 - **Phone:** one tap on the target calls it. **Room:** everybody plays at once, each with their own used targets
 
 ### Best Shot: one throw counts
 You have five throws and no clock. Only the highest counts, and nothing you did before lowers a throw: no repeats and no penalty for misses. You can stop at any time and keep what you have.
 - **Decision:** is the best so far good enough, or do you put the ball at risk again for more?
-- **The ball:** losing it ends the game, but your best throw stands. Risk points matter most here
+- **The ball:** losing one costs that throw. Risk points matter most here
 - **Medals** are the same in every town: 40, 100, 160, 200. The simulated players did almost equally well everywhere
 - **Room:** five throws each, all at once. This is the first half of Top Shot with nobody copying, so it shares that code
 
@@ -173,7 +173,9 @@ Bronze is what a beginner reaches in one run out of five. Silver is the regular'
 
 **The players are believable:** under today's rules on the patio, the regular scores 1519 in the middle and 2124 or more in one run out of five. The owner's 2326 is a very good run of that player. A regular player beats today's target more than three times over.
 
-**Jam**, without Risk and Skill points, so these have to be measured again once those are in:
+The numbers the game uses are in `game/js/adventure/medals.js`, written from `score-lab.mjs` with Skill points included. Bronze is now the beginner's middle score. The tables below are the first estimate.
+
+**Jam**:
 
 | Town | Today's target | Bronze | Silver | Gold | The host |
 |---|---|---|---|---|---|
@@ -216,12 +218,12 @@ Each step ends in something the family can play.
 
 **A trap in the code:** `meet()` in `shots.js` rebuilds the judge as a plain `Judge`. A subclass silently loses its rules, so strictness has to be a field of `Judge`.
 
-## 8. Questions for the owner
+## 8. What the owner decided
 
-1. **Should losing the ball end a Jam?** Recommended: yes, and you keep the points. It makes the choice of ball matter
-2. **May "Exactly" pay nothing after a single extra bounce?** Recommended: yes. Nobody has to choose it
-3. **Is it all right that most throws in most places now say nothing about risk?** Recommended: yes. It makes the rare warning believable. A ball's dream then takes a more deliberate dare
-4. **Should bronze count as clearing a challenge and open the boss?** Recommended: yes, so that children get everywhere.
+1. Losing a ball does not end a Jam, or any other challenge: it is meant to be a frequent fact of life in this game
+2. "Exactly" pays nothing after one extra bounce
+3. Most throws say nothing about risk. A ball's dream then takes a more deliberate dare
+4. Bronze clears a challenge and counts towards the boss. Any of the three games for points will do
 
 ## 9. Where the ideas come from
 

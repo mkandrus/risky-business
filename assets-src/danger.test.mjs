@@ -1,78 +1,64 @@
-// Does risk mean what we say it means? Harder throws, height, slopes and water must all score higher than a soft toss at a quiet wall.
-//   node assets-src/danger.test.mjs          add `spots` to see every standing place in every town
+// Does risk mean what we say it means? The chance that the ball is gone if you miss it, with a reason, and nothing where nothing can happen.
+//   node assets-src/danger.test.mjs          or with names: node assets-src/danger.test.mjs orem,malibu
 import assert from 'node:assert';
 import { town } from './mapfile.mjs';
 const { launch } = await import('../game/js/shots.js');
-const { Danger, Spot, dangerOf, dangerWord, imagine } = await import('../game/js/danger.js');
+const { Danger, dangerOf, dangerWord, dangerStep, causeName } = await import('../game/js/danger.js');
 const ball = { r: 0.033, e: 0.88, ex: 0.6 };
-const quiet = { lost: false, drop: 0, away: 3 },
-  n = (o, k = 10) => Array.from({ length: k }, () => ({ ...quiet, ...o }));
-assert(dangerOf(n({}), 5) < 1.5);
-assert(dangerOf(n({}), 15) > dangerOf(n({}), 5), 'a harder throw is riskier');
-assert(dangerOf(n({ drop: 6 }), 8) > dangerOf(n({}), 8), 'height is riskier');
-assert(dangerOf(n({}), 8, 0, 0.5) > dangerOf(n({}), 8) + 1, 'an aim that goes wrong at half the strengths is riskier');
-assert(dangerOf(n({ away: 25 }), 8) > dangerOf(n({}), 8), 'a long roll is riskier');
-assert(
-  dangerOf([...n({ lost: true }, 2), ...n({}, 8)], 8) > dangerOf(n({}), 8) + 2,
-  'two in ten into the water matters most',
-);
-assert(dangerOf(n({ lost: true, drop: 20, away: 40 }), 17) <= 10);
-assert(dangerOf(n({}), 5, 0.4) > dangerOf(n({}), 5) + 1, 'the same throw is riskier from beside the water');
+assert.equal(dangerOf(0), 0);
+assert.equal(dangerOf(1), 10);
+for (const [p, w] of [
+  [0.03, 'Safe'],
+  [0.1, 'A bit risky'],
+  [0.25, 'Risky'],
+  [0.5, 'Very risky'],
+  [0.8, 'Risky business'],
+])
+  assert.equal(dangerWord(dangerOf(p)), w);
+for (let p = 0; p < 1; p += 0.01) assert(dangerOf(p + 0.01) >= dangerOf(p), 'more lost balls, more risk');
+
+/** the risk of throws in every direction from every spot of a town */
+const only = process.argv[2],
+  names = only ? only.split(',') : ['snowhouse', 'wedding', 'valparaiso', 'bangkok', 'perugia'];
 let ms = 0,
   sims = 0;
-for (const name of ['valparaiso', 'bangkok', 'perugia']) {
+for (const name of names) {
   const { phys, cf } = await town(name),
-    all = [];
+    words = {},
+    why = {};
+  let lost = 0,
+    top = 0;
   for (const [x, z, f = 0] of [...cf.spots, ...(cf.posts || [])]) {
     const y = phys.ground(x, f + 1.5, z);
     globalThis.game = { me: { a: { pos: { x, y, z } } } };
-    const row = [],
-      here = new Spot(phys, cf).finish({ x, y, z }, ball);
     for (const v of [6, 14])
       for (let i = 0; i < 8; i++) {
         const a = (i * Math.PI) / 4,
           t0 = performance.now(),
-          D = new Danger(
-            phys,
-            cf,
-            launch({ x, y: y + 1.6, z }, [Math.sin(a) * 0.94, 0.34, Math.cos(a) * 0.94], v, ball, 0),
-            here,
-          );
-        const d = D.finish();
-        ms += performance.now() - t0;
+          b = launch({ x, y: y + 1.5, z }, [Math.sin(a) * 0.94, 0.34, Math.cos(a) * 0.94], v, ball, 0),
+          D = new Danger(phys, cf, b),
+          d = D.finish();
+        // (the axolotl in Mexico City only bites when it feels like it)
+        if (name !== 'mexico')
+          assert.equal(new Danger(phys, cf, b).finish(), d, 'the same throw has the same risk twice');
+        ms += (performance.now() - t0) / 2;
         sims += D.n;
-        assert(d >= 0 && d <= 10);
-        row.push(d);
-        all.push({ d, v, lost: D.list.filter((q) => q.lost).length / D.n });
+        words[dangerWord(d)] = (words[dangerWord(d)] || 0) + 1;
+        if (dangerStep(d)) {
+          assert(D.cause && causeName(D.cause, cf, phys.surf), 'a risk without a reason');
+          why[causeName(D.cause, cf, phys.surf)] = (why[causeName(D.cause, cf, phys.surf)] || 0) + 1;
+        }
+        lost += D.list.filter(Boolean).length / D.n;
+        top = Math.max(top, d);
       }
-    if (process.argv.includes('spots'))
-      console.log(
-        name,
-        x,
-        y.toFixed(1),
-        z,
-        `| spot ${here.toFixed(2)} | soft`,
-        row.slice(0, 8).join(' '),
-        '| hard',
-        row.slice(8).join(' '),
-      );
   }
-  const words = {},
-    mean = (l) => l.reduce((a, q) => a + q.d, 0) / l.length;
-  for (const q of all) words[dangerWord(q.d)] = (words[dangerWord(q.d)] || 0) + 1;
-  const soft = mean(all.filter((q) => q.v === 6)),
-    hard = mean(all.filter((q) => q.v === 14));
-  console.log(
-    name,
-    'soft',
-    soft.toFixed(1),
-    'hard',
-    hard.toFixed(1),
-    'lost',
-    ((all.reduce((a, q) => a + q.lost, 0) / all.length) * 100).toFixed(0) + '%',
-    words,
-  );
-  assert(hard > soft + 0.5, name + ': throwing harder must be riskier');
+  console.log(name, words, why, 'most', top);
+  const all = Object.values(words).reduce((a, b) => a + b);
+  // the only thing in the snowy yard that keeps a ball
+  if (name === 'snowhouse') assert(words.Safe > 0.95 * all && Object.keys(why).join() === 'the window well');
+  if (name === 'wedding') assert(words.Safe > 0.7 * all, 'the garden is mostly safe');
+  if (['valparaiso', 'bangkok', 'malibu'].includes(name))
+    assert(top >= 5, `${name}: nowhere to dare something very risky`);
 }
 console.log((ms / sims).toFixed(2), 'ms for one imagined throw');
 

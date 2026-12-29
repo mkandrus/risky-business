@@ -476,4 +476,11 @@ Characters: the room page has "Change character" while everybody plays (`Table.c
 **Next.** Read the panel from the phone. If the drawing is the limit: fewer shadow triangles (leaves), then a 9-tap shadow filter. If the program is: a time budget for the searches (`scan`, scouts, kids, risk). Loading: `slim()` in the Blender towns (0.25 s), plants and pieces of the built town.
 
 
-**The challenge games, planned (28 December).** The owner cleared the first jam with 2326 of 420. Why, a new shared score, repeats, risk, Best Shot, The Box, the catch gauntlet, medals and the build order are in `docs/plans/challenges.md`; its numbers come from `assets-src/score-lab.mjs`. Nothing of it is built yet. Fixed on the way: the car sign on a throw appeared for almost every throw in the garden (`takes` in `tires.js`).
+**The challenge games (28 December).** Why and how: `docs/plans/challenges.md`; steps 1 to 5 of its build order are done, 6 to 8 are not.
+- `game/js/score.js`: what a throw is worth. It repeats the real throw 24 times with fixed small errors; the share that fails is Hard. `Judge` in `shots.js` counts extra bounces, and `call.exact` ("Exactly", key 7) ends the line at the first one. Offline only: `net/clean.js` drops it, PROTO is unchanged
+- `game/js/adventure/points.js`: Jam, Best Shot, The Box, all offered by whoever hosted the jam. Medals and box places in `adventure/medals.js`, written from `node assets-src/score-lab.mjs <town>`
+- Catch gauntlet: before each throw you choose how to catch it; in the last round also a throw that can lose the ball. A lost ball costs a strike and the next one goes on
+- `danger.js`: risk is now the chance that the ball is gone if you miss it and run after it, with the cause in words. Because most throws are safe now, every catch adds a little familiarity instead (`worth` in `bond.js`)
+- Fixed on the way: the car sign on a throw appeared for almost every throw in the garden (`takes` in `tires.js`), and on phones the bar of a challenge covered the buttons for calling
+
+Checked: `score`, `danger` and the other tests; the games played by script in four towns and at phone size. Not checked: a person playing them, a real phone, a controller (Exactly is on ZL). Medals come from simulated players and need real scores.
