@@ -19,3 +19,10 @@ export const speed = (m) => Math.hypot(m.vx || 0, m.vz || 0);
  *  that hits it lower or from the side only pushes. e: a contact from physics.js. b: the ball */
 export const pinched = (e, b) =>
   !!e.m && !CREW.includes(e.s) && speed(e.m) > SLOW && e.n[1] < -0.6 && b.y - b.r - (e.m.y ?? -99) < 0.06;
+/** does touching this lose you the ball? Something that drives off does, and a road where tires crush. Most others only keep a ball that
+ *  comes to rest in the wrong spot (the condition, fifth in the list): ask that of the ball as the path leaves it, never of a mere bounce */
+export function takes(cf, s, b) {
+  if (s === 'road') return !!cf.ride?.crushed;
+  const r = cf.ride?.[s];
+  return !!r && (!r[4] || !!(b && Math.abs(b[r[2]]) > r[3] && r[4](b)));
+}

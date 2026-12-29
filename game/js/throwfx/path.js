@@ -3,6 +3,7 @@
 // Everything here is drawn from sim/preview.js, which runs the real throw on a copy of the ball, so it cannot be wrong. The soft
 // patch round a spot is honest too: it is as wide as two more real throws land apart, one let go a moment earlier and a hair to the
 // left, one a moment later and a hair to the right.
+import { takes } from '../tires.js';
 import { THREE } from '../render.js';
 import { preview } from '../sim/preview.js';
 import { leaveHand, swingOf } from '../sim/throw.js';
@@ -186,7 +187,7 @@ export class Path {
     if (o.b.wet || cf.danger?.(o.b)) this.dead = 'drop';
     this.deadAt = o.hits.length;
     o.hits.forEach((h, i) => {
-      if (!this.dead && (cf.ride[h.s] || h.s === 'road')) {
+      if (!this.dead && takes(cf, h.s, i === o.hits.length - 1 ? o.b : null)) {
         this.dead = 'road';
         this.deadAt = i;
       }

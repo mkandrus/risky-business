@@ -75,3 +75,16 @@ for (const name of ['valparaiso', 'bangkok', 'perugia']) {
   assert(hard > soft + 0.5, name + ': throwing harder must be riskier');
 }
 console.log((ms / sims).toFixed(2), 'ms for one imagined throw');
+
+// The car sign on the throw's path: only for what really carries a ball off. In the garden nothing does, a bounce on the lawn least of all
+{
+  const { takes } = await import('../game/js/tires.js');
+  const { cf } = await town('wedding'),
+    flying = { x: 0, y: 1, z: 0, vx: 3, vy: 2, vz: 0 };
+  for (const s of ['ground', 'road', 'car', 'boards', 'flowers']) {
+    assert(!takes(cf, s, flying), `a bounce off ${s} in the garden loses nothing`);
+    assert(!takes(cf, s, null), s);
+  }
+  const V = (await town('valparaiso')).cf;
+  assert(takes(V, 'bus', null) && takes(V, 'road', null), 'the bus drives off, and tires crush');
+}
