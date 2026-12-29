@@ -16,6 +16,7 @@ const FULL = {
   people: 95, // townspeople further away than this are not drawn
   mirror: 7, // metres a ball travels before what it mirrors is taken again
   fps: 0, // 0: as fast as the screen
+  tries: false, // finds out by itself how sharp it can be (sharp.js), instead of only shrinking when it is slow
   out: 0, // canvas pixels per CSS pixel, when the screen gets more than the scene is drawn with. 0: the same
   crisp: 0, // and how much the step from one to the other sharpens
   stagger: false, // the near shadow picture only every other frame, and the one from above every sixth, in between
@@ -35,6 +36,7 @@ const LIGHT = {
   people: 38,
   mirror: 25,
   fps: 60,
+  tries: true,
   out: 2,
   crisp: 0.3,
   stagger: true,

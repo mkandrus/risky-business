@@ -15,6 +15,7 @@ import { clearTracks } from './paint/snow.js';
 import { fsv, blurF, finalF, smoothF } from './paint/post.js';
 import { D } from './detail.js';
 import { lighten } from './lod.js';
+import { Sharp } from './sharp.js';
 export { THREE };
 const V3 = new THREE.Vector3(),
   srgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255);
@@ -173,6 +174,7 @@ export class Renderer {
     this.scene = new THREE.Scene();
     this.cam = new THREE.PerspectiveCamera(60, 1, 0.05, 1200);
     this.scale = 1;
+    this.sharpness = D.tries ? new Sharp(devicePixelRatio || 1) : null;
     this.look_ = 0;
     this.fps = 60;
     this.lens = { fov: 62, fish: 0.35 };
@@ -269,11 +271,12 @@ export class Renderer {
   size() {
     const w = innerWidth || 1280,
       h = innerHeight || 720,
-      d = Math.min(devicePixelRatio || 1, this.full ? D.close : D.dpr) * this.scale,
+      [draw, fill] = this.sharpness?.step || [D.dpr, D.out],
+      d = Math.min(devicePixelRatio || 1, this.full ? Math.max(D.close, draw) : draw) * this.scale,
       k = D.light ? 1 : this.full ? (d > 1.4 ? 1 : 1.5) : T.grade.sharp * (d > 1.4 ? 0.8 : 1);
     /* a phone: the last pass fills more of the screen's own pixels than the scene is drawn with, and sharpens on the way. It stays
        that size when the scene shrinks on a slow one */
-    const o = D.out ? Math.max(d, Math.min(devicePixelRatio || 1, this.full ? D.close : D.out)) : d,
+    const o = D.out ? Math.max(d, Math.min(devicePixelRatio || 1, this.full ? Math.max(D.close, fill) : fill)) : d,
       sw = Math.max(2, Math.round(w * d * k)),
       sh = Math.max(2, Math.round(h * d * k));
     this.r.setPixelRatio(1);
@@ -304,6 +307,7 @@ export class Renderer {
     this.skyExpo = json === 'winter' ? d.expo : 0;
     this.shadows.reach(d.reach); // `reach` in a sky: metres of shadow round the player, 60 if it says nothing
     this.shadows.attach(); // before anything is compiled: materials are built for the number of lights they meet
+    this.sharpness?.again(); // another place is another amount of work
     this.cubeAt = null;
     G.sunCol.value.setRGB(1.3, 1.22, 1.06);
     refresh(G.time.value, G.sun.value);
@@ -530,7 +534,10 @@ export class Renderer {
       r.render(this.fsScene, this.fsCam);
     }
     u.uSat.value = this.satWas;
-    if (dt > 0 && dt < 0.2 && document.visibilityState === 'visible') {
+    if (this.sharpness) {
+      if (dt > 0 && dt < 0.2 && !this.full && !this.held && document.visibilityState === 'visible')
+        this.stale = this.sharpness.tick(dt) || this.stale;
+    } else if (dt > 0 && dt < 0.2 && document.visibilityState === 'visible') {
       this.fps += (1 / dt - this.fps) * 0.04;
       this.adapt = (this.adapt || 0) + dt;
       if (this.adapt > 2.5) {

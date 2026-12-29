@@ -14,6 +14,7 @@ import { clamp, damp, lerp, smooth } from '../util.js';
 import { ink, P } from './ink.js';
 import { S, BRUSH } from './marks.js';
 import { Strip } from './path.js';
+import { MOST } from '../net/clean.js';
 const V = () => new THREE.Vector3(),
   A = V(),
   B = V(),
@@ -76,7 +77,7 @@ class Trail {
 export class Flight {
   constructor(fx) {
     this.fx = fx;
-    this.trails = Array.from({ length: 8 }, () => new Trail());
+    this.trails = Array.from({ length: MOST }, () => new Trail());
     this.b = {};
     this.j = new Judge({ hits: [] });
     this.at = -1; // the tick of the catch being pointed at, so it does not wander while you run to it
@@ -85,7 +86,7 @@ export class Flight {
     // for you: is there a catch, where, in how many seconds; and if you stay where you are, from when until when you could
     this.plan = { on: false, x: 0, y: 0, z: 0, t: 0, d: 0, v: 0, in: -1, out: -1, need: 0, dead: null };
     this.hot = false;
-    this.edge = Array.from({ length: 8 }, () => ({ on: false, x: 0, y: 0 }));
+    this.edge = Array.from({ length: MOST }, () => ({ on: false, x: 0, y: 0 }));
   }
   reset(slot) {
     const t = this.trails[slot];

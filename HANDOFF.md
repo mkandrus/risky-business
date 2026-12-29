@@ -375,6 +375,13 @@ The owner liked it, and it is now one of two looks: `perugia_stone.py` dresses t
 - **The HUD** has rows on a touch screen (end of `touch.css`): menu button, ball and hints; then the town's progress and your call; then what comes and goes. A challenge's board takes the second row. New things in the HUD: give them a row
 - **Checked** in a desktop browser at 390x664, 667x331, 844x390, 932x430 and 956x440, with room for a notch, in free play, a match and three challenges: nothing overlaps. Not on a real phone, and not in a room with others
 
+## How sharp a phone draws, and a crash with more than 8 players (28 December 2026, branch `phone-sharp`)
+- **What `speed.log` says** (about ten iPhones, 26 to 28 December): the program takes 3 to 7 ms a picture, yet many show only 40 to 55 a second, so the graphics chip is the limit. 35 times the game shrank the picture of a slow phone (down to 1.0 to 1.3 pixels on a 3x screen), and none of it helped: 47.6 pictures a second before, 44.8 after
+- **`sharp.js`** (phones only, `tries` in `detail.js`): tries a step sharper when it is fast, a step blurrier when it is slow, measures for 3 seconds, and goes back if that wasn't worth it. Up to 2x drawn on a 3x canvas; it was 1.5x on 2x at best. `node assets-src/sharp.test.mjs`
+- **The crash** (`s.air = false`, 501 times in the log): the effects had room for 8 players, rooms take 16. Whoever had number 9 or higher stopped the picture for everybody. Now `MOST` from `net/clean.js`
+- **Not faster yet.** What the graphics chip spends its time on isn't known: the Mac doesn't tell. "test drawing" in the `?speed=1` panel now also leaves out people, plants, and the paint (one flat colour). **Next:** run it on a slow iPhone, read the lines, then make that part lighter
+- **Not checked:** any real phone, and memory at the sharpest step on an iPhone 12 (it used to die of memory)
+
 ## Rules learned the hard way
 - **Wide sheets don't scroll.** `#sheet.wide` has `overflow:hidden` because the bag scrolls inside itself. Anything else opened as `wide` needs its own scrolling, or a phone cuts it off: levelling up a ball and the ball stand did (28 December, branch `phone-level-ups`, end of `adventure.css`). Checked at phone sizes in a desktop browser, not on a real phone
 - **File names and ad blockers.** The game didn't start on GitHub Pages in Crest: uBlock's badware list blocks `||github.io/*/fullscreen.js`, and one blocked module stops them all. It is `nobars.js` now (27 December, branch `fix-adblock-name`). Works on localhost but not on the website? Look for a blocked file first

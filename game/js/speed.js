@@ -2,10 +2,12 @@
 // A small panel says how long a picture takes and where the time goes. "test drawing" switches parts of the drawing off one at a time and
 // times each, and "picture" changes how sharp it is while you look. Every ten seconds, and after a test, a phone's numbers also go to the
 // computer that serves the game, which keeps them in speed.log (trace.js). There it does so without a panel, too. Only looks: nothing the game reads
+import * as THREE from 'three';
 import { D } from './detail.js';
 import { reports, send as tell } from './trace.js';
 
 const KEY = 'risky-speed';
+const flat = new THREE.MeshBasicMaterial({ color: '#8f8aa8' });
 const SHARP = [1, 1.5, 2, 2.5, 3];
 
 /** how fast this device runs a program at all, whatever the game does: about 0.15 ms on an M4 laptop, 8 when a browser may not compile */
@@ -106,6 +108,11 @@ export function speed(game, R, quiet = false) {
     const now = SHARP.indexOf(D.dpr),
       next = SHARP[(now + 1) % SHARP.length];
     D.dpr = D.close = D.least = next; // held there, so what you see is what you asked for
+    if (R.sharpness) {
+      R.held = true;
+      R.sharpness.steps = [[next, Math.max(next, D.out)]];
+      R.sharpness.at = 0;
+    }
     R.scale = 1;
     R.stale = true;
     b.textContent = `picture: ${next}x`;
@@ -150,6 +157,18 @@ export function speed(game, R, quiet = false) {
       R.rt.setSize(Math.round(w * k), Math.round(h * k));
       return () => R.rt.setSize(w, h);
     };
+    const hidden = (is) => {
+      const off = [];
+      R.scene.traverseVisible((o) => o.isMesh && is(o) && off.push(o));
+      for (const o of off) o.visible = false;
+      return () => off.forEach((o) => (o.visible = true));
+    };
+    /* the same shapes in one flat colour: what is saved is what the paint costs, what is left is the shapes */
+    const plainly = () => {
+      const was = R.scene.overrideMaterial;
+      R.scene.overrideMaterial = flat;
+      return () => (R.scene.overrideMaterial = was);
+    };
     const parts = [
       ['everything', null],
       [
@@ -167,6 +186,12 @@ export function speed(game, R, quiet = false) {
       ['no glow', () => without((s) => s === R.fsScene && R.quad.material === R.blur)],
       ['no last pass', () => without((s) => s === R.fsScene && R.quad.material === R.fin)],
       ['no town or people', () => without((s) => s === R.scene)],
+      ['no people', () => hidden((o) => o.isSkinnedMesh)],
+      [
+        'no plants',
+        () => hidden((o) => /bough|lea[fv]|flower|grass|twig|petal|bush/i.test(`${o.name} ${o.material?.name}`)),
+      ],
+      ['plain paint', () => plainly()],
       ['half as sharp', () => resize(0.5)],
     ];
     const took = parts.map(() => []),
@@ -240,7 +265,7 @@ export function speed(game, R, quiet = false) {
     text.textContent =
       `${(frames / secs).toFixed(0)} pictures a second, slowest ${slow.toFixed(0)} ms\n` +
       `program ${js.toFixed(1)} ms: game ${ms('game')} (sim ${ms('sim')}, green ${ms('green')}, story ${ms('story')}, kids ${ms('kids')}, rays ${ms('rays')}), drawing ${ms('draw')}\n` +
-      `scene ${R.rt.width}x${R.rt.height} (${sharpness(R.rt.width)}x), shown ${R.W}x${R.H} (${sharpness(R.W)}x) on a ${devicePixelRatio}x screen, shrunk to ${R.scale.toFixed(2)}, ${D.light ? 'light' : 'full'}\n` +
+      `scene ${R.rt.width}x${R.rt.height} (${sharpness(R.rt.width)}x), shown ${R.W}x${R.H} (${sharpness(R.W)}x) on a ${devicePixelRatio}x screen, ${R.sharpness ? `step ${R.sharpness.at + 1} of ${R.sharpness.steps.length}` : `shrunk to ${R.scale.toFixed(2)}`}, ${D.light ? 'light' : 'full'}\n` +
       `${info.calls} draw calls, ${(info.triangles / 1e6).toFixed(2)}M triangles, ready in ${(ready / 1000).toFixed(1)} s\n` +
       `device ${device.toFixed(2)} ms (laptop 0.15), screen asks ${(beats / secs).toFixed(0)} a second` +
       online +

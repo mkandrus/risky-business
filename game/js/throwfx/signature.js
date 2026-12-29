@@ -12,6 +12,7 @@ import { clamp, damp, lerp, smooth } from '../util.js';
 import { ink, lift, P } from './ink.js';
 import { S, BRUSH } from './marks.js';
 import { Strip } from './path.js';
+import { MOST } from '../net/clean.js';
 import { Names } from './names.js';
 import { sigsound } from '../sigsound.js';
 import { SIGS } from '../sim/signature.js';
@@ -85,7 +86,7 @@ export class Signature {
   constructor(fx) {
     this.fx = fx;
     this.names = new Names(fx);
-    this.now = Array.from({ length: 8 }, () => ({
+    this.now = Array.from({ length: MOST }, () => ({
       id: '',
       key: '',
       t: 0,

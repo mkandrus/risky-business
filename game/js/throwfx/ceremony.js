@@ -10,6 +10,7 @@ import { clamp, lerp, TAU } from '../util.js';
 import { P } from './ink.js';
 import { S } from './marks.js';
 import { TINT } from './flight.js';
+import { MOST } from '../net/clean.js';
 import { ABILITIES } from '../sim/abilities.js';
 const V = () => new THREE.Vector3(),
   A = V(),
@@ -86,7 +87,7 @@ export class Ceremony {
   constructor(fx) {
     this.fx = fx;
     this.b = {};
-    this.t = Array.from({ length: 8 }, () => ({
+    this.t = Array.from({ length: MOST }, () => ({
       tier: 0,
       n: 0,
       hits: [],
