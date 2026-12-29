@@ -475,3 +475,5 @@ Characters: the room page has "Change character" while everybody plays (`Table.c
 
 **Next.** Read the panel from the phone. If the drawing is the limit: fewer shadow triangles (leaves), then a 9-tap shadow filter. If the program is: a time budget for the searches (`scan`, scouts, kids, risk). Loading: `slim()` in the Blender towns (0.25 s), plants and pieces of the built town.
 
+
+**The challenge games, planned (28 December).** The owner cleared the first jam with 2326 of 420. Why, a new shared score, repeats, risk, Best Shot, The Box, the catch gauntlet, medals and the build order are in `docs/plans/challenges.md`; its numbers come from `assets-src/score-lab.mjs`. Nothing of it is built yet. Fixed on the way: the car sign on a throw appeared for almost every throw in the garden (`takes` in `tires.js`).
