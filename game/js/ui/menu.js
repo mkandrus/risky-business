@@ -14,7 +14,7 @@ import { POSTER } from './posters.js';
 import { PLACES, TOWNS, homeOf, inSeason, nameOf, sameAs, versionsOf } from '../places.js';
 import { personOf } from '../cast/index.js';
 import { familyBall, family } from '../balls/family.js';
-import { SLOTS, best, started } from '../saves.js';
+import { SLOTS, HEAVY, best, started, toFile, fromFile, nameFor } from '../saves.js';
 import { canConnect, remembers, status } from '../pads.js';
 /** the ball itself, in its half of the capsule. A shut capsule: nobody has turned the handle yet */
 const ballOf = (b, g) => {
@@ -138,7 +138,7 @@ function freePage(M, at = '.hot', down = null) {
   e.querySelector(at).focus({ preventScroll: true });
 }
 /** three capsules in a row. sure: the slot whose Erase was pressed once */
-function savesPage(M, sure = -1, on = M.saves.active) {
+function savesPage(M, sure = -1, on = M.saves.active, say = '') {
   const S = M.saves,
     g = M.game(),
     card = (_, i) => {
@@ -152,13 +152,13 @@ function savesPage(M, sure = -1, on = M.saves.active) {
       return `<li class="slot ${i === S.active ? 'on' : ''}"><button class="pic" data-play="${i}" aria-label="Save ${i + 1}: ${esc(b?.name || 'no ball')}">${ballOf(b, g)}</button><b class="nm slab">${esc(b?.name || 'No ball')}</b><p>${nameOf(homeOf(s))}<br>${have} ${have === 1 ? 'ball' : 'balls'}</p>${
         sure === i
           ? `<div class="sure"><button class="hot" data-gone="${i}">Erase for good</button><button data-keep="${i}">Keep</button></div>`
-          : `<button class="txt" data-erase="${i}" aria-label="Erase save ${i + 1}">Erase</button>`
+          : `<div class="keep"><button class="txt" data-copy="${i}" aria-label="Save a copy of save ${i + 1}">Save a copy</button><button class="txt" data-erase="${i}" aria-label="Erase save ${i + 1}">Erase</button></div>`
       }</li>`;
     },
     e = page(
       M,
       'three',
-      `<div><h2 class="top">Saves</h2><ol class="trio">${SLOTS.map(card).join('')}</ol>${S.waiting ? '<p class="wait">An older save is waiting. Erase one to make room.</p>' : ''}<button data-a="close">Back</button></div>`,
+      `<div><h2 class="top">Saves</h2><ol class="trio">${SLOTS.map(card).join('')}</ol>${S.waiting ? '<p class="wait">An older save is waiting. Erase one to make room.</p>' : ''}<p class="wait" role="status">${say || 'Your saves live in this browser. A copy is a file you can keep, or load on another device.'}</p><div class="row"><button data-load>Load a copy</button><button data-a="close">Back</button></div></div>`,
       () => openMenu(M, '[data-saves]'),
     ),
     on1 = (k, f) => e.querySelectorAll(`[data-${k}]`).forEach((b) => (b.onclick = () => f(+b.dataset[k])));
@@ -166,8 +166,76 @@ function savesPage(M, sure = -1, on = M.saves.active) {
   on1('erase', (i) => savesPage(M, i, i));
   on1('keep', (i) => savesPage(M, -1, i));
   on1('gone', (i) => M.erase(i));
+  on1('copy', async (i) => {
+    g.flush();
+    const s = S.slots[i],
+      how = await hand(new File([toFile(s)], nameFor(s), { type: 'application/json' }));
+    navigator.storage?.persist?.().catch(() => {}); // whoever keeps copies cares: ask the browser not to clear this away by itself
+    if (how) savesPage(M, -1, i, how === 'down' ? `Saved ${esc(nameFor(s))} to your downloads.` : 'Copy saved.');
+  });
+  e.querySelector('[data-load]').onclick = async () => {
+    const f = await chosen();
+    if (!f) return;
+    const s = f.size <= HEAVY ? fromFile(await f.text()) : null;
+    if (!s) return savesPage(M, -1, on, 'That file is not a copy of a save.');
+    loadPage(M, s);
+  };
   // the safe one has the focus: pressing twice in a hurry erases nothing
   (e.querySelector(sure >= 0 ? `[data-keep="${sure}"]` : `[data-play="${on}"]`) || e.querySelector('[data-a]')).focus({ preventScroll: true }); // prettier-ignore
+}
+/** give somebody a file. A phone asks where it should go, a computer puts it with the downloads. '' if they thought better of it */
+async function hand(file) {
+  if (thumbs() && navigator.canShare?.({ files: [file] }))
+    try {
+      await navigator.share({ files: [file] });
+      return 'shared';
+    } catch (x) {
+      if (x.name === 'AbortError') return '';
+    }
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(file);
+  a.download = file.name;
+  document.body.append(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 20000);
+  return 'down';
+}
+/** a file they pick, or null */
+const chosen = () =>
+  new Promise((ok) => {
+    const i = document.createElement('input');
+    i.type = 'file';
+    i.accept = '.json,application/json';
+    i.onchange = () => ok(i.files[0] || null);
+    i.oncancel = () => ok(null);
+    i.click();
+  });
+/** where should this copy go? What lies there now is shown, and is only replaced after a second press */
+function loadPage(M, s, sure = -1) {
+  const S = M.saves,
+    n = (q) => q.balls.filter((b) => b.state === 'pocket').length,
+    line = (q) =>
+      `${esc(best(q)?.name || 'No ball')}, ${n(q)} ${n(q) === 1 ? 'ball' : 'balls'}, ${q.coins} ${q.coins === 1 ? 'coin' : 'coins'}${q.updated ? `<br>${new Date(q.updated).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })}` : ''}`,
+    e = page(
+      M,
+      'three',
+      `<div><h2 class="top">Load a copy</h2><p>In the copy: ${line(s)}</p><ol class="trio into">${SLOTS.map((_, i) => {
+        const q = S.slots[i],
+          full = S.unread[i] || started(q);
+        return `<li class="slot"><b class="nm slab">Save ${i + 1}</b><p>${S.unread[i] ? "Can't be read" : started(q) ? line(q) : 'Empty'}</p>${S.unread[i] ? '' : `<button class="${!full || sure === i ? 'hot' : ''}" data-into="${i}">${!full ? 'Load here' : sure === i ? 'Replace for good' : 'Replace'}</button>`}</li>`;
+      }).join('')}</ol><button data-a="close">Back</button></div>`,
+      () => savesPage(M),
+    );
+  e.querySelectorAll('[data-into]').forEach(
+    (b) =>
+      (b.onclick = () => {
+        const i = +b.dataset.into;
+        if (started(S.slots[i]) && sure !== i) return loadPage(M, s, i);
+        M.take(i, s);
+      }),
+  );
+  (e.querySelector('[data-into].hot') || e.querySelector('[data-a]')).focus({ preventScroll: true });
 }
 /** an iPhone only drops the bars for a page on the Home Screen */
 function fullPage(M) {

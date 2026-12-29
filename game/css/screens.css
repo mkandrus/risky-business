@@ -255,6 +255,8 @@ button[role=switch]:focus-visible::before,.pad #sheet button[role=switch]:focus:
 .sets .vol input::-webkit-slider-thumb{-webkit-appearance:none;width:1.3rem;height:2.1rem;margin-top:-.65rem;background:var(--ink);clip-path:polygon(24% 0,100% 0,76% 100%,0 100%)}
 .sets .vol input::-moz-range-thumb{width:1.3rem;height:2.1rem;border:0;border-radius:0;background:var(--ink);clip-path:polygon(24% 0,100% 0,76% 100%,0 100%)}
 .sets .vol input:focus-visible{outline:.16rem solid var(--hot);outline-offset:.1rem}
+.slot .keep{display:grid;justify-items:center}.trio.into .slot{min-height:0}.trio.into .nm{margin-top:0}
+.trio~.wait{max-width:46ch;margin-inline:auto;text-align:center;color:var(--cream)}.trio~.row{justify-content:center}
 /* the rarity goes under the ball where there is no room beside it */
 .about .big{flex-wrap:wrap}
 /* a phone held upright: smaller buttons above, and what you read about a ball comes before the lost ones */
@@ -285,6 +287,8 @@ button[role=switch]:focus-visible::before,.pad #sheet button[role=switch]:focus:
   .tray .ballb{height:9.4rem}.tray .ballb .pod{width:6.6rem;height:6.6rem}
   .about .big{align-items:center}.about .big .pod{width:6rem;height:6rem;margin:0}
   .about h2{font-size:1.6rem;margin:.1rem 0 .3rem!important}
+  .slot{min-height:0}.slot .pod{width:7.6rem;height:7.6rem}.slot .nm{margin-top:-.7rem;font-size:1.2rem;padding:.35rem .9rem .4rem .8rem}.slot p{margin:.2rem 0!important;font-size:.95rem!important}
+  .slot .keep{display:flex;gap:1.1rem}.trio{margin:0;gap:.4rem 2rem}
 }
 /* and a small one: Back stays in sight */
 @media(max-height:23rem) and (min-aspect-ratio:1/1){

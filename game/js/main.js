@@ -485,6 +485,16 @@ try {
       await again();
       openMenu(menu);
     },
+    /** a copy somebody kept goes into this slot, and is played from now on */
+    async take(slot, s) {
+      if (trip) return;
+      g.flush();
+      if (!saves.put(slot, s)) return savesPage(menu, -1, slot, 'This browser has no room for it.');
+      g.unsave();
+      carry(saves.use(slot));
+      await again();
+      savesPage(menu, -1, slot, 'Loaded.');
+    },
     async erase(slot) {
       const here = slot === saves.active;
       if (!saves.erase(slot)) return savesPage(menu, -1, slot);

@@ -1,5 +1,5 @@
 // Saved games: slots, and moving in what was saved before there were any. Nothing may get lost.   node assets-src/saves.test.mjs
-import { openSaves, best, started } from '../game/js/saves.js';
+import { openSaves, best, started, toFile, fromFile, nameFor, clean } from '../game/js/saves.js';
 let bad = 0;
 const ok = (name, v) => {
   if (!v) bad++;
@@ -19,7 +19,7 @@ const box = (o = {}, room = 1e9) => {
     json: (k) => JSON.parse(m.get(k)),
   };
 };
-const ball = (id, bond, o = {}) => ({ id, seed: 5, kind: 'swirl', col: ['#fff', '#000', '#f00'], trait: 'bouncy', from: 'Chile', name: 'Ball ' + id, bond, scuffs: [{ x: 1 }], log: ['one'], best: 3, landed: 4, dropped: 1, dream: null, state: 'pocket', got: 1, thumb: 'data:x', ...o }); // prettier-ignore
+const ball = (id, bond, o = {}) => ({ id, seed: 5, kind: 'swirl', col: ['#fff', '#000', '#f00'], trait: 'bouncy', from: 'Chile', name: 'Ball ' + id, bond, scuffs: [{ x: 1 }], log: ['one'], best: 3, landed: 4, dropped: 1, dream: null, state: 'pocket', got: 1, thumb: 'data:image/webp;base64,UklGRg==', ...o }); // prettier-ignore
 // ours, from before slots: who you are, art styles, settings
 const OURS = { v: 1, coins: 7, balls: [ball('a1', 12), ball('a2', 40), ball('a3', 90, { state: 'sea', lostAt: 'valparaiso' })], cur: 'a1', dares: { pot: 1 }, stats: { landed: 21, bails: 8, wins: 2, lost: 1 }, tut: 9, at: 'bangkok', who: 'p08', looks: { valparaiso: 'first' }, text: 1.2, prefs: { aim: 2 }, netName: 'Somebody' }; // prettier-ignore
 // theirs, from before slots: a person from the wardrobe, balls and a town we do not have
@@ -114,6 +114,26 @@ for (const [name, old] of Object.entries({ OURS, THEIRS })) {
   ok('the best ball: one they still have', best(openSaves(box({ 'risky-business': OURS })).save).id === 'a2');
   ok('only lost ones: the best of those', best({ balls: [ball('q', 1, { state: 'sea' }), ball('r', 2, { state: 'sea' })] }).id === 'r'); // prettier-ignore
   ok('an untouched save is an empty slot', !started(openSaves(box()).save));
+}
+{
+  // ---------- a copy outside the browser ----------
+  const S = openSaves(box({ 'risky-business': OURS })),
+    t = toFile(S.save),
+    back = fromFile(t);
+  const dif = (a, b, at = '') => (a && typeof a === 'object' ? [...new Set([...Object.keys(a), ...Object.keys(b || {})])].flatMap((k) => dif(a[k], b?.[k], at + '.' + k)) : Object.is(a, b) ? [] : [at]);
+  ok('a copy comes back whole', !dif(S.save, back).length, dif(S.save, back).join());
+  const T = openSaves(box());
+  ok('and goes into another browser', T.put(1, back) && T.use(1).balls.length === 3 && !T.slots[0]);
+  ok('a file with a name one can read', /^risky-[\p{L}\p{N}-]+-\d{4}-\d\d-\d\d\.json$/u.test(nameFor(S.save)), nameFor(S.save));
+  ok('something else is not a save', [null, '', 'x', '{}', '[]', JSON.stringify(S.save), toFile({ v: 2 }), toFile({})].every((q) => fromFile(q) === null)); // prettier-ignore
+  ok('nor is one nobody played', fromFile(toFile(openSaves(box()).save)) === null);
+  const evil = structuredClone(S.save);
+  Object.assign(evil.balls[0], { name: 'A<img src=x onerror=alert(1)>', thumb: 'x" onerror="alert(1)' });
+  evil.balls[1].id = 'q" onclick="alert(1)';
+  evil.balls[2].story = { pic: 'javascript:alert(1)' };
+  evil.free = true;
+  const g = fromFile(toFile(evil).replace('"coins"', '"__proto__":{"bad":1},"coins"'));
+  ok('nothing in it becomes part of the page', !/[<>]|javascript:/.test(JSON.stringify(g)) && g.balls.every((b) => /^[\w.:-]+$/.test(b.id)) && !g.balls[0].thumb && g.balls.length === 3 && !g.balls[2].story.pic && !g.free && g.bad === undefined && !Object.hasOwn(g, '__proto__')); // prettier-ignore
 }
 console.log(bad ? `${bad} FAILED` : 'SAVES OK');
 process.exit(bad ? 1 : 0);

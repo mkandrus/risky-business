@@ -4,6 +4,8 @@
 //   S.write(slot, save)         false when the browser would not take it
 //   S.use(slot)                 play this one from now on: gives its save, a new one if the slot is empty
 //   S.erase(slot)
+//   S.put(slot, save)           a save from somewhere else goes in here, whatever was in it. False: the browser would not take it
+//   toFile(save) -> text        a copy to keep outside the browser. fromFile(text) -> the save in it, checked, or null. nameFor(save): for the file
 //   best(save)                  the ball they love most, or null.    started(save)  is there anything in it?
 //
 // Where it lies:
@@ -44,6 +46,47 @@ export function clean(raw) {
   delete s.odd;
   if (odd.length) s.odd = odd;
   return s;
+}
+const WHAT = 'risky-business-save',
+  PICTURE = /^data:image\/(webp|png|jpeg);base64,[A-Za-z0-9+/=]+$/;
+/** the most a file may weigh: more than any browser keeps for one game */
+export const HEAVY = 12e6;
+export const toFile = (save) => JSON.stringify({ what: WHAT, at: new Date().toISOString(), save });
+export const nameFor = (save, at = new Date()) =>
+  `risky-${(best(save)?.name || 'save').replace(/[^\p{L}\p{N}]+/gu, '-').slice(0, 24)}-${at.toISOString().slice(0, 10)}.json`;
+/** anybody can write such a file. Pictures have to be pictures, ids have to be ids, and no word in it can become part of the page */
+export function fromFile(text) {
+  if (typeof text !== 'string' || text.length > HEAVY) return null;
+  let o;
+  try {
+    o = JSON.parse(text);
+  } catch {
+    return null;
+  }
+  if (!thing(o) || o.what !== WHAT) return null;
+  const plain = (v, deep = 0) => {
+    if (deep > 30) return null;
+    if (typeof v === 'string') return v.replace(/[<>]/g, '');
+    if (Array.isArray(v)) return v.map((q) => plain(q, deep + 1));
+    if (!thing(v)) return v;
+    const r = {};
+    for (const k of Object.keys(v))
+      if (!/^(__proto__|constructor|prototype)$/.test(k)) r[plain(k)] = plain(v[k], deep + 1);
+    return r;
+  };
+  const s = clean(plain(o.save));
+  if (!s) return null;
+  delete s.free;
+  s.balls = s.balls.filter((b) => typeof b.name === 'string');
+  for (const [i, b] of s.balls.entries()) {
+    b.id =
+      String(b.id ?? '')
+        .replace(/[^\w.:-]/g, '')
+        .slice(0, 80) || `copy${i}`;
+    if (b.thumb && !PICTURE.test(b.thumb)) delete b.thumb;
+    if (b.story?.pic && !PICTURE.test(b.story.pic)) b.story.pic = null;
+  }
+  return started(s) ? s : null;
 }
 /** did anybody play this one? A save nobody touched counts as an empty slot */
 export const started = (s) =>
@@ -124,6 +167,12 @@ export function openSaves(store = globalThis.localStorage) {
     put(ACTIVE, SLOTS[i]);
     S.active = i;
     return (S.save = S.slots[i] || fresh());
+  };
+  S.put = (i, save) => {
+    if (i === aside || !store1(i, save)) return false;
+    S.slots[i] = save;
+    if (i === S.active) S.save = save;
+    return true;
   };
   S.erase = (i) => {
     if (i === aside) return false; // the only copy there is
