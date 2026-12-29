@@ -8,6 +8,11 @@
 //   room.ask(gate)  room.answer(yes)   go through a door together, see `doors` below. room.door: what is being asked now. room.season: see goes()
 //   room.made                        the people somebody made and played in this room (ids, see cast.js). The host remembers them, so whoever
 //                                    comes back with an empty browser can be theirs again. o.made: from the last time
+//   o.roam                           an adventure room: there is no game in it that everybody shares. Everybody plays their own adventure, in any town,
+//                                    and the room only passes things on (net/party.js):
+//     room.via(to, m)                a small object to one of them, or to everybody (ALL). It gets there. room.onvia(from, m)
+//     room.fast(to, bytes)           may get lost: where somebody walks. room.onfast(from, bytes). room.hears(from, to): is it worth passing on?
+//     room.bulk(to, bytes)           bytes that get there: a match between two of them. room.onbulk(from, bytes)
 //   room.tick()                      a few times a second, also when the page is hidden
 //   room.shared                      the one world everybody can walk into. o.mail() -> { code, key } of our letterbox, or null: the next in line
 //                                    gets it, so that the code goes on working when the host leaves. room.kept: what we were given
@@ -17,6 +22,8 @@
 import { MAXP } from '../sim/state.js';
 /** how many people fit at a table. Six unless the host picks eight: with eight, going back costs slow computers too much */
 export const SIZES = [6, MAXP];
+/** everybody else in the room, for via() and fast() */
+export const ALL = 255;
 import { T, changes } from '../tuning.js';
 import { PROTO } from './wire.js';
 import { OnlineSession } from './rollback.js';
@@ -24,6 +31,7 @@ import * as clean from './clean.js';
 import { known, made } from './cast.js';
 const AWAY = 45000, // a seat is kept this long for somebody who dropped out
   ASKED = 30000, // a question at a door waits this long for everybody
+  PASS = 0x52, // the first byte of what is only passed on
   KEEP = 12, // people made here that are remembered
   SILENT = 4000; // no word from the host for this long: they are gone
 const one = (o) => ({
@@ -58,6 +66,7 @@ export class Room {
     this.season = clean.text(o.season, 20) || '';
     this.goes(place(o.place));
     this.mode = clean.MODES.includes(o.mode) ? o.mode : 'free';
+    this.roam = !!o.host && !!o.roam;
     this.game = 0;
     this.size = SIZES.includes(o.size) ? o.size : SIZES[0];
     this.seats = Array(MAXP).fill(null);
@@ -96,16 +105,59 @@ export class Room {
       this.up = l;
       this.upAt = this.clock();
       l.onmessage = (m) => this.fromHost(m, l);
-      l.onpacket = (a) => this.session?.packet(this.boss, a);
+      l.onpacket = (a) => (this.roam ? this.passed(a) : this.session?.packet(this.boss, a));
       l.onclose = () => this.up === l && this.hostGone('closed');
       l.tell({ t: 'hello', v: PROTO, token: this.token, game: this.session ? this.game : 0, me: this.mine() });
       return;
     }
     const g = { l, slot: -1, at: this.clock(), n: 0 };
     l.onmessage = (m) => this.fromGuest(g, m);
-    l.onpacket = (a) => g.slot >= 0 && this.links.get(g.slot) === g && this.session?.packet(g.slot, a);
+    l.onpacket = (a) => {
+      if (g.slot < 0 || this.links.get(g.slot) !== g) return;
+      if (this.roam) this.pass(g.slot, a, 'send');
+      else this.session?.packet(g.slot, a);
+    };
     l.onclose = () => this.away(g);
     (this.new ||= new Set()).add(g);
+  }
+  // ---------- an adventure room only passes things on ----------
+  via(to, m) {
+    if (!this.roam || this.over) return;
+    if (this.hosting) this.passVia(this.slot, to, m);
+    else this.up?.tell({ t: 'via', to, m });
+  }
+  passVia(from, to, m) {
+    for (const [slot, g] of this.links)
+      if (slot !== from && (to === ALL || to === slot)) g.l.tell({ t: 'via', from, m });
+    if (from !== this.slot && (to === ALL || to === this.slot)) this.onvia?.(from, m);
+  }
+  fast(to, a) {
+    this.packed(to, a, 'send');
+  }
+  bulk(to, a) {
+    this.packed(to, a, 'tell');
+  }
+  packed(to, a, how) {
+    if (!this.roam || this.over) return;
+    const q = new Uint8Array(a.length + 2);
+    q[0] = PASS;
+    q[1] = to;
+    q.set(a, 2);
+    if (this.hosting) this.pass(this.slot, q, how);
+    else this.up?.[how](q);
+  }
+  /** host: to whom it is meant for, with who it is from instead */
+  pass(from, a, how) {
+    if (a.length < 3 || a[0] !== PASS) return;
+    const to = a[1];
+    a[1] = from;
+    for (const [slot, g] of this.links)
+      if (slot !== from && (to === slot || (to === ALL && this.hears?.(from, slot) !== false))) g.l[how](a);
+    if (from !== this.slot && (to === ALL || to === this.slot)) this.passed(a, how);
+  }
+  passed(a, how = 'send') {
+    if (a.length < 3 || a[0] !== PASS || !clean.isSlot(a[1])) return;
+    (how === 'tell' ? this.onbulk : this.onfast)?.(a[1], a.subarray(2));
   }
   mine() {
     const { name, look, ball, spec, pick, ready, people } = this.me;
@@ -160,8 +212,9 @@ export class Room {
     const now = this.clock();
     // more than a person could mean to send
     if (now - g.at > 1000) (g.at = now), (g.n = 0);
-    if (++g.n > 80) return g.l.close('too much');
-    if (m instanceof Uint8Array) return;
+    if (++g.n > (this.roam ? 400 : 80)) return g.l.close('too much');
+    if (m instanceof Uint8Array)
+      return void (this.roam && this.links.get(g.slot) === g && this.pass(g.slot, m, 'tell'));
     if (g.slot < 0) {
       if (m.t === 'hello') this.welcome(g, m);
       return;
@@ -170,7 +223,9 @@ export class Room {
     if (!s || this.links.get(g.slot) !== g) return;
     s.heard = now;
     if (this.session?.message(g.slot, m)) return;
-    if (m.t === 'me') {
+    if (m.t === 'via') {
+      if (this.roam && m.m && typeof m.m === 'object') this.passVia(g.slot, m.to, m.m);
+    } else if (m.t === 'me') {
       this.change(s, { ...person(m.me), ready: m.me?.ready === true });
       this.tellAll();
     } else if (m.t === 'knock' && m.game === this.game) this.askFor(g.slot, clean.text(m.gate, 20));
@@ -224,6 +279,7 @@ export class Room {
       season: this.season,
       gate: this.gate || '',
       mode: this.mode,
+      roam: this.roam,
     };
   }
   /** host: this is where the room is now. season: which version of a town with two they were in last. It stays with the room, also in a place without
@@ -254,6 +310,7 @@ export class Room {
       mode: this.mode,
       size: this.size,
       phase: this.phase,
+      roam: this.roam,
       boss: this.slot,
     };
     for (const g of this.links.values()) g.l.tell(m);
@@ -320,6 +377,7 @@ export class Room {
     for (const s of this.people) s.loaded = s.inside = false;
     this.tellAll();
     for (const g of this.links.values()) g.l.tell(this.beginMsg());
+    if (this.roam) return this.say('roam');
     const n = this.game,
       w = await this.loadPlace();
     if (!w || n !== this.game) return;
@@ -528,7 +586,8 @@ export class Room {
     if (l !== this.up || this.over) return;
     this.upAt = this.clock();
     if (this.session?.message(this.boss, m)) return;
-    if (m instanceof Uint8Array) return;
+    if (m instanceof Uint8Array) return void (this.roam && this.passed(m, 'tell'));
+    if (m.t === 'via') return void (this.roam && clean.isSlot(m.from) && m.m && typeof m.m === 'object' && this.onvia?.(m.from, m.m)); // prettier-ignore
     if (m.t === 'welcome' && clean.isSlot(m.slot)) {
       this.slot = m.slot;
       this.boss = clean.isSlot(m.boss) ? m.boss : 0;
@@ -581,6 +640,7 @@ export class Room {
     this.door = this.heardDoor(m.door);
     this.mode = clean.MODES.includes(m.mode) ? m.mode : 'free';
     this.size = SIZES.includes(m.size) ? m.size : MAXP;
+    this.roam = m.roam === true;
     this.phase = m.phase === 'play' ? 'play' : 'lobby';
     this.say('change');
     this.keepSpare();
@@ -594,6 +654,8 @@ export class Room {
     this.door = null;
     this.phase = 'play';
     this.closeSession();
+    this.roam = m.roam === true;
+    if (this.roam) return this.say('roam');
     const w = await this.loadPlace();
     if (!w || this.over || this.game !== m.game) return;
     this.world = w;
@@ -671,7 +733,7 @@ export class Room {
       this.gone = null;
       this.session?.follow(slot);
       l.onmessage = (q) => this.fromHost(q, l);
-      l.onpacket = (a) => this.session?.packet(this.boss, a);
+      l.onpacket = (a) => (this.roam ? this.passed(a) : this.session?.packet(this.boss, a));
       l.onclose = () => this.up === l && this.hostGone('closed');
     } else if (m.t === 'still' && this.gone?.know) this.gone.still = true;
     else if (m.t === 'know' && this.gone?.know) this.gone.know.set(slot, m.k);
@@ -696,7 +758,7 @@ export class Room {
         g = { l, slot: s, at: this.clock(), n: 0 };
       this.links.set(s, g);
       l.onmessage = (m) => this.fromGuest(g, m);
-      l.onpacket = (a) => this.session?.packet(s, a);
+      l.onpacket = (a) => (this.roam ? this.pass(s, a, 'send') : this.session?.packet(s, a));
       l.onclose = () => this.away(g);
       Object.assign(this.seats[s], {
         token: this.secret(),
@@ -714,7 +776,7 @@ export class Room {
       for (const k of G.know.values()) this.session.merge(k);
       this.session.promote([...G.know.keys()]);
       this.session.paused = false;
-    } else if (this.phase === 'play') return this.finish('The host left before the game had started.');
+    } else if (this.phase === 'play' && !this.roam) return this.finish('The host left before the game had started.');
     this.dealt = this.mode === 'horse' && this.session?.rules?.s.mode !== 'horse' ? -1 : this.game; // they may still have been waiting
     for (const [s, g] of this.links)
       g.l.tell({ t: 'welcome', slot: s, token: this.seats[s].token, boss: this.slot, moved: true });

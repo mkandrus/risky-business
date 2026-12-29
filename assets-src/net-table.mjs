@@ -371,6 +371,7 @@ export class Party {
       token,
       mode: this.o.mode || 'free',
       size: this.o.size,
+      roam: this.o.roam,
       clock: q.clock,
       rand: () => 'token' + this.r(),
       me: {
